@@ -817,23 +817,37 @@ class NanoBanana21ImageProvider(ImageProvider):
             candidates = data.get("candidates", [])
             parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
             image_data = next((p.get("inlineData", {}).get("data") or p.get("inline_data", {}).get("data") for p in parts if p.get("inlineData", {}).get("data") or p.get("inline_data", {}).get("data")), None)
-            if not image_data:
-                results.append({"error": f"Gemini batch returned no image for scene request {i}"})
-                continue
-            with Image.open(io.BytesIO(base64.b64decode(image_data))) as im:
-                rgb = imprint_ai_image_label(im.convert("RGB"))
-                req.output.parent.mkdir(parents=True, exist_ok=True)
-                rgb.save(req.output, format="PNG")
-                width, height = rgb.size
-            _check_not_blank(req.output)
-            results.append({
-                "provider": self.name, "model": model, "billing_mode": "batch",
-                "seed": req.seed, "width": width, "height": height,
-                "prompt": req.prompt, "is_cloud": True, "is_ai": True,
-                "ai_imprinted": True, "rate_per_image": self.rate_per_image,
-                "has_reference_image": bool(req.extra.get("reference_image") or req.extra.get("character_reference_image")),
-                "batch_job": job_name,
-            })
+            try:
+                if not image_data:
+                    raise RuntimeError(f"Gemini batch returned no image for scene request {i}")
+                with Image.open(io.BytesIO(base64.b64decode(image_data))) as im:
+                    rgb = imprint_ai_image_label(im.convert("RGB"))
+                    req.output.parent.mkdir(parents=True, exist_ok=True)
+                    rgb.save(req.output, format="PNG")
+                    width, height = rgb.size
+                _check_not_blank(req.output)
+                results.append({
+                    "provider": self.name, "model": model, "billing_mode": "batch",
+                    "seed": req.seed, "width": width, "height": height,
+                    "prompt": req.prompt, "is_cloud": True, "is_ai": True,
+                    "ai_imprinted": True, "rate_per_image": self.rate_per_image,
+                    "has_reference_image": bool(req.extra.get("reference_image") or req.extra.get("character_reference_image")),
+                    "batch_job": job_name,
+                })
+            except Exception as batch_error:
+                try:
+                    fallback_meta = self._generate_sync_legacy(req, cancel=cancel)
+                    fallback_meta.update({
+                        "billing_mode": "standard",
+                        "rate_per_image": self.rate_per_image * 2,
+                        "batch_fallback": True,
+                        "batch_error": str(batch_error),
+                    })
+                    results.append(fallback_meta)
+                except Exception as fallback_error:
+                    results.append({
+                        "error": f"{batch_error}; same-model individual retry failed: {fallback_error}"
+                    })
         return results
 
     def _generate_sync_legacy(self, req: ImageRequest, cancel: Callable[[], bool] | None = None) -> dict:
