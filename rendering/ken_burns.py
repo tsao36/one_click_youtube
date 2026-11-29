@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 import random
+import re
+import unicodedata
 from pathlib import Path
 
 from rendering.ffmpeg_utils import duration, run_ffmpeg
@@ -174,37 +176,81 @@ def render_title_card(text_file: Path, output: Path, seconds: float, width: int,
                     "-frames:v", str(frames), *enc, "-an", str(output)])
 
 
+def _phase_card_text_width(text: str) -> float:
+    width = 0.0
+    for char in text:
+        if char.isspace():
+            width += 0.35
+        elif unicodedata.combining(char) or char in ("\u200d", "\ufe0f"):
+            continue
+        elif unicodedata.east_asian_width(char) in ("W", "F") or ord(char) >= 0x1F300:
+            width += 1.0
+        else:
+            width += 0.58
+    return width
+
+
+def _wrap_phase_card_text(text: str, width: int, font_size: int) -> str:
+    """Wrap phase-card text to a safe frame width, preferring pipe-separated clauses."""
+    max_units = max(8.0, width * 0.82 / max(1, font_size))
+
+    def wrap_clause(clause: str, line_limit: float) -> list[str]:
+        tokens = re.findall(r"[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*|.", clause)
+        lines: list[str] = []
+        current = ""
+        for token in tokens:
+            if token.isspace() and not current:
+                continue
+            pieces = list(token) if _phase_card_text_width(token) > line_limit else [token]
+            for piece in pieces:
+                candidate = current + piece
+                if current and _phase_card_text_width(candidate) > line_limit:
+                    lines.append(current.rstrip())
+                    current = piece.lstrip()
+                else:
+                    current = candidate
+        if current.strip():
+            lines.append(current.strip())
+        return lines or [""]
+
+    output: list[str] = []
+    for paragraph in text.splitlines() or [text]:
+        clauses = re.split(r"\s*\|\s*", paragraph)
+        for index, clause in enumerate(clauses):
+            line_limit = max_units - (1.5 if index < len(clauses) - 1 else 0)
+            wrapped = wrap_clause(clause, line_limit)
+            if index < len(clauses) - 1:
+                wrapped[-1] = f"{wrapped[-1]} |"
+            output.extend(wrapped)
+    return "\n".join(output)
+
+
 def render_phase_turn_card(text: str, output: Path, seconds: float, width: int, height: int, fps: int,
                            encoder_args: list[str] | None = None) -> None:
     """Render a dramatic interstitial card: pure black background with centered critical text."""
     frames = max(2, math.ceil(seconds * fps) + 1)
     font = _best_chinese_font_file()
         
-    # Format text: wrap nicely if long
-    text = text.strip()
-    if len(text) > 14 and "\n" not in text:
-        for sep in ["：", ":", "？", "?", "，", ",", " "]:
-            if sep in text:
-                parts = text.split(sep, 1)
-                text = f"{parts[0]}{sep}\n{parts[1].strip()}"
-                break
-        else:
-            mid = len(text) // 2
-            text = f"{text[:mid]}\n{text[mid:]}"
+    text = "".join(char for char in text.strip() if unicodedata.category(char) != "So")
 
+    fs = max(24, height // 14)
+    line_spacing = max(8, fs // 4)
+    text = _wrap_phase_card_text(text, width, fs)
+    while fs > 18 and len(text.splitlines()) * (fs + line_spacing) > height * 0.72:
+        fs -= 2
+        line_spacing = max(6, fs // 4)
+        text = _wrap_phase_card_text(text, width, fs)
+    output.parent.mkdir(parents=True, exist_ok=True)
     tf = output.parent / f"{output.stem}_text.txt"
     tf.write_text(text, encoding="utf-8")
     tf_str = str(tf.resolve()).replace("\\", "/").replace(":", "\\:").replace(" ", "\\ ")
-    
-    fs = max(24, height // 14)
     fade_d = 0.35
     alpha_expr = f"if(lt(t,{fade_d}),t/{fade_d},if(gt(t,{seconds - fade_d}),({seconds}-t)/{fade_d},1))"
 
     draw = (f"drawtext=fontfile='{font}':textfile='{tf_str}':fontcolor=white:fontsize={fs}:"
-            f"line_spacing=24:x=(w-text_w)/2:y=(h-text_h)/2:alpha='{alpha_expr}'")
+            f"line_spacing={line_spacing}:x=(w-text_w)/2:y=(h-text_h)/2:fix_bounds=1:alpha='{alpha_expr}'")
             
     enc = encoder_args or ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "4", "-pix_fmt", "yuv420p"]
-    output.parent.mkdir(parents=True, exist_ok=True)
     
     run_ffmpeg([
         "-threads", "4",

@@ -48,12 +48,25 @@ def strip_narration_citation_markers(text: str) -> str:
     return re.sub(r"\[\s*\d+(?:\s*[,;]\s*\d+)*\s*\]", "", text).strip()
 
 
+def strip_narration_timing_headers(text: str) -> str:
+    """Remove standalone editorial time ranges from narration text."""
+    if not text:
+        return text
+    return re.sub(
+        r"(?m)^\s*\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\s*[-–—]\s*"
+        r"(?:\d{1,2}:)?\d{0,2}(?::\d{2})?(?:\.\d+)?\s*\]?\s*(?:\r?\n|$)",
+        "",
+        text,
+    ).strip()
+
+
 def _clean(text: str) -> str:
     text = re.sub(r"^\s*#+.*$", "", text, flags=re.M)            # markdown headings
     text = re.sub(r"\*\*|__|\*", "", text)
     text = re.sub(r"^\s*[-•]\s+", "", text, flags=re.M)
     text = re.sub(r"^\s*(narrator|voiceover|vo)\s*:\s*", "", text, flags=re.I | re.M)
     text = re.sub(r"\[[^\]]*\]|\([^)]*(music|pause|sfx)[^)]*\)", "", text, flags=re.I)
+    text = strip_narration_timing_headers(text)
     text = strip_narration_citation_markers(text)
     text = strip_filler_words(text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()

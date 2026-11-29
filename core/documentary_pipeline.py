@@ -33,7 +33,7 @@ from agents.researcher import research
 
 from agents.scene_planner import direct_scenes, segment, visual_bible
 
-from agents.script_writer import script_markdown, write_script
+from agents.script_writer import script_markdown, strip_narration_timing_headers, write_script
 
 from agents.prompts_common import merge_negative_prompts, UNIVERSAL_QUALITY_NEGATIVE
 from core.base_pipeline import BasePipeline, PipelineCancelled, apply_presenter_placement, is_avatar_overlapping_scene
@@ -98,6 +98,12 @@ def _creator_json_dossier(raw: str) -> tuple[dict, dict] | None:
                     sections.append({"name": heading.group(1).strip(), "text": section_text})
         else:
             sections = [{"name": "旁白", "text": script_text}]
+    if not sections:
+        return None
+
+    for section in sections:
+        section["text"] = strip_narration_timing_headers(section["text"])
+    sections = [section for section in sections if section["text"]]
     if not sections:
         return None
 

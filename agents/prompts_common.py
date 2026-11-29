@@ -131,6 +131,7 @@ NARRATION_RULES = f"""Rules for narration:
 - Zero filler words: Strictly eliminate verbal crutches and empty filler phrases such as "然後", "其實呢", "其實", "我們可以看到", "可以看到", "接下來我們看", "值得一提的是", "也就是說", "事實上". Move the narrative forward with direct subject-verb-impact delivery.
 - Concrete examples and numbers beat vague claims. Do not invent precise statistics; prefer ranges or qualitative statements when unsure.
 - No markdown, no headings, no bullet points, no emojis, no stage directions, no speaker labels.
+- Never include editorial timing labels such as [00:00 - 00:35] in narration; timing belongs in scene metadata, not spoken text.
 - Do not recap the previous section; move the story forward.
 - Never use these English buzzwords: {", ".join(BANNED_PHRASES)}.
 - When writing in Chinese, strictly use Taiwan Traditional Chinese (台灣正體中文 / 國語詞彙) and standard Taiwan translations (台灣翻譯名稱), and never use Mainland Chinese buzzwords, tech jargon, or translation names: {", ".join(BANNED_MAINLAND_PHRASES)}.
