@@ -57,7 +57,9 @@ class GeminiProvider(LLMProvider):
                     continue
 
                 if r.status_code == 200:
-                    return r.json()
+                    data = r.json()
+                    self.last_model = data.get("modelVersion") or cand
+                    return data
                 elif r.status_code == 503 and attempt == 0:
                     # High demand temporary spike: quick backoff retry
                     time.sleep(1.0)
@@ -99,7 +101,7 @@ class GeminiProvider(LLMProvider):
             "prompt_tokens": p_tok,
             "completion_tokens": c_tok,
             "total_tokens": t_tok,
-            "model": self.model or "gemini",
+            "model": data.get("modelVersion") or getattr(self, "last_model", None) or self.model or "gemini",
         }
 
     def generate(self, prompt, system="", json_mode=False, temperature=0.7, max_tokens=8192) -> str:

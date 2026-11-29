@@ -15,7 +15,7 @@ def test_build_provider_gemini_4_carbon(monkeypatch):
 
 def test_build_provider_gemini_4_hydrogen(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-hydrogen")
-    prov = build_provider("gemini_4_hydrogen")
+    prov = build_provider("gemini-4-hydrogen")
     assert isinstance(prov, GeminiProvider)
     assert prov.model == "gemini-4-hydrogen"
     assert prov.key == "test-key-hydrogen"
@@ -29,13 +29,13 @@ def test_llm_client_stage_resolutions(monkeypatch):
     assert isinstance(client_res.provider, GeminiProvider)
     assert client_res.provider.model == "gemini-4-carbon"
 
-    # Stage 3: scene_planning with gemini_4_hydrogen
-    client_scenes = LLMClient("scene_planning", provider_override="gemini_4_hydrogen")
+    # Stage 3: scene_planning with gemini-4-hydrogen
+    client_scenes = LLMClient("scene_planning", provider_override="gemini-4-hydrogen")
     assert isinstance(client_scenes.provider, GeminiProvider)
     assert client_scenes.provider.model == "gemini-4-hydrogen"
 
-    # Stage 4: prompt_generation with gemini_4_hydrogen
-    client_prompts = LLMClient("prompt_generation", provider_override="gemini_4_hydrogen")
+    # Stage 4: prompt_generation with gemini-4-hydrogen
+    client_prompts = LLMClient("prompt_generation", provider_override="gemini-4-hydrogen")
     assert isinstance(client_prompts.provider, GeminiProvider)
     assert client_prompts.provider.model == "gemini-4-hydrogen"
 
@@ -60,19 +60,19 @@ def test_stage_models_catalogue_api():
     catalogue = get_stage_models_catalogue()
     stages = catalogue["stages"]
 
-    # Stage 1 research has gemini_4_carbon and gemini_4_hydrogen
+    # Stage 1 research has gemini_4_carbon and gemini-4-hydrogen
     res_ids = [m["id"] for m in stages["research"]]
     assert "gemini_4_carbon" in res_ids
-    assert "gemini_4_hydrogen" in res_ids
+    assert "gemini-4-hydrogen" in res_ids
 
-    # Stage 2 script, Stage 3 scenes and Stage 4 prompts have gemini_4_hydrogen
+    # Stage 2 script, Stage 3 scenes and Stage 4 prompts have gemini-4-hydrogen
     script_ids = [m["id"] for m in stages["script"]]
-    assert "gemini_4_hydrogen" in script_ids
+    assert "gemini-4-hydrogen" in script_ids
     scene_ids = [m["id"] for m in stages["scenes"]]
-    assert "gemini_4_hydrogen" in scene_ids
+    assert "gemini-4-hydrogen" in scene_ids
 
     prompt_ids = [m["id"] for m in stages["prompts"]]
-    assert "gemini_4_hydrogen" in prompt_ids
+    assert "gemini-4-hydrogen" in prompt_ids
 
 
 def test_html_and_js_contain_options():
@@ -83,7 +83,7 @@ def test_html_and_js_contain_options():
     assert 'value="gemini_4_carbon"' in html
     # Stage 3
     assert 'id="model-stage-scenes"' in html
-    assert 'value="gemini_4_hydrogen"' in html
+    assert 'value="gemini-4-hydrogen"' in html
     # Stage 4
     assert 'id="model-stage-prompts"' in html
 
@@ -91,7 +91,7 @@ def test_html_and_js_contain_options():
         js = f.read()
 
     assert "'gemini_4_carbon'" in js
-    assert "'gemini_4_hydrogen'" in js
+    assert "'gemini-4-hydrogen'" in js
     assert 'id="model-stage-fact-check"' in html
     assert 'id="remotion-fact-check-provider"' in html
     assert "fact_check_provider" in js
@@ -103,7 +103,7 @@ def test_cloud_accelerated_preset_matches_current_cloud_defaults():
 
     cloud_block = js[js.index("} else if (preset === 'cloud') {"):js.index("} else if (preset === 'hybrid') {")]
     for stage in ("research", "script", "scenes", "prompts"):
-        assert f"setVal('model-stage-{stage}', 'gemini_4_hydrogen')" in cloud_block
+        assert f"setVal('model-stage-{stage}', 'gemini-4-hydrogen')" in cloud_block
     assert "setVal('model-stage-images', 'nano-banana-2.1')" in cloud_block
     assert "setVal('model-stage-voice', 'voai')" in cloud_block
     assert "setVal('model-stage-music', 'narrative_evolving')" in cloud_block

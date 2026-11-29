@@ -16,7 +16,7 @@ llm:
       type: gemini
       model: gemini-4-carbon
       api_key_env: GEMINI_API_KEY
-    gemini_4_hydrogen:
+    gemini-4-hydrogen:
       type: gemini
       model: gemini-4-hydrogen
       api_key_env: GEMINI_API_KEY

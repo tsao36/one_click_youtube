@@ -2267,10 +2267,10 @@
         // LLM stages, Nano Banana for images, VoAI for narration, three-
         // movement music, and Veo for AI video. Subtitles and render remain
         // local for reliability.
-        setVal('model-stage-research', 'gemini_4_hydrogen');
-        setVal('model-stage-script', 'gemini_4_hydrogen');
-        setVal('model-stage-scenes', 'gemini_4_hydrogen');
-        setVal('model-stage-prompts', 'gemini_4_hydrogen');
+        setVal('model-stage-research', 'gemini-4-hydrogen');
+        setVal('model-stage-script', 'gemini-4-hydrogen');
+        setVal('model-stage-scenes', 'gemini-4-hydrogen');
+        setVal('model-stage-prompts', 'gemini-4-hydrogen');
         setVal('model-stage-fact-check', 'openai_compat');
         setVal('model-stage-images', 'nano-banana-pro');
         setVal('checkpoint-select', 'nano-banana-pro');
@@ -2319,11 +2319,11 @@
         if (stName === 'research') {
           return [
             { val: 'gemini', label: 'Cloud: Gemini 3.8 Flash (推薦)' },
-            { val: 'gemini_4_hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
             { val: 'gemini_4_carbon', label: 'Cloud: Gemini 4 Carbon' },
             { val: 'ollama', label: 'Local: Ollama (qwen3:8b)' },
-            { val: 'openai_compat', label: 'Cloud: GPT-4o-mini' },
-            { val: 'gpt-6-luna', label: 'Cloud: GPT-6 Luna' }
+            { val: 'openai_compat', label: 'Cloud: OpenAI-compatible (configured model)' },
+            { val: 'gpt-6-luna', label: 'Cloud: OpenAI GPT-6 Luna' }
           ];
         }
         if (stName === 'animation') {
@@ -2342,19 +2342,28 @@
           return [
             { val: 'gemini_search', label: 'Cloud: Gemini Search' },
             { val: 'gemini_4_carbon', label: 'Cloud: Gemini 4 Carbon' },
-            { val: 'gemini_4_hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
             { val: 'ollama', label: 'Local: Ollama' },
             { val: 'none', label: 'Disabled' }
           ];
         case 'script':
+          return [
+            { val: 'ollama', label: 'Local GPU: Ollama' },
+            { val: 'gemini', label: 'Cloud: Gemini Flash' },
+            { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'openai_compat', label: 'Cloud: Configured OpenAI-compatible model' },
+            { val: 'gpt-6.2-astra', label: 'Cloud: OpenAI GPT-6.2 Astra' },
+            { val: 'gpt-6.2-sol', label: 'Cloud: OpenAI GPT-6.2 Sol' },
+            { val: 'gpt-6-luna', label: 'Cloud: OpenAI GPT-6 Luna' }
+          ];
         case 'scenes':
         case 'prompts':
           return [
             { val: 'ollama', label: 'Local GPU: Ollama' },
             { val: 'gemini', label: 'Cloud: Gemini Flash' },
-            { val: 'gemini_4_hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
-            { val: 'openai_compat', label: 'Cloud: GPT-4o-mini' },
-            { val: 'gpt-6-luna', label: 'Cloud: GPT-6 Luna' }
+            { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'openai_compat', label: 'Cloud: Configured OpenAI-compatible model' },
+            { val: 'gpt-6-luna', label: 'Cloud: OpenAI GPT-6 Luna' }
           ];
         case 'images':
           return CANONICAL_IMAGE_ENGINES;
@@ -2403,10 +2412,12 @@
 
     function getProjectStageModel(p, stName) {
       if (p && p.settings && p.settings.stage_models && p.settings.stage_models[stName]) {
-        return p.settings.stage_models[stName];
+        const model = p.settings.stage_models[stName];
+        return model === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : model;
       }
       if (p && p.data && p.data.settings && p.data.settings.stage_models && p.data.settings.stage_models[stName]) {
-        return p.data.settings.stage_models[stName];
+        const model = p.data.settings.stage_models[stName];
+        return model === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : model;
       }
       const topEl = document.getElementById('model-stage-' + stName);
       if (topEl) return topEl.value;
@@ -2446,7 +2457,7 @@
     }
 
     function onStageModelChange(changedStage) {
-      const cloudOpts = ['gemini_search', 'gemini_4_carbon', 'gemini_4_hydrogen', 'gemini', 'openai_compat', 'fal-ai/flux-1/schnell', 'nano-banana-2.1', 'nano-banana-2', 'nano-banana-pro', 'gpt-image-1', 'imagen-3.0-generate-002', 'dalle3', 'imagen3', 'stock', 'stock_video', 'elevenlabs', 'voai', 'edge', 'veo', 'kling', 'runway', 'hedra'];
+      const cloudOpts = ['gemini_search', 'gemini_4_carbon', 'gemini-4-hydrogen', 'gemini', 'openai_compat', 'fal-ai/flux-1/schnell', 'nano-banana-2.1', 'nano-banana-2', 'nano-banana-pro', 'gpt-image-1', 'imagen-3.0-generate-002', 'dalle3', 'imagen3', 'stock', 'stock_video', 'elevenlabs', 'voai', 'edge', 'veo', 'kling', 'runway', 'hedra'];
       const stages = ['research', 'script', 'scenes', 'prompts', 'images', 'voice', 'animation', 'presenter', 'subtitles', 'render', 'fact_check'];
       let cloudCount = 0;
       let localCount = 0;
@@ -2593,9 +2604,10 @@
         const sm = p.settings.stage_models;
         Object.keys(sm).forEach(st => {
           const el = document.getElementById('model-stage-' + st);
-          if (el && sm[st]) el.value = sm[st];
+          const stageModel = sm[st] === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : sm[st];
+          if (el && stageModel) el.value = stageModel;
           const cardSel = document.getElementById('stage-card-model-' + st);
-          if (cardSel && sm[st] && cardSel.value !== sm[st]) cardSel.value = sm[st];
+          if (cardSel && stageModel && cardSel.value !== stageModel) cardSel.value = stageModel;
         });
       }
       if (p.settings.cloud && typeof p.settings.cloud.enabled === 'boolean') {
@@ -3514,7 +3526,7 @@
         if (selRes) {
           selRes.innerHTML = `
             <option value="gemini" selected>Cloud: Google Gemini 3.8 Flash (推薦)</option>
-            <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
+            <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
             <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon</option>
             <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
             <option value="openai_compat">Cloud: OpenAI GPT-4o-mini</option>
@@ -3635,7 +3647,7 @@
           selRes.innerHTML = `
             <option value="gemini_search" selected>Cloud: Google Gemini (Search Grounding)</option>
             <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon (Search Grounding)</option>
-            <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
+            <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
             <option value="ollama">Local: Ollama (qwen3:8b)</option>
             <option value="none">Disabled (Skip Research)</option>
           `;
@@ -14386,8 +14398,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             <select style="padding:4px 8px; font-size:12px; border-radius:var(--radius-sm); background:var(--bg-canvas); color:var(--text-primary); border:1px solid var(--border-muted);" onchange="updateStudioStageModel('${stKey}', this.value)">
               <option value="ollama" ${currentSm === 'ollama' || !currentSm ? 'selected' : ''}>Local: Ollama (qwen3:8b)</option>
               <option value="gemini" ${currentSm === 'gemini' ? 'selected' : ''}>Cloud: Gemini 3.8 Flash</option>
-              <option value="gemini_4_hydrogen" ${currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
-              <option value="openai_compat" ${currentSm === 'openai_compat' ? 'selected' : ''}>Cloud: GPT-4o-mini</option>
+              <option value="gemini-4-hydrogen" ${currentSm === 'gemini-4-hydrogen' || currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
+              <option value="openai_compat" ${currentSm === 'openai_compat' ? 'selected' : ''}>Cloud: Configured OpenAI-compatible model</option>
+              <option value="gpt-6.2-astra" ${currentSm === 'gpt-6.2-astra' ? 'selected' : ''}>Cloud: OpenAI GPT-6.2 Astra</option>
+              <option value="gpt-6.2-sol" ${currentSm === 'gpt-6.2-sol' ? 'selected' : ''}>Cloud: OpenAI GPT-6.2 Sol</option>
+              <option value="gpt-6-luna" ${currentSm === 'gpt-6-luna' ? 'selected' : ''}>Cloud: OpenAI GPT-6 Luna</option>
             </select>
           </div>
         `;
@@ -14398,7 +14413,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               <label style="font-size:12px; font-weight:700; color:var(--text-muted); margin:0;">Storyboard Model:</label>
               <select style="padding:4px 8px; font-size:12px; border-radius:var(--radius-sm); background:var(--bg-canvas); color:var(--text-primary); border:1px solid var(--border-muted);" onchange="updateStudioStageModel('research', this.value)">
                 <option value="gemini" ${currentSm === 'gemini' || !currentSm ? 'selected' : ''}>Cloud: Gemini 3.8 Flash (推薦)</option>
-                <option value="gemini_4_hydrogen" ${currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
+                <option value="gemini-4-hydrogen" ${currentSm === 'gemini-4-hydrogen' || currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
                 <option value="gemini_4_carbon" ${currentSm === 'gemini_4_carbon' ? 'selected' : ''}>Cloud: Gemini 4 Carbon</option>
                 <option value="ollama" ${currentSm === 'ollama' ? 'selected' : ''}>Local: Ollama (qwen3:8b)</option>
                 <option value="openai_compat" ${currentSm === 'openai_compat' ? 'selected' : ''}>Cloud: GPT-4o-mini</option>
@@ -14412,7 +14427,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               <select style="padding:4px 8px; font-size:12px; border-radius:var(--radius-sm); background:var(--bg-canvas); color:var(--text-primary); border:1px solid var(--border-muted);" onchange="updateStudioStageModel('research', this.value)">
                 <option value="gemini_search" ${currentSm === 'gemini_search' || !currentSm ? 'selected' : ''}>Cloud: Gemini Search Grounding</option>
                 <option value="gemini_4_carbon" ${currentSm === 'gemini_4_carbon' ? 'selected' : ''}>Cloud: Gemini 4 Carbon</option>
-                <option value="gemini_4_hydrogen" ${currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
+                <option value="gemini-4-hydrogen" ${currentSm === 'gemini-4-hydrogen' || currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
                 <option value="ollama" ${currentSm === 'ollama' ? 'selected' : ''}>Local: Ollama</option>
                 <option value="none" ${currentSm === 'none' ? 'selected' : ''}>Disabled</option>
               </select>
@@ -21504,9 +21519,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             if (draft.script) document.getElementById('remotion-project-script').value = draft.script;
             if (p.duration_minutes != null) document.getElementById('remotion-project-duration').value = String(p.duration_minutes);
             if (p.language) document.getElementById('remotion-project-language').value = p.language;
-            if (p.research_provider) document.getElementById('remotion-research-provider').value = p.research_provider;
-            if (p.script_provider) document.getElementById('remotion-script-provider').value = p.script_provider;
-            if (p.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = p.fact_check_provider;
+            if (p.research_provider) document.getElementById('remotion-research-provider').value = p.research_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : p.research_provider;
+            if (p.script_provider) document.getElementById('remotion-script-provider').value = p.script_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : p.script_provider;
+            if (p.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = p.fact_check_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : p.fact_check_provider;
             if (p.style_pack) document.getElementById('remotion-style-pack').value = p.style_pack;
             if (p.aspect_ratio) document.getElementById('remotion-project-ratio').value = p.aspect_ratio;
             if (p.resolution) document.getElementById('remotion-project-resolution').value = p.resolution;
@@ -21700,9 +21715,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (params.automation_level) document.getElementById('remotion-automation-level').value = params.automation_level;
       if (params.duration_minutes != null) document.getElementById('remotion-project-duration').value = String(params.duration_minutes);
       if (params.language) document.getElementById('remotion-project-language').value = params.language;
-      if (params.research_provider) document.getElementById('remotion-research-provider').value = params.research_provider;
-      if (params.script_provider) document.getElementById('remotion-script-provider').value = params.script_provider;
-      if (params.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = params.fact_check_provider;
+      if (params.research_provider) document.getElementById('remotion-research-provider').value = params.research_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : params.research_provider;
+      if (params.script_provider) document.getElementById('remotion-script-provider').value = params.script_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : params.script_provider;
+      if (params.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = params.fact_check_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : params.fact_check_provider;
       if (params.style_pack) document.getElementById('remotion-style-pack').value = params.style_pack;
       if (params.presenter_placement) document.getElementById('remotion-presenter-placement').value = params.presenter_placement;
       if (params.voice_profile || params.default_avatar) _populateRemotionVoiceAndAvatarSelectors(params.voice_profile, params.default_avatar);

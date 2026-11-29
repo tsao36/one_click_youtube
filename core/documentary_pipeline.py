@@ -228,7 +228,7 @@ class DocumentaryPipeline(BasePipeline):
 
 
 
-        enabled = bool(cfg.get("script", {}).get("research_enabled", False)) or (res_prov in ("gemini_search", "gemini_4_carbon", "gemini_4_hydrogen"))
+        enabled = bool(cfg.get("script", {}).get("research_enabled", False)) or (res_prov in ("gemini_search", "gemini_4_carbon", "gemini-4-hydrogen", "gemini_4_hydrogen"))
 
 
 

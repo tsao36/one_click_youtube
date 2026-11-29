@@ -123,10 +123,10 @@
         <label>影片標題 / Title<input id="remotion-project-title" type="text" placeholder="可留白，預設使用主題" style="width:100%;box-sizing:border-box;margin-top:5px;"></label>
         <label>目標時長 / Length<select id="remotion-project-duration" style="width:100%;margin-top:5px;"><option value="0.5" selected>30 秒 · 0.5 min</option><option value="1">1 分鐘 · 1 min</option><option value="5">5 分鐘 · 5 min</option><option value="10">10 分鐘 · 10 min</option></select></label>
         <label>旁白語言 / Language<select id="remotion-project-language" style="width:100%;margin-top:5px;"><option value="Traditional Chinese" selected>Traditional Chinese (台灣繁體中文)</option><option value="English">English</option><option value="Japanese">Japanese</option><option value="Spanish">Spanish</option></select></label>
-        <label>研究模型 / Research LLM<select id="remotion-research-provider" style="width:100%;margin-top:5px;"><option value="gemini_search" selected>Cloud: Gemini Search Grounding</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini_4_hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="openai_compat">Cloud: GPT-6 Luna</option><option value="ollama">Local fallback: qwen3:8b</option><option value="none">Disabled</option></select></label>
-        <label>腳本模型 / Script LLM<select id="remotion-script-provider" style="width:100%;margin-top:5px;"><option value="openai_compat" selected>Cloud: GPT-6 Luna</option><option value="gemini">Cloud: Gemini Flash</option><option value="gemini_4_hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
+        <label>研究模型 / Research LLM<select id="remotion-research-provider" style="width:100%;margin-top:5px;"><option value="gemini_search" selected>Cloud: Gemini Search Grounding</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="openai_compat">Cloud: GPT-6 Luna</option><option value="ollama">Local fallback: qwen3:8b</option><option value="none">Disabled</option></select></label>
+        <label>腳本模型 / Script LLM<select id="remotion-script-provider" style="width:100%;margin-top:5px;"><option value="openai_compat" selected>Cloud: Configured OpenAI-compatible model</option><option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option><option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option><option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option><option value="gemini">Cloud: Gemini Flash</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
         <label>Remotion 風格套件 / Style Pack<select id="remotion-style-pack" style="width:100%;margin-top:5px;"><option value="auto_all" selected>🤖 Auto All 全庫智能匹配</option><option value="rve_templates">🧩 RVE Community 81 Templates</option><option value="rve">📊 RVE 動態圖表套件</option><option value="modern_tech_explainer">✨ Gary Chen 現代科技解說</option><option value="coordinate_zero">🧭 座標零 桌面實驗室</option><option value="finance_market">📈 金融市場與財報</option><option value="archival_history">📜 歷史檔案與編年</option><option value="vox_journalism">🗞️ Vox 深度調查</option><option value="fox_documentary">📌 fOx 紀錄片資訊卡</option></select></label>
-        <label>事實查核 / Fact Check LLM<select id="remotion-fact-check-provider" style="width:100%;margin-top:5px;"><option value="openai_compat" selected>Cloud: GPT-6 Luna</option><option value="gemini_4_hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini">Cloud: Gemini Flash</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
+        <label>事實查核 / Fact Check LLM<select id="remotion-fact-check-provider" style="width:100%;margin-top:5px;"><option value="openai_compat" selected>Cloud: GPT-6 Luna</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini">Cloud: Gemini Flash</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
         <label>聲音形象 / Voice Profile<select id="remotion-voice-select" style="width:100%;margin-top:5px;"><option value="">載入音色中...</option></select></label>
         <label>虛擬講者 / Avatar Presenter<select id="remotion-avatar-select" style="width:100%;margin-top:5px;"><option value="">(不使用虛擬講者)</option></select></label>
         <label>講者出鏡位置 / Placement<select id="remotion-presenter-placement" onchange="onRemotionPresenterPlacementChange()" style="width:100%;margin-top:5px;"><option value="none" selected>🚫 不出鏡 Pure Remotion</option><option value="intro">🎬 僅開頭 Scene 1</option><option value="intro_outro">🎯 開頭 + 結尾</option><option value="intro_middle_outro">⭐ 開頭 + 中間 + 結尾</option><option value="chapters">📑 各章節開頭</option><option value="all">🎙️ 全片講者</option></select></label>
@@ -692,7 +692,7 @@
               <select id="model-stage-research" data-ui-change="static_065">
                 <option value="gemini_search" selected>Cloud: Google Gemini (Search Grounding)</option>
                 <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon (Search Grounding)</option>
-                <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
+                <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
                 <option value="ollama">Local: Ollama (qwen3:8b)</option>
                 <option value="none">Disabled (Skip Research)</option>
               </select>
@@ -702,9 +702,11 @@
               <select id="model-stage-script" data-ui-change="static_066">
                 <option value="ollama" selected>Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
-                <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="openai_compat">Cloud: OpenAI GPT-4o-mini</option>
-                <option value="gpt-6-luna">Cloud: GPT-6 Luna</option>
+                <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
+                <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
+                <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
+                <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
+                <option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option>
               </select>
             </div>
             <div class="form-group">
@@ -712,7 +714,7 @@
               <select id="model-stage-scenes" data-ui-change="static_067">
                 <option value="ollama" selected>Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
-                <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
+                <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
                 <option value="openai_compat">Cloud: OpenAI GPT-4o-mini</option>
               </select>
             </div>
@@ -721,7 +723,7 @@
               <select id="model-stage-prompts" data-ui-change="static_068">
                 <option value="ollama" selected>Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
-                <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
+                <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
                 <option value="openai_compat">Cloud: OpenAI GPT-4o-mini</option>
               </select>
             </div>
@@ -729,7 +731,7 @@
               <label id="label-stage-model-fact-check">Fact Check LLM</label>
               <select id="model-stage-fact-check" data-ui-change="static_301">
                 <option value="openai_compat" selected>Cloud: GPT-6 Luna (Recommended)</option>
-                <option value="gemini_4_hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
+                <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
                 <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon</option>
                 <option value="gemini">Cloud: Gemini Flash</option>
                 <option value="ollama">Local: Ollama (qwen3:8b)</option>
