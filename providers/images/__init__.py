@@ -932,7 +932,8 @@ class NanoBanana21ImageProvider(ImageProvider):
                     "data": ref_b64
                 }
             })
-            ref_prompt = (
+            ref_instruction = req.extra.get("reference_image_instruction")
+            ref_prompt = f"{ref_instruction} {enhanced_prompt}" if ref_instruction else (
                 f"AUTHENTIC REFERENCE PHOTO PROVIDED: The attached photo is the authentic, real-life reference photo of {char_name or 'the character'}. "
                 f"You MUST use this reference photo as the primary facial likeness anchor. "
                 f"Strictly replicate the real person's facial features, facial structure, eye shape, nose shape, hairline, and recognizable facial likeness "

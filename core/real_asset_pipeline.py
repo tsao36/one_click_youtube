@@ -9,7 +9,7 @@ Pipeline (all steps cache to <project>/assets/real and research/real_assets.json
 2. mine       - download short windows of each video (<=1080p) and extract sharp, de-duplicated frames
 3. caption    - Gemini vision describes every asset and flags unusable ones (burned-in subs, logos, blur)
 4. match      - Gemini picks the best asset per scene; low scores are left to the AI generator
-5. apply      - writes images/scene_XXX.png (real), backs up the previous AI image, marks the scene
+5. apply      - writes real assets and backs up AI images; later reuses are restyled when references are supported
 
 Scenes that are not matched keep their AI image / generate normally.
 """
@@ -517,17 +517,107 @@ def _fit_native(src: Path, dest: Path, w: int = 1920, h: int = 1080) -> None:
     upscale_image_to_1080p(src, dest, target_w=w, target_h=h, allow_blur_backdrop=True)
 
 
+def _asset_fingerprint(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _stylize_reused_asset(project, scene, source_path: Path, output_path: Path) -> tuple[dict[str, Any] | None, str]:
+    """Create a style-matched image-to-image derivative for a repeated real asset."""
+    from agents.prompt_generator import project_style
+    from core.config import load_settings
+    from providers.images import ImageRequest, NanoBanana21ImageProvider, get_image_provider
+
+    project_settings = project.settings
+    style_settings = dict(project_settings)
+    style_settings["visual_styles"] = load_settings().get("visual_styles", {})
+    style = project_style(style_settings, int(project.data.settings.get("seed", 12345)))
+    style_key = style.get("key") or ""
+    model = (project.data.settings.get("stage_models") or {}).get("images") or project_settings.get("images", {}).get("provider", "")
+    if not model:
+        return None, style_key
+
+    try:
+        provider = get_image_provider(model, project_settings)
+    except Exception as exc:
+        log.warning("Cannot select an image provider to stylize reused asset in scene %s: %s", scene.scene_id, exc)
+        return None, style_key
+
+    if not isinstance(provider, NanoBanana21ImageProvider):
+        fallback_model = project_settings.get("images", {}).get("provider", "")
+        try:
+            fallback_provider = get_image_provider(fallback_model, project_settings)
+        except Exception:
+            fallback_provider = None
+        if isinstance(fallback_provider, NanoBanana21ImageProvider):
+            model, provider = fallback_model, fallback_provider
+        else:
+            log.info("Skipping duplicate real-asset stylization for scene %s: provider %s does not support photo references", scene.scene_id, model)
+            return None, style_key
+    available, reason = provider.available()
+    if not available:
+        log.warning("Skipping duplicate real-asset stylization for scene %s: %s", scene.scene_id, reason)
+        return None, style_key
+
+    scene_description = scene.prompt or scene.visual_description or ""
+    style_description = ", ".join(filter(None, (
+        style.get("style"), style.get("lighting"), style.get("lens"), style.get("mood"),
+    )))
+    prompt = (
+        f"Restyle the attached online source photo as a scene in this project's selected visual style: {style_description}. "
+        "Keep the same factual subject, people, objects, setting, and overall composition from the source photo. "
+        "Use the scene description only to guide the intended crop and emphasis; do not invent people, props, locations, text, or events. "
+        f"Scene description: {scene_description or 'Preserve the source photograph content.'}"
+    )
+    images_cfg = project_settings.get("images", {})
+    req = ImageRequest(
+        prompt=prompt,
+        negative=style.get("negative", ""),
+        seed=scene.seed or scene.scene_id * 101,
+        width=int(images_cfg.get("width") or 1920),
+        height=int(images_cfg.get("height") or 1080),
+        steps=int(images_cfg.get("steps", 25)),
+        cfg=float(images_cfg.get("cfg", 6.5)),
+        output=output_path,
+        extra={
+            "reference_image": str(source_path),
+            "reference_image_instruction": (
+                "Treat the attached image as the real source photograph to be stylistically re-rendered. "
+                "Preserve its actual subject identity, scene facts, and composition while changing only the illustration medium."
+            ),
+        },
+    )
+    generated_meta = provider._generate_sync_legacy(req)
+    generated_meta.update({
+        "billing_mode": "standard",
+        "rate_per_image": provider.rate_per_image * (2 if provider.supports_batch else 1),
+    })
+    generated_meta["style_key"] = style_key
+    return generated_meta, style_key
+
+
 def apply_assignments(project, assign: dict[int, dict[str, Any]]) -> list[int]:
     pool = load_pool(project)
     by_id = {a["id"]: a for a in pool["assets"]}
     d = _asset_dir(project)
     backup = project.path("images", "_ai_backup")
     applied: list[int] = []
+    used_asset_keys: set[str] = set()
     from core.models import Status  # type: ignore
     from core.image_upscaler import upscale_image_to_1080p, is_image_low_resolution
     for s in project.scenes:
         pick = assign.get(s.scene_id)
         if not pick:
+            existing_meta = s.image.meta or {}
+            prior_asset_id = existing_meta.get("source_asset_id") or existing_meta.get("asset_id")
+            prior_asset = by_id.get(prior_asset_id)
+            if prior_asset:
+                prior_path = d / prior_asset["file"]
+                if prior_path.is_file():
+                    used_asset_keys.update((f"id:{prior_asset_id}", f"sha256:{_asset_fingerprint(prior_path)}"))
             continue
         a = by_id[pick["asset"]]
         out = project.path("images", f"{s.tag}.png")
@@ -536,23 +626,52 @@ def apply_assignments(project, assign: dict[int, dict[str, Any]]) -> list[int]:
             shutil.copy2(out, backup / out.name)
 
         src_asset_path = d / a["file"]
+        asset_keys = {f"id:{a['id']}"}
+        if src_asset_path.is_file():
+            asset_keys.add(f"sha256:{_asset_fingerprint(src_asset_path)}")
+        is_reused_asset = bool(asset_keys & used_asset_keys)
+        used_asset_keys.update(asset_keys)
+        style_meta = None
+        style_key = ""
+        style_generated = False
+        style_error = None
+        existing_meta = s.image.meta or {}
+        if is_reused_asset:
+            current_style_key = (project.settings.get("video") or {}).get("visual_style", "cinematic_documentary")
+            style_key = current_style_key
+            existing_output = project.abs(s.image.path) if s.image.path else None
+            if (
+                existing_meta.get("stylized_from_real_asset")
+                and existing_meta.get("source_asset_id") == a["id"]
+                and existing_meta.get("style_key") == current_style_key
+                and existing_output and existing_output.is_file()
+            ):
+                style_meta = existing_meta
+            else:
+                try:
+                    style_meta, style_key = _stylize_reused_asset(project, s, src_asset_path, out)
+                    style_generated = bool(style_meta)
+                except Exception as style_err:
+                    style_error = str(style_err)
+                    log.warning("Stylizing repeated real asset %s for scene %s failed; keeping the source photo: %s", a["id"], s.scene_id, style_err)
         is_low, w_orig, h_orig = is_image_low_resolution(src_asset_path)
         enhance_info = None
 
-        if a.get("lowres") or is_low:
-            # Low resolution vintage photo / video frame: always AI upscale to 1920x1080
-            is_face = (s.visual_type in ("authentic_portrait", "talking_head")) or any(
-                k in (a.get("caption") or "").lower() for k in ["portrait", "face", "actor", "shouting", "man", "woman", "helmet"]
-            )
-            try:
-                enhance_info = upscale_image_to_1080p(
-                    src_asset_path, out, target_w=1920, target_h=1080, face_enhance=is_face, allow_blur_backdrop=True
+        if not style_meta:
+            if a.get("lowres") or is_low:
+                # Low resolution vintage photo / video frame: always AI upscale to 1920x1080
+                is_face = (s.visual_type in ("authentic_portrait", "talking_head")) or any(
+                    k in (a.get("caption") or "").lower() for k in ["portrait", "face", "actor", "shouting", "man", "woman", "helmet"]
                 )
-            except Exception as up_err:
-                log.warning("AI upscale failed for asset %s, using fit fallback: %s", a["id"], up_err)
-                _fit_16x9(src_asset_path, out, w=1920, h=1080)
-        else:
-            _fit_16x9(src_asset_path, out)
+                try:
+                    enhance_info = upscale_image_to_1080p(
+                        src_asset_path, out, target_w=1920, target_h=1080, face_enhance=is_face, allow_blur_backdrop=True
+                    )
+                except Exception as up_err:
+                    log.warning("AI upscale failed for asset %s, using fit fallback: %s", a["id"], up_err)
+                    _fit_16x9(src_asset_path, out, w=1920, h=1080)
+            else:
+                _fit_16x9(src_asset_path, out)
 
         clip = project.path("animation", f"{s.tag}.mp4")
         if clip.exists():
@@ -566,7 +685,7 @@ def apply_assignments(project, assign: dict[int, dict[str, Any]]) -> list[int]:
         s.image.error = None
         orig_w = a.get("width") or w_orig
         orig_h = a.get("height") or h_orig
-        meta_dict = {
+        source_meta = {
             "provider": "real_asset", "asset_id": a["id"], "asset_kind": a["kind"], "source": a["source"],
             "source_title": a["source_title"], "source_url": a["source_url"], "license": a.get("license"),
             "author": a.get("author"), "match_score": pick["score"], "caption": a.get("caption"),
@@ -575,6 +694,28 @@ def apply_assignments(project, assign: dict[int, dict[str, Any]]) -> list[int]:
             "original_width": orig_w, "original_height": orig_h,
             "media_source": "stock_portrait", "is_stock": True,
         }
+        meta_dict = dict(style_meta or {})
+        meta_dict.update(source_meta)
+        if style_meta:
+            meta_dict.update({
+                "provider": style_meta.get("provider", "real_asset_stylized"),
+                "model": style_meta.get("model"),
+                "is_ai": True,
+                "stylized_from_real_asset": True,
+                "source_asset_id": a["id"],
+                "source_provider": "real_asset",
+                "style_key": style_key,
+                "width": style_meta.get("width") or source_meta["width"],
+                "height": style_meta.get("height") or source_meta["height"],
+            })
+            if style_generated and style_meta.get("is_cloud"):
+                project.data.usage.images_cloud += 1
+            elif style_generated:
+                project.data.usage.images_local += 1
+        if is_reused_asset:
+            meta_dict["duplicate_style_status"] = "completed" if style_meta else "skipped"
+            if style_error:
+                meta_dict["duplicate_style_error"] = style_error
         if enhance_info or a.get("lowres"):
             meta_dict["enhanced"] = True
             meta_dict["upscaled"] = True
