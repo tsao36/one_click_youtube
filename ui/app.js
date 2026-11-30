@@ -4930,8 +4930,10 @@
         if (dramaTopicEl) dramaTopicEl.value = '';
       } catch (err) {
         console.error("Project creation failed:", err);
-        alert(`Failed to create project: ${err.message}`);
-        showToast(`❌ Error creating project: ${err.message}`);
+        const message = String(err.message || 'Unknown creation error');
+        const isDurationWarning = message.startsWith('⚠️ Creation stopped:');
+        alert(isDurationWarning ? message : `Failed to create project: ${message}`);
+        showToast(isDurationWarning ? message : `❌ Error creating project: ${message}`, isDurationWarning ? 10000 : 4000);
       } finally {
         if (btn) {
           btn.disabled = false;

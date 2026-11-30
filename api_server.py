@@ -642,6 +642,32 @@ def create_project(req: CreateProjectRequest, background_tasks: BackgroundTasks)
         raise HTTPException(status_code=400, detail="Topic cannot be blank. Please enter a video topic.")
     req.topic = req.topic.strip()
 
+    if req.project_mode in (None, "documentary") and req.user_research:
+        from core.documentary_pipeline import _creator_json_dossier
+        imported = _creator_json_dossier(req.user_research)
+        if imported:
+            imported_script = imported[1]
+            script_units = int(imported_script.get("word_count") or 0)
+            speech_rate = float(load_settings().get("script", {}).get("speech_rate_wpm", 150))
+            from agents.script_writer import target_words
+            max_units = target_words(req.duration_minutes, speech_rate, req.language)
+            is_cjk_language = any(token in req.language.lower() for token in (
+                "chinese", "mandarin", "cantonese", "traditional", "simplified", "taiwan", "中文", "國語", "普通話", "華語",
+            ))
+            effective_rate = max(speech_rate, 220.0) if is_cjk_language else speech_rate
+            if script_units > max_units:
+                estimated_minutes = script_units / max(1.0, effective_rate)
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"⚠️ Creation stopped: your Creator JSON script exceeds the selected "
+                        f"{req.duration_minutes:g}-minute target. It contains {script_units:,} spoken units "
+                        f"(about {estimated_minutes:.1f} minutes at the configured narration rate; the target "
+                        f"allows about {max_units:,}). Shorten the script or choose a longer duration. "
+                        "No project was created."
+                    ),
+                )
+
     profiles = list_profiles()
     resolved_voice_profile = None
     if req.voice_profile and req.voice_profile not in KNOWN_VOICE_PROVIDERS:
