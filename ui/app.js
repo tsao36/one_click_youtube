@@ -4826,7 +4826,8 @@
       const musicCatEl = document.getElementById('music-category-select');
       const musicProgEl = document.getElementById('music-progression-select');
       const musicCategory = musicCatEl ? musicCatEl.value : 'auto';
-      const musicTrack = (musicCategory === 'none') ? 'none' : (musicSelectEl ? musicSelectEl.value : 'auto');
+      const selectedMusic = musicSelectEl ? musicSelectEl.value : 'auto';
+      const musicTrack = musicCategory === 'none' ? 'none' : (selectedMusic === musicCategory ? 'auto' : selectedMusic);
       const musicProgression = musicProgEl ? musicProgEl.value : 'narrative_evolving';
       const musicVolEl = document.getElementById('music-volume');
       const musicVolume = musicVolEl ? parseFloat(musicVolEl.value) : -16.0;
@@ -7513,14 +7514,21 @@
     let currentPreviewAudio = null;
 
     const MUSIC_CAT_META = {
-      'tech_futuristic': { icon: '🚀', label: 'Tech & Sci-Fi', desc: 'Electronic synths & futuristic tech', bg: '#0c2a4a', color: '#60a5fa', border: '#1d4ed8' },
-      'cinematic_documentary': { icon: '🎬', label: 'Cinematic Documentary', desc: 'Acoustic strings & historical storytelling', bg: '#3d260f', color: '#fbbf24', border: '#b45309' },
-      'mystery_cosmic': { icon: '🌌', label: 'Dark Mystery & Space', desc: 'Cosmic drones & unexplained enigmas', bg: '#281442', color: '#c084fc', border: '#7e22ce' },
-      'calm_focus': { icon: '🌿', label: 'Calm & Focus', desc: 'Soft ambient pads & meditative study vibes', bg: '#0d3326', color: '#34d399', border: '#059669' },
-      'dramatic_tension': { icon: '⚡', label: 'Dramatic Tension', desc: 'Low bass drones & investigative pulses', bg: '#3b141e', color: '#f87171', border: '#dc2626' },
-      'uplifting_inspirational': { icon: '✨', label: 'Uplifting & Wonder', desc: 'Inspiring harmonies & breakthrough discoveries', bg: '#332d0c', color: '#fde047', border: '#ca8a04' },
-      'custom': { icon: '📁', label: 'Custom / Other', desc: 'Custom uploaded ambient tracks', bg: '#1e293b', color: '#94a3b8', border: '#475569' }
+      'happy': { icon: '😊', label: 'Happy', desc: 'Hopeful and uplifting', bg: '#332d0c', color: '#fde047', border: '#ca8a04' },
+      'chill': { icon: '🌿', label: 'Chill', desc: 'Calm and relaxed', bg: '#0d3326', color: '#34d399', border: '#059669' },
+      'heavy': { icon: '⚡', label: 'Heavy', desc: 'Serious and intense', bg: '#3b141e', color: '#f87171', border: '#dc2626' },
+      'mysterious': { icon: '🌌', label: 'Mysterious', desc: 'Suspenseful and unknown', bg: '#281442', color: '#c084fc', border: '#7e22ce' },
     };
+
+    function getTrackMoodCategory(track) {
+      const aliases = {
+        happy: 'happy', uplifting_inspirational: 'happy', conclusion: 'happy', hook: 'happy',
+        chill: 'chill', calm_focus: 'chill', cinematic_documentary: 'chill', documentary_cinematic: 'chill', tech_futuristic: 'chill', ambient: 'chill', explanation: 'chill',
+        heavy: 'heavy', dramatic_tension: 'heavy', serious: 'heavy',
+        mysterious: 'mysterious', mystery_cosmic: 'mysterious', revelation: 'mysterious'
+      };
+      return aliases[(track.category || '').toLowerCase()] || 'chill';
+    }
 
     function getMusicCategoryMeta(key) {
       return MUSIC_CAT_META[key] || {
@@ -7534,11 +7542,11 @@
     }
 
     function buildCategorizedSelectOptions(tracks, curVal) {
-      let html = '<option value="auto">✨ Auto (Smart Content-Matched Ambient)</option>';
-      const orderedCats = ['tech_futuristic', 'cinematic_documentary', 'mystery_cosmic', 'calm_focus', 'dramatic_tension', 'uplifting_inspirational', 'custom'];
+      let html = '<option value="auto">✨ AI Select Mood</option>';
+      const orderedCats = ['happy', 'chill', 'heavy', 'mysterious'];
 
       orderedCats.forEach(catKey => {
-        const catTracks = tracks.filter(t => (t.category || '').toLowerCase() === catKey);
+        const catTracks = tracks.filter(t => getTrackMoodCategory(t) === catKey);
         if (catTracks.length > 0) {
           const meta = getMusicCategoryMeta(catKey);
           html += `<optgroup label="${meta.icon} ${meta.label} (${catTracks.length})">`;
@@ -7550,19 +7558,7 @@
         }
       });
 
-      // Any remaining categories not in orderedCats
-      const otherCats = [...new Set(tracks.map(t => t.category))].filter(c => c && !orderedCats.includes(c));
-      otherCats.forEach(catKey => {
-        const catTracks = tracks.filter(t => t.category === catKey);
-        if (catTracks.length > 0) {
-          const meta = getMusicCategoryMeta(catKey);
-          html += `<optgroup label="${meta.icon} ${meta.label}">`;
-          catTracks.forEach(t => {
-            html += `<option value="${t.filename}">${t.name} (${t.size_mb} MB)</option>`;
-          });
-          html += `</optgroup>`;
-        }
-      });
+      tracks.forEach(t => { html += `<option value="${t.filename}">${t.name} (${t.size_mb} MB)</option>`; });
 
       html += '<option value="none">None (Voice Only, No Music)</option>';
       return html;
@@ -8278,7 +8274,7 @@
       const pillsContainer = document.getElementById('music-category-pills');
       if (!pillsContainer) return;
 
-      const orderedCats = ['all', 'tech_futuristic', 'cinematic_documentary', 'mystery_cosmic', 'calm_focus', 'dramatic_tension', 'uplifting_inspirational', 'custom'];
+      const orderedCats = ['all', 'happy', 'chill', 'heavy', 'mysterious'];
       let html = '';
 
       orderedCats.forEach(catKey => {
@@ -8291,8 +8287,7 @@
           label = 'All Types';
           icon = '🎵';
         } else {
-          count = cachedMusicTracks.filter(t => (t.category || '').toLowerCase() === catKey).length;
-          if (count === 0 && catKey === 'custom') return; // hide custom if empty
+          count = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === catKey).length;
           const meta = getMusicCategoryMeta(catKey);
           label = meta.label;
           icon = meta.icon;
@@ -8324,7 +8319,7 @@
 
       let filtered = cachedMusicTracks;
       if (activeMusicCategory && activeMusicCategory !== 'all') {
-        filtered = cachedMusicTracks.filter(t => (t.category || '').toLowerCase() === activeMusicCategory);
+        filtered = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === activeMusicCategory);
       }
 
       if (!filtered.length) {
@@ -8338,9 +8333,10 @@
 
       let html = '<div style="display:flex; flex-direction:column; gap:10px;">';
       filtered.forEach(t => {
-        const meta = getMusicCategoryMeta(t.category);
+        const trackMood = getTrackMoodCategory(t);
+        const meta = getMusicCategoryMeta(trackMood);
         html += `
-          <div style="background: #080d16; border: 1px solid var(--card-border); padding: 14px 18px; border-radius: var(--radius); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; transition: border-color 0.15s ease;">
+          <div data-music-track="${encodeURIComponent(t.filename)}" style="background: #080d16; border: 1px solid var(--card-border); padding: 14px 18px; border-radius: var(--radius); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; transition: border-color 0.15s ease;">
             <div style="display: flex; align-items: flex-start; gap: 14px; flex: 1; min-width: 280px;">
               <div style="font-size: 28px; background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
                 ${meta.icon}
@@ -8360,7 +8356,7 @@
                       ⚠️ Speech Intrusive (Vocal/Abrasive)
                     </span>
                   ` : '')}
-                  ${t.mood ? `<span style="font-size: 11px; color: #94a3b8; background: #1e293b; padding: 2px 7px; border-radius: 6px;">${t.mood}</span>` : ''}
+        ${t.mood ? `<span style="font-size: 11px; color: #94a3b8; background: #1e293b; padding: 2px 7px; border-radius: 6px;">${getMusicCategoryMeta(getTrackMoodCategory(t)).label}</span>` : ''}
                 </div>
                 ${t.description ? `<div style="font-size: 12px; color: #94a3b8; line-height: 1.4; margin-bottom: 5px;">${t.description}</div>` : ''}
                 <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">
@@ -8371,6 +8367,14 @@
 
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <audio controls src="${t.url}" preload="none" style="height: 34px; width: 220px;"></audio>
+              <select class="music-track-mood-select" aria-label="Mood for ${t.name}" style="padding: 7px 9px; border-radius: 6px; background: #0f172a; border: 1px solid #334155; color: #e2e8f0;">
+                <option value="happy" ${trackMood === 'happy' ? 'selected' : ''}>Happy</option>
+                <option value="chill" ${trackMood === 'chill' ? 'selected' : ''}>Chill</option>
+                <option value="heavy" ${trackMood === 'heavy' ? 'selected' : ''}>Heavy</option>
+                <option value="mysterious" ${trackMood === 'mysterious' ? 'selected' : ''}>Mysterious</option>
+              </select>
+              <button class="btn-sec" onclick="categorizeLibraryTrack(this, 'manual')" style="padding: 7px 10px; font-size: 12px;">Save Mood</button>
+              <button class="btn-sec" onclick="categorizeLibraryTrack(this, 'typesafe')" style="padding: 7px 10px; font-size: 12px; color: #c4b5fd; border-color: #7c3aed;" title="Ask TypeSafe Jev to classify this track">✨ TypeSafe Jev</button>
               <button class="btn-sec" onclick="applyMusicToActiveProject('${t.filename}')" style="padding: 7px 14px; font-size: 12px; font-weight: 600; color: #93c5fd; border-color: #2563eb;" title="Apply this track to the active project">
                 ✓ Use in Project
               </button>
@@ -8383,6 +8387,34 @@
       });
       html += '</div>';
       listEl.innerHTML = html;
+    }
+
+    async function categorizeLibraryTrack(button, mode) {
+      const row = button.closest('[data-music-track]');
+      if (!row) return;
+      const moodSelect = row.querySelector('.music-track-mood-select');
+      const oldText = button.textContent;
+      button.disabled = true;
+      button.textContent = mode === 'typesafe' ? '⏳ Jev...' : '⏳ Saving...';
+      try {
+        const result = await apiJson('/api/music/categorize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: decodeURIComponent(row.dataset.musicTrack),
+            mode,
+            mood: mode === 'manual' ? moodSelect?.value : undefined
+          })
+        });
+        await loadMusicTracks();
+        if (typeof showToast === 'function') {
+          showToast(`✓ ${result.filename} categorized as ${result.mood}`);
+        }
+      } catch (error) {
+        alert(`Could not categorize track: ${error.message}`);
+        button.disabled = false;
+        button.textContent = oldText;
+      }
     }
 
         function onCreatorMusicCategoryChange(catKey) {
@@ -8423,29 +8455,22 @@
       let html = '';
 
       if (catKey === 'auto') {
-        html += '<option value="auto" selected>✨ 🎯 依主題與章節智慧匹配輪播 (Smart Auto-Match)</option>';
-        // Include optgroups for all categories so user can still see everything
-        const orderedCats = ['tech_futuristic', 'cinematic_documentary', 'dramatic_tension', 'mystery_cosmic', 'uplifting_inspirational', 'calm_focus', 'custom'];
+        html += '<option value="auto" selected>✨ AI Select Mood</option>';
+        const orderedCats = ['happy', 'chill', 'heavy', 'mysterious'];
         orderedCats.forEach(ck => {
-          const catTracks = cachedMusicTracks.filter(t => (t.category || '').toLowerCase() === ck);
+          const catTracks = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === ck);
           if (catTracks.length > 0) {
             const meta = getMusicCategoryMeta(ck);
             html += `<optgroup label="${meta.icon} ${meta.label} (${catTracks.length})">`;
-            html += `<option value="${ck}">🎲 隨機挑選 ${meta.label}</option>`;
             catTracks.forEach(t => {
               html += `<option value="${t.filename}">${t.name} — ${t.mood || meta.label} (${t.size_mb} MB)</option>`;
             });
             html += `</optgroup>`;
           }
         });
-      } else if (catKey === 'custom') {
-        html += '<option value="auto">🎲 在所有原聲中隨機 (Random All)</option>';
-        cachedMusicTracks.forEach(t => {
-          html += `<option value="${t.filename}">${t.name} [${t.category}] (${t.size_mb} MB)</option>`;
-        });
       } else {
         const meta = getMusicCategoryMeta(catKey);
-        const catTracks = cachedMusicTracks.filter(t => (t.category || '').toLowerCase() === catKey);
+        const catTracks = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === catKey);
         html += `<option value="${catKey}" selected>🎲 隨機挑選 ${meta.label} (${catTracks.length} 首輪播)</option>`;
         catTracks.forEach(t => {
           html += `<option value="${t.filename}">${t.name} — ${t.mood || meta.label} (${t.size_mb} MB)</option>`;
@@ -8461,8 +8486,8 @@
       if (catKey === 'none') return;
 
       let pool = cachedMusicTracks;
-      if (catKey !== 'auto' && catKey !== 'custom') {
-        pool = cachedMusicTracks.filter(t => (t.category || '').toLowerCase() === catKey);
+      if (catKey !== 'auto') {
+        pool = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === catKey);
       }
       if (!pool.length) return;
 
@@ -8503,8 +8528,8 @@
 
       let filename = trackVal;
       if (!trackVal || trackVal === 'auto' || trackVal in MUSIC_CAT_META) {
-        const targetCat = (trackVal in MUSIC_CAT_META) ? trackVal : ((catVal in MUSIC_CAT_META) ? catVal : 'tech_futuristic');
-        const subset = cachedMusicTracks.filter(t => t.category === targetCat);
+        const targetCat = (trackVal in MUSIC_CAT_META) ? trackVal : ((catVal in MUSIC_CAT_META) ? catVal : 'chill');
+        const subset = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === targetCat);
         filename = subset.length ? subset[0].filename : (cachedMusicTracks.length ? cachedMusicTracks[0].filename : 'tech_futuristic/Deliberate_Thought.mp3');
       }
       playAmbientPreview(`/api/music/audio/${filename}`, 'btn-preview-music');
@@ -8514,7 +8539,7 @@
       if (!trackVal || trackVal === 'none') return;
       let filename = trackVal;
       if (trackVal === 'auto' || trackVal in MUSIC_CAT_META) {
-        const subset = trackVal in MUSIC_CAT_META ? cachedMusicTracks.filter(t => t.category === trackVal) : cachedMusicTracks;
+        const subset = trackVal in MUSIC_CAT_META ? cachedMusicTracks.filter(t => getTrackMoodCategory(t) === trackVal) : cachedMusicTracks;
         filename = subset.length ? subset[0].filename : 'tech_futuristic/Deliberate_Thought.mp3';
       }
       playAmbientPreview(`/api/music/audio/${filename}`, null);
@@ -8834,7 +8859,7 @@
               clearInterval(interval);
               if (btn) {
                 btn.disabled = false;
-                btn.textContent = "✨ Grade with TypeSafe AI (Jev)";
+                btn.textContent = "⚙ Grade Voiceover Safety (Jev)";
               }
               if (st.error) {
                 alert("Grading finished with error: " + st.error);
@@ -8849,7 +8874,7 @@
         }, 1500);
       } catch (err) {
         alert("Error starting TypeSafe grading: " + err.message);
-        if (btn) { btn.disabled = false; btn.textContent = "✨ Grade with TypeSafe AI (Jev)"; }
+        if (btn) { btn.disabled = false; btn.textContent = "⚙ Grade Voiceover Safety (Jev)"; }
       }
     }
 
@@ -10491,6 +10516,7 @@
       stageData.current_vibe = val;
       stageData.music_settings = stageData.music_settings || {};
       stageData.music_settings.vibe = val;
+      stageData.music_settings.category = val;
       try {
         await apiRequest(`/api/projects/${currentProjectId}/stage_data/music`, {
           method: 'PUT',
@@ -11416,11 +11442,7 @@
         const totalDur = data.total_duration || 0;
         const topic = data.topic || '';
 
-        const movementNames = [
-          { title: "Movement 1: 引言與氛圍鋪墊 (Opening Context & Atmosphere)", defaultEnergy: "LOW / MID", desc: "引導觀眾進入紀錄片核心主題，營造沉浸式宏觀背景氣氛。" },
-          { title: "Movement 2: 深入探討與張力起伏 (Deep Dive & Rising Stakes)", defaultEnergy: "MID / HIGH", desc: "隨劇情深入探討核心衝突、技術困境或調查轉折，節奏張力遞增。" },
-          { title: "Movement 3: 終章昇華與未來啟示 (Outlook & Climax Resolution)", defaultEnergy: "HIGH / UPLIFTING", desc: "收尾結語、總結思考與願景展望，激昂或沉穩昇華觀眾情緒。" }
-        ];
+        const movementNames = [{ title: "Video-wide mood", defaultEnergy: "MOOD MATCH", desc: "One mood and matching ambient track for the full video." }];
         const currentVibe = data.current_vibe || (mSettings && mSettings.vibe) || 'auto';
 
         bodyHtml = `
@@ -11446,13 +11468,11 @@
                 <span>🎭</span> 配樂基調 (Music Vibe):
               </label>
               <select id="insp-music-vibe-select" style="min-width: 240px; padding: 6px 12px; font-size: 12px; border-radius: var(--radius-sm); background: #040814; color: #60a5fa; border: 1px solid #3b82f6; font-weight: 600;" onchange="onInspectorMusicVibeChange(this.value)">
-                <option value="auto" ${(!currentVibe || currentVibe === 'auto') ? 'selected' : ''}>🤖 自動語意推論 (Auto Semantic Grounding)</option>
-                <option value="tech_futuristic" ${currentVibe === 'tech_futuristic' ? 'selected' : ''}>🔬 科技未來 (Tech & Sci-Fi)</option>
-                <option value="cinematic_documentary" ${currentVibe === 'cinematic_documentary' ? 'selected' : ''}>🏛️ 歷史紀錄 (Cinematic Documentary)</option>
-                <option value="dramatic_tension" ${currentVibe === 'dramatic_tension' ? 'selected' : ''}>⚡ 衝突危機 (Dramatic Tension)</option>
-                <option value="mystery_cosmic" ${currentVibe === 'mystery_cosmic' ? 'selected' : ''}>🌌 宇宙未解 (Dark Mystery & Space)</option>
-                <option value="uplifting_inspirational" ${currentVibe === 'uplifting_inspirational' ? 'selected' : ''}>✨ 勵志突破 (Uplifting & Wonder)</option>
-                <option value="calm_focus" ${currentVibe === 'calm_focus' ? 'selected' : ''}>🧘 平靜沉思 (Calm & Focus)</option>
+                <option value="auto" ${(!currentVibe || currentVibe === 'auto') ? 'selected' : ''}>✨ AI Select Mood</option>
+                <option value="happy" ${currentVibe === 'happy' ? 'selected' : ''}>😊 Happy</option>
+                <option value="chill" ${currentVibe === 'chill' ? 'selected' : ''}>🌿 Chill</option>
+                <option value="heavy" ${currentVibe === 'heavy' ? 'selected' : ''}>⚡ Heavy</option>
+                <option value="mysterious" ${currentVibe === 'mysterious' ? 'selected' : ''}>🌌 Mysterious</option>
               </select>
             </div>
           </div>
@@ -15496,11 +15516,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         const totalDur = data.total_duration || 0;
         const topic = data.topic || '';
 
-        const movementNames = [
-          { title: "Movement 1: 引言與氛圍鋪墊 (Opening Context & Atmosphere)", badge: "bg-blue", defaultEnergy: "LOW / MID", desc: "引導觀眾進入紀錄片核心主題，營造沉浸式宏觀背景氣氛。" },
-          { title: "Movement 2: 深入探討與張力起伏 (Deep Dive & Rising Stakes)", badge: "bg-purple", defaultEnergy: "MID / HIGH", desc: "隨劇情深入探討核心衝突、技術困境或調查轉折，節奏張力遞增。" },
-          { title: "Movement 3: 終章昇華與未來啟示 (Outlook & Climax Resolution)", badge: "bg-emerald", defaultEnergy: "HIGH / UPLIFTING", desc: "收尾結語、總結思考與願景展望，激昂或沉穩昇華觀眾情緒。" }
-        ];
+        const movementNames = [{ title: "Video-wide mood", badge: "bg-blue", defaultEnergy: "MOOD MATCH", desc: "One mood and matching ambient track for the full video." }];
         const currentVibe = data.current_vibe || (mSettings && mSettings.vibe) || 'auto';
 
         bodyHtml += `
@@ -15527,13 +15543,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 <span>🎭</span> 配樂氛圍風格 (Music Vibe):
               </label>
               <select id="studio-music-vibe-select" style="min-width: 250px; padding: 6px 12px; font-size: 12px; border-radius: var(--radius-sm); background: #040814; color: #60a5fa; border: 1px solid #3b82f6; font-weight: 600;" onchange="onStudioMusicVibeChange(this.value)">
-                <option value="auto" ${(!currentVibe || currentVibe === 'auto') ? 'selected' : ''}>🤖 自動語意推論 (Auto Semantic Grounding)</option>
-                <option value="tech_futuristic" ${currentVibe === 'tech_futuristic' ? 'selected' : ''}>🔬 科技未來 (Tech & Sci-Fi)</option>
-                <option value="cinematic_documentary" ${currentVibe === 'cinematic_documentary' ? 'selected' : ''}>🏛️ 歷史紀錄 (Cinematic Documentary)</option>
-                <option value="dramatic_tension" ${currentVibe === 'dramatic_tension' ? 'selected' : ''}>⚡ 衝突危機 (Dramatic Tension)</option>
-                <option value="mystery_cosmic" ${currentVibe === 'mystery_cosmic' ? 'selected' : ''}>🌌 宇宙未解 (Dark Mystery & Space)</option>
-                <option value="uplifting_inspirational" ${currentVibe === 'uplifting_inspirational' ? 'selected' : ''}>✨ 勵志突破 (Uplifting & Wonder)</option>
-                <option value="calm_focus" ${currentVibe === 'calm_focus' ? 'selected' : ''}>🧘 平靜沉思 (Calm & Focus)</option>
+                <option value="auto" ${(!currentVibe || currentVibe === 'auto') ? 'selected' : ''}>✨ AI Select Mood</option>
+                <option value="happy" ${currentVibe === 'happy' ? 'selected' : ''}>😊 Happy</option>
+                <option value="chill" ${currentVibe === 'chill' ? 'selected' : ''}>🌿 Chill</option>
+                <option value="heavy" ${currentVibe === 'heavy' ? 'selected' : ''}>⚡ Heavy</option>
+                <option value="mysterious" ${currentVibe === 'mysterious' ? 'selected' : ''}>🌌 Mysterious</option>
               </select>
               <span style="font-size: 11px; color: #94a3b8;">切換後點擊「🎲 依風格重新匹配」將自動以該情感基調重算三樂章</span>
             </div>

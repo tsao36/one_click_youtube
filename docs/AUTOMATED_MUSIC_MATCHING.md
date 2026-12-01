@@ -1,21 +1,21 @@
 # Automated background-music matching
 
-Stage 7 now treats soundtrack creation as a constrained sequence-optimization
-problem rather than choosing one track from a topic label.
+Stage 7 classifies the video's overall mood and selects one matching ambient
+track for the full video.
 
 ## Runtime flow
 
-1. Group adjacent scenes into meaningful narrative movements.
-2. Infer a `MusicIntent` for every movement: energy, tension, cognitive load,
-   rhythm tolerance, and a short synopsis.
+1. Classify the whole video as `happy`, `chill`, `heavy`, or `mysterious`.
+2. Infer one `MusicIntent` for the video mood, energy, cognitive load, and
+   narration synopsis.
 3. Remove tracks that fail vocal, distraction, voiceover-readiness, file, or
    licence gates.
 4. Score the safe library for semantic fit, style, energy, speech clarity,
    cognitive fit, loopability, and recent-use penalty.
-5. If TypeSafe is configured, re-rank only the top five safe candidates for
-   each movement. If it is unavailable, continue with deterministic scores.
-6. Use dynamic programming to select the best complete sequence, including
-   transition coherence and repetition costs.
+5. If TypeSafe is configured, classify an automatic mood and re-rank the top
+   five safe candidates for that mood. If it is unavailable, use deterministic
+   mood inference and track scores.
+6. Select the best safe track for the video's single mood.
 7. Persist the backward-compatible `music/music_plan.json`, with extra intent,
    score, confidence, and selection-mode fields.
 8. Persist `music/music_plan_qa.json`. The renderer validates an existing plan
@@ -31,6 +31,7 @@ The behavior is automatic with existing projects. Optional music settings are:
   "music": {
     "enabled": true,
     "autonomous_matching": true,
+    "category": "auto",
     "typesafe_rerank": true,
     "typesafe_timeout": 8,
     "style": "ambient",
@@ -40,9 +41,12 @@ The behavior is automatic with existing projects. Optional music settings are:
 }
 ```
 
+`category` accepts `auto`, `happy`, `chill`, `heavy`, or `mysterious`. Existing
+catalog labels are mapped into these four moods during selection for
+backward compatibility.
+
 `typesafe_rerank` is opportunistic: it is used when a key is configured and is
-never required to finish a video. An explicit track choice still wins for a
-single-movement video.
+never required to finish a video. An explicit track choice still takes priority.
 
 ## Preparing the library
 

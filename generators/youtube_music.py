@@ -19,14 +19,10 @@ from core.config import ROOT
 log = logging.getLogger(__name__)
 
 CATEGORY_LABELS = {
-    "tech_futuristic": "Tech & Sci-Fi (科技未來)",
-    "mystery_cosmic": "Dark Mystery & Space (宇宙未解)",
-    "cinematic_documentary": "Cinematic Documentary (歷史紀錄)",
-    "dramatic_tension": "Dramatic Tension (衝突危機)",
-    "uplifting_inspirational": "Uplifting & Wonder (勵志突破)",
-    "calm_focus": "Calm & Focus (平靜沉思)",
-    "ambient": "Ambient & Lo-Fi (環境氛圍)",
-    "custom": "Custom / Other (自訂風格)",
+    "happy": "Happy",
+    "chill": "Chill",
+    "heavy": "Heavy",
+    "mysterious": "Mysterious",
 }
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -308,7 +304,7 @@ def sanitize_filename(name: str, max_length: int = 100) -> str:
 def download_and_convert_youtube_track(
     url: str,
     track_name: Optional[str] = None,
-    category: Optional[str] = "custom",
+    category: Optional[str] = "chill",
     max_duration_seconds: Optional[int] = 1200,
 ) -> dict[str, Any]:
     """Download audio from YouTube and convert to MP3 for the Ambient Music Library.
@@ -317,7 +313,7 @@ def download_and_convert_youtube_track(
         url: Full YouTube URL or video ID.
         track_name: User-defined recognizable track name (e.g. 'Chill Lo-Fi Study Vibe').
                     If omitted or empty, automatically derived from the YouTube video title.
-        category: Music style category (e.g. 'calm_focus', 'tech_futuristic', 'custom', 'ambient').
+        category: One of happy, chill, heavy, or mysterious; auto chooses from the title.
         max_duration_seconds: Maximum audio duration to download before sectioning (default: 20 min).
     
     Returns:
@@ -355,7 +351,7 @@ def download_and_convert_youtube_track(
                 if kw.lower() in stem_lower:
                     scores[cat_k] += 1
         best_cat = max(scores, key=lambda k: scores[k])
-        target_cat = best_cat if scores[best_cat] > 0 else "calm_focus"
+        target_cat = best_cat if scores[best_cat] > 0 else "chill"
     elif target_cat not in CATEGORY_LABELS and not re.match(r"^[a-zA-Z0-9_\-]+$", target_cat):
         target_cat = "custom"
 

@@ -13,6 +13,10 @@ from typing import Any
 
 ENERGY = {"low": 0.2, "mid": 0.55, "medium": 0.55, "high": 0.85}
 TAG_ENERGY = {
+    "happy": 0.72,
+    "chill": 0.24,
+    "heavy": 0.78,
+    "mysterious": 0.52,
     "hook": 0.65,
     "explanation": 0.28,
     "serious": 0.62,
@@ -20,6 +24,14 @@ TAG_ENERGY = {
     "conclusion": 0.48,
 }
 TAG_TENSION = {"hook": 0.55, "explanation": 0.22, "serious": 0.86, "revelation": 0.70, "conclusion": 0.28}
+TAG_TENSION.update({"happy": 0.18, "chill": 0.12, "heavy": 0.88, "mysterious": 0.72})
+TRACK_MOODS = {
+    "happy": "happy", "uplifting_inspirational": "happy", "conclusion": "happy", "hook": "happy",
+    "chill": "chill", "calm_focus": "chill", "cinematic_documentary": "chill",
+    "documentary_cinematic": "chill", "tech_futuristic": "chill", "ambient": "chill", "explanation": "chill",
+    "heavy": "heavy", "dramatic_tension": "heavy", "serious": "heavy",
+    "mysterious": "mysterious", "mystery_cosmic": "mysterious", "revelation": "mysterious",
+}
 
 
 @dataclass(frozen=True)
@@ -49,7 +61,7 @@ def infer_music_intent(scene_tag: str, text: str = "", words_per_second: float =
     digit_ratio = sum(ch.isdigit() for ch in lower) / max(1, len(lower))
     punctuation = sum(lower.count(ch) for ch in (",", ";", ":", "(", ")"))
     dense = min(1.0, max(0.0, (words_per_second - 1.7) / 1.4) + digit_ratio * 4 + punctuation / 30)
-    base_load = 0.78 if tag == "explanation" else 0.52
+    base_load = 0.78 if tag == "explanation" else (0.72 if tag == "heavy" else 0.52)
     cognitive = min(1.0, base_load + dense * 0.22)
     tension = TAG_TENSION[tag]
     rhythm = max(0.12, 0.78 - cognitive * 0.62)
@@ -76,7 +88,9 @@ def is_safe_candidate(meta: dict[str, Any], require_commercial: bool = False) ->
 
 def score_candidate(meta: dict[str, Any], intent: MusicIntent, style: str) -> tuple[float, dict[str, float]]:
     tags = set(meta.get("scene_tags") or [meta.get("scene_tag") or meta.get("category")])
-    semantic = 1.0 if intent.scene_tag in tags else (0.45 if "explanation" in tags else 0.18)
+    track_category = str(meta.get("category") or meta.get("scene_tag") or "").lower()
+    track_mood = TRACK_MOODS.get(track_category) or TRACK_MOODS.get(str(meta.get("scene_tag") or "").lower())
+    semantic = 1.0 if intent.scene_tag in tags or intent.scene_tag == track_mood else (0.45 if "explanation" in tags else 0.18)
     track_style = str(meta.get("style", "")).lower()
     track_cat = str(meta.get("category", "")).lower()
     target_style = (style or "").lower()
@@ -108,7 +122,7 @@ def score_candidate(meta: dict[str, Any], intent: MusicIntent, style: str) -> tu
     distraction = min(1.0, max(0.0, float(meta.get("distraction_prob", 0.15) or 0.0)))
     speech_clarity = max(0.0, fitness * (1.0 - distraction))
     loop_score = 1.0 if meta.get("loop_friendly", True) else 0.35
-    track_tag = str(meta.get("scene_tag") or meta.get("category") or "explanation")
+    track_tag = track_mood or str(meta.get("scene_tag") or meta.get("category") or "explanation")
     tension_fit = 1.0 - min(1.0, abs(TAG_TENSION.get(track_tag, 0.4) - intent.tension))
     bpm = float(meta.get("bpm", 78.0) or 78.0)
     rhythmic_intensity = min(1.0, max(0.0, (bpm - 55.0) / 75.0))

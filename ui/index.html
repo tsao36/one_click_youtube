@@ -573,18 +573,15 @@
             <!-- Music Mood / Vibe Category -->
             <div class="form-group">
               <label style="display: flex; justify-content: space-between; align-items: center;">
-                <span>🎵 配樂氛圍風格 (Music Vibe & Genre)</span>
+                <span>🎵 配樂情緒 (Music Mood)</span>
                 <span style="font-size: 11px; color: #10b981; font-weight: 600;">✨ 28 首精選氛圍原聲</span>
               </label>
               <select id="music-category-select" data-ui-change="static_057">
-                <option value="auto" selected>🎯 智慧主題自適應 (Smart Topic Adaptive - 推薦)</option>
-                <option value="tech_futuristic">🚀 科技未來 (Tech & Cyber Futuristic · 5 首)</option>
-                <option value="cinematic_documentary">🎬 史詩紀錄 (Cinematic History & Epic · 5 首)</option>
-                <option value="dramatic_tension">⚡ 深度調查懸疑 (Dramatic Tension & Crime · 5 首)</option>
-                <option value="mystery_cosmic">🌌 宇宙未知探秘 (Cosmic & Mystery · 5 首)</option>
-                <option value="uplifting_inspirational">💡 突破啟發 (Uplifting & Inspirational · 3 首)</option>
-                <option value="calm_focus">🌿 沉穩專注 (Calm & Focus · 5 首)</option>
-                <option value="custom">📁 自選特定單曲 (Browse All Tracks...)</option>
+                <option value="auto" selected>✨ AI 判斷影片情緒 (AI Select Mood)</option>
+                <option value="happy">😊 Happy</option>
+                <option value="chill">🌿 Chill</option>
+                <option value="heavy">⚡ Heavy</option>
+                <option value="mysterious">🌌 Mysterious</option>
                 <option value="none">🚫 無背景音樂 (Voice Only, No Music)</option>
               </select>
             </div>
@@ -1750,13 +1747,13 @@
             <span>🎵 Background Ambient Music Library</span>
           </div>
           <div style="font-size: 12px; color: var(--text-muted);">
-            Curated royalty-free ambient music sorted by type (Tech, Documentary, Mystery, Calm, Dramatic, Uplifting). Tracks are seamlessly looped and <b>automatically ducked (-24 dB)</b> under voice narration during rendering.
+            Curated royalty-free ambient music categorized as Happy, Chill, Heavy, or Mysterious. Assign each track manually or ask TypeSafe Jev to choose its mood. Tracks are seamlessly looped and <b>automatically ducked (-24 dB)</b> under voice narration during rendering.
           </div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
           <button class="btn-sec" data-ui-click="static_139" style="padding: 6px 12px; font-size: 12px;">🔄 Refresh Library</button>
           <button id="btn-grade-typesafe" class="btn-primary" data-ui-click="static_140" style="padding: 6px 14px; font-size: 12px; font-weight: 700; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; box-shadow: 0 2px 8px rgba(124,58,237,0.35);">
-            ✨ Grade with TypeSafe AI (Jev)
+            ⚙ Grade Voiceover Safety (Jev)
           </button>
         </div>
       </div>
@@ -1812,15 +1809,11 @@
               <span>📁</span> <span>配樂風格分類 (Category)</span>
             </label>
             <select id="yt-music-category" style="padding: 9px 12px; font-size: 13px; border-radius: var(--radius); background: var(--bg-sunken); border: 1px solid var(--border-muted); color: var(--text-main); width: 100%; box-sizing: border-box;">
-              <option value="auto" selected>🤖 自動智慧分流 (Auto Categorize)</option>
-              <option value="calm_focus">🌿 Calm & Focus (平靜沉思)</option>
-              <option value="tech_futuristic">🚀 Tech & Sci-Fi (科技未來)</option>
-              <option value="cinematic_documentary">🎬 Cinematic Documentary (歷史紀錄)</option>
-              <option value="mystery_cosmic">🌌 Dark Mystery & Space (宇宙未解)</option>
-              <option value="dramatic_tension">⚡ Dramatic Tension (衝突危機)</option>
-              <option value="uplifting_inspirational">✨ Uplifting & Wonder (勵志突破)</option>
-              <option value="ambient">🎧 Ambient & Lo-Fi (環境氛圍)</option>
-              <option value="custom">📁 Custom / Other (自訂風格)</option>
+              <option value="auto" selected>✨ AI Select Mood</option>
+              <option value="happy">😊 Happy</option>
+              <option value="chill">🌿 Chill</option>
+              <option value="heavy">⚡ Heavy</option>
+              <option value="mysterious">🌌 Mysterious</option>
             </select>
           </div>
         </div>
@@ -1862,14 +1855,11 @@
         <div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
           <label style="font-size: 12px; font-weight: 700; color: #cbd5e1; margin: 0;">匯入分類：</label>
           <select id="music-upload-category" style="padding: 7px 10px; font-size: 12.5px; border-radius: var(--radius); background: var(--bg-sunken); border: 1px solid var(--border-muted); color: var(--text-main); min-width: 220px;">
-            <option value="auto" selected>🤖 自動依檔名智慧分流 (Auto Categorize)</option>
-            <option value="tech_futuristic">🚀 Tech & Sci-Fi (科技未來)</option>
-            <option value="cinematic_documentary">🎬 Cinematic Documentary (歷史紀錄)</option>
-            <option value="mystery_cosmic">🌌 Dark Mystery & Space (宇宙未解)</option>
-            <option value="calm_focus">🌿 Calm & Focus (平靜沉思)</option>
-            <option value="dramatic_tension">⚡ Dramatic Tension (衝突危機)</option>
-            <option value="uplifting_inspirational">✨ Uplifting & Wonder (勵志突破)</option>
-            <option value="custom">📁 Custom / Other</option>
+            <option value="auto" selected>✨ AI Select Mood</option>
+            <option value="happy">😊 Happy</option>
+            <option value="chill">🌿 Chill</option>
+            <option value="heavy">⚡ Heavy</option>
+            <option value="mysterious">🌌 Mysterious</option>
           </select>
         </div>
         <button id="btn-upload-music" data-ui-click="static_143" class="btn-primary" style="padding: 8px 18px; font-weight: 700;">🚀 批次上傳音樂 (Upload Batch)</button>

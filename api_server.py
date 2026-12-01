@@ -1501,7 +1501,7 @@ async def upload_multiple_music_tracks(
                 if kw.lower() in stem_clean:
                     scores[cat] += 1
         best_cat = max(scores, key=lambda k: scores[k])
-        return best_cat if scores[best_cat] > 0 else "calm_focus"
+        return best_cat if scores[best_cat] > 0 else "chill"
 
     is_auto = (category is None or category.strip().lower() in ("auto", "", "none"))
     uploaded = []
@@ -1514,7 +1514,7 @@ async def upload_multiple_music_tracks(
 
         target_cat = detect_cat(raw_name) if is_auto else category.strip()
         if not re.match(r"^[a-zA-Z0-9_\-]+$", target_cat):
-            target_cat = "calm_focus"
+            target_cat = "chill"
 
         target_dir = music_dir / target_cat
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -1548,7 +1548,7 @@ async def upload_multiple_music_tracks(
 class YouTubeMusicImportRequest(BaseModel):
     url: str
     name: Optional[str] = None
-    category: Optional[str] = "custom"
+    category: Optional[str] = "chill"
     max_duration_seconds: Optional[int] = 1200
 
 
@@ -1609,6 +1609,58 @@ def delete_music_track(filepath: str):
 
 
 # --- TypeSafe AI Inventory Grading Endpoints (ADR 0017) ---
+class CategorizeMusicTrackRequest(BaseModel):
+    filename: str
+    mode: str
+    mood: Optional[str] = None
+
+
+@app.post("/api/music/categorize")
+def categorize_music_track(req: CategorizeMusicTrackRequest):
+    valid_moods = {"happy", "chill", "heavy", "mysterious"}
+    if req.mode not in {"manual", "typesafe"}:
+        raise HTTPException(status_code=400, detail="mode must be manual or typesafe")
+    if req.mode == "manual" and req.mood not in valid_moods:
+        raise HTTPException(status_code=400, detail="mood must be happy, chill, heavy, or mysterious")
+
+    music_dir = (DATA_DIR / "music").resolve()
+    target = (music_dir / req.filename).resolve()
+    if music_dir not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Music track not found")
+    filename = target.relative_to(music_dir).as_posix()
+
+    from generators.music import sync_catalog
+    catalog = sync_catalog("data/music")
+    track = next(
+        (item for item in catalog.get("tracks", [])
+         if str(item.get("filename", "")).replace("\\", "/") == filename),
+        None,
+    )
+    if track is None:
+        raise HTTPException(status_code=404, detail="Track is missing from the music catalog")
+
+    mood = req.mood
+    if req.mode == "typesafe":
+        from providers.typesafe_client import TypeSafeClient
+        client = TypeSafeClient()
+        if not client.is_configured():
+            raise HTTPException(status_code=503, detail="TypeSafe Jev is not configured")
+        context = " ".join(str(track.get(key) or "") for key in ("mood", "description", "tags", "category_label"))
+        mood = client.classify_music_mood(
+            str(track.get("name") or target.stem),
+            context,
+            subject_label="ambient music track",
+        )
+        if mood not in valid_moods:
+            raise HTTPException(status_code=502, detail="TypeSafe Jev could not determine a music mood")
+
+    track["category"] = mood
+    track["category_label"] = mood.title()
+    catalog_path = music_dir / "catalog.json"
+    catalog_path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {"status": "categorized", "filename": filename, "mood": mood, "mode": req.mode}
+
+
 _music_grade_state = {
     "running": False,
     "progress": 0,
@@ -2015,7 +2067,7 @@ def get_stage_data_endpoint(project_id: str, stage_name: str):
         ret = {
             "music_plan": plan_with_urls,
             "music_settings": music_s,
-            "current_vibe": music_s.get("vibe", "auto"),
+            "current_vibe": music_s.get("category", music_s.get("vibe", "auto")),
             "topic": p.data.topic or p.topic,
             "categories": list(cat.get("categories", {}).keys()),
             "catalog": cat,

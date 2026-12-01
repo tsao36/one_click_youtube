@@ -2535,11 +2535,7 @@ class DocumentaryPipeline(BasePipeline):
             music_dir = m.get("directory", "data/music")
             sync_catalog(music_dir)
 
-            cat_pref = m.get("category") or self.p.settings.get("music_category")
-            if cat_pref and cat_pref not in ("auto", "default", "none"):
-                if not m.get("style") or m.get("style") == "auto":
-                    m["style"] = cat_pref
-            elif not m.get("style") or m.get("style") == "auto":
+            if not m.get("style") or m.get("style") == "auto":
                 m["style"] = "ambient"
 
             pref = (

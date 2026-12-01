@@ -218,12 +218,22 @@ class TypeSafeClient:
         topic: str,
         context_text: str = "",
     ) -> str | None:
-        """Classify a video topic and synopsis into the best matching documentary music category."""
+        """Classify a video's overall tone into one of the supported music moods."""
+        return self.classify_music_mood(topic, context_text, subject_label="video")
+
+    def classify_music_mood(
+        self,
+        subject: str,
+        context_text: str = "",
+        subject_label: str = "music track",
+    ) -> str | None:
+        """Classify music mood as happy, chill, heavy, or mysterious."""
         if not self.is_configured():
             return None
 
         state = {
-            "video_topic": topic,
+            "subject": subject,
+            "subject_type": subject_label,
             "context_summary": (context_text or "")[:600],
         }
 
@@ -231,15 +241,13 @@ class TypeSafeClient:
             "category": {
                 "type": "choice",
                 "instructions": (
-                    "Which documentary music genre best fits the tone, subject matter, and mood of this video topic?"
+                    f"Which single emotional mood best fits this {subject_label}? Choose only from happy, chill, heavy, or mysterious."
                 ),
                 "criteria": {
-                    "cinematic_documentary": "Historical chronicle, civic affairs, urban planning, housing, government policy, society, culture, biography.",
-                    "dramatic_tension": "High-stakes crisis, controversy, financial scam, investigation, deadlock, conflict, tension.",
-                    "tech_futuristic": "Technology, AI, semiconductors, software engineering, digital innovation, cyber, quantum physics.",
-                    "mystery_cosmic": "Astronomy, cosmos, deep ocean mysteries, astrophysics, unsolved enigmas.",
-                    "uplifting_inspirational": "Human triumph, hope, medical breakthroughs, optimism, inspiring journeys, visionary futures.",
-                    "calm_focus": "Tutorials, educational deep work, psychology, philosophy, habits, calm mindfulness.",
+                    "happy": "Hopeful, optimistic, celebratory, inspiring, warm, or successful overall tone.",
+                    "chill": "Calm, relaxed, thoughtful, educational, steady, or low intensity overall tone.",
+                    "heavy": "Serious, intense, high stakes, tragic, confrontational, or weighty overall tone.",
+                    "mysterious": "Unresolved questions, discovery, suspense, the unknown, science mysteries, or wonder.",
                 },
             }
         }
@@ -248,12 +256,10 @@ class TypeSafeClient:
             answers = self.system_one(state=state, questions=questions)
             choice = answers.get("category", {}).get("choice")
             valid_cats = {
-                "cinematic_documentary",
-                "dramatic_tension",
-                "tech_futuristic",
-                "mystery_cosmic",
-                "uplifting_inspirational",
-                "calm_focus",
+                "happy",
+                "chill",
+                "heavy",
+                "mysterious",
             }
             if choice in valid_cats:
                 return choice

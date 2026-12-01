@@ -23,6 +23,14 @@ DEFAULT_STYLE = "ambient"
 STARTING_BGM_LEVEL_DBFS = -24.0
 
 SCENE_TAGS = ("hook", "explanation", "revelation", "serious", "conclusion")
+MUSIC_MOODS = ("happy", "chill", "heavy", "mysterious")
+LEGACY_MOOD_MAP = {
+    "uplifting_inspirational": "happy", "happy": "happy", "conclusion": "happy", "hook": "happy",
+    "calm_focus": "chill", "cinematic_documentary": "chill", "documentary_cinematic": "chill",
+    "tech_futuristic": "chill", "ambient": "chill", "explanation": "chill",
+    "dramatic_tension": "heavy", "serious": "heavy", "heavy": "heavy",
+    "mystery_cosmic": "mysterious", "revelation": "mysterious", "mysterious": "mysterious",
+}
 
 SCENE_TAG_KEYWORDS = {
     "hook": [
@@ -53,15 +61,17 @@ SCENE_TAG_KEYWORDS = {
 }
 
 CATEGORY_KEYWORDS = {
-    "tech_futuristic": ["ai", "晶片", "tech", "algorithm", "數位", "wifi", "網路", "軟體"],
-    "mystery_cosmic": ["宇宙", "太空", "黑洞", "mystery", "物理", "外星"],
-    "cinematic_documentary": ["歷史", "帝國", "古代", "文明", "都更", "政策", "documentary"],
-    "dramatic_tension": ["危機", "騙局", "破產", "內幕", "調查", "犯罪", "conflict"],
-    "uplifting_inspirational": ["突破", "創新", "希望", "奇蹟", "成功", "vision"],
-    "calm_focus": ["教學", "指南", "專注", "分析", "解析", "科普", "focus"],
+    "happy": ["hope", "success", "celebration", "uplift", "希望", "成功", "突破", "奇蹟"],
+    "chill": ["calm", "focus", "relax", "ambient", "教學", "指南", "專注", "分析"],
+    "heavy": ["crisis", "crime", "conflict", "danger", "危機", "犯罪", "衝突", "調查"],
+    "mysterious": ["mystery", "cosmic", "unknown", "enigma", "宇宙", "黑洞", "未解", "外星"],
 }
 
 CATEGORY_TO_SCENE_TAG = {
+    "happy": "conclusion",
+    "chill": "explanation",
+    "heavy": "serious",
+    "mysterious": "revelation",
     "tech_futuristic": "explanation",
     "mystery_cosmic": "revelation",
     "cinematic_documentary": "explanation",
@@ -77,6 +87,23 @@ CATEGORY_TO_SCENE_TAG = {
     "serious": "serious",
     "conclusion": "conclusion",
 }
+
+
+def _track_mood(meta: dict[str, Any]) -> str | None:
+    for value in (meta.get("category"), meta.get("scene_tag"), meta.get("style")):
+        mood = LEGACY_MOOD_MAP.get(str(value or "").strip().lower())
+        if mood:
+            return mood
+    text = " ".join(str(meta.get(k, "")) for k in ("mood", "description", "name")).lower()
+    keywords = {
+        "happy": ("uplift", "hope", "optimis", "celebrat", "triumph", "inspiring", "bright"),
+        "chill": ("calm", "relax", "gentle", "focus", "ambient", "soft", "serene"),
+        "heavy": ("tension", "serious", "danger", "crisis", "ominous", "dark", "stakes"),
+        "mysterious": ("mystery", "mysterious", "enigma", "cosmic", "unknown", "discovery", "curiosity"),
+    }
+    scores = {mood: sum(text.count(word) for word in words) for mood, words in keywords.items()}
+    winner = max(scores, key=scores.get)
+    return winner if scores[winner] else None
 
 
 def normalize_style(s: str | None) -> str:
@@ -758,113 +785,26 @@ def plan_music_timeline(
         attr = lic.get("attribution_text") or f"Music: {trk.stem.replace('_', ' ')} - YouTube Audio Library"
         return lic, attr
 
-    # 1. Identify narrative mood transitions across timeline
-    mood_blocks: list[dict[str, Any]] = []
-
-    is_single_loop = (
-        m.get("progression") == "single_loop"
-        or not m.get("dynamic_music", True)
-    )
-
-    if is_single_loop:
-        mood_blocks = [{"tag": "explanation", "start": 0.0, "end": total_duration}]
-    elif scenes and slots and len(scenes) == len(slots) and total_duration >= 30.0:
-        # Step A: Tag each scene
-        scene_tags = []
-        for sc in scenes:
-            scene_tags.append(detect_scene_tag(sc))
-
-        # Step B: Group consecutive scenes with identical scene tag
-        raw_blocks: list[dict[str, Any]] = []
-        for i, (sc, sl, stag) in enumerate(zip(scenes, slots, scene_tags)):
-            sl_start = float(getattr(sl, "start", 0.0))
-            sl_dur = float(getattr(sl, "duration", 0.0))
-            sl_end = sl_start + sl_dur
-
-            if not raw_blocks or raw_blocks[-1]["tag"] != stag:
-                raw_blocks.append({
-                    "tag": stag,
-                    "start": sl_start,
-                    "end": sl_end,
-                    "scenes": [i],
-                })
-            else:
-                raw_blocks[-1]["end"] = max(raw_blocks[-1]["end"], sl_end)
-                raw_blocks[-1]["scenes"].append(i)
-
-        # Step C: Meaningful narrative mood transitions filter (hysteresis)
-        min_section_dur = 14.0
-        filtered_blocks: list[dict[str, Any]] = []
-
-        for blk in raw_blocks:
-            dur = blk["end"] - blk["start"]
-            is_anchor = blk["tag"] in ("hook", "conclusion") and dur >= 8.0
-            if dur >= min_section_dur or is_anchor or not filtered_blocks:
-                filtered_blocks.append(blk)
-            else:
-                filtered_blocks[-1]["end"] = blk["end"]
-                filtered_blocks[-1]["scenes"].extend(blk["scenes"])
-
-        # Second pass: coalesce adjacent blocks sharing the same mood tag
-        merged_blocks: list[dict[str, Any]] = []
-        for blk in filtered_blocks:
-            if not merged_blocks:
-                merged_blocks.append(blk)
-            elif merged_blocks[-1]["tag"] == blk["tag"]:
-                merged_blocks[-1]["end"] = blk["end"]
-                merged_blocks[-1]["scenes"].extend(blk.get("scenes", []))
-            else:
-                merged_blocks.append(blk)
-
-        if merged_blocks:
-            merged_blocks[0]["start"] = 0.0
-            for k in range(1, len(merged_blocks)):
-                # Ensure contiguous playback without silence gaps between narrative movements
-                merged_blocks[k - 1]["end"] = merged_blocks[k]["start"]
-            merged_blocks[-1]["end"] = total_duration
-
-        mood_blocks = merged_blocks
-
-    elif chapters and isinstance(chapters, list) and len(chapters) >= 2 and total_duration >= 45.0:
-        for i, ch in enumerate(chapters):
-            ch_start = float(ch.get("start_time", 0.0))
-            ch_next = float(chapters[i + 1].get("start_time", total_duration)) if i + 1 < len(chapters) else total_duration
-            ch_tag = detect_scene_tag(f"{ch.get('title', '')} {ch.get('card_text', '')}")
-            mood_blocks.append({
-                "tag": ch_tag,
-                "start": ch_start,
-                "end": ch_next,
-            })
-    else:
-        if total_duration < 45.0:
-            mood_blocks = [{"tag": "explanation", "start": 0.0, "end": total_duration}]
-        else:
-            t_hook = min(22.0, total_duration * 0.20)
-            t_outro = max(total_duration * 0.80, total_duration - 25.0)
-            mood_blocks = [
-                {"tag": "hook", "start": 0.0, "end": t_hook},
-                {"tag": "explanation", "start": t_hook, "end": t_outro},
-                {"tag": "conclusion", "start": t_outro, "end": total_duration},
-            ]
-
-    # 2. Translate each movement into a content-aware music intent, then choose
-    # the complete sequence globally.  This avoids locally attractive tracks
-    # producing a tonally incoherent soundtrack when placed next to each other.
-    intents: list[MusicIntent] = []
-    for blk in mood_blocks:
-        block_text = ""
-        block_duration = max(0.1, float(blk["end"]) - float(blk["start"]))
-        if scenes and blk.get("scenes"):
-            pieces = []
-            for scene_index in blk["scenes"]:
-                if 0 <= scene_index < len(scenes):
-                    sc = scenes[scene_index]
-                    pieces.append(f"{getattr(sc, 'section', '')} {getattr(sc, 'narration', '')}")
-            block_text = " ".join(pieces).strip()
-        if not block_text:
-            block_text = f"{topic or ''} {context_text or ''}".strip()
-        word_rate = len(block_text.split()) / block_duration
-        intents.append(infer_music_intent(blk["tag"], block_text, word_rate))
+    # Choose one of the four supported moods for the whole video.
+    block_text = f"{topic or ''} {context_text or ''}".strip()
+    requested_mood = str(m.get("category") or "auto").strip().lower()
+    video_mood = requested_mood if requested_mood in MUSIC_MOODS else None
+    mood_source = "manual" if video_mood else "fallback"
+    if video_mood is None and requested_mood in ("auto", "default", ""):
+        try:
+            from providers.typesafe_client import TypeSafeClient
+            mood_client = TypeSafeClient(timeout=float(m.get("typesafe_timeout", 8.0)))
+            if mood_client.is_configured():
+                video_mood = mood_client.classify_topic_category(topic or "", block_text)
+                if video_mood in MUSIC_MOODS:
+                    mood_source = "ai"
+        except Exception as exc:
+            log.warning("AI music mood classification unavailable; using deterministic fallback: %s", exc)
+    if video_mood not in MUSIC_MOODS:
+        fallback_tag = detect_scene_tag(block_text)
+        video_mood = LEGACY_MOOD_MAP.get(fallback_tag, "chill")
+    mood_blocks = [{"tag": video_mood, "start": 0.0, "end": total_duration}]
+    intents = [infer_music_intent(video_mood, block_text)]
 
     path_by_catalog_id: dict[str, Path] = {}
     for trk in all_tracks:
@@ -881,6 +821,10 @@ def plan_music_timeline(
         item_id = str(item.get("filename") or item.get("id") or item.get("basename") or "")
         if item_id in path_by_catalog_id or str(item.get("basename") or "") in path_by_catalog_id:
             catalog_tracks.append(dict(item))
+    mood_candidates = [item for item in catalog_tracks if _track_mood(item) == video_mood]
+    has_mood_candidates = bool(mood_candidates)
+    if mood_candidates:
+        catalog_tracks = mood_candidates
     optimized = []
     autonomous_matching = bool(m.get("autonomous_matching", True)) and not (preferred_track and len(mood_blocks) == 1)
     semantic_scores: list[dict[str, float]] = []
@@ -935,6 +879,9 @@ def plan_music_timeline(
             selected_id = str(selected_meta.get("filename") or selected_meta.get("id") or selected_meta.get("basename") or "")
             trk = path_by_catalog_id.get(selected_id) or path_by_catalog_id.get(str(selected_meta.get("basename") or ""))
             if trk is None or (preferred_track and trk == preferred_track and len(mood_blocks) > 1):
+                if not has_mood_candidates and not preferred_track:
+                    log.warning("No catalog tracks are categorized as %s; using voice-only fallback", video_mood)
+                    return []
                 trk = pick_track(
                     directory=directory,
                     key=f"{key}_{stag}_{i}",
@@ -962,6 +909,8 @@ def plan_music_timeline(
         fi = fade_in if is_first else short_xfade
         fo = fade_out if is_last else short_xfade
 
+        intent_data = intents[i].to_dict() if i < len(intents) else {}
+        intent_data["mood_source"] = mood_source
         seg = MusicSegment(
             track=trk,
             start_time=blk["start"],
@@ -975,7 +924,7 @@ def plan_music_timeline(
             name=trk.name,
             license=lic_dict,
             attribution_text=attr_text,
-            intent=intents[i].to_dict() if i < len(intents) else {},
+            intent=intent_data,
             score_breakdown=dict(selected_meta.get("score_breakdown", {})),
             confidence=float(selected_meta.get("selection_score", 0.0) or 0.0),
             selection_mode="deterministic_global" if selected_meta else "legacy_fallback",
