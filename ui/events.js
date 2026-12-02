@@ -77,6 +77,7 @@
     "static_061": function(event) { applyStageModelPreset('local') },
     "static_062": function(event) { applyStageModelPreset('cloud') },
     "static_063": function(event) { applyStageModelPreset('hybrid') },
+    "creator_cheaper_image": function(event) { applyCheaperImagePreset() },
     "static_064": function(event) { apply100PercentRemotionPreset() },
     "static_065": function(event) { onStageModelChange('research') },
     "static_066": function(event) { onStageModelChange('script') },

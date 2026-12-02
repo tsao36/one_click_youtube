@@ -2314,6 +2314,41 @@
       }
     }
 
+    async function applyCheaperImagePreset() {
+      const imageModel = 'nano-banana-2.1';
+      const visualStyle = 'minimalist_explainer_cartoon';
+      setVal('model-stage-images', imageModel);
+      setVal('checkpoint-select', imageModel);
+      setVal('visual-style', visualStyle);
+      setVal('cloud-toggle', 'true');
+      onStageModelChange('images');
+
+      if (!currentProjectId) {
+        showToast('💸 Cheaper Image selected: Nano Banana 2 Lite Batch + 商業大師 style.');
+        return;
+      }
+
+      try {
+        await apiRequest(`/api/projects/${currentProjectId}/stage-models`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stage_models: { images: imageModel } })
+        });
+        await apiRequest(`/api/projects/${currentProjectId}/image_settings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            visual_style: visualStyle,
+            checkpoint: imageModel,
+            apply_to_prompts: false
+          })
+        });
+        showToast('💸 Cheaper Image applied: Nano Banana 2 Lite Batch + 商業大師 style.');
+      } catch (error) {
+        alert(`Could not fully apply Cheaper Image settings: ${error.message}`);
+      }
+    }
+
     function getStageModelOptions(stName, isDrama = false) {
       if (isDrama) {
         if (stName === 'research') {
