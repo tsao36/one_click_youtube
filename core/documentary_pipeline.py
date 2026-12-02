@@ -43,6 +43,7 @@ from core.config import ROOT, get_secret, load_providers, load_settings
 from core.logging_setup import log
 
 from core.models import STAGES, Asset, Scene, Status
+from core.narration_text import normalize_spoken_narration, normalize_script_narration
 
 from core.project_manager import Project, now
 
@@ -102,7 +103,7 @@ def _creator_json_dossier(raw: str) -> tuple[dict, dict] | None:
         return None
 
     for section in sections:
-        section["text"] = strip_narration_timing_headers(section["text"])
+        section["text"] = normalize_spoken_narration(strip_narration_timing_headers(section["text"]))
     sections = [section for section in sections if section["text"]]
     if not sections:
         return None
@@ -440,7 +441,7 @@ class DocumentaryPipeline(BasePipeline):
 
             imported_script = self.p.read_json("script/imported_script.json")
             if imported_script and imported_script.get("creator_supplied"):
-                scr = imported_script
+                scr = normalize_script_narration(imported_script)
                 self.p.activity("Stage 2/10: Using Creator-supplied script...")
                 self.p.write_json("script/script.json", scr)
                 self.p.write_json("script/script_original.json", scr)

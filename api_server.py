@@ -2451,6 +2451,7 @@ def join_lines_smart(lines: list[str]) -> str:
 def parse_script_markdown_to_sections(md_text: str) -> tuple[str, list[dict], int]:
     """Parse Markdown script into (title, sections, word_count) respecting section headers."""
     from agents.script_writer import strip_narration_citation_markers
+    from core.narration_text import normalize_spoken_narration
 
     title = ""
     sections = []
@@ -2471,6 +2472,8 @@ def parse_script_markdown_to_sections(md_text: str) -> tuple[str, list[dict], in
         sections.append({"name": cur_name, "text": join_lines_smart(cur_lines)})
     if not sections and md_text.strip():
         sections = [{"name": "Narration", "text": strip_narration_citation_markers(md_text.strip())}]
+    for section in sections:
+        section["text"] = normalize_spoken_narration(section.get("text", ""))
     from agents.script_writer import words
     word_count = sum(words(s["text"]) for s in sections)
     return title, sections, word_count
@@ -2492,13 +2495,17 @@ def update_stage_data_endpoint(project_id: str, stage_name: str, payload: dict[s
     elif stage_name == "script":
         is_drama = bool(p.settings.get("project_mode") == "short_drama" or p.data.settings.get("project_mode") == "short_drama")
         if "script_json" in payload:
-            p.write_json("script/script.json", payload["script_json"])
+            from core.narration_text import normalize_script_narration
+            script_json = normalize_script_narration(payload["script_json"])
+            p.write_json("script/script.json", script_json)
         if "script_md" in payload:
             md_text = payload["script_md"]
             p.write_text("script/script.md", md_text)
             if is_drama:
                 from core.drama_pipeline import parse_drama_script_markdown
                 title, sections = parse_drama_script_markdown(md_text)
+                from core.narration_text import normalize_script_narration
+                normalize_script_narration({"sections": sections})
                 word_count = sum(len(s.get("dialogue", "")) for s in sections)
             else:
                 title, sections, word_count = parse_script_markdown_to_sections(md_text)
@@ -2508,7 +2515,11 @@ def update_stage_data_endpoint(project_id: str, stage_name: str, payload: dict[s
             existing_scr["title"] = title or existing_scr.get("title", p.data.title or p.data.topic)
             existing_scr["sections"] = sections
             existing_scr["word_count"] = word_count
+            existing_scr.setdefault("target_words", existing_scr.get("word_count", word_count))
             p.write_json("script/script.json", existing_scr)
+            if not is_drama:
+                from agents.script_writer import script_markdown
+                p.write_text("script/script.md", script_markdown(existing_scr))
             p.save()
         p.invalidate("scenes")
     elif stage_name in ("scenes", "prompts", "images", "animation"):
@@ -2520,6 +2531,8 @@ def update_stage_data_endpoint(project_id: str, stage_name: str, payload: dict[s
             has_avatar_narr_change = False
             for raw_s in payload["scenes"]:
                 sc = Scene(**raw_s)
+                from core.narration_text import normalize_spoken_narration
+                sc.narration = normalize_spoken_narration(sc.narration)
                 old_sc = existing_scenes_map.get(sc.scene_id)
                 if old_sc is None or any(
                     getattr(old_sc, field) != getattr(sc, field)
@@ -3449,8 +3462,7 @@ async def import_project_script_endpoint(
         try:
             parsed_json = json.loads(raw_text)
             if "sections" in parsed_json:
-                from agents.script_writer import script_markdown
-                md_text = script_markdown(parsed_json)
+                md_text = ""
                 title = parsed_json.get("title", p.data.title or p.data.topic)
                 sections = parsed_json["sections"]
             elif "script_md" in parsed_json:
@@ -3465,19 +3477,25 @@ async def import_project_script_endpoint(
         md_text = raw_text
         title, sections, _ = parse_script_markdown_to_sections(md_text)
 
+    from core.narration_text import normalize_script_narration
+    imported_script = normalize_script_narration({"sections": sections})
+    sections = imported_script["sections"]
     from agents.script_writer import words
     word_count = sum(words(s.get("text", "")) for s in sections)
 
     if title:
         p.data.title = title
-    p.write_text("script/script.md", md_text)
     script_obj = {
         "title": title or p.data.title or p.data.topic,
         "topic": p.data.topic,
         "language": p.settings.get("video", {}).get("language", "Traditional Chinese"),
         "word_count": word_count,
+        "target_words": word_count,
         "sections": sections,
     }
+    from agents.script_writer import script_markdown
+    md_text = script_markdown(script_obj)
+    p.write_text("script/script.md", md_text)
     p.write_json("script/script.json", script_obj)
     p.invalidate("scenes")
     p.save()
@@ -3513,7 +3531,10 @@ def regenerate_from_script_endpoint(
             )
             existing_scr["sections"] = sections
             existing_scr["word_count"] = word_count
+            existing_scr.setdefault("target_words", existing_scr.get("word_count", word_count))
             project.write_json("script/script.json", existing_scr)
+            from agents.script_writer import script_markdown
+            project.write_text("script/script.md", script_markdown(existing_scr))
         project.invalidate("scenes")
         project.data.activity = "Stage 3/9: Re-segmenting storyboard scenes from proofread script..."
 
@@ -3889,6 +3910,9 @@ def delete_project_endpoint(project_id: str):
 @app.put("/api/projects/{project_id}/scenes")
 def update_scenes(project_id: str, scenes: list[Scene]):
     p = get_project(project_id)
+    from core.narration_text import normalize_spoken_narration
+    for scene in scenes:
+        scene.narration = normalize_spoken_narration(scene.narration)
     from rendering.ffmpeg_renderer import validate_active_scene_narration
     missing_narration = validate_active_scene_narration(scenes)
     if missing_narration:

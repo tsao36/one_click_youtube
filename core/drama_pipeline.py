@@ -33,6 +33,7 @@ from core.config import ROOT, get_secret, load_providers
 from core.logging_setup import log
 
 from core.models import STAGES, Asset, Scene, Status
+from core.narration_text import normalize_spoken_narration
 
 from core.project_manager import Project, now
 
@@ -600,7 +601,8 @@ class DramaPipeline(BasePipeline):
 
 
 
-            diag = s.get("dialogue", "")
+            diag = normalize_spoken_narration(s.get("dialogue", ""))
+            s["dialogue"] = diag
 
 
 
@@ -887,6 +889,8 @@ class DramaPipeline(BasePipeline):
             elif ":" in full_narration and full_narration.startswith(spk):
 
                 full_narration = full_narration.split(":", 1)[1].strip()
+
+            full_narration = normalize_spoken_narration(full_narration)
 
 
 

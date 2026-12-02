@@ -433,6 +433,8 @@ def _parse_generic_script(text: str) -> list[dict[str, Any]]:
 
 def _normalize_parsed_scenes(raw_list: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Ensure consistent typing and required fields on parsed scenes."""
+    from core.narration_text import normalize_spoken_narration
+
     normalized = []
     for idx, item in enumerate(raw_list, start=1):
         if not isinstance(item, dict):
@@ -442,7 +444,7 @@ def _normalize_parsed_scenes(raw_list: list[dict[str, Any]]) -> list[dict[str, A
         except Exception:
             s_id = idx
 
-        narr = str(item.get("narration") or "").strip()
+        narr = normalize_spoken_narration(str(item.get("narration") or "").strip())
 
         sc: dict[str, Any] = {
             "scene_id": s_id,
@@ -708,6 +710,12 @@ def apply_stage3_import(
     4. Saves the updated scenes to disk
     """
     from core.models import Scene, Status
+    from core.narration_text import normalize_spoken_narration
+
+    imported_scenes = [
+        {**item, "narration": normalize_spoken_narration(str(item.get("narration") or ""))}
+        for item in imported_scenes
+    ]
 
     cur_scenes = project.scenes
     cur_dict = [s.model_dump(mode="json") for s in cur_scenes]

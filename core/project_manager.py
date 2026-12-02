@@ -399,6 +399,10 @@ class Project:
 
     # ---------- misc ----------
     def write_json(self, rel: str, data: Any) -> None:
+        path = Path(rel)
+        if path.parts[:1] == ("script",) and isinstance(data, dict):
+            from core.narration_text import normalize_script_narration
+            data = normalize_script_narration(data)
         atomic_write_json(self.path(rel), data)
 
     def read_json(self, rel: str, default: Any = None) -> Any:

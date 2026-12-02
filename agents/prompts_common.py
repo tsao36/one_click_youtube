@@ -127,6 +127,7 @@ NARRATION_RULES = f"""Rules for narration:
 - Prefer specific, surprising details over generic claims. Use restraint: never invent conflict, emotion, dialogue, or certainty for drama.
 - End on one resonant image, consequence, question, or creator insight that grows naturally from the evidence; avoid generic moralizing or a routine recap.
 - Write for the ear: natural spoken sentences, varied length, mostly 8-22 words.
+- For Chinese narration, write decades in their natural spoken form (六〇年代 as 六十年代, 二〇〇〇年代 as 兩千年代); never use 〇. Write film and book titles as plain spoken words without Chinese title brackets, quotation marks, or colons; retain commas and sentence-ending punctuation for natural pauses.
 - Fast micro-documentary pacing: break narration into short, punchy clauses (6-14 Chinese characters per clause), with tight 14-22 character semantic beats.
 - Zero filler words: Strictly eliminate verbal crutches and empty filler phrases such as "然後", "其實呢", "其實", "我們可以看到", "可以看到", "接下來我們看", "值得一提的是", "也就是說", "事實上". Move the narrative forward with direct subject-verb-impact delivery.
 - Concrete examples and numbers beat vague claims. Do not invent precise statistics; prefer ranges or qualitative statements when unsure.

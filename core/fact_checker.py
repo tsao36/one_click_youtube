@@ -750,9 +750,10 @@ def verify_script_facts(
         if patched_any:
             # Recompute word count and save updated script.json and script.md
             from agents.script_writer import script_markdown, words
+            from core.narration_text import normalize_spoken_narration
             for sec in script_data.get("sections", []):
                 sec["name"] = normalize_to_taiwan_mandarin(sec.get("name", ""))
-                sec["text"] = normalize_to_taiwan_mandarin(sec.get("text", ""))
+                sec["text"] = normalize_spoken_narration(normalize_to_taiwan_mandarin(sec.get("text", "")))
             script_data["title"] = normalize_to_taiwan_mandarin(script_data.get("title", ""))
             script_data["word_count"] = sum(words(s["text"]) for s in script_data["sections"])
             with open(script_file, "w", encoding="utf-8") as f:

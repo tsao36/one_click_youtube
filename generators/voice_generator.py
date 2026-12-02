@@ -9,6 +9,7 @@ from pathlib import Path
 
 from core.config import ROOT, VOICES_DIR
 from core.logging_setup import log
+from core.narration_text import normalize_spoken_narration
 from providers.tts import TTSError, get_tts_provider
 from rendering.ffmpeg_utils import duration, run_ffmpeg
 
@@ -368,9 +369,11 @@ def default_profile_name(settings: dict) -> str:
 
 # ---------------- synthesis ----------------
 def prepare_text(text: str) -> str:
-    """Light cleanup so TTS engines read naturally."""
-    t = re.sub(r"\s+", " ", text).strip()
+    """Clean narration for TTS while retaining sentence and phrase pause cues."""
+    t = normalize_spoken_narration(text)
+    t = re.sub(r"\s+", " ", t).strip()
     t = t.replace("Wi-Fi", "Wi-Fi").replace("&", " and ")
+    t = re.sub(r"\s+", " ", t).strip()
     return t
 
 

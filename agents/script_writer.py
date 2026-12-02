@@ -5,6 +5,7 @@ import re
 
 from agents.prompts_common import NARRATION_RULES
 from core.logging_setup import log
+from core.narration_text import normalize_script_narration, normalize_spoken_narration
 from core.taiwan_mandarin import (
     TAIWAN_MANDARIN_SYSTEM_PROMPT,
     enforce_taiwan_mandarin,
@@ -69,6 +70,7 @@ def _clean(text: str) -> str:
     text = strip_narration_timing_headers(text)
     text = strip_narration_citation_markers(text)
     text = strip_filler_words(text)
+    text = normalize_spoken_narration(text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
@@ -146,6 +148,7 @@ def fit_opening_sections(script: dict, settings: dict, client: LLMClient,
             section["name"] = normalize_to_taiwan_mandarin(section.get("name", ""))
             section["text"] = normalize_to_taiwan_mandarin(section.get("text", ""))
         script["title"] = normalize_to_taiwan_mandarin(script.get("title", ""))
+    normalize_script_narration(script)
     script["word_count"] = sum(words(section.get("text", "")) for section in sections)
     return script
 
@@ -320,10 +323,10 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
 
     count = sum(words(s["text"]) for s in sections)
     log.info("Script generated: %d words (target %d)", count, total)
-    return {"title": title.strip().strip('"'), "topic": topic, "language": language,
+    return normalize_script_narration({"title": title.strip().strip('"'), "topic": topic, "language": language,
             "target_words": total, "word_count": count, "sections": sections,
             "taiwan_mandarin_verified": bool(is_tw and not tw_violations),
-            "taiwan_mandarin_violations": tw_violations}
+            "taiwan_mandarin_violations": tw_violations})
 
 
 def script_markdown(script: dict) -> str:

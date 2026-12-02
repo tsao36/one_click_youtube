@@ -7,6 +7,7 @@ import re
 from core.logging_setup import log
 from core.models import CAMERA_MOTIONS, Scene
 from agents.script_writer import strip_narration_citation_markers, strip_narration_timing_headers
+from core.narration_text import normalize_spoken_narration
 from providers.llm import LLMClient
 from rendering.ken_burns import choose_motions
 
@@ -414,6 +415,7 @@ def segment(sections: list[dict], wpm: float, avg: float, mn: float, mx: float, 
     scenes = balance_scene_quotes(scenes)
     for i, s in enumerate(scenes):
         s["scene_id"] = i + 1
+        s["narration"] = normalize_spoken_narration(s["narration"])
         has_cjk = bool(re.search(r"[\u4e00-\u9fff]", s["narration"]))
         s["narration"] = strip_narration_citation_markers(s["narration"])
         s["narration"] = strip_filler_words(s["narration"]) if has_cjk else s["narration"]
