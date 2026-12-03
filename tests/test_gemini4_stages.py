@@ -21,6 +21,19 @@ def test_build_provider_gemini_4_hydrogen(monkeypatch):
     assert prov.key == "test-key-hydrogen"
 
 
+def test_build_provider_gemini_4_neon(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-neon")
+    prov = build_provider("gemini-4-neon")
+    assert isinstance(prov, GeminiProvider)
+    assert prov.model == "gemini-4-neon"
+    assert prov.key == "test-key-neon"
+
+    prov_alias = build_provider("gemini_4_neon")
+    assert isinstance(prov_alias, GeminiProvider)
+    assert prov_alias.model == "gemini-4-neon"
+    assert prov_alias.key == "test-key-neon"
+
+
 def test_llm_client_stage_resolutions(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-123")
     
@@ -28,6 +41,11 @@ def test_llm_client_stage_resolutions(monkeypatch):
     client_res = LLMClient("research", provider_override="gemini_4_carbon")
     assert isinstance(client_res.provider, GeminiProvider)
     assert client_res.provider.model == "gemini-4-carbon"
+
+    # Stage 2: script with gemini-4-neon
+    client_script = LLMClient("script", provider_override="gemini-4-neon")
+    assert isinstance(client_script.provider, GeminiProvider)
+    assert client_script.provider.model == "gemini-4-neon"
 
     # Stage 3: scene_planning with gemini-4-hydrogen
     client_scenes = LLMClient("scene_planning", provider_override="gemini-4-hydrogen")
@@ -39,12 +57,19 @@ def test_llm_client_stage_resolutions(monkeypatch):
     assert isinstance(client_prompts.provider, GeminiProvider)
     assert client_prompts.provider.model == "gemini-4-hydrogen"
 
+    # Fact check with gemini-4-neon
+    client_fc = LLMClient("fact_check", provider_override="gemini-4-neon")
+    assert isinstance(client_fc.provider, GeminiProvider)
+    assert client_fc.provider.model == "gemini-4-neon"
+
 
 def test_pricing_gemini4():
     assert "gemini-4-carbon" in PRICING["llm"]
     assert "gemini-4-hydrogen" in PRICING["llm"]
+    assert "gemini-4-neon" in PRICING["llm"]
     assert PRICING["llm"]["gemini-4-carbon"]["is_cloud"] is True
     assert PRICING["llm"]["gemini-4-hydrogen"]["is_cloud"] is True
+    assert PRICING["llm"]["gemini-4-neon"]["is_cloud"] is True
 
     cost_c, desc_c = estimate_llm_cost("gemini-4-carbon", prompt_tokens=1000, completion_tokens=1000)
     assert cost_c > 0
@@ -54,25 +79,33 @@ def test_pricing_gemini4():
     assert cost_h > 0
     assert "gemini-4-hydrogen" in desc_h
 
+    cost_n, desc_n = estimate_llm_cost("gemini-4-neon", prompt_tokens=1000, completion_tokens=1000)
+    assert cost_n > 0
+    assert "gemini-4-neon" in desc_n
+
 
 def test_stage_models_catalogue_api():
     from api_server import get_stage_models_catalogue
     catalogue = get_stage_models_catalogue()
     stages = catalogue["stages"]
 
-    # Stage 1 research has gemini_4_carbon and gemini-4-hydrogen
+    # Stage 1 research has gemini_4_carbon, gemini-4-hydrogen, and gemini-4-neon
     res_ids = [m["id"] for m in stages["research"]]
     assert "gemini_4_carbon" in res_ids
     assert "gemini-4-hydrogen" in res_ids
+    assert "gemini-4-neon" in res_ids
 
-    # Stage 2 script, Stage 3 scenes and Stage 4 prompts have gemini-4-hydrogen
+    # Stage 2 script, Stage 3 scenes and Stage 4 prompts have gemini-4-hydrogen and gemini-4-neon
     script_ids = [m["id"] for m in stages["script"]]
     assert "gemini-4-hydrogen" in script_ids
+    assert "gemini-4-neon" in script_ids
     scene_ids = [m["id"] for m in stages["scenes"]]
     assert "gemini-4-hydrogen" in scene_ids
+    assert "gemini-4-neon" in scene_ids
 
     prompt_ids = [m["id"] for m in stages["prompts"]]
     assert "gemini-4-hydrogen" in prompt_ids
+    assert "gemini-4-neon" in prompt_ids
 
 
 def test_html_and_js_contain_options():
@@ -84,6 +117,7 @@ def test_html_and_js_contain_options():
     # Stage 3
     assert 'id="model-stage-scenes"' in html
     assert 'value="gemini-4-hydrogen"' in html
+    assert 'value="gemini-4-neon"' in html
     # Stage 4
     assert 'id="model-stage-prompts"' in html
 
@@ -92,6 +126,7 @@ def test_html_and_js_contain_options():
 
     assert "'gemini_4_carbon'" in js
     assert "'gemini-4-hydrogen'" in js
+    assert "'gemini-4-neon'" in js
     assert 'id="model-stage-fact-check"' in html
     assert 'id="remotion-fact-check-provider"' in html
     assert "fact_check_provider" in js

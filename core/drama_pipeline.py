@@ -357,7 +357,7 @@ class DramaPipeline(BasePipeline):
 
 
 
-        enabled = bool(cfg.get("script", {}).get("research_enabled", False)) or (res_prov in ("gemini_search", "gemini_4_carbon", "gemini", "gemini-4-hydrogen", "gemini_4_hydrogen"))
+        enabled = bool(cfg.get("script", {}).get("research_enabled", False)) or (res_prov in ("gemini_search", "gemini_4_carbon", "gemini", "gemini-4-hydrogen", "gemini_4_hydrogen", "gemini-4-neon", "gemini_4_neon"))
 
 
 

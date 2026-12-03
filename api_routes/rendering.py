@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks
 
 from core.pipeline_jobs import get_project, queue_pipeline_job
 from core.project_manager import Project
-from rendering.ffmpeg_renderer import all_scenes_have_real_images, render_project, scene_has_real_image, validate_active_scene_narration, RenderError
+from rendering.ffmpeg_renderer import all_scenes_have_real_images, render_project, scene_has_real_image, missing_real_images_error, validate_active_scene_narration, RenderError
 
 
 router = APIRouter()
@@ -147,7 +147,7 @@ def render_final(project_id: str, background_tasks: BackgroundTasks):
         missing_images = [sc.scene_id for sc in pipeline.p.active_scenes() if not scene_has_real_image(pipeline.p, sc)]
         if missing_images:
             from core.models import Status
-            err_msg = f"Cannot render video: Scene(s) {missing_images} do not have a real image. Please ensure all scenes have real images before rendering."
+            err_msg = missing_real_images_error(pipeline.p, pipeline.p.active_scenes())
             pipeline.p.set_stage("render", Status.FAILED, error=err_msg)
             raise RenderError(err_msg)
         pipeline._run_subtitles()

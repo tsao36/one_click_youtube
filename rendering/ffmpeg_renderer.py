@@ -165,6 +165,23 @@ def all_scenes_have_real_images(project: Project) -> bool:
     return bool(scenes) and all(scene_has_real_image(project, sc) for sc in scenes)
 
 
+def missing_real_images_error(project: Project, scenes: list[Scene]) -> str:
+    """Describe missing scene images and surface any recorded generation failure."""
+    missing = [sc for sc in scenes if not scene_has_real_image(project, sc)]
+    missing_ids = [sc.scene_id for sc in missing]
+    message = f"Cannot render video: Scene(s) {missing_ids} do not have a real image."
+    errors = list(dict.fromkeys((sc.image.error or "").strip() for sc in missing if sc.image and sc.image.error))
+    if errors:
+        error = errors[0]
+        if "prepayment credits are depleted" in error.lower():
+            message += " Image generation failed because Google AI Studio prepaid credits are depleted (402 RESOURCE_EXHAUSTED)."
+        else:
+            message += f" Image generation failure: {error[:300]}"
+    else:
+        message += " Please ensure all scenes have real images before rendering."
+    return message
+
+
 def validate_active_scene_narration(scenes: list[Scene]) -> list[int]:
     """Return active scene IDs that have no dialogue/narration."""
     return [sc.scene_id for sc in scenes if getattr(sc, "enabled", True) and not (sc.narration or "").strip()]
@@ -283,6 +300,11 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
 
         vid = project.abs(sc.animation.path) if sc.animation.status == Status.COMPLETED else None
         prov = str((sc.animation.meta or {}).get("provider", "")) if (vid and vid.exists()) else ""
+        if sc.image and (sc.image.meta or {}).get("provider") == "reused_image":
+            # A reviewed reuse treatment deliberately holds a still across this
+            # narration beat; ignore any older scene-specific video animation.
+            vid = None
+            prov = ""
         if vid and vid.exists():
             is_avatar_clip = is_drama or ("hedra" in prov) or prov in (
                 "fal-ai/latentsync", "fal-ai/sadtalker",
@@ -800,7 +822,7 @@ def render_project(project: Project, draft: bool = False, progress: Callable[[in
     # Check that all scenes have a real image before rendering; stop rendering if any scene lacks a real image
     missing_images = [sc.scene_id for sc in scenes if not scene_has_real_image(project, sc)]
     if missing_images:
-        msg = f"Cannot render video: Scene(s) {missing_images} do not have a real image. Please ensure all scenes have real images before rendering."
+        msg = missing_real_images_error(project, scenes)
         log.error(msg)
         raise RenderError(msg)
     total = total_length(slots)

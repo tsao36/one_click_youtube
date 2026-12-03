@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-16T22:32:40.174600",
-  "updated_at": "2026-11-28T01:11:24.878621",
+  "updated_at": "2026-12-03T21:48:30.401587",
   "daily": {
     "2026-11-16": {
       "date": "2026-11-16",
@@ -1461,62 +1461,654 @@
       "date": "2026-11-28",
       "stages": {
         "script_review": {
-          "prompt_tokens": 2192,
-          "completion_tokens": 1734,
-          "total_tokens": 3926,
+          "prompt_tokens": 5384,
+          "completion_tokens": 3693,
+          "total_tokens": 9077,
           "wasted_tokens": 0,
           "cost_usd": 0.0,
-          "requests": 1,
+          "requests": 2,
           "failed_requests": 0,
           "models": {
             "gpt-6-luna": {
-              "prompt_tokens": 2192,
-              "completion_tokens": 1734,
-              "total_tokens": 3926,
+              "prompt_tokens": 5384,
+              "completion_tokens": 3693,
+              "total_tokens": 9077,
               "wasted_tokens": 0,
               "cost_usd": 0.0,
+              "requests": 2,
+              "failed_requests": 0
+            }
+          }
+        },
+        "scenes": {
+          "prompt_tokens": 17530,
+          "completion_tokens": 16960,
+          "total_tokens": 34490,
+          "wasted_tokens": 0,
+          "cost_usd": 0.153496,
+          "requests": 10,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-hydrogen": {
+              "prompt_tokens": 17530,
+              "completion_tokens": 16960,
+              "total_tokens": 34490,
+              "wasted_tokens": 0,
+              "cost_usd": 0.153496,
+              "requests": 10,
+              "failed_requests": 0
+            }
+          }
+        },
+        "prompts": {
+          "prompt_tokens": 62697,
+          "completion_tokens": 30294,
+          "total_tokens": 92991,
+          "wasted_tokens": 0,
+          "cost_usd": 0.321249,
+          "requests": 72,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-hydrogen": {
+              "prompt_tokens": 62697,
+              "completion_tokens": 30294,
+              "total_tokens": 92991,
+              "wasted_tokens": 0,
+              "cost_usd": 0.321249,
+              "requests": 72,
+              "failed_requests": 0
+            }
+          }
+        },
+        "script": {
+          "prompt_tokens": 787,
+          "completion_tokens": 99,
+          "total_tokens": 886,
+          "wasted_tokens": 0,
+          "cost_usd": 0.001923,
+          "requests": 1,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-hydrogen": {
+              "prompt_tokens": 787,
+              "completion_tokens": 99,
+              "total_tokens": 886,
+              "wasted_tokens": 0,
+              "cost_usd": 0.001923,
               "requests": 1,
               "failed_requests": 0
             }
           }
         }
       },
-      "total_tokens": 3926,
-      "prompt_tokens": 2192,
-      "completion_tokens": 1734,
+      "total_tokens": 137444,
+      "prompt_tokens": 86398,
+      "completion_tokens": 51046,
       "wasted_tokens": 0,
-      "cost_usd": 0.0,
-      "requests": 1,
+      "cost_usd": 0.476665,
+      "requests": 85,
+      "failed_requests": 0
+    },
+    "2026-11-29": {
+      "date": "2026-11-29",
+      "stages": {
+        "research": {
+          "prompt_tokens": 15590,
+          "completion_tokens": 14546,
+          "total_tokens": 30136,
+          "wasted_tokens": 12578,
+          "cost_usd": 0.002747,
+          "requests": 9,
+          "failed_requests": 4,
+          "models": {
+            "gemini-flash-latest": {
+              "prompt_tokens": 1640,
+              "completion_tokens": 452,
+              "total_tokens": 2092,
+              "wasted_tokens": 0,
+              "cost_usd": 0.000259,
+              "requests": 1,
+              "failed_requests": 0
+            },
+            "gemini-3.8-flash": {
+              "prompt_tokens": 7673,
+              "completion_tokens": 3229,
+              "total_tokens": 10902,
+              "wasted_tokens": 0,
+              "cost_usd": 0.001544,
+              "requests": 3,
+              "failed_requests": 0
+            },
+            "gemini-3.5-flash-lite": {
+              "prompt_tokens": 1891,
+              "completion_tokens": 2673,
+              "total_tokens": 4564,
+              "wasted_tokens": 0,
+              "cost_usd": 0.000944,
+              "requests": 1,
+              "failed_requests": 0
+            },
+            "gpt-6-luna": {
+              "prompt_tokens": 4386,
+              "completion_tokens": 8192,
+              "total_tokens": 12578,
+              "wasted_tokens": 12578,
+              "cost_usd": 0.0,
+              "requests": 4,
+              "failed_requests": 4
+            }
+          }
+        },
+        "script_review": {
+          "prompt_tokens": 22890,
+          "completion_tokens": 18406,
+          "total_tokens": 41296,
+          "wasted_tokens": 21180,
+          "cost_usd": 0.0,
+          "requests": 8,
+          "failed_requests": 4,
+          "models": {
+            "gpt-6-luna": {
+              "prompt_tokens": 22890,
+              "completion_tokens": 18406,
+              "total_tokens": 41296,
+              "wasted_tokens": 21180,
+              "cost_usd": 0.0,
+              "requests": 8,
+              "failed_requests": 4
+            }
+          }
+        },
+        "script": {
+          "prompt_tokens": 413633,
+          "completion_tokens": 9892,
+          "total_tokens": 423525,
+          "wasted_tokens": 0,
+          "cost_usd": 0.95496,
+          "requests": 48,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 251863,
+              "completion_tokens": 4987,
+              "total_tokens": 256850,
+              "wasted_tokens": 0,
+              "cost_usd": 0.95496,
+              "requests": 28,
+              "failed_requests": 0
+            },
+            "gpt-6.2-sol": {
+              "prompt_tokens": 161770,
+              "completion_tokens": 4905,
+              "total_tokens": 166675,
+              "wasted_tokens": 0,
+              "cost_usd": 0.0,
+              "requests": 20,
+              "failed_requests": 0
+            }
+          }
+        },
+        "scenes": {
+          "prompt_tokens": 48904,
+          "completion_tokens": 48892,
+          "total_tokens": 97796,
+          "wasted_tokens": 0,
+          "cost_usd": 1.719908,
+          "requests": 30,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-hydrogen": {
+              "prompt_tokens": 15727,
+              "completion_tokens": 16147,
+              "total_tokens": 31874,
+              "wasted_tokens": 0,
+              "cost_usd": 0.144692,
+              "requests": 10,
+              "failed_requests": 0
+            },
+            "gpt-6.2-astra": {
+              "prompt_tokens": 33177,
+              "completion_tokens": 32745,
+              "total_tokens": 65922,
+              "wasted_tokens": 0,
+              "cost_usd": 1.575216,
+              "requests": 20,
+              "failed_requests": 0
+            }
+          }
+        },
+        "prompts": {
+          "prompt_tokens": 139706,
+          "completion_tokens": 71721,
+          "total_tokens": 211427,
+          "wasted_tokens": 24681,
+          "cost_usd": 3.551768,
+          "requests": 162,
+          "failed_requests": 3,
+          "models": {
+            "gemini-4-hydrogen": {
+              "prompt_tokens": 21965,
+              "completion_tokens": 8983,
+              "total_tokens": 30948,
+              "wasted_tokens": 24681,
+              "cost_usd": 0.10032,
+              "requests": 8,
+              "failed_requests": 3
+            },
+            "gpt-6.2-astra": {
+              "prompt_tokens": 117741,
+              "completion_tokens": 62738,
+              "total_tokens": 180479,
+              "wasted_tokens": 0,
+              "cost_usd": 3.451448,
+              "requests": 154,
+              "failed_requests": 0
+            }
+          }
+        }
+      },
+      "total_tokens": 804180,
+      "prompt_tokens": 640723,
+      "completion_tokens": 163457,
+      "wasted_tokens": 58439,
+      "cost_usd": 6.229384,
+      "requests": 257,
+      "failed_requests": 11
+    },
+    "2026-11-30": {
+      "date": "2026-11-30",
+      "stages": {
+        "scenes": {
+          "prompt_tokens": 16960,
+          "completion_tokens": 17080,
+          "total_tokens": 34040,
+          "wasted_tokens": 0,
+          "cost_usd": 0.81888,
+          "requests": 10,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 16960,
+              "completion_tokens": 17080,
+              "total_tokens": 34040,
+              "wasted_tokens": 0,
+              "cost_usd": 0.81888,
+              "requests": 10,
+              "failed_requests": 0
+            }
+          }
+        },
+        "prompts": {
+          "prompt_tokens": 75031,
+          "completion_tokens": 38126,
+          "total_tokens": 113157,
+          "wasted_tokens": 0,
+          "cost_usd": 2.125288,
+          "requests": 77,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 75031,
+              "completion_tokens": 38126,
+              "total_tokens": 113157,
+              "wasted_tokens": 0,
+              "cost_usd": 2.125288,
+              "requests": 77,
+              "failed_requests": 0
+            }
+          }
+        },
+        "research": {
+          "prompt_tokens": 1069,
+          "completion_tokens": 620,
+          "total_tokens": 1689,
+          "wasted_tokens": 0,
+          "cost_usd": 0.000266,
+          "requests": 1,
+          "failed_requests": 0,
+          "models": {
+            "gemini-3.8-flash": {
+              "prompt_tokens": 1069,
+              "completion_tokens": 620,
+              "total_tokens": 1689,
+              "wasted_tokens": 0,
+              "cost_usd": 0.000266,
+              "requests": 1,
+              "failed_requests": 0
+            }
+          }
+        },
+        "script": {
+          "prompt_tokens": 606,
+          "completion_tokens": 515,
+          "total_tokens": 1121,
+          "wasted_tokens": 0,
+          "cost_usd": 0.025448,
+          "requests": 1,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 606,
+              "completion_tokens": 515,
+              "total_tokens": 1121,
+              "wasted_tokens": 0,
+              "cost_usd": 0.025448,
+              "requests": 1,
+              "failed_requests": 0
+            }
+          }
+        },
+        "script_review": {
+          "prompt_tokens": 12452,
+          "completion_tokens": 9717,
+          "total_tokens": 22169,
+          "wasted_tokens": 16839,
+          "cost_usd": 0.0,
+          "requests": 4,
+          "failed_requests": 3,
+          "models": {
+            "gpt-6-luna": {
+              "prompt_tokens": 12452,
+              "completion_tokens": 9717,
+              "total_tokens": 22169,
+              "wasted_tokens": 16839,
+              "cost_usd": 0.0,
+              "requests": 4,
+              "failed_requests": 3
+            }
+          }
+        }
+      },
+      "total_tokens": 172176,
+      "prompt_tokens": 106118,
+      "completion_tokens": 66058,
+      "wasted_tokens": 16839,
+      "cost_usd": 2.969882,
+      "requests": 93,
+      "failed_requests": 3
+    },
+    "2026-12-01": {
+      "date": "2026-12-01",
+      "stages": {
+        "scenes": {
+          "prompt_tokens": 20001,
+          "completion_tokens": 18580,
+          "total_tokens": 38581,
+          "wasted_tokens": 0,
+          "cost_usd": 0.903208,
+          "requests": 12,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 20001,
+              "completion_tokens": 18580,
+              "total_tokens": 38581,
+              "wasted_tokens": 0,
+              "cost_usd": 0.903208,
+              "requests": 12,
+              "failed_requests": 0
+            }
+          }
+        },
+        "prompts": {
+          "prompt_tokens": 70598,
+          "completion_tokens": 38943,
+          "total_tokens": 109541,
+          "wasted_tokens": 0,
+          "cost_usd": 2.122504,
+          "requests": 88,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 70598,
+              "completion_tokens": 38943,
+              "total_tokens": 109541,
+              "wasted_tokens": 0,
+              "cost_usd": 2.122504,
+              "requests": 88,
+              "failed_requests": 0
+            }
+          }
+        },
+        "script": {
+          "prompt_tokens": 614,
+          "completion_tokens": 495,
+          "total_tokens": 1109,
+          "wasted_tokens": 0,
+          "cost_usd": 0.024712,
+          "requests": 1,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 614,
+              "completion_tokens": 495,
+              "total_tokens": 1109,
+              "wasted_tokens": 0,
+              "cost_usd": 0.024712,
+              "requests": 1,
+              "failed_requests": 0
+            }
+          }
+        },
+        "script_review": {
+          "prompt_tokens": 7322,
+          "completion_tokens": 4952,
+          "total_tokens": 12274,
+          "wasted_tokens": 6161,
+          "cost_usd": 0.0,
+          "requests": 2,
+          "failed_requests": 1,
+          "models": {
+            "gpt-6-luna": {
+              "prompt_tokens": 7322,
+              "completion_tokens": 4952,
+              "total_tokens": 12274,
+              "wasted_tokens": 6161,
+              "cost_usd": 0.0,
+              "requests": 2,
+              "failed_requests": 1
+            }
+          }
+        }
+      },
+      "total_tokens": 161505,
+      "prompt_tokens": 98535,
+      "completion_tokens": 62970,
+      "wasted_tokens": 6161,
+      "cost_usd": 3.050424,
+      "requests": 103,
+      "failed_requests": 1
+    },
+    "2026-12-02": {
+      "date": "2026-12-02",
+      "stages": {
+        "research": {
+          "prompt_tokens": 12997,
+          "completion_tokens": 13999,
+          "total_tokens": 26996,
+          "wasted_tokens": 12092,
+          "cost_usd": 0.002424,
+          "requests": 8,
+          "failed_requests": 4,
+          "models": {
+            "gemini-3.8-flash": {
+              "prompt_tokens": 5621,
+              "completion_tokens": 4105,
+              "total_tokens": 9726,
+              "wasted_tokens": 0,
+              "cost_usd": 0.001653,
+              "requests": 3,
+              "failed_requests": 0
+            },
+            "gemini-3.5-flash-lite": {
+              "prompt_tokens": 3476,
+              "completion_tokens": 1702,
+              "total_tokens": 5178,
+              "wasted_tokens": 0,
+              "cost_usd": 0.000771,
+              "requests": 1,
+              "failed_requests": 0
+            },
+            "gpt-6-luna": {
+              "prompt_tokens": 3900,
+              "completion_tokens": 8192,
+              "total_tokens": 12092,
+              "wasted_tokens": 12092,
+              "cost_usd": 0.0,
+              "requests": 4,
+              "failed_requests": 4
+            }
+          }
+        },
+        "script": {
+          "prompt_tokens": 68427,
+          "completion_tokens": 2586,
+          "total_tokens": 71013,
+          "wasted_tokens": 0,
+          "cost_usd": 0.650856,
+          "requests": 11,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 68427,
+              "completion_tokens": 2586,
+              "total_tokens": 71013,
+              "wasted_tokens": 0,
+              "cost_usd": 0.650856,
+              "requests": 11,
+              "failed_requests": 0
+            }
+          }
+        },
+        "scenes": {
+          "prompt_tokens": 29644,
+          "completion_tokens": 32702,
+          "total_tokens": 62346,
+          "wasted_tokens": 0,
+          "cost_usd": 1.545232,
+          "requests": 19,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 29644,
+              "completion_tokens": 32702,
+              "total_tokens": 62346,
+              "wasted_tokens": 0,
+              "cost_usd": 1.545232,
+              "requests": 19,
+              "failed_requests": 0
+            }
+          }
+        },
+        "prompts": {
+          "prompt_tokens": 89087,
+          "completion_tokens": 46548,
+          "total_tokens": 135635,
+          "wasted_tokens": 0,
+          "cost_usd": 2.574616,
+          "requests": 72,
+          "failed_requests": 0,
+          "models": {
+            "gpt-6.2-astra": {
+              "prompt_tokens": 89087,
+              "completion_tokens": 46548,
+              "total_tokens": 135635,
+              "wasted_tokens": 0,
+              "cost_usd": 2.574616,
+              "requests": 72,
+              "failed_requests": 0
+            }
+          }
+        },
+        "script_review": {
+          "prompt_tokens": 17688,
+          "completion_tokens": 14194,
+          "total_tokens": 31882,
+          "wasted_tokens": 21390,
+          "cost_usd": 0.0,
+          "requests": 6,
+          "failed_requests": 4,
+          "models": {
+            "gpt-6-luna": {
+              "prompt_tokens": 17688,
+              "completion_tokens": 14194,
+              "total_tokens": 31882,
+              "wasted_tokens": 21390,
+              "cost_usd": 0.0,
+              "requests": 6,
+              "failed_requests": 4
+            }
+          }
+        }
+      },
+      "total_tokens": 327872,
+      "prompt_tokens": 217843,
+      "completion_tokens": 110029,
+      "wasted_tokens": 33482,
+      "cost_usd": 4.773128,
+      "requests": 116,
+      "failed_requests": 8
+    },
+    "2026-12-03": {
+      "date": "2026-12-03",
+      "stages": {
+        "prompts": {
+          "prompt_tokens": 17541,
+          "completion_tokens": 5961,
+          "total_tokens": 23502,
+          "wasted_tokens": 0,
+          "cost_usd": 0.071016,
+          "requests": 15,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-hydrogen": {
+              "prompt_tokens": 17541,
+              "completion_tokens": 5961,
+              "total_tokens": 23502,
+              "wasted_tokens": 0,
+              "cost_usd": 0.071016,
+              "requests": 15,
+              "failed_requests": 0
+            }
+          }
+        }
+      },
+      "total_tokens": 23502,
+      "prompt_tokens": 17541,
+      "completion_tokens": 5961,
+      "wasted_tokens": 0,
+      "cost_usd": 0.071016,
+      "requests": 15,
       "failed_requests": 0
     }
   },
   "cumulative": {
     "stages": {
       "research": {
-        "prompt_tokens": 335269,
-        "completion_tokens": 255900,
-        "total_tokens": 591169,
-        "wasted_tokens": 194795,
-        "cost_usd": 0.870984,
-        "requests": 180,
-        "failed_requests": 60,
+        "prompt_tokens": 364925,
+        "completion_tokens": 285065,
+        "total_tokens": 649990,
+        "wasted_tokens": 219465,
+        "cost_usd": 0.876421,
+        "requests": 198,
+        "failed_requests": 68,
         "models": {
           "gemini-3.8-flash": {
-            "prompt_tokens": 14500,
-            "completion_tokens": 6800,
-            "total_tokens": 21300,
+            "prompt_tokens": 28863,
+            "completion_tokens": 14754,
+            "total_tokens": 43617,
             "wasted_tokens": 1200,
-            "cost_usd": 0.003128,
-            "requests": 1,
+            "cost_usd": 0.006591,
+            "requests": 8,
             "failed_requests": 0
           },
           "gemini-flash-latest": {
-            "prompt_tokens": 117408,
-            "completion_tokens": 69432,
-            "total_tokens": 186840,
+            "prompt_tokens": 119048,
+            "completion_tokens": 69884,
+            "total_tokens": 188932,
             "wasted_tokens": 0,
-            "cost_usd": 0.030837,
-            "requests": 90,
+            "cost_usd": 0.031096,
+            "requests": 91,
             "failed_requests": 2
           },
           "gemini-4-hydrogen": {
@@ -1538,23 +2130,32 @@
             "failed_requests": 10
           },
           "gpt-6-luna": {
-            "prompt_tokens": 52064,
-            "completion_tokens": 81920,
-            "total_tokens": 133984,
-            "wasted_tokens": 133984,
+            "prompt_tokens": 60350,
+            "completion_tokens": 98304,
+            "total_tokens": 158654,
+            "wasted_tokens": 158654,
             "cost_usd": 0.0,
-            "requests": 40,
-            "failed_requests": 40
+            "requests": 48,
+            "failed_requests": 48
+          },
+          "gemini-3.5-flash-lite": {
+            "prompt_tokens": 5367,
+            "completion_tokens": 4375,
+            "total_tokens": 9742,
+            "wasted_tokens": 0,
+            "cost_usd": 0.001715,
+            "requests": 2,
+            "failed_requests": 0
           }
         }
       },
       "script": {
-        "prompt_tokens": 1559915,
-        "completion_tokens": 69209,
-        "total_tokens": 1629124,
+        "prompt_tokens": 2043982,
+        "completion_tokens": 82796,
+        "total_tokens": 2126778,
         "wasted_tokens": 27785,
-        "cost_usd": 1.617309,
-        "requests": 221,
+        "cost_usd": 3.275208,
+        "requests": 283,
         "failed_requests": 10,
         "models": {
           "gemini-3.8-flash": {
@@ -1585,12 +2186,12 @@
             "failed_requests": 3
           },
           "gemini-4-hydrogen": {
-            "prompt_tokens": 973784,
-            "completion_tokens": 15542,
-            "total_tokens": 989326,
+            "prompt_tokens": 974571,
+            "completion_tokens": 15641,
+            "total_tokens": 990212,
             "wasted_tokens": 0,
-            "cost_usd": 1.593239,
-            "requests": 104,
+            "cost_usd": 1.595162,
+            "requests": 105,
             "failed_requests": 4
           },
           "gpt-6-luna": {
@@ -1601,16 +2202,34 @@
             "cost_usd": 0.0,
             "requests": 19,
             "failed_requests": 0
+          },
+          "gpt-6.2-astra": {
+            "prompt_tokens": 321510,
+            "completion_tokens": 8583,
+            "total_tokens": 330093,
+            "wasted_tokens": 0,
+            "cost_usd": 1.655976,
+            "requests": 41,
+            "failed_requests": 0
+          },
+          "gpt-6.2-sol": {
+            "prompt_tokens": 161770,
+            "completion_tokens": 4905,
+            "total_tokens": 166675,
+            "wasted_tokens": 0,
+            "cost_usd": 0.0,
+            "requests": 20,
+            "failed_requests": 0
           }
         }
       },
       "scenes": {
-        "prompt_tokens": 265652,
-        "completion_tokens": 250589,
-        "total_tokens": 516241,
+        "prompt_tokens": 398691,
+        "completion_tokens": 384803,
+        "total_tokens": 783494,
         "wasted_tokens": 18330,
-        "cost_usd": 2.18799,
-        "requests": 198,
+        "cost_usd": 7.328714,
+        "requests": 279,
         "failed_requests": 60,
         "models": {
           "gemini-3.8-flash": {
@@ -1623,12 +2242,12 @@
             "failed_requests": 0
           },
           "gemini-4-hydrogen": {
-            "prompt_tokens": 235589,
-            "completion_tokens": 225889,
-            "total_tokens": 461478,
+            "prompt_tokens": 268846,
+            "completion_tokens": 258996,
+            "total_tokens": 527842,
             "wasted_tokens": 16830,
-            "cost_usd": 2.167548,
-            "requests": 163,
+            "cost_usd": 2.465737,
+            "requests": 183,
             "failed_requests": 33
           },
           "gemini-flash-latest": {
@@ -1648,17 +2267,26 @@
             "cost_usd": 0.0,
             "requests": 7,
             "failed_requests": 0
+          },
+          "gpt-6.2-astra": {
+            "prompt_tokens": 99782,
+            "completion_tokens": 101107,
+            "total_tokens": 200889,
+            "wasted_tokens": 0,
+            "cost_usd": 4.842536,
+            "requests": 61,
+            "failed_requests": 0
           }
         }
       },
       "prompts": {
-        "prompt_tokens": 599736,
-        "completion_tokens": 278403,
-        "total_tokens": 878139,
-        "wasted_tokens": 0,
-        "cost_usd": 2.766871,
-        "requests": 445,
-        "failed_requests": 97,
+        "prompt_tokens": 1054396,
+        "completion_tokens": 509996,
+        "total_tokens": 1564392,
+        "wasted_tokens": 24681,
+        "cost_usd": 13.533318,
+        "requests": 931,
+        "failed_requests": 100,
         "models": {
           "gemini-3.8-flash": {
             "prompt_tokens": 12300,
@@ -1679,13 +2307,13 @@
             "failed_requests": 0
           },
           "gemini-4-hydrogen": {
-            "prompt_tokens": 494002,
-            "completion_tokens": 217355,
-            "total_tokens": 711357,
-            "wasted_tokens": 0,
-            "cost_usd": 2.759154,
-            "requests": 342,
-            "failed_requests": 97
+            "prompt_tokens": 596205,
+            "completion_tokens": 262593,
+            "total_tokens": 858798,
+            "wasted_tokens": 24681,
+            "cost_usd": 3.25174,
+            "requests": 437,
+            "failed_requests": 100
           },
           "gpt-4o-mini": {
             "prompt_tokens": 91,
@@ -1704,36 +2332,45 @@
             "cost_usd": 0.0,
             "requests": 90,
             "failed_requests": 0
+          },
+          "gpt-6.2-astra": {
+            "prompt_tokens": 352457,
+            "completion_tokens": 186355,
+            "total_tokens": 538812,
+            "wasted_tokens": 0,
+            "cost_usd": 10.273856,
+            "requests": 391,
+            "failed_requests": 0
           }
         }
       },
       "script_review": {
-        "prompt_tokens": 540165,
-        "completion_tokens": 146195,
-        "total_tokens": 686360,
-        "wasted_tokens": 69104,
+        "prompt_tokens": 603709,
+        "completion_tokens": 195423,
+        "total_tokens": 799132,
+        "wasted_tokens": 134674,
         "cost_usd": 0.0,
-        "requests": 57,
-        "failed_requests": 22,
+        "requests": 78,
+        "failed_requests": 34,
         "models": {
           "gpt-6-luna": {
-            "prompt_tokens": 540165,
-            "completion_tokens": 146195,
-            "total_tokens": 686360,
-            "wasted_tokens": 69104,
+            "prompt_tokens": 603709,
+            "completion_tokens": 195423,
+            "total_tokens": 799132,
+            "wasted_tokens": 134674,
             "cost_usd": 0.0,
-            "requests": 57,
-            "failed_requests": 22
+            "requests": 78,
+            "failed_requests": 34
           }
         }
       }
     },
-    "total_tokens": 4301033,
-    "prompt_tokens": 3300737,
-    "completion_tokens": 1000296,
-    "wasted_tokens": 310014,
-    "cost_usd": 7.44316,
-    "requests": 1101,
-    "failed_requests": 249
+    "total_tokens": 5923786,
+    "prompt_tokens": 4465703,
+    "completion_tokens": 1458083,
+    "wasted_tokens": 424935,
+    "cost_usd": 25.013663,
+    "requests": 1769,
+    "failed_requests": 272
   }
 }

@@ -1,0 +1,13 @@
+{
+  "name": "colllege_girl",
+  "display_name": "女大生",
+  "provider": "fal-ai/kling-video/v1/pro/ai-avatar",
+  "layout": "fullscreen",
+  "is_default": false,
+  "is_masked": false,
+  "voice_profile": "voai_若帆",
+  "created_at": "2026-12-02 20:28:38",
+  "image_filename": "portrait.png",
+  "has_base_video": true,
+  "has_image": true
+}

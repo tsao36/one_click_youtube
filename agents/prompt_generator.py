@@ -369,12 +369,31 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
                      progress=None, topic: str = "", world_setting: dict | None = None) -> list[dict]:
     ents = {e["name"]: e["description"] for e in bible.get("entities", [])}
     style_key = (style.get("key") or "").lower()
+    is_plastic_model_kit = "plastic_model_kit" in style_key
+    is_handcrafted_miniature = "handcrafted_miniature" in style_key
     is_diorama = any(k in style_key for k in ["diorama", "cutaway"])
     is_political_explainer = any(k in style_key for k in ["political_explainer", "taiwan_political", "see_world"])
     is_cartoon_explainer = (not is_political_explainer) and (not is_diorama) and any(k in style_key for k in ["cartoon", "explainer", "doodle", "stickman", "minimalist_explainer"])
     
     cartoon_directive = ""
-    if is_diorama:
+    if is_plastic_model_kit:
+        cartoon_directive = (
+            "\nSPECIAL STYLE DIRECTIVE (PLASTIC MODEL KIT / GUNPLA-INSPIRED SCALE-MODEL FINISH):\n"
+            "- Material transformation only: Render every subject and environment specified by the scene as a carefully assembled plastic scale model. Preserve the scene's subject matter, identity, setting, action, colors, and composition.\n"
+            "- Show convincing model-kit construction: injection-molded plastic surfaces, crisp part separation, subtle mold seams, fine panel lines, engraved details, clean bevels, color-separated parts, hand-painted accents, restrained panel lining, and light realistic edge wear. Use matte or satin plastic with selective gloss highlights.\n"
+            "- Frame the complete described scene as a believable scale-model diorama photographed with macro / tilt-shift depth of field and controlled studio lighting. Keep scale cues consistent across foreground, background, and all scene objects.\n"
+            "- Style is not subject content: Do not add mecha, robots, military gear, weapons, model boxes, sprues, extra people, or other props unless explicitly called for by the scene. Do not copy a particular kit, franchise design, logo, or decal.\n"
+            "- No readable text, captions, logos, or watermarks inside the generated image.\n"
+        )
+    elif is_handcrafted_miniature:
+        cartoon_directive = (
+            "\nSPECIAL STYLE DIRECTIVE (HANDCRAFTED MINIATURE SET / 手作微縮模型定格風):\n"
+            "- Visual treatment only: Preserve each scene's specified subject, location, action, and camera framing. Do not introduce people, characters, faces, mascots, or props unless the scene brief calls for them.\n"
+            "- Render the described scene as a tactile, hand-built miniature set with sculpted clay, felt, painted wood, stitched fabric, and hand-painted surface details. Keep the scale visibly small through layered foreground and background, crafted edges, and tilt-shift macro depth of field.\n"
+            "- Use warm practical amber light with soft teal shadow fill and intimate tabletop cinematography. Do not turn the scene into an architectural cross-section, sterile product render, or flat illustration.\n"
+            "- No readable text, captions, logos, or watermarks inside the generated image.\n"
+        )
+    elif is_diorama:
         cartoon_directive = (
             "\nSPECIAL STYLE DIRECTIVE (3D ARCHITECTURAL DIORAMA CUTAWAY MODEL / 立體微縮模型切面風):\n"
             "- Literal Physical Structures & Cross-Sections: ALWAYS translate spoken narration concepts and scene subjects into literal physical structures, scale models, or architectural cross-sections ('noun + physical action'). Strictly avoid abstract metaphors, floating geometric shapes, or vague conceptual clouds.\n"

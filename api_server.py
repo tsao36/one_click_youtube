@@ -405,11 +405,19 @@ def build_project_settings(
         "animation": {"ai_video_percentage": req.ai_video_percentage},
         "voice_profile": req.voice_profile,
         "cloud": {"enabled": req.cloud_enabled},
+        "stage_models": {
+            "research": "gemini_4_carbon",
+            "script": "gpt-6.2-astra",
+            "scenes": "gpt-6.2-astra",
+            "prompts": "gpt-6.2-astra",
+        },
     }
     if req.stage_models:
-        settings["stage_models"] = dict(req.stage_models)
+        settings["stage_models"].update(req.stage_models)
         if req.stage_models.get("images") == "stock":
             settings.setdefault("images", {})["provider"] = "stock"
+    if req.visual_style == "plastic_model_kit" and not (req.stage_models or {}).get("images"):
+        settings["stage_models"]["images"] = "nano-banana-2.1"
 
     selected_voice = req.voice_profile
     stage_voice_provider = req.stage_models.get("voice") if req.stage_models else None
@@ -650,20 +658,28 @@ def create_project(req: CreateProjectRequest, background_tasks: BackgroundTasks)
             script_units = int(imported_script.get("word_count") or 0)
             speech_rate = float(load_settings().get("script", {}).get("speech_rate_wpm", 150))
             from agents.script_writer import target_words
-            max_units = target_words(req.duration_minutes, speech_rate, req.language)
+            allowed_duration_minutes = (
+                req.duration_minutes + 1.0 if req.duration_minutes >= 5.0 else req.duration_minutes
+            )
+            max_units = target_words(allowed_duration_minutes, speech_rate, req.language)
             is_cjk_language = any(token in req.language.lower() for token in (
                 "chinese", "mandarin", "cantonese", "traditional", "simplified", "taiwan", "中文", "國語", "普通話", "華語",
             ))
             effective_rate = max(speech_rate, 220.0) if is_cjk_language else speech_rate
             if script_units > max_units:
                 estimated_minutes = script_units / max(1.0, effective_rate)
+                limit_desc = (
+                    f"up to {allowed_duration_minutes:g} minutes (about {max_units:,} spoken units)"
+                    if allowed_duration_minutes > req.duration_minutes
+                    else f"about {max_units:,} spoken units"
+                )
                 raise HTTPException(
                     status_code=422,
                     detail=(
                         f"⚠️ Creation stopped: your Creator JSON script exceeds the selected "
-                        f"{req.duration_minutes:g}-minute target. It contains {script_units:,} spoken units "
-                        f"(about {estimated_minutes:.1f} minutes at the configured narration rate; the target "
-                        f"allows about {max_units:,}). Shorten the script or choose a longer duration. "
+                        f"{req.duration_minutes:g}-minute target limit. It contains {script_units:,} spoken units "
+                        f"(about {estimated_minutes:.1f} minutes at the configured narration rate; this setting "
+                        f"allows {limit_desc}). Shorten the script or choose a longer duration. "
                         "No project was created."
                     ),
                 )
@@ -796,6 +812,7 @@ def get_stage_models_catalogue():
                 {"id": "gemini_search", "name": "Google Gemini (Search Grounding)", "type": "cloud", "available": has_gemini, "desc": "Live web grounding via Google Search"},
                 {"id": "gemini_4_carbon", "name": "Google Gemini 4 Carbon (Search Grounding & Reasoning)", "type": "cloud", "available": has_gemini, "desc": "Frontier long-horizon reasoning & web research"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen (Search Grounding)", "type": "cloud", "available": has_gemini, "desc": "High-throughput web research & grounding"},
+                {"id": "gemini-4-neon", "name": "Google Gemini 4 Neon (Search Grounding)", "type": "cloud", "available": has_gemini, "desc": "Flagship Gemini 4 reasoning & web research"},
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local offline LLM synthesis"},
                 {"id": "none", "name": "Disabled", "type": "local", "available": True, "desc": "Skip research phase"},
             ],
@@ -803,6 +820,7 @@ def get_stage_models_catalogue():
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local GPU/CPU scriptwriter"},
                 {"id": "gemini", "name": "Google Gemini 3.8 Flash", "type": "cloud", "available": has_gemini, "desc": "Fast, high-quality script generation"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen", "type": "cloud", "available": has_gemini, "desc": "High-throughput, fast script generation"},
+                {"id": "gemini-4-neon", "name": "Google Gemini 4 Neon", "type": "cloud", "available": has_gemini, "desc": "Flagship Gemini 4 script generation"},
                 {"id": "openai_compat", "name": "OpenAI-compatible (configured model)", "type": "cloud", "available": has_openai, "desc": "Use the configured OpenAI-compatible model"},
                 {"id": "gpt-6.2-astra", "name": "OpenAI GPT-6.2 Astra", "type": "cloud", "available": has_openai, "desc": "Highest-capability script writer"},
                 {"id": "gpt-6.2-sol", "name": "OpenAI GPT-6.2 Sol", "type": "cloud", "available": has_openai, "desc": "Strong script quality at lower cost"},
@@ -812,13 +830,19 @@ def get_stage_models_catalogue():
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local scene segmentation and visual bible"},
                 {"id": "gemini", "name": "Google Gemini 3.8 Flash", "type": "cloud", "available": has_gemini, "desc": "Cinematic visual storytelling breakdown"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen", "type": "cloud", "available": has_gemini, "desc": "High-efficiency cinematic scene breakdown"},
-                {"id": "openai_compat", "name": "OpenAI GPT-4o-mini", "type": "cloud", "available": has_openai, "desc": "Precise cinematic scene planning"},
+                {"id": "gemini-4-neon", "name": "Google Gemini 4 Neon", "type": "cloud", "available": has_gemini, "desc": "Flagship Gemini 4 cinematic scene breakdown"},
+                {"id": "openai_compat", "name": "OpenAI-compatible (configured model)", "type": "cloud", "available": has_openai, "desc": "Precise cinematic scene planning"},
+                {"id": "gpt-6.2-astra", "name": "OpenAI GPT-6.2 Astra", "type": "cloud", "available": has_openai, "desc": "High-capability storyboard planning"},
+                {"id": "gpt-6.2-sol", "name": "OpenAI GPT-6.2 Sol", "type": "cloud", "available": has_openai, "desc": "Cost-efficient storyboard planning"},
             ],
             "prompts": [
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local SDXL prompt generator"},
                 {"id": "gemini", "name": "Google Gemini 3.8 Flash", "type": "cloud", "available": has_gemini, "desc": "Cinematic photorealistic prompt composer"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen", "type": "cloud", "available": has_gemini, "desc": "Fast, high-efficiency visual prompt composer"},
-                {"id": "openai_compat", "name": "OpenAI GPT-4o-mini", "type": "cloud", "available": has_openai, "desc": "Detailed photographic lighting & lens prompts"},
+                {"id": "gemini-4-neon", "name": "Google Gemini 4 Neon", "type": "cloud", "available": has_gemini, "desc": "Flagship Gemini 4 visual prompt composer"},
+                {"id": "openai_compat", "name": "OpenAI-compatible (configured model)", "type": "cloud", "available": has_openai, "desc": "Detailed photographic lighting & lens prompts"},
+                {"id": "gpt-6.2-astra", "name": "OpenAI GPT-6.2 Astra", "type": "cloud", "available": has_openai, "desc": "High-capability visual prompt writing"},
+                {"id": "gpt-6.2-sol", "name": "OpenAI GPT-6.2 Sol", "type": "cloud", "available": has_openai, "desc": "Cost-efficient visual prompt writing"},
             ],
             "images": [
                 {"id": "comfyui", "name": "ComfyUI (Local AMD GPU - SDXL) — $0.00", "type": "local", "available": comfy_ok, "desc": "DirectML Juggernaut XL / SDXL on your RX 9060 XT (Free)"},
@@ -3521,7 +3545,6 @@ def regenerate_from_script_endpoint(
     def prepare(project: Project):
         if payload and "script_md" in payload:
             md_text = payload["script_md"]
-            project.write_text("script/script.md", md_text)
             title, sections, word_count = parse_script_markdown_to_sections(md_text)
             if title:
                 project.data.title = title
@@ -3952,13 +3975,172 @@ def update_scenes(project_id: str, scenes: list[Scene]):
     return {"status": "updated", "count": len(scenes)}
 
 
+@app.get("/api/projects/{project_id}/visual-plan")
+def get_visual_plan(project_id: str):
+    p = get_project(project_id)
+    from core.visual_plan import build_visual_plan, VISUAL_PLAN_TREATMENTS
+
+    plans = build_visual_plan(p.scenes, topic=p.data.topic)
+    scenes_by_id = {scene.scene_id: scene for scene in p.scenes}
+    for plan in plans:
+        saved = ((scenes_by_id[plan["scene_id"]].meta or {}).get("visual_plan") or {})
+        if saved.get("recommended") in VISUAL_PLAN_TREATMENTS:
+            plan["recommended"] = saved["recommended"]
+        if saved.get("reason"):
+            plan["reason"] = saved["reason"]
+        if saved.get("reuse_scene_id") is not None:
+            plan["reuse_scene_id"] = saved["reuse_scene_id"]
+        selected = saved.get("selected")
+        if selected in VISUAL_PLAN_TREATMENTS:
+            plan["selected"] = selected
+    return {"plans": plans}
+
+
+@app.post("/api/projects/{project_id}/visual-plan/build")
+def build_project_visual_plan(project_id: str):
+    p = get_project(project_id)
+    from core.visual_plan import build_visual_plan, VISUAL_PLAN_TREATMENTS
+    from providers.llm import LLMClient
+
+    scene_model = (p.settings.get("stage_models") or {}).get("scenes")
+    try:
+        client = LLMClient("scene_planning", provider_override=scene_model, project_id=p.id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"No scene-planning LLM is available: {exc}")
+    plans = build_visual_plan(p.scenes, topic=p.data.topic, client=client)
+    scenes_by_id = {scene.scene_id: scene for scene in p.scenes}
+    for plan in plans:
+        scene = scenes_by_id.get(plan["scene_id"])
+        if scene is None:
+            continue
+        saved = (scene.meta or {}).get("visual_plan") or {}
+        scene.meta = dict(scene.meta or {})
+        scene.meta["visual_plan"] = {
+            "version": 1,
+            **plan,
+            "selected": saved.get("selected") if saved.get("selected") in VISUAL_PLAN_TREATMENTS else plan["recommended"],
+        }
+        plan["selected"] = scene.meta["visual_plan"]["selected"]
+    p.save_scenes()
+    p.save()
+    return {
+        "plans": plans,
+        "planner_model": getattr(client.provider, "model", client.provider.name),
+        "ai_reviewed": bool(plans) and all(plan.get("ai_reviewed") for plan in plans),
+    }
+
+
+@app.put("/api/projects/{project_id}/visual-plan")
+def save_visual_plan(project_id: str, payload: dict[str, Any]):
+    p = get_project(project_id)
+    from core.visual_plan import build_visual_plan, VISUAL_PLAN_TREATMENTS
+
+    requested = payload.get("scenes")
+    if not isinstance(requested, list):
+        raise HTTPException(status_code=400, detail="Visual plan scenes must be a list.")
+
+    scenes_by_id = {scene.scene_id: scene for scene in p.scenes}
+    recommendations = {}
+    for plan in build_visual_plan(p.scenes, topic=p.data.topic):
+        saved = (scenes_by_id[plan["scene_id"]].meta or {}).get("visual_plan") or {}
+        recommendations[plan["scene_id"]] = {
+            **plan,
+            "recommended": saved.get("recommended", plan["recommended"]),
+            "reason": saved.get("reason", plan["reason"]),
+            "reuse_scene_id": saved.get("reuse_scene_id", plan["reuse_scene_id"]),
+        }
+    for item in requested:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=400, detail="Each visual plan entry must be an object.")
+        try:
+            scene_id = int(item.get("scene_id"))
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Each visual plan entry needs a valid scene_id.")
+        if scene_id not in scenes_by_id:
+            raise HTTPException(status_code=404, detail=f"Scene {scene_id} not found.")
+        selected = item.get("selected")
+        if selected not in VISUAL_PLAN_TREATMENTS:
+            raise HTTPException(status_code=400, detail=f"Unsupported visual treatment: {selected}")
+
+        scene = scenes_by_id[scene_id]
+        scene.meta = dict(scene.meta or {})
+        previous_plan = dict(scene.meta.get("visual_plan") or {})
+        recommendation = recommendations[scene_id]
+        if previous_plan.get("applied") and selected != "reuse":
+            scene.ai_video = bool(previous_plan.get("previous_ai_video", scene.ai_video))
+            own_image = p.path("images", f"{scene.tag}.png")
+            if own_image.is_file():
+                scene.image.path = p.rel(own_image)
+            scene.image.status = Status.PENDING
+            scene.image.error = None
+            scene.image.meta = {key: value for key, value in (scene.image.meta or {}).items()
+                                if key not in ("source_scene_id", "source_image_path", "visual_plan_reuse", "cost_usd")}
+        scene.meta["visual_plan"] = {
+            "version": 1,
+            "recommended": recommendation["recommended"],
+            "selected": selected,
+            "reason": recommendation["reason"],
+            "reuse_scene_id": recommendation["reuse_scene_id"],
+            "applied": bool(previous_plan.get("applied")) and selected == "reuse",
+            "previous_ai_video": previous_plan.get("previous_ai_video", scene.ai_video),
+        }
+
+    p.save_scenes()
+    p.save()
+    return get_visual_plan(project_id)
+
+
+@app.post("/api/projects/{project_id}/visual-plan/apply")
+def apply_visual_plan(project_id: str):
+    p = get_project(project_id)
+    from core.base_pipeline import is_avatar_overlapping_scene
+
+    scenes = p.scenes
+    by_id = {scene.scene_id: scene for scene in scenes}
+    position = {scene.scene_id: index for index, scene in enumerate(scenes)}
+    reused = []
+    for scene in scenes:
+        plan = (scene.meta or {}).get("visual_plan") or {}
+        if plan.get("selected") != "reuse":
+            continue
+        source_id = plan.get("reuse_scene_id")
+        source = by_id.get(source_id)
+        if source is None or position.get(source_id, -10) != position.get(scene.scene_id, 0) - 1:
+            raise HTTPException(status_code=400, detail=f"Scene {scene.scene_id} must reuse its immediately previous scene.")
+        if not getattr(source, "enabled", True):
+            raise HTTPException(status_code=400, detail=f"Scene {scene.scene_id} cannot reuse a disabled source scene.")
+        if getattr(scene, "is_presenter", False) or getattr(source, "is_presenter", False):
+            raise HTTPException(status_code=400, detail=f"Presenter scenes cannot share generated stills (scene {scene.scene_id}).")
+        source_index = position[source_id]
+        scene_index = position[scene.scene_id]
+        if is_avatar_overlapping_scene(p, source, source_index, scenes) or is_avatar_overlapping_scene(p, scene, scene_index, scenes):
+            raise HTTPException(status_code=400, detail=f"Scene {scene.scene_id} overlaps presenter coverage and cannot reuse a still.")
+        source_plan = (source.meta or {}).get("visual_plan") or {}
+        if source_plan.get("selected") == "presenter":
+            raise HTTPException(status_code=400, detail=f"Scene {scene.scene_id} cannot reuse a presenter scene.")
+        scene.image.status = Status.PENDING
+        scene.image.error = None
+        plan["previous_ai_video"] = bool(plan.get("previous_ai_video", scene.ai_video))
+        plan["applied"] = True
+        scene.ai_video = False
+        reused.append(scene.scene_id)
+    if not reused:
+        raise HTTPException(status_code=400, detail="The saved visual plan has no reuse scenes to apply.")
+    p.save_scenes()
+    p.invalidate("images")
+    for scene_id in reused:
+        p.clear_clips_cache(scene_id)
+    return {"status": "applied", "reuse_scenes": reused, "message": "Run the Images stage to apply the reuse plan."}
+
+
 @app.patch("/api/projects/{project_id}/scenes/{scene_id}")
 def patch_scene(project_id: str, scene_id: int, payload: dict[str, Any]):
     p = get_project(project_id)
     for sc in p.scenes:
         if sc.scene_id == scene_id:
             if "narration" in payload:
-                new_narr = str(payload["narration"])
+                from core.narration_text import normalize_spoken_narration
+                new_narr = normalize_spoken_narration(str(payload["narration"]))
                 if getattr(sc, "enabled", True) and not new_narr.strip():
                     raise HTTPException(
                         status_code=400,

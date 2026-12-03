@@ -4935,6 +4935,876 @@
         ],
         "terms_url": "https://support.google.com/youtube/answer/3376882"
       }
+    },
+    {
+      "id": "calm_focus/Midnight_Route__70_BPM_Instrumental_Take_1.wav",
+      "name": "Midnight Route  70 Bpm Instrumental Take 1",
+      "title": "Midnight Route  70 Bpm Instrumental Take 1",
+      "style": "calm_focus",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "calm_focus",
+      "category_label": "Calm Focus",
+      "filename": "calm_focus/Midnight_Route__70_BPM_Instrumental_Take_1.wav",
+      "basename": "Midnight_Route__70_BPM_Instrumental_Take_1.wav",
+      "size_mb": 33.85,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Midnight Route  70 Bpm Instrumental Take 1 soundscape for documentary focus.",
+      "description": "Midnight Route  70 Bpm Instrumental Take 1 background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "calm_focus",
+        "explanation",
+        "midnight_route__70_bpm_instrumental_take_1"
+      ],
+      "url": "/api/music/audio/calm_focus/Midnight_Route__70_BPM_Instrumental_Take_1.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Midnight Route  70 Bpm Instrumental Take 1' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "calm_focus/Midnight_Route__70_BPM_Instrumental_Take_2.wav",
+      "name": "Midnight Route  70 Bpm Instrumental Take 2",
+      "title": "Midnight Route  70 Bpm Instrumental Take 2",
+      "style": "calm_focus",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "calm_focus",
+      "category_label": "Calm Focus",
+      "filename": "calm_focus/Midnight_Route__70_BPM_Instrumental_Take_2.wav",
+      "basename": "Midnight_Route__70_BPM_Instrumental_Take_2.wav",
+      "size_mb": 31.0,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Midnight Route  70 Bpm Instrumental Take 2 soundscape for documentary focus.",
+      "description": "Midnight Route  70 Bpm Instrumental Take 2 background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "calm_focus",
+        "explanation",
+        "midnight_route__70_bpm_instrumental_take_2"
+      ],
+      "url": "/api/music/audio/calm_focus/Midnight_Route__70_BPM_Instrumental_Take_2.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Midnight Route  70 Bpm Instrumental Take 2' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "calm_focus/Midnight_Route__Instrumental_Take_1.wav",
+      "name": "Midnight Route  Instrumental Take 1",
+      "title": "Midnight Route  Instrumental Take 1",
+      "style": "calm_focus",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "calm_focus",
+      "category_label": "Calm Focus",
+      "filename": "calm_focus/Midnight_Route__Instrumental_Take_1.wav",
+      "basename": "Midnight_Route__Instrumental_Take_1.wav",
+      "size_mb": 33.11,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Midnight Route  Instrumental Take 1 soundscape for documentary focus.",
+      "description": "Midnight Route  Instrumental Take 1 background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "calm_focus",
+        "explanation",
+        "midnight_route__instrumental_take_1"
+      ],
+      "url": "/api/music/audio/calm_focus/Midnight_Route__Instrumental_Take_1.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Midnight Route  Instrumental Take 1' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "calm_focus/Midnight_Route__Instrumental_Take_2.wav",
+      "name": "Midnight Route  Instrumental Take 2",
+      "title": "Midnight Route  Instrumental Take 2",
+      "style": "calm_focus",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "calm_focus",
+      "category_label": "Calm Focus",
+      "filename": "calm_focus/Midnight_Route__Instrumental_Take_2.wav",
+      "basename": "Midnight_Route__Instrumental_Take_2.wav",
+      "size_mb": 32.43,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Midnight Route  Instrumental Take 2 soundscape for documentary focus.",
+      "description": "Midnight Route  Instrumental Take 2 background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "calm_focus",
+        "explanation",
+        "midnight_route__instrumental_take_2"
+      ],
+      "url": "/api/music/audio/calm_focus/Midnight_Route__Instrumental_Take_2.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Midnight Route  Instrumental Take 2' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "tech_futuristic/Taipei_Afternoon.wav",
+      "name": "Taipei Afternoon",
+      "title": "Taipei Afternoon",
+      "style": "tech_futuristic",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "tech_futuristic",
+      "category_label": "Tech Futuristic",
+      "filename": "tech_futuristic/Taipei_Afternoon.wav",
+      "basename": "Taipei_Afternoon.wav",
+      "size_mb": 30.65,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Taipei Afternoon soundscape for documentary focus.",
+      "description": "Taipei Afternoon background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "tech_futuristic",
+        "explanation",
+        "taipei_afternoon"
+      ],
+      "url": "/api/music/audio/tech_futuristic/Taipei_Afternoon.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Taipei Afternoon' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "tech_futuristic/Taipei_Midnight.wav",
+      "name": "Taipei Midnight",
+      "title": "Taipei Midnight",
+      "style": "tech_futuristic",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "tech_futuristic",
+      "category_label": "Tech Futuristic",
+      "filename": "tech_futuristic/Taipei_Midnight.wav",
+      "basename": "Taipei_Midnight.wav",
+      "size_mb": 32.53,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Taipei Midnight soundscape for documentary focus.",
+      "description": "Taipei Midnight background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "tech_futuristic",
+        "explanation",
+        "taipei_midnight"
+      ],
+      "url": "/api/music/audio/tech_futuristic/Taipei_Midnight.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Taipei Midnight' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "tech_futuristic/Taipei_Morning.wav",
+      "name": "Taipei Morning",
+      "title": "Taipei Morning",
+      "style": "tech_futuristic",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "tech_futuristic",
+      "category_label": "Tech Futuristic",
+      "filename": "tech_futuristic/Taipei_Morning.wav",
+      "basename": "Taipei_Morning.wav",
+      "size_mb": 31.47,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Taipei Morning soundscape for documentary focus.",
+      "description": "Taipei Morning background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "tech_futuristic",
+        "explanation",
+        "taipei_morning"
+      ],
+      "url": "/api/music/audio/tech_futuristic/Taipei_Morning.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Taipei Morning' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Chord_Progression_Variation.wav",
+      "name": "Chord Progression Variation",
+      "title": "Chord Progression Variation",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Chord_Progression_Variation.wav",
+      "basename": "Chord_Progression_Variation.wav",
+      "size_mb": 30.81,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Chord Progression Variation soundscape for documentary focus.",
+      "description": "Chord Progression Variation background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "chord_progression_variation"
+      ],
+      "url": "/api/music/audio/chill/Chord_Progression_Variation.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Chord Progression Variation' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Classical_Lo-Fi_Chill.wav",
+      "name": "Classical Lo-Fi Chill",
+      "title": "Classical Lo-Fi Chill",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Classical_Lo-Fi_Chill.wav",
+      "basename": "Classical_Lo-Fi_Chill.wav",
+      "size_mb": 34.16,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Classical Lo-Fi Chill soundscape for documentary focus.",
+      "description": "Classical Lo-Fi Chill background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "classical_lo-fi_chill"
+      ],
+      "url": "/api/music/audio/chill/Classical_Lo-Fi_Chill.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Classical Lo-Fi Chill' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Cozy_Bright_Beats.wav",
+      "name": "Cozy Bright Beats",
+      "title": "Cozy Bright Beats",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Cozy_Bright_Beats.wav",
+      "basename": "Cozy_Bright_Beats.wav",
+      "size_mb": 29.78,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Cozy Bright Beats soundscape for documentary focus.",
+      "description": "Cozy Bright Beats background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "cozy_bright_beats"
+      ],
+      "url": "/api/music/audio/chill/Cozy_Bright_Beats.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Cozy Bright Beats' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Dark_Midnight_Lofi_Cover.wav",
+      "name": "Dark Midnight Lofi Cover",
+      "title": "Dark Midnight Lofi Cover",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Dark_Midnight_Lofi_Cover.wav",
+      "basename": "Dark_Midnight_Lofi_Cover.wav",
+      "size_mb": 30.96,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Dark Midnight Lofi Cover soundscape for documentary focus.",
+      "description": "Dark Midnight Lofi Cover background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "dark_midnight_lofi_cover"
+      ],
+      "url": "/api/music/audio/chill/Dark_Midnight_Lofi_Cover.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Dark Midnight Lofi Cover' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Deep_Focus_Lo-Fi.wav",
+      "name": "Deep Focus Lo-Fi",
+      "title": "Deep Focus Lo-Fi",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Deep_Focus_Lo-Fi.wav",
+      "basename": "Deep_Focus_Lo-Fi.wav",
+      "size_mb": 32.77,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Deep Focus Lo-Fi soundscape for documentary focus.",
+      "description": "Deep Focus Lo-Fi background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "deep_focus_lo-fi"
+      ],
+      "url": "/api/music/audio/chill/Deep_Focus_Lo-Fi.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Deep Focus Lo-Fi' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Happy_Sunshine_Lo-Fi.wav",
+      "name": "Happy Sunshine Lo-Fi",
+      "title": "Happy Sunshine Lo-Fi",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Happy_Sunshine_Lo-Fi.wav",
+      "basename": "Happy_Sunshine_Lo-Fi.wav",
+      "size_mb": 33.3,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Happy Sunshine Lo-Fi soundscape for documentary focus.",
+      "description": "Happy Sunshine Lo-Fi background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "happy_sunshine_lo-fi"
+      ],
+      "url": "/api/music/audio/chill/Happy_Sunshine_Lo-Fi.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Happy Sunshine Lo-Fi' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Midnight_Strings___Beats.wav",
+      "name": "Midnight Strings   Beats",
+      "title": "Midnight Strings   Beats",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Midnight_Strings___Beats.wav",
+      "basename": "Midnight_Strings___Beats.wav",
+      "size_mb": 32.69,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Midnight Strings   Beats soundscape for documentary focus.",
+      "description": "Midnight Strings   Beats background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "midnight_strings___beats"
+      ],
+      "url": "/api/music/audio/chill/Midnight_Strings___Beats.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Midnight Strings   Beats' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "chill/Quiet_Hours.wav",
+      "name": "Quiet Hours",
+      "title": "Quiet Hours",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Quiet_Hours.wav",
+      "basename": "Quiet_Hours.wav",
+      "size_mb": 31.12,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Quiet Hours soundscape for documentary focus.",
+      "description": "Quiet Hours background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "quiet_hours"
+      ],
+      "url": "/api/music/audio/chill/Quiet_Hours.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Quiet Hours' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
     }
   ]
 }

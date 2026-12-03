@@ -19,8 +19,12 @@ TYPES: dict[str, type[LLMProvider]] = {
 
 def build_provider(name: str, model: str | None = None, providers_cfg: dict | None = None) -> LLMProvider:
     # Keep projects saved before the provider ID was normalized to Google's API name working.
-    name = {"gemini_4_hydrogen": "gemini-4-hydrogen"}.get(name, name)
-    model = "gemini-4-hydrogen" if model == "gemini_4_hydrogen" else model
+    _aliases = {
+        "gemini_4_hydrogen": "gemini-4-hydrogen",
+        "gemini_4_neon": "gemini-4-neon",
+    }
+    name = _aliases.get(name, name)
+    model = _aliases.get(model, model) if model else model
     pcfg = (providers_cfg or load_providers()).get("llm", {}).get("providers", {})
     if name not in pcfg:
         if name.startswith("gpt-"):
@@ -37,6 +41,10 @@ def build_provider(name: str, model: str | None = None, providers_cfg: dict | No
             gem_cfg = dict(pcfg.get("gemini", {"type": "gemini", "api_key_env": "GEMINI_API_KEY"}))
             gem_cfg["model"] = "gemini-4-hydrogen"
             return GeminiProvider(gem_cfg, model or "gemini-4-hydrogen")
+        elif name == "gemini-4-neon":
+            gem_cfg = dict(pcfg.get("gemini", {"type": "gemini", "api_key_env": "GEMINI_API_KEY"}))
+            gem_cfg["model"] = "gemini-4-neon"
+            return GeminiProvider(gem_cfg, model or "gemini-4-neon")
         raise LLMError(f"LLM provider '{name}' not configured in providers.yaml")
     cfg = pcfg[name]
     cls = TYPES.get(cfg.get("type", name))

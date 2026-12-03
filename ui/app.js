@@ -1836,11 +1836,14 @@
     }
 
     const VISUAL_STYLE_DEFINITIONS = [
+      { value: 'plastic_model_kit', localLabel: 'Plastic Model Kit / Gunpla-Inspired (組裝模型質感)', cloudLabel: 'Plastic Model Kit / Gunpla-Inspired (組裝模型質感)' },
+      { value: 'handcrafted_miniature', localLabel: 'Handcrafted Miniature Set (手作微縮模型定格風)', cloudLabel: 'Handcrafted Miniature Set (手作微縮模型定格風)' },
       { value: 'diorama_cutaway', localLabel: '3D Architectural Diorama (立體微縮切面模型)', cloudLabel: '3D Architectural Diorama' },
       { value: 'tech_schematic', localLabel: 'Tech Schematic & Kinetic Callouts (fOx Hsiao style)', cloudLabel: 'Tech Schematic (fOx Style)' },
       { value: 'photorealistic_cinema', localLabel: 'Photorealistic Cinema (Juggernaut XL)', cloudLabel: 'Photorealistic Cinema' },
       { value: 'cinematic_documentary', localLabel: 'Cinematic Documentary', cloudLabel: 'Cinematic Documentary' },
       { value: 'anime_shinkai', localLabel: 'Anime / Makoto Shinkai (新海誠極致光影風)', cloudLabel: 'Anime / Makoto Shinkai (新海誠風格)' },
+      { value: 'anime_1980', localLabel: 'Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)', cloudLabel: 'Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)' },
       { value: 'ink_wash_history', localLabel: 'Traditional Ink Wash & Historical Epic (水墨史詩歷史風)', cloudLabel: 'Traditional Ink Wash & Historical Epic (水墨史詩風)' },
       { value: 'vintage_archive', localLabel: 'Vintage Archive (1970s Film)', cloudLabel: 'Vintage Archive' },
       { value: 'photorealistic_editorial', localLabel: 'Photorealistic Editorial (NatGeo)', cloudLabel: 'Photorealistic Editorial' },
@@ -2008,6 +2011,18 @@
     }
 
     function onCreatorStyleChange(styleKey) {
+      if (styleKey === 'plastic_model_kit') {
+        const imageModel = 'nano-banana-2.1';
+        const stageImagesEl = document.getElementById('model-stage-images');
+        const checkpointEl = document.getElementById('checkpoint-select');
+        const imageModelChanged = stageImagesEl && stageImagesEl.value !== imageModel;
+        if (stageImagesEl) stageImagesEl.value = imageModel;
+        if (checkpointEl) checkpointEl.value = imageModel;
+        const cardModelEl = document.getElementById('stage-card-model-images');
+        if (cardModelEl) cardModelEl.value = imageModel;
+        if (imageModelChanged) onCheckpointChange(imageModel);
+        return;
+      }
       if (isCloudAccelerationActive()) return;
       const sel = document.getElementById('checkpoint-select');
       if (!sel) return;
@@ -2263,14 +2278,14 @@
         setVal('model-stage-render', 'h264_amf');
         setVal('cloud-toggle', 'false');
       } else if (preset === 'cloud') {
-        // Current recommended cloud configuration: Gemini 4 Hydrogen for
-        // LLM stages, Nano Banana for images, VoAI for narration, three-
-        // movement music, and Veo for AI video. Subtitles and render remain
-        // local for reliability.
-        setVal('model-stage-research', 'gemini-4-hydrogen');
-        setVal('model-stage-script', 'gemini-4-hydrogen');
-        setVal('model-stage-scenes', 'gemini-4-hydrogen');
-        setVal('model-stage-prompts', 'gemini-4-hydrogen');
+        // Current recommended cloud configuration: Gemini 4 Carbon for
+        // research, GPT-6.2 Astra for script, scenes and prompts, Nano Banana
+        // for images, VoAI for narration, three-movement music, and Veo for
+        // AI video. Subtitles and render remain local for reliability.
+        setVal('model-stage-research', 'gemini_4_carbon');
+        setVal('model-stage-script', 'gpt-6.2-astra');
+        setVal('model-stage-scenes', 'gpt-6.2-astra');
+        setVal('model-stage-prompts', 'gpt-6.2-astra');
         setVal('model-stage-fact-check', 'openai_compat');
         setVal('model-stage-images', 'nano-banana-pro');
         setVal('checkpoint-select', 'nano-banana-pro');
@@ -2355,6 +2370,7 @@
           return [
             { val: 'gemini', label: 'Cloud: Gemini 3.8 Flash (推薦)' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-neon', label: 'Cloud: Gemini 4 Neon' },
             { val: 'gemini_4_carbon', label: 'Cloud: Gemini 4 Carbon' },
             { val: 'ollama', label: 'Local: Ollama (qwen3:8b)' },
             { val: 'openai_compat', label: 'Cloud: OpenAI-compatible (configured model)' },
@@ -2378,6 +2394,7 @@
             { val: 'gemini_search', label: 'Cloud: Gemini Search' },
             { val: 'gemini_4_carbon', label: 'Cloud: Gemini 4 Carbon' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-neon', label: 'Cloud: Gemini 4 Neon' },
             { val: 'ollama', label: 'Local: Ollama' },
             { val: 'none', label: 'Disabled' }
           ];
@@ -2386,6 +2403,7 @@
             { val: 'ollama', label: 'Local GPU: Ollama' },
             { val: 'gemini', label: 'Cloud: Gemini Flash' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-neon', label: 'Cloud: Gemini 4 Neon' },
             { val: 'openai_compat', label: 'Cloud: Configured OpenAI-compatible model' },
             { val: 'gpt-6.2-astra', label: 'Cloud: OpenAI GPT-6.2 Astra' },
             { val: 'gpt-6.2-sol', label: 'Cloud: OpenAI GPT-6.2 Sol' },
@@ -2397,7 +2415,10 @@
             { val: 'ollama', label: 'Local GPU: Ollama' },
             { val: 'gemini', label: 'Cloud: Gemini Flash' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-neon', label: 'Cloud: Gemini 4 Neon' },
             { val: 'openai_compat', label: 'Cloud: Configured OpenAI-compatible model' },
+            { val: 'gpt-6.2-astra', label: 'Cloud: OpenAI GPT-6.2 Astra' },
+            { val: 'gpt-6.2-sol', label: 'Cloud: OpenAI GPT-6.2 Sol' },
             { val: 'gpt-6-luna', label: 'Cloud: OpenAI GPT-6 Luna' }
           ];
         case 'images':
@@ -2445,22 +2466,26 @@
       return found ? found.label : val;
     }
 
+    function normalizeStageModelId(model) {
+      if (model === 'gemini_4_hydrogen') return 'gemini-4-hydrogen';
+      if (model === 'gemini_4_neon') return 'gemini-4-neon';
+      return model;
+    }
+
     function getProjectStageModel(p, stName) {
       if (p && p.settings && p.settings.stage_models && p.settings.stage_models[stName]) {
-        const model = p.settings.stage_models[stName];
-        return model === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : model;
+        return normalizeStageModelId(p.settings.stage_models[stName]);
       }
       if (p && p.data && p.data.settings && p.data.settings.stage_models && p.data.settings.stage_models[stName]) {
-        const model = p.data.settings.stage_models[stName];
-        return model === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : model;
+        return normalizeStageModelId(p.data.settings.stage_models[stName]);
       }
       const topEl = document.getElementById('model-stage-' + stName);
       if (topEl) return topEl.value;
       const defs = {
-        research: 'gemini_search',
-        script: 'ollama',
-        scenes: 'ollama',
-        prompts: 'ollama',
+        research: 'gemini_4_carbon',
+        script: 'gpt-6.2-astra',
+        scenes: 'gpt-6.2-astra',
+        prompts: 'gpt-6.2-astra',
         images: 'comfyui',
         voice: 'bluemagpie',
         animation: 'kenburns',
@@ -2492,7 +2517,7 @@
     }
 
     function onStageModelChange(changedStage) {
-      const cloudOpts = ['gemini_search', 'gemini_4_carbon', 'gemini-4-hydrogen', 'gemini', 'openai_compat', 'fal-ai/flux-1/schnell', 'nano-banana-2.1', 'nano-banana-2', 'nano-banana-pro', 'gpt-image-1', 'imagen-3.0-generate-002', 'dalle3', 'imagen3', 'stock', 'stock_video', 'elevenlabs', 'voai', 'edge', 'veo', 'kling', 'runway', 'hedra'];
+      const cloudOpts = ['gemini_search', 'gemini_4_carbon', 'gemini-4-hydrogen', 'gemini-4-neon', 'gemini', 'openai_compat', 'fal-ai/flux-1/schnell', 'nano-banana-2.1', 'nano-banana-2', 'nano-banana-pro', 'gpt-image-1', 'imagen-3.0-generate-002', 'dalle3', 'imagen3', 'stock', 'stock_video', 'elevenlabs', 'voai', 'edge', 'veo', 'kling', 'runway', 'hedra'];
       const stages = ['research', 'script', 'scenes', 'prompts', 'images', 'voice', 'animation', 'presenter', 'subtitles', 'render', 'fact_check'];
       let cloudCount = 0;
       let localCount = 0;
@@ -2639,7 +2664,7 @@
         const sm = p.settings.stage_models;
         Object.keys(sm).forEach(st => {
           const el = document.getElementById('model-stage-' + st);
-          const stageModel = sm[st] === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : sm[st];
+          const stageModel = normalizeStageModelId(sm[st]);
           if (el && stageModel) el.value = stageModel;
           const cardSel = document.getElementById('stage-card-model-' + st);
           if (cardSel && stageModel && cardSel.value !== stageModel) cardSel.value = stageModel;
@@ -3524,8 +3549,11 @@
         // Visual styles: show drama-appropriate styles only
         if (styleSelect) {
           styleSelect.innerHTML = `
+            <option value="plastic_model_kit">Plastic Model Kit / Gunpla-Inspired (組裝模型質感)</option>
+            <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="photorealistic_cinema" selected>🎬 Photorealistic Cinema (電影級寫實肖像 · 職場逆襲推薦)</option>
             <option value="anime_shinkai">✨ Anime / Makoto Shinkai (新海誠極致光影風)</option>
+            <option value="anime_1980">✨ Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)</option>
             <option value="cyberpunk_neon">🌆 Cyberpunk Sci-Fi Neon (賽博龐克科幻都市)</option>
             <option value="hyperreal_3d">🧍 Hyperreal 3D (Unreal Engine 5 虛擬人)</option>
             <option value="vintage_archive">🎞️ Vintage Archive (1970s 復古港風老片豪門)</option>
@@ -3562,6 +3590,7 @@
           selRes.innerHTML = `
             <option value="gemini" selected>Cloud: Google Gemini 3.8 Flash (推薦)</option>
             <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
+            <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
             <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon</option>
             <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
             <option value="openai_compat">Cloud: OpenAI GPT-4o-mini</option>
@@ -3636,11 +3665,14 @@
         // Restore documentary visual styles
         if (styleSelect) {
           styleSelect.innerHTML = `
+            <option value="plastic_model_kit">Plastic Model Kit / Gunpla-Inspired (組裝模型質感)</option>
+            <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="diorama_cutaway">3D Architectural Diorama (立體微縮切面模型)</option>
             <option value="tech_schematic">Tech Schematic & Kinetic Callouts (fOx Hsiao style)</option>
             <option value="photorealistic_cinema" selected>Photorealistic Cinema (Juggernaut XL)</option>
             <option value="cinematic_documentary">Cinematic Documentary</option>
             <option value="anime_shinkai">Anime / Makoto Shinkai (新海誠極致光影風)</option>
+            <option value="anime_1980">Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)</option>
             <option value="ink_wash_history">Traditional Ink Wash & Historical Epic (水墨史詩歷史風)</option>
             <option value="vintage_archive">Vintage Archive (1970s Film)</option>
             <option value="photorealistic_editorial">Photorealistic Editorial (NatGeo)</option>
@@ -3683,6 +3715,7 @@
             <option value="gemini_search" selected>Cloud: Google Gemini (Search Grounding)</option>
             <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon (Search Grounding)</option>
             <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
+            <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon (Search Grounding)</option>
             <option value="ollama">Local: Ollama (qwen3:8b)</option>
             <option value="none">Disabled (Skip Research)</option>
           `;
@@ -14453,11 +14486,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           <div style="display:flex; align-items:center; gap:6px; font-size:12px; background:var(--bg-sunken); padding:4px 8px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle);">
             <label style="font-size:12px; font-weight:700; color:var(--text-muted); margin:0;">Model:</label>
             <select style="padding:4px 8px; font-size:12px; border-radius:var(--radius-sm); background:var(--bg-canvas); color:var(--text-primary); border:1px solid var(--border-muted);" onchange="updateStudioStageModel('${stKey}', this.value)">
-              <option value="ollama" ${currentSm === 'ollama' || !currentSm ? 'selected' : ''}>Local: Ollama (qwen3:8b)</option>
+              <option value="ollama" ${currentSm === 'ollama' ? 'selected' : ''}>Local: Ollama (qwen3:8b)</option>
               <option value="gemini" ${currentSm === 'gemini' ? 'selected' : ''}>Cloud: Gemini 3.8 Flash</option>
               <option value="gemini-4-hydrogen" ${currentSm === 'gemini-4-hydrogen' || currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
+              <option value="gemini-4-neon" ${currentSm === 'gemini-4-neon' || currentSm === 'gemini_4_neon' ? 'selected' : ''}>Cloud: Gemini 4 Neon</option>
               <option value="openai_compat" ${currentSm === 'openai_compat' ? 'selected' : ''}>Cloud: Configured OpenAI-compatible model</option>
-              <option value="gpt-6.2-astra" ${currentSm === 'gpt-6.2-astra' ? 'selected' : ''}>Cloud: OpenAI GPT-6.2 Astra</option>
+              <option value="gpt-6.2-astra" ${currentSm === 'gpt-6.2-astra' || !currentSm ? 'selected' : ''}>Cloud: OpenAI GPT-6.2 Astra</option>
               <option value="gpt-6.2-sol" ${currentSm === 'gpt-6.2-sol' ? 'selected' : ''}>Cloud: OpenAI GPT-6.2 Sol</option>
               <option value="gpt-6-luna" ${currentSm === 'gpt-6-luna' ? 'selected' : ''}>Cloud: OpenAI GPT-6 Luna</option>
             </select>
@@ -14471,6 +14505,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               <select style="padding:4px 8px; font-size:12px; border-radius:var(--radius-sm); background:var(--bg-canvas); color:var(--text-primary); border:1px solid var(--border-muted);" onchange="updateStudioStageModel('research', this.value)">
                 <option value="gemini" ${currentSm === 'gemini' || !currentSm ? 'selected' : ''}>Cloud: Gemini 3.8 Flash (推薦)</option>
                 <option value="gemini-4-hydrogen" ${currentSm === 'gemini-4-hydrogen' || currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
+                <option value="gemini-4-neon" ${currentSm === 'gemini-4-neon' || currentSm === 'gemini_4_neon' ? 'selected' : ''}>Cloud: Gemini 4 Neon</option>
                 <option value="gemini_4_carbon" ${currentSm === 'gemini_4_carbon' ? 'selected' : ''}>Cloud: Gemini 4 Carbon</option>
                 <option value="ollama" ${currentSm === 'ollama' ? 'selected' : ''}>Local: Ollama (qwen3:8b)</option>
                 <option value="openai_compat" ${currentSm === 'openai_compat' ? 'selected' : ''}>Cloud: GPT-4o-mini</option>
@@ -14485,6 +14520,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 <option value="gemini_search" ${currentSm === 'gemini_search' || !currentSm ? 'selected' : ''}>Cloud: Gemini Search Grounding</option>
                 <option value="gemini_4_carbon" ${currentSm === 'gemini_4_carbon' ? 'selected' : ''}>Cloud: Gemini 4 Carbon</option>
                 <option value="gemini-4-hydrogen" ${currentSm === 'gemini-4-hydrogen' || currentSm === 'gemini_4_hydrogen' ? 'selected' : ''}>Cloud: Gemini 4 Hydrogen</option>
+                <option value="gemini-4-neon" ${currentSm === 'gemini-4-neon' || currentSm === 'gemini_4_neon' ? 'selected' : ''}>Cloud: Gemini 4 Neon</option>
                 <option value="ollama" ${currentSm === 'ollama' ? 'selected' : ''}>Local: Ollama</option>
                 <option value="none" ${currentSm === 'none' ? 'selected' : ''}>Disabled</option>
               </select>
@@ -14835,6 +14871,23 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               </button>
               <button class="btn-sec" style="font-size: 12px; padding: 6px 12px;" onclick="saveStudioStage('scenes')">💾 Save Scenes</button>
             </div>
+          </div>
+
+          <div style="background:linear-gradient(135deg,rgba(14,30,56,.9),rgba(8,13,22,.98));border:1px solid rgba(56,189,248,.35);border-radius:8px;padding:14px 16px;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <div style="font-size:14px;font-weight:800;color:#bae6fd;">🧭 Visual Plan</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:4px;">AI reviews adjacent narration and visual descriptions to identify safe image reuse, while preserving distinct hooks, reveals, and visual beats.</div>
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                <button class="btn-sec" style="font-size:11px;padding:6px 10px;border-color:#0284c7;color:#bae6fd;" onclick="buildStudioVisualPlan()">✨ Build / Refresh Plan</button>
+                <button class="btn-primary" style="font-size:11px;padding:6px 10px;" onclick="saveStudioVisualPlan()">💾 Save Visual Plan</button>
+                <button class="btn-primary" style="font-size:11px;padding:6px 10px;background:#15803d;" onclick="applyStudioVisualPlan()">♻️ Apply Reuse Plan</button>
+              </div>
+            </div>
+            <div style="font-size:10.5px;color:#64748b;margin-bottom:6px;">Build after scenes are scripted, review the recommendations, then apply reuse before running Images.</div>
+            <div id="studio-visual-plan-rows" style="max-height:360px;overflow:auto;padding-right:4px;">${renderStudioVisualPlanRows(scenes)}</div>
+            <div id="studio-visual-plan-status" aria-live="polite" style="font-size:11px;color:#7dd3fc;margin-top:7px;min-height:15px;"></div>
           </div>
 
           ${diffScenesCount > 0 ? `
@@ -18512,6 +18565,123 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
+    const STUDIO_VISUAL_PLAN_LABELS = {
+      generated: 'Generated image',
+      authentic: 'Authentic photo / clip',
+      reuse: 'Reuse previous image',
+      graphic: 'Graphic / data card',
+      presenter: 'Presenter'
+    };
+
+    function renderStudioVisualPlanRows(scenes) {
+      const planned = (scenes || []).filter(scene => scene.meta && scene.meta.visual_plan);
+      if (!planned.length) {
+        return '<div style="font-size:12px;color:#94a3b8;padding:8px 2px;">Build a plan to see a treatment and reason for each scene.</div>';
+      }
+      return planned.map(scene => {
+        const plan = scene.meta.visual_plan || {};
+        const options = Object.entries(STUDIO_VISUAL_PLAN_LABELS).map(([value, label]) =>
+          `<option value="${value}" ${plan.selected === value ? 'selected' : ''}>${label}</option>`
+        ).join('');
+        return `
+          <div style="display:grid;grid-template-columns:70px minmax(190px,240px) minmax(220px,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(51,65,85,.55);">
+            <b style="font-size:12px;color:#93c5fd;">Scene #${scene.scene_id}</b>
+            <div>
+              <div style="font-size:10px;color:#64748b;margin-bottom:3px;">Suggested: ${escapeHtml(STUDIO_VISUAL_PLAN_LABELS[plan.recommended] || plan.recommended || '')}</div>
+              <select aria-label="Visual treatment for Scene ${scene.scene_id}" style="width:100%;font-size:11px;padding:5px;background:#04070e;border:1px solid #334155;color:#e2e8f0;border-radius:4px;" onchange="updateStudioVisualPlan(${scene.scene_id},this.value)">${options}</select>
+            </div>
+            <span style="font-size:11px;line-height:1.45;color:#cbd5e1;">${escapeHtml(plan.reason || '')}</span>
+          </div>`;
+      }).join('');
+    }
+
+    async function buildStudioVisualPlan() {
+      const status = document.getElementById('studio-visual-plan-status');
+      if (!currentProjectId || !studioStageData || !Array.isArray(studioStageData.scenes)) return;
+      if (status) status.textContent = 'Analyzing scenes…';
+      try {
+        const result = await apiJson(`/api/projects/${currentProjectId}/visual-plan/build`, { method: 'POST' });
+        const plans = new Map((result.plans || []).map(plan => [Number(plan.scene_id), plan]));
+        studioStageData.scenes.forEach(scene => {
+          const plan = plans.get(Number(scene.scene_id));
+          if (!plan) return;
+          scene.meta = scene.meta || {};
+          scene.meta.visual_plan = plan;
+        });
+        const rows = document.getElementById('studio-visual-plan-rows');
+        if (rows) rows.innerHTML = renderStudioVisualPlanRows(studioStageData.scenes);
+        if (status) status.textContent = `${result.ai_reviewed ? 'AI' : 'Fallback'} plan ready for ${plans.size} scenes (${result.planner_model || 'scene planner'}). Review it, save, then apply reuse.`;
+      } catch (error) {
+        if (status) status.textContent = `Could not build the plan: ${error.message}`;
+      }
+    }
+
+    function updateStudioVisualPlan(sceneId, selected) {
+      const scene = (studioStageData?.scenes || []).find(item => Number(item.scene_id) === Number(sceneId));
+      if (!scene || !Object.hasOwn(STUDIO_VISUAL_PLAN_LABELS, selected)) return;
+      scene.meta = scene.meta || {};
+      scene.meta.visual_plan = scene.meta.visual_plan || {};
+      scene.meta.visual_plan.selected = selected;
+      const status = document.getElementById('studio-visual-plan-status');
+      if (status) status.textContent = 'Unsaved visual plan changes.';
+    }
+
+    async function saveStudioVisualPlan() {
+      const status = document.getElementById('studio-visual-plan-status');
+      const planned = (studioStageData?.scenes || []).filter(scene => scene.meta && scene.meta.visual_plan);
+      if (!currentProjectId || !planned.length) {
+        if (status) status.textContent = 'Build the visual plan before saving it.';
+        return;
+      }
+      if (status) status.textContent = 'Saving…';
+      try {
+        const result = await apiJson(`/api/projects/${currentProjectId}/visual-plan`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenes: planned.map(scene => ({
+            scene_id: scene.scene_id,
+            selected: scene.meta.visual_plan.selected || scene.meta.visual_plan.recommended
+          })) })
+        });
+        const plans = new Map((result.plans || []).map(plan => [Number(plan.scene_id), plan]));
+        studioStageData.scenes.forEach(scene => {
+          const plan = plans.get(Number(scene.scene_id));
+          if (!plan) return;
+          scene.meta = scene.meta || {};
+          scene.meta.visual_plan = plan;
+        });
+        const rows = document.getElementById('studio-visual-plan-rows');
+        if (rows) rows.innerHTML = renderStudioVisualPlanRows(studioStageData.scenes);
+        if (status) status.textContent = 'Visual plan saved. Apply the reuse plan before running Images.';
+      } catch (error) {
+        if (status) status.textContent = `Could not save the plan: ${error.message}`;
+      }
+    }
+
+    async function applyStudioVisualPlan() {
+      const status = document.getElementById('studio-visual-plan-status');
+      const planned = (studioStageData?.scenes || []).filter(scene => scene.meta && scene.meta.visual_plan);
+      if (!currentProjectId || !planned.length) {
+        if (status) status.textContent = 'Build the visual plan before applying it.';
+        return;
+      }
+      if (status) status.textContent = 'Saving selections and applying reuse…';
+      try {
+        await apiJson(`/api/projects/${currentProjectId}/visual-plan`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenes: planned.map(scene => ({
+            scene_id: scene.scene_id,
+            selected: scene.meta.visual_plan.selected || scene.meta.visual_plan.recommended
+          })) })
+        });
+        const result = await apiJson(`/api/projects/${currentProjectId}/visual-plan/apply`, { method: 'POST' });
+        if (status) status.textContent = `Reuse applied to ${result.reuse_scenes.length} scenes. Run Images, then render to review the result.`;
+      } catch (error) {
+        if (status) status.textContent = `Could not apply reuse plan: ${error.message}`;
+      }
+    }
+
     async function saveStudioStage(stKey) {
       if (!currentProjectId) return alert("Please select or create a project first.");
       let payload = {};
@@ -21570,9 +21740,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             if (draft.script) document.getElementById('remotion-project-script').value = draft.script;
             if (p.duration_minutes != null) document.getElementById('remotion-project-duration').value = String(p.duration_minutes);
             if (p.language) document.getElementById('remotion-project-language').value = p.language;
-            if (p.research_provider) document.getElementById('remotion-research-provider').value = p.research_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : p.research_provider;
-            if (p.script_provider) document.getElementById('remotion-script-provider').value = p.script_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : p.script_provider;
-            if (p.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = p.fact_check_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : p.fact_check_provider;
+            if (p.research_provider) document.getElementById('remotion-research-provider').value = normalizeStageModelId(p.research_provider);
+            if (p.script_provider) document.getElementById('remotion-script-provider').value = normalizeStageModelId(p.script_provider);
+            if (p.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = normalizeStageModelId(p.fact_check_provider);
             if (p.style_pack) document.getElementById('remotion-style-pack').value = p.style_pack;
             if (p.aspect_ratio) document.getElementById('remotion-project-ratio').value = p.aspect_ratio;
             if (p.resolution) document.getElementById('remotion-project-resolution').value = p.resolution;
@@ -21766,9 +21936,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (params.automation_level) document.getElementById('remotion-automation-level').value = params.automation_level;
       if (params.duration_minutes != null) document.getElementById('remotion-project-duration').value = String(params.duration_minutes);
       if (params.language) document.getElementById('remotion-project-language').value = params.language;
-      if (params.research_provider) document.getElementById('remotion-research-provider').value = params.research_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : params.research_provider;
-      if (params.script_provider) document.getElementById('remotion-script-provider').value = params.script_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : params.script_provider;
-      if (params.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = params.fact_check_provider === 'gemini_4_hydrogen' ? 'gemini-4-hydrogen' : params.fact_check_provider;
+      if (params.research_provider) document.getElementById('remotion-research-provider').value = normalizeStageModelId(params.research_provider);
+      if (params.script_provider) document.getElementById('remotion-script-provider').value = normalizeStageModelId(params.script_provider);
+      if (params.fact_check_provider) document.getElementById('remotion-fact-check-provider').value = normalizeStageModelId(params.fact_check_provider);
       if (params.style_pack) document.getElementById('remotion-style-pack').value = params.style_pack;
       if (params.presenter_placement) document.getElementById('remotion-presenter-placement').value = params.presenter_placement;
       if (params.voice_profile || params.default_avatar) _populateRemotionVoiceAndAvatarSelectors(params.voice_profile, params.default_avatar);

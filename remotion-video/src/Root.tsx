@@ -85,6 +85,7 @@ import { RveProgressStepsScene } from "./RveProgressStepsScene";
 import { RveCardFlipScene } from "./RveCardFlipScene";
 import { RveImageComparisonScene } from "./RveImageComparisonScene";
 import { RveChapterTitleScene } from "./RveChapterTitleScene";
+import { MiniatureWifiVignette } from "./MiniatureWifiVignette";
 import { RVE_TEMPLATE_REGISTRY } from "./rveTemplateRegistry";
 
 
@@ -1071,6 +1072,15 @@ export const RemotionRoot: React.FC = () => {
             subtitle: "從歷史脈絡解析核心機制",
             source: "",
           }}
+        />
+      </Folder>
+
+      <Folder name="Miniature-Vignette">
+        <Composition
+          id="MiniatureWifiVignette"
+          component={MiniatureWifiVignette}
+          durationInFrames={300}
+          {...videoDimensions}
         />
       </Folder>
 

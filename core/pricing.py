@@ -32,6 +32,8 @@ PRICING = {
         "gemini_4_carbon": {"input_1m": 2.00, "output_1m": 10.00, "default_req": 0.0080, "is_cloud": True},
         "gemini-4-hydrogen": {"input_1m": 1.50, "output_1m": 7.50, "default_req": 0.0040, "is_cloud": True},
         "gemini_4_hydrogen": {"input_1m": 1.50, "output_1m": 7.50, "default_req": 0.0040, "is_cloud": True},
+        "gemini-4-neon": {"input_1m": 3.00, "output_1m": 15.00, "default_req": 0.0180, "is_cloud": True},
+        "gemini_4_neon": {"input_1m": 3.00, "output_1m": 15.00, "default_req": 0.0180, "is_cloud": True},
         "gemini-3.8-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
         "gemini-3.5-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
         "gemini-2.5-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
@@ -40,6 +42,9 @@ PRICING = {
         "gemini": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
         "gpt-4-hydrogen": {"input_1m": 1.50, "output_1m": 7.50, "default_req": 0.0040, "is_cloud": True},
         "gpt-4o": {"input_1m": 2.50, "output_1m": 10.00, "default_req": 0.0150, "is_cloud": True},
+        # Default request estimates assume 1K input + 1K output tokens.
+        "gpt-6.2-astra": {"input_1m": 8.00, "output_1m": 40.00, "default_req": 0.0480, "is_cloud": True},
+        "gpt-6.2-sol": {"input_1m": 2.00, "output_1m": 10.00, "default_req": 0.0120, "is_cloud": True},
         "gpt-6-luna": {"input_1m": 0.0, "output_1m": 0.0, "default_req": 0.0, "is_cloud": True},
         "openai_compat": {"input_1m": 0.15, "output_1m": 0.60, "default_req": 0.0012, "is_cloud": True},
         "ollama": {"input_1m": 0.0, "output_1m": 0.0, "default_req": 0.0, "is_cloud": False},
@@ -270,6 +275,11 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
             search_grounding = PRICING["search"]["gemini_search"]
             res_cost = base_cost + search_grounding
             res_desc = "Gemini 4 Hydrogen + Google Search Grounding"
+        elif mode in ("gemini-4-neon", "gemini_4_neon") or res_model in ("gemini-4-neon", "gemini_4_neon"):
+            base_cost, _ = estimate_llm_cost("gemini-4-neon", prompt_tokens=1500, completion_tokens=2000, requests=1)
+            search_grounding = PRICING["search"]["gemini_search"]
+            res_cost = base_cost + search_grounding
+            res_desc = "Gemini 4 Neon + Google Search Grounding"
         elif mode == "gemini_search" or res_model == "gemini_search" or cloud_enabled:
             # Gemini search grounding + LLM generation
             base_cost, _ = estimate_llm_cost("gemini-3.8-flash", prompt_tokens=1200, completion_tokens=1500, requests=1)
@@ -350,6 +360,7 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
     batch_img_count = 0
     standard_img_count = 0
     local_img_count = 0
+    reused_img_count = 0
     img_prov_summary = []
     # Bucket key: (provider, model, billing_mode)
     img_buckets: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -423,6 +434,25 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
             img_buckets[b_key]["count"] += 1
             img_buckets[b_key]["input_cost"] += input_cost
             img_buckets[b_key]["cost"] += scene_img_cost
+        elif is_done and p_key == "reused_image":
+            reused_img_count += 1
+            if "Reused existing still" not in img_prov_summary:
+                img_prov_summary.append("Reused existing still")
+            b_key = ("Reused existing still", image_model, "reused")
+            if b_key not in img_buckets:
+                img_buckets[b_key] = {
+                    "provider": "Reused existing still",
+                    "model": image_model or None,
+                    "billing_mode": "reused",
+                    "is_batch": False,
+                    "is_cloud": False,
+                    "count": 0,
+                    "unit_rate": 0.0,
+                    "input_cost": 0.0,
+                    "cost": 0.0,
+                    "batch_available_rate": None,
+                }
+            img_buckets[b_key]["count"] += 1
         elif is_done:
             local_img_count += 1
             if p_name not in img_prov_summary:
@@ -463,20 +493,20 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
     img_breakdown.sort(key=lambda x: (-x["cost"], -x["count"], x["provider"]))
 
     if batch_img_count > 0 and standard_img_count > 0:
-        img_units = f"{scene_count} images ({batch_img_count} batch, {standard_img_count} standard, {local_img_count} local)"
+        img_units = f"{scene_count} scenes ({batch_img_count} batch, {standard_img_count} standard, {local_img_count} local, {reused_img_count} reused)"
     elif batch_img_count > 0:
-        img_units = f"{scene_count} images ({batch_img_count} cloud batch, {local_img_count} local)"
+        img_units = f"{scene_count} scenes ({batch_img_count} cloud batch, {local_img_count} local, {reused_img_count} reused)"
     elif standard_img_count > 0:
-        img_units = f"{scene_count} images ({standard_img_count} cloud standard, {local_img_count} local)"
+        img_units = f"{scene_count} scenes ({standard_img_count} cloud standard, {local_img_count} local, {reused_img_count} reused)"
     else:
-        img_units = f"{scene_count} images ({cloud_img_count} cloud, {local_img_count} local)"
+        img_units = f"{scene_count} scenes ({cloud_img_count} cloud, {local_img_count} local, {reused_img_count} reused)"
 
     prov_str = ", ".join(img_prov_summary) if img_prov_summary else img_prov_default
     stage_costs["images"] = round(img_cost, 4)
     stage_details["images"] = {
         "cost": round(img_cost, 4),
         "provider": prov_str,
-        "description": f"{cloud_img_count} Cloud images ({batch_img_count} batch, {standard_img_count} standard), {local_img_count} Local/Free images" if cloud_img_count else "Local AMD GPU DirectML (Free)",
+        "description": (f"{cloud_img_count} Cloud images ({batch_img_count} batch, {standard_img_count} standard), {local_img_count} Local/Free images, {reused_img_count} reused stills" if cloud_img_count else (f"{local_img_count} Local/Free images, {reused_img_count} reused stills" if local_img_count else f"{reused_img_count} reused stills; no new image generation")),
         "units": img_units,
         "batch_count": batch_img_count,
         "standard_count": standard_img_count,

@@ -117,6 +117,35 @@ youtube:
   auto_generate_tags: true
   include_asset_sources: true
 visual_styles:
+  plastic_model_kit:
+    label: Plastic Model Kit / Gunpla-Inspired (組裝模型質感)
+    style: >-
+      assembled injection-molded plastic scale-model aesthetic applied to the
+      scene's explicitly described subjects and environment, precise part separation,
+      crisp panel lines, shallow mold seams, fine engraved details, clean bevels,
+      color-separated kit components, matte and satin plastic with selective gloss,
+      careful hand-painted details, restrained panel lining and realistic miniature
+      edge wear. Photograph the complete scene as a display-quality scale-model
+      diorama with scene-directed composition and believable miniature proportions;
+      visual material treatment only, preserve the scene's actual subject matter.
+    lighting: controlled soft studio key light, crisp plastic highlights, gentle fill shadows, scene-appropriate colors
+    lens: macro scale-model photography, tilt-shift depth of field, preserve scene-directed camera angle and framing
+    mood: precise, tactile, collectible, carefully assembled, cinematic
+    negative: live-action photography, clay or felt textures, flat vector art, painterly brushwork, toy packaging, sprues, readable text, captions, watermark, logo, unrelated props, unrelated setting
+  handcrafted_miniature:
+    label: Handcrafted Miniature Set (手作微縮模型定格風)
+    style: >-
+      handcrafted tabletop miniature set aesthetic, stop-motion-inspired tactile
+      materials, sculpted clay, felt, painted wood, stitched fabric and hand-painted
+      surface details, believable small-scale construction, carefully layered
+      foreground and background, warm amber practical lighting with soft teal
+      shadow fill, shallow depth of field, tilt-shift macro photography, cinematic
+      eye-level tabletop framing. Apply only this visual treatment to the scene's
+      specified subjects, objects, and location; do not add new story content.
+    lighting: warm practical miniature-set lighting, amber key light, gentle teal fill shadows, soft bounce light
+    lens: tilt-shift macro photography, miniature eye-level camera, shallow depth of field, scene-directed framing
+    mood: tactile, charming, intimate, cinematic, handcrafted
+    negative: flat 2D vector, anime, glossy plastic CGI, full-scale live-action photography, sterile gray studio background, architectural cutaway, text, captions, watermark, logo, unrelated props, unrelated setting
   diorama_cutaway:
     label: 3D Architectural Diorama (立體微縮切面模型)
     style: 3D architectural diorama cutaway model, isometric cross-section, clean studio lighting, tilt-shift photography, miniature scale model, high detail, neutral light gray studio background, no text
@@ -219,6 +248,23 @@ visual_styles:
       limbs, malformed hands, extra fingers, featureless face, blurry face, low quality
       face, indistinct facial features, blank face, melted face, text, watermark,
       logo, 3D CGI, photo, photorealistic, blurry, distorted
+  anime_1980:
+    label: Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)
+    style: >-
+      authentic 1980s Japanese hand-drawn cel animation aesthetic, confident inked contours,
+      expressive period anime design only when a character is explicitly called for,
+      layered hand-painted gouache backgrounds, restrained cel shading, subtle analog film grain,
+      gentle color bleed and luminous painted highlights; depict only the subjects explicitly
+      requested in each scene, never invent an anime heroine, girl, mascot, or extra people
+    lighting: >-
+      era-appropriate hand-painted lighting, rich night blues and teal shadows, warm amber
+      practical lights, restrained vermilion and rose accents, soft analog highlight bloom
+    lens: composed 1980s animation layout, deliberate cinematic framing, carefully layered painted depth
+    mood: atmospheric, tactile, emotionally grounded, richly colored, quietly dramatic
+    negative: >-
+      photorealistic, 3D CGI, glossy digital anime finish, modern mobile-game character art,
+      unrequested characters, incidental crowds, pin-up posing, schoolgirl tropes, extra arms,
+      extra hands, malformed hands, blurry faces, low quality, text, watermark, logo
   anime_shinkai:
     label: Anime / Makoto Shinkai (新海誠極致光影風)
     style: Makoto Shinkai anime aesthetic, CoMix Wave Films visual masterpiece, Your

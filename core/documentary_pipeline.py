@@ -229,7 +229,7 @@ class DocumentaryPipeline(BasePipeline):
 
 
 
-        enabled = bool(cfg.get("script", {}).get("research_enabled", False)) or (res_prov in ("gemini_search", "gemini_4_carbon", "gemini-4-hydrogen", "gemini_4_hydrogen"))
+        enabled = bool(cfg.get("script", {}).get("research_enabled", False)) or (res_prov in ("gemini_search", "gemini_4_carbon", "gemini-4-hydrogen", "gemini_4_hydrogen", "gemini-4-neon", "gemini_4_neon"))
 
 
 
@@ -1024,6 +1024,7 @@ class DocumentaryPipeline(BasePipeline):
         )
         media_registry = get_project_media_registry(scenes)
         batch_pending = []
+        reuse_pending: list[tuple[Scene, int]] = []
 
         try:
             for idx, s in enumerate(scenes):
@@ -1081,6 +1082,13 @@ class DocumentaryPipeline(BasePipeline):
                     self.p.save_scenes()
                     done = sum(1 for sc in scenes if sc.image.status == Status.COMPLETED)
                     self.p.progress("images", done, total)
+                    continue
+
+                visual_plan = (s.meta or {}).get("visual_plan") or {}
+                if visual_plan.get("selected") == "reuse" and visual_plan.get("reuse_scene_id") is not None:
+                    reuse_pending.append((s, int(visual_plan["reuse_scene_id"])))
+                    s.image.status = Status.PENDING
+                    s.image.error = None
                     continue
 
                 # Skip if already generated (unless it was only a fallback placeholder)
@@ -2363,6 +2371,39 @@ class DocumentaryPipeline(BasePipeline):
                         self.p.save_scenes()
                         done = sum(1 for sc in scenes if sc.image.status == Status.COMPLETED)
                         self.p.progress("images", done, total)
+
+            # Resolve reused stills only after batch generation has completed,
+            # so a source scene queued above is available before linking it.
+            scenes_by_id = {scene.scene_id: scene for scene in scenes}
+            for scene, source_id in reuse_pending:
+                source = scenes_by_id.get(source_id)
+                source_path = self.p.abs(source.image.path) if source and source.image.status == Status.COMPLETED else None
+                if not source_path or not source_path.is_file() or (source.image.meta or {}).get("provider") == "placeholder":
+                    scene.image.status = Status.FAILED
+                    scene.image.error = f"Reuse source scene {source_id} has no completed image. Generate or repair that source, then rerun Images."
+                    self.p.save_scenes()
+                    continue
+                previous_meta = dict(scene.image.meta or {})
+                scene.image.status = Status.COMPLETED
+                scene.image.path = source.image.path
+                scene.image.error = None
+                scene.image.meta = {
+                    "provider": "reused_image",
+                    "source_scene_id": source_id,
+                    "source_image_path": source.image.path,
+                    "cost_usd": 0.0,
+                    "visual_plan_reuse": True,
+                    "takes": list(previous_meta.get("takes") or []),
+                    "active_take": previous_meta.get("active_take"),
+                }
+                try:
+                    from core.versioning import record_scene_image_take
+                    record_scene_image_take(self.p, scene.scene_id, scene.image.path, "Reused image", scene.prompt or "", "reuse")
+                except Exception as take_err:
+                    log.warning("Could not archive reused image take for scene %d: %s", scene.scene_id, take_err)
+                self.p.save_scenes()
+                done = sum(1 for item in scenes if item.image.status == Status.COMPLETED)
+                self.p.progress("images", done, total)
 
 
 

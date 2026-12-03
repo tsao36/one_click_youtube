@@ -1,0 +1,28 @@
+# Relative paths are resolved from this file's directory.
+endpoint: http://127.0.0.1:8008/tts
+reference_wav: reference.wav
+reference_text: "請在這裡填入 reference.wav 的逐字稿。"
+pronunciation_map: pronunciation_map.json
+
+# These match the app's reference-audio defaults. Use the local UI/profile
+# settings as a starting point, then tune by listening to your own voice.
+cfg_value: 2.8
+inference_timesteps: 18
+seed: 42
+retry_badcase_ratio_threshold: 6.0
+retry_badcase_max_times: 3
+timeout_seconds: 600
+
+sentence_pause_ms: 350
+paragraph_pause_ms: 900
+target_lufs: -16
+sample_rate: 24000
+ffmpeg: ffmpeg
+
+# Optional QA: install faster-whisper separately, then run with --qa.
+asr_backend: faster-whisper
+asr_model: small
+asr_device: cpu
+asr_compute_type: int8
+cer_threshold: 0.15
+max_retries: 2

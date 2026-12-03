@@ -20,7 +20,7 @@ from generators.voice_generator import (default_profile_name, load_profile, synt
                                        audio_is_current, narration_fingerprint, voice_fingerprint)
 from providers.llm.base import LLMProvider
 from providers.images import get_image_provider
-from rendering.ffmpeg_renderer import project_timeline, render_project, scene_has_real_image, RenderError
+from rendering.ffmpeg_renderer import project_timeline, render_project, scene_has_real_image, missing_real_images_error, RenderError
 
 
 class PipelineCancelled(Exception):
@@ -2188,7 +2188,7 @@ class BasePipeline:
         # Verify all active scenes have a real image before proceeding with render stage
         missing_images = [sc.scene_id for sc in self.p.active_scenes() if not scene_has_real_image(self.p, sc)]
         if missing_images:
-            err_msg = f"Cannot render video: Scene(s) {missing_images} do not have a real image. Please ensure all scenes have real images before rendering."
+            err_msg = missing_real_images_error(self.p, self.p.active_scenes())
             log.error(err_msg)
             self.p.set_stage("render", Status.FAILED, error=err_msg)
             raise RenderError(err_msg)
