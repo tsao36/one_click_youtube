@@ -2011,7 +2011,7 @@
     }
 
     function onCreatorStyleChange(styleKey) {
-      if (styleKey === 'plastic_model_kit') {
+      if (styleKey === 'plastic_model_kit' || styleKey === 'handcrafted_miniature') {
         const imageModel = 'nano-banana-2.1';
         const stageImagesEl = document.getElementById('model-stage-images');
         const checkpointEl = document.getElementById('checkpoint-select');

@@ -416,7 +416,7 @@ def build_project_settings(
         settings["stage_models"].update(req.stage_models)
         if req.stage_models.get("images") == "stock":
             settings.setdefault("images", {})["provider"] = "stock"
-    if req.visual_style == "plastic_model_kit" and not (req.stage_models or {}).get("images"):
+    if req.visual_style in ("plastic_model_kit", "handcrafted_miniature") and not (req.stage_models or {}).get("images"):
         settings["stage_models"]["images"] = "nano-banana-2.1"
 
     selected_voice = req.voice_profile
