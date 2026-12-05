@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import textwrap
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -209,6 +210,11 @@ def _wrap_cjk_caption(text: str, max_chars: int, max_lines: int) -> list[str]:
     return lines
 
 
+def _remove_caption_punctuation(text: str) -> str:
+    """Remove Unicode punctuation from on-screen caption text."""
+    return re.sub(r"\s+", " ", "".join(ch for ch in text if not unicodedata.category(ch).startswith("P"))).strip()
+
+
 def build_cues(scene_texts: list[tuple[str, Slot]], max_chars_per_line: int = 42, max_lines: int = 2,
                frame_width: int | None = None, frame_height: int | None = None,
                style: str = "youtube_standard") -> list[Cue]:
@@ -219,6 +225,8 @@ def build_cues(scene_texts: list[tuple[str, Slot]], max_chars_per_line: int = 42
         max_chars_per_line = min(max_chars_per_line, 15)
     fit_cjk = caption_chars_per_line(frame_width, frame_height, style) if (frame_width and frame_height) else None
     for text, slot in scene_texts:
+        # This is display-only: callers retain the original narration for TTS.
+        text = _remove_caption_punctuation(text)
         has_cjk = bool(re.search(r"[\u4e00-\u9fff]", text))
         cjk_max = min(max_chars_per_line, 15 if is_cinema else 22) if has_cjk else max_chars_per_line
         if fit_cjk:
