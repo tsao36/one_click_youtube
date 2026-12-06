@@ -137,6 +137,24 @@ def test_segment_does_not_split_cjk_lexical_unit_at_scene_boundary():
     assert "\u4eba\u796d\u9b3c\u8005\u3002" not in narrations
 
 
+def test_segment_keeps_thousands_separators_inside_numeric_tokens():
+    scenes = segment(
+        [{
+            "name": "Numbers",
+            "text": "三菱進口1,000箱，消息震驚市場。這批貨物價值11萬3,900英鎊，遠超原先預期。",
+        }],
+        wpm=150,
+        avg=4.0,
+        mn=3.0,
+        mx=5.0,
+        seed=42,
+    )
+
+    narrations = [scene["narration"] for scene in scenes]
+    assert sum("1,000" in narration for narration in narrations) == 1
+    assert sum("11萬3,900" in narration for narration in narrations) == 1
+
+
 def test_direct_scenes_populates_all_structured_fields():
     raw_scenes = [
         {

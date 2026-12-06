@@ -124,7 +124,8 @@ def _split_long(sentence: str, max_units: int) -> list[str]:
                 quote_stack.append(ch)
 
         # Only split on clause boundaries when outside quotes
-        if not quote_stack and ch in delims:
+        numeric_separator = ch in ",，" and i > 0 and i + 1 < n and sentence[i - 1].isdigit() and sentence[i + 1].isdigit()
+        if not quote_stack and ch in delims and not numeric_separator:
             while i + 1 < n and sentence[i + 1] in delims:
                 i += 1
                 cur.append(sentence[i])
