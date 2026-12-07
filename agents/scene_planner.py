@@ -488,7 +488,7 @@ def extract_phase_turn_text(section_name: str, narration: str, topic: str = "") 
         not clean_sec
         or re.match(
             r"^(intro|introduction|hook|conclusion|summary|background|section\s*\d*|"
-            r"開場鉤子|開場引言|開場|背景導引|背景介紹|前言背景|前言|主題核心解析|核心觀點探討|核心解析|總結啟發|總結與展望|總結|結尾|尾聲)$",
+            r"開場鉤子|開場引言|開場|背景導引|背景介紹|前言背景|前言|旁白|解說|講稿|主題核心解析|核心觀點探討|核心解析|總結啟發|總結與展望|總結|結尾|尾聲)$",
             clean_sec.strip().lower(),
         )
         or not re.search(r"[\u4e00-\u9fff]", clean_sec)

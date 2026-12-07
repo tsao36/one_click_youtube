@@ -302,6 +302,31 @@ DISALLOWED_CLIP_TITLE_PATTERNS = [
 ]
 
 
+def _character_is_relevant_to_scene(char: dict[str, Any], scene: Any) -> tuple[bool, str]:
+    """Require a character identity in the scene before applying that character's media."""
+    char_tokens = [
+        token.strip()
+        for token in [char.get("name"), char.get("original_name")] + (char.get("aliases") or [])
+        if isinstance(token, str) and len(token.strip()) >= 2
+    ]
+    if not char_tokens:
+        return False, "Character has no name or aliases to match"
+
+    def _scene_value(key: str, default: Any = "") -> Any:
+        return getattr(scene, key, default) or (scene.get(key, default) if isinstance(scene, dict) else default)
+
+    narration = _scene_value("narration")
+    visual_desc = _scene_value("visual_description")
+    prompt = _scene_value("prompt")
+    entities = _scene_value("entities", []) or []
+    if not isinstance(entities, (list, tuple, set)):
+        entities = [entities]
+    scene_text = f"{narration} {' '.join(str(e) for e in entities)} {visual_desc} {prompt}".lower()
+    if not any(token.lower() in scene_text for token in char_tokens):
+        return False, f"Character '{char_tokens[0]}' is not mentioned or depicted in the scene"
+    return True, "Character is identified in the scene"
+
+
 def is_youtube_clip_relevant_to_scene(
     clip: dict[str, Any],
     scene: Any,
@@ -340,20 +365,14 @@ def is_youtube_clip_relevant_to_scene(
             return False, f"Clip title contains entertainment/noise pattern '{pat}': {title}"
 
     # 4. Character presence validation: the character must actually be mentioned in the scene
-    char_name = (char.get("name") or "").strip()
-    char_orig = (char.get("original_name") or "").strip()
-    char_aliases = char.get("aliases") or []
-    char_tokens = [t for t in [char_name, char_orig] + char_aliases if t and len(t) >= 2]
-
     narration = getattr(scene, "narration", "") or (scene.get("narration", "") if isinstance(scene, dict) else "")
+    is_relevant, reason = _character_is_relevant_to_scene(char, scene)
+    if not is_relevant:
+        return False, reason
     prompt = getattr(scene, "prompt", "") or (scene.get("prompt", "") if isinstance(scene, dict) else "")
     vdesc = getattr(scene, "visual_description", "") or (scene.get("visual_description", "") if isinstance(scene, dict) else "")
     entities = getattr(scene, "entities", []) or (scene.get("entities", []) if isinstance(scene, dict) else [])
-    
     comb_scene_text = f"{narration} {' '.join(str(e) for e in entities)} {vdesc} {prompt}".lower()
-    
-    if char_tokens and not any(tok.lower() in comb_scene_text for tok in char_tokens):
-        return False, f"Character '{char_name}' is not mentioned in scene narration or visual description"
 
     # 5. Private social events and parties cannot serve as technical/documentary footage unless scene explicitly describes them
     social_patterns = [r"餐會", r"宴會", r"晚宴", r"晚會", r"尾牙", r"春酒", r"聚餐", r"飯局", r"榮退", r"退休", r"入場", r"進場", r"迎賓", r"送別", r"歡送", r"同學會", r"慶生", r"生日", r"婚禮", r"喪禮", r"公祭", r"告別式", r"好聲音", r"歌唱比賽", r"\bk歌\b", r"卡拉ok"]
@@ -916,6 +935,10 @@ def enforce_main_character_real_image_ratio(
             except Exception as e:
                 log.warning("Clip extraction failed for scene %s: %s", sid, e)
         elif images_pool:
+            is_relevant, reason = _character_is_relevant_to_scene(main_char, s)
+            if not is_relevant:
+                log.info("Scene %s: Skipping portrait for '%s': %s", sid, main_char.get("name"), reason)
+                continue
             chosen_img = pick_best_media_candidate(images_pool, sid, registry, min_distance=DEFAULT_MIN_SCENE_DISTANCE)
             if not chosen_img:
                 log.info("Scene %s: All available character images and clips violate recency cooldown (<%d scenes). Keeping AI visual.", sid, DEFAULT_MIN_SCENE_DISTANCE)
@@ -1036,6 +1059,10 @@ def bulk_boost_character_media(
     for idx, sid in enumerate(target_scene_ids):
         s = scenes_map.get(sid)
         if not s:
+            continue
+        is_relevant, reason = _character_is_relevant_to_scene(target_char, s)
+        if not is_relevant:
+            log.info("Scene %s: Skipping media boost for '%s': %s", sid, character_name, reason)
             continue
 
         use_clip = (idx / max(1, len(target_scene_ids))) < clip_ratio and bool(clips_pool)
@@ -1236,8 +1263,12 @@ def enforce_all_characters_real_image_ratio(
                 except Exception as e:
                     log.warning("Clip extraction failed for scene %s: %s. Falling back to authentic still image.", sid, e)
 
-            # Fallback to authentic Wikipedia / Wikimedia image
+            # Fallback to a portrait only when this scene actually identifies the character.
             if images_pool:
+                is_relevant, reason = _character_is_relevant_to_scene(char, s)
+                if not is_relevant:
+                    log.info("Scene %s: Skipping portrait for '%s': %s", sid, char_name, reason)
+                    continue
                 chosen_img = pick_best_media_candidate(images_pool, sid, registry, min_distance=DEFAULT_MIN_SCENE_DISTANCE)
                 if chosen_img:
                     s.media_source = "stock_portrait"
@@ -1301,7 +1332,11 @@ def reject_scene_media(project: Project, scene_id: int, reason: str = "") -> dic
     s.search_keyword = None
 
     chars = project.read_json("research/characters.json", [])
-    matched_chars = [c for c in chars if scene_id in match_scenes_for_character(c, project.scenes)]
+    matched_chars = [
+        c for c in chars
+        if scene_id in match_scenes_for_character(c, project.scenes)
+        and _character_is_relevant_to_scene(c, s)[0]
+    ]
     applied_alt = False
     if matched_chars:
         from core.media_dedup import get_project_media_registry, pick_best_media_candidate, extract_canonical_media_id

@@ -5,7 +5,11 @@ import re
 
 from agents.prompts_common import NARRATION_RULES
 from core.logging_setup import log
-from core.narration_text import normalize_script_narration, normalize_spoken_narration
+from core.narration_text import (
+    normalize_script_narration,
+    normalize_spoken_narration,
+    strip_narration_timing_headers as _strip_narration_timing_headers,
+)
 from core.taiwan_mandarin import (
     TAIWAN_MANDARIN_SYSTEM_PROMPT,
     enforce_taiwan_mandarin,
@@ -50,15 +54,8 @@ def strip_narration_citation_markers(text: str) -> str:
 
 
 def strip_narration_timing_headers(text: str) -> str:
-    """Remove standalone editorial time ranges from narration text."""
-    if not text:
-        return text
-    return re.sub(
-        r"(?m)^\s*\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\s*[-–—]\s*"
-        r"(?:\d{1,2}:)?\d{0,2}(?::\d{2})?(?:\.\d+)?\s*\]?\s*(?:\r?\n|$)",
-        "",
-        text,
-    ).strip()
+    """Compatibility wrapper for the shared narration header cleaner."""
+    return _strip_narration_timing_headers(text)
 
 
 def _clean(text: str) -> str:
@@ -66,8 +63,8 @@ def _clean(text: str) -> str:
     text = re.sub(r"\*\*|__|\*", "", text)
     text = re.sub(r"^\s*[-•]\s+", "", text, flags=re.M)
     text = re.sub(r"^\s*(narrator|voiceover|vo)\s*:\s*", "", text, flags=re.I | re.M)
-    text = re.sub(r"\[[^\]]*\]|\([^)]*(music|pause|sfx)[^)]*\)", "", text, flags=re.I)
     text = strip_narration_timing_headers(text)
+    text = re.sub(r"\[[^\]]*\]|\([^)]*(music|pause|sfx)[^)]*\)", "", text, flags=re.I)
     text = strip_narration_citation_markers(text)
     text = strip_filler_words(text)
     text = normalize_spoken_narration(text)

@@ -3,7 +3,6 @@
     let pollInterval = null;
     let pollGeneration = 0;
     let pollController = null;
-    const qualityReviewInFlight = new Set();
 
     // Use helpers from api.js if present, or assign fallback
     var nativeFetch = window.nativeFetch || (window.fetch ? window.fetch.bind(window) : null);
@@ -341,15 +340,109 @@
 
     async function fastRerenderUpdatedVideo() {
       if (!currentProjectId) return alert("Please select a project first.");
-      if (!confirm("確定將所有已變更的設定（包含聲音模型、虛擬主播、字卡字幕風格、修改過的 Stage 3 腳本／旁白或分鏡）一次性重新算繪合成完整 1080p 影片？\n\n其餘未修改的分鏡將直接命中快取，極速完成！")) {
-        return;
-      }
       try {
-        await apiRequest(`/api/projects/${currentProjectId}/fast_rerender_video`, { method: 'POST' })
-
-        startPolling();
-        showToast("⚡ 已開始快速合成影片！系統將套用全部已儲存的聲音、虛擬主持與字卡字幕變更，其餘畫面直接套用快取。完成後將自動更新播放器。");
+        const preview = await apiJson(`/api/projects/${currentProjectId}/fast_rerender_preview`);
+        openFastRerenderReview(preview);
       } catch (err) {
+        alert("Could not inspect changed scenes: " + err.message);
+      }
+    }
+
+    function closeFastRerenderReview() {
+      document.getElementById('fast-rerender-review-modal')?.remove();
+    }
+
+    function openFastRerenderReview(preview) {
+      closeFastRerenderReview();
+      const scenes = preview?.scenes || [];
+      const overlay = document.createElement('div');
+      overlay.id = 'fast-rerender-review-modal';
+      Object.assign(overlay.style, {
+        position: 'fixed', inset: '0', zIndex: '100120', display: 'flex',
+        alignItems: 'center', justifyContent: 'center', padding: '20px',
+        background: 'rgba(2, 6, 23, .86)', backdropFilter: 'blur(5px)',
+      });
+      overlay.addEventListener('click', event => {
+        if (event.target === overlay) closeFastRerenderReview();
+      });
+      const rows = scenes.length ? scenes.map(scene => {
+        const hasKeepChoice = scene.image_needs_update && scene.can_keep_image;
+        const stages = (scene.stages || []).map(stage => {
+          const imageStage = hasKeepChoice && (stage === 'Image prompts' || stage === 'Images');
+          return `<span data-stage-chip="${escapeHtml(stage)}" data-image-stage="${imageStage ? 'true' : 'false'}" style="display:inline-block;margin:2px;padding:3px 7px;border-radius:999px;background:${imageStage ? '#064e3b' : '#172033'};color:${imageStage ? '#86efac' : '#cbd5e1'};font-size:11px;">${escapeHtml(stage)}${imageStage ? ' · kept' : ''}</span>`;
+        }).join('');
+        const keepImage = scene.image_needs_update && scene.can_keep_image
+          ? `<label style="display:flex;align-items:center;gap:6px;color:#86efac;font-size:12px;white-space:nowrap;"><input type="checkbox" class="fr-keep-image" value="${Number(scene.scene_id)}" checked> Keep current image</label>`
+          : (scene.image_needs_update ? '<span style="color:#fca5a5;font-size:12px;">Existing image unavailable</span>' : '<span style="color:#64748b;font-size:12px;">No image change</span>');
+        const excerpt = (scene.narration || '').slice(0, 100);
+        return `<div class="fr-scene-row" style="display:grid;grid-template-columns:70px minmax(180px,1fr) minmax(150px,auto) minmax(140px,auto);gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #1e293b;">
+          <div><b style="color:#f8fafc;">Scene ${Number(scene.scene_id)}</b><div style="margin-top:3px;color:${scene.changed ? '#fbbf24' : '#64748b'};font-size:10px;">${scene.changed ? 'Stage 3 changed' : 'Asset state'}</div></div>
+          <div style="min-width:0;color:#cbd5e1;font-size:12px;line-height:1.45;">${escapeHtml(excerpt || 'No narration')}</div>
+          <div>${stages}</div>${keepImage}
+        </div>`;
+      }).join('') : '<div style="padding:22px;color:#94a3b8;text-align:center;">No scene-level changes detected. Fast Re-render will apply project-level changes and rebuild the final video.</div>';
+      overlay.innerHTML = `<div style="width:min(980px,96vw);max-height:88vh;display:flex;flex-direction:column;background:#0b1220;border:1px solid #334155;border-radius:12px;box-shadow:0 24px 80px #0009;color:#e2e8f0;overflow:hidden;">
+        <div style="padding:18px 20px;border-bottom:1px solid #1e293b;"><div style="font-size:18px;font-weight:750;color:#f8fafc;">Review Fast Re-render changes</div>
+          <div style="margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.5;">Detected scenes and downstream stages are listed below. Fast Re-render does not generate images. For scenes with stale image prompts, keep the existing image checked to reuse it.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:70px minmax(180px,1fr) minmax(150px,auto) minmax(140px,auto);gap:10px;padding:9px 12px;background:#111b2c;color:#94a3b8;font-size:11px;font-weight:700;text-transform:uppercase;">
+          <span>Scene</span><span>Current narration</span><span>Stages requiring update</span><span>Image choice</span>
+        </div>
+        <div style="overflow:auto;flex:1;min-height:120px;">${rows}</div>
+        <div style="padding:14px 18px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span style="font-size:11px;color:#94a3b8;">Voice, presenter, subtitles, and final render updates will follow the detected changes.</span>
+          <div style="display:flex;gap:8px;"><button type="button" id="fr-review-cancel" class="btn-sec">Cancel</button><button type="button" id="fr-review-run" class="btn-primary">Continue Fast Re-render</button></div>
+        </div>
+      </div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#fr-review-cancel').addEventListener('click', closeFastRerenderReview);
+      overlay.querySelectorAll('.fr-keep-image').forEach(input => input.addEventListener('change', () => {
+        const row = input.closest('.fr-scene-row');
+        row?.querySelectorAll('[data-image-stage="true"]').forEach(chip => {
+          const stage = chip.dataset.stageChip;
+          chip.textContent = `${stage} · ${input.checked ? 'kept' : 'pending'}`;
+          chip.style.background = input.checked ? '#064e3b' : '#78350f';
+          chip.style.color = input.checked ? '#86efac' : '#fcd34d';
+        });
+      }));
+      const runButton = overlay.querySelector('#fr-review-run');
+      if (preview?.state === 'running') {
+        runButton.disabled = true;
+        runButton.textContent = 'Project is already running';
+      } else {
+        runButton.addEventListener('click', submitFastRerenderReview);
+      }
+    }
+
+    async function submitFastRerenderReview() {
+      if (!currentProjectId) return;
+      const button = document.getElementById('fr-review-run');
+      if (button) { button.disabled = true; button.textContent = 'Starting…'; }
+      const keepImageIds = Array.from(document.querySelectorAll('#fast-rerender-review-modal .fr-keep-image:checked'))
+        .map(input => Number(input.value));
+      try {
+        const response = await apiRequest(`/api/projects/${currentProjectId}/fast_rerender_video`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(keepImageIds),
+        });
+        const result = await response.json();
+        if (result.status === 'no_changes') {
+          closeFastRerenderReview();
+          showToast("✓ 所有分鏡與設定都沒有變更，無需重新輸出影片。");
+          return;
+        }
+        if (result.status === 'already_running') {
+          closeFastRerenderReview();
+          showToast('This project is already running. Wait for it to finish before starting Fast Re-render.');
+          return;
+        }
+
+        closeFastRerenderReview();
+        startPolling();
+        showToast("⚡ Fast Re-render started. Selected existing images will be reused; image generation is not part of this action.");
+      } catch (err) {
+        if (button) { button.disabled = false; button.textContent = 'Continue Fast Re-render'; }
         alert("Fast render failed: " + err.message);
       }
     }
@@ -1127,12 +1220,28 @@
     };
 
     window.switchTab = switchTab;
-    function switchTab(name) {
-      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    async function switchTab(name) {
+      if (studioOverlaySavePending && !(await studioOverlaySavePending)) return;
+      if (studioSceneSavePending) {
+        try { await studioSceneSavePending; } catch (error) { return; }
+      }
+      if (studioOverlayPlanDirty) {
+        const saved = await saveStudioOverlayPlan();
+        if (!saved) return;
+      }
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.remove('active');
+        t.removeAttribute('aria-current');
+      });
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       const foundTab = document.querySelector(`.nav-tab[data-tab="${name}"]`)
         || Array.from(document.querySelectorAll('.nav-tab')).find(t => (t.getAttribute('onclick') || '').includes(`switchTab('${name}')`));
-      if (foundTab) foundTab.classList.add('active');
+      if (foundTab) {
+        foundTab.classList.add('active');
+        foundTab.setAttribute('aria-current', 'page');
+        const group = foundTab.closest('.nav-group');
+        if (group) group.open = true;
+      }
       // Both Stage Studios share one workspace DOM; each mode has its own tab, header and project list.
       const isStudioTab = (name === 'studio' || name === 'dramastudio' || name === 'remotionstudio');
       const targetContent = document.getElementById('tab-' + (isStudioTab ? 'studio' : name));
@@ -1910,7 +2019,7 @@
     function updateVisualStyleOptions(isCloud) {
       const sel = document.getElementById('visual-style');
       if (!sel) return;
-      const currentVal = sel.value || 'photorealistic_cinema';
+      const currentVal = sel.value || 'plastic_model_kit';
       sel.innerHTML = '';
       VISUAL_STYLE_DEFINITIONS.forEach(def => {
         const opt = document.createElement('option');
@@ -2201,12 +2310,12 @@
 
     function selectProject(pId) {
       if (currentProjectId !== pId) {
-        const reviewResults = document.getElementById('video-quality-review-results');
-        if (reviewResults) { reviewResults.style.display = 'none'; reviewResults.innerHTML = ''; }
         const stagesEl = document.getElementById('stages-container');
         if (stagesEl) stagesEl.innerHTML = '';
       }
       currentProjectId = pId;
+      const projectIdLabel = document.getElementById('global-project-id');
+      if (projectIdLabel) projectIdLabel.textContent = pId ? `ID: ${pId}` : '';
       if (typeof allProjectsCache !== 'undefined' && allProjectsCache.length) {
         currentProject = allProjectsCache.find(p => p.id === pId) || null;
       }
@@ -2278,15 +2387,15 @@
         setVal('model-stage-render', 'h264_amf');
         setVal('cloud-toggle', 'false');
       } else if (preset === 'cloud') {
-        // Current recommended cloud configuration: Gemini 4 Carbon for
-        // research, GPT-6.2 Astra for script, scenes and prompts, Nano Banana
+        // Current recommended cloud configuration: Gemini 4 Neon for
+        // research, script, scenes, prompts and fact checking, Nano Banana
         // for images, VoAI for narration, three-movement music, and Veo for
         // AI video. Subtitles and render remain local for reliability.
-        setVal('model-stage-research', 'gemini_4_carbon');
-        setVal('model-stage-script', 'gpt-6.2-astra');
-        setVal('model-stage-scenes', 'gpt-6.2-astra');
-        setVal('model-stage-prompts', 'gpt-6.2-astra');
-        setVal('model-stage-fact-check', 'openai_compat');
+        setVal('model-stage-research', 'gemini-4-neon');
+        setVal('model-stage-script', 'gemini-4-neon');
+        setVal('model-stage-scenes', 'gemini-4-neon');
+        setVal('model-stage-prompts', 'gemini-4-neon');
+        setVal('model-stage-fact-check', 'gemini-4-neon');
         setVal('model-stage-images', 'nano-banana-pro');
         setVal('checkpoint-select', 'nano-banana-pro');
         setVal('model-stage-voice', 'voai');
@@ -3469,6 +3578,8 @@
 
     function setCreatorProjectMode(mode) {
       currentCreatorProjectMode = mode;
+      const reuseImagesOption = document.getElementById('creator-reuse-adjacent-images-option');
+      if (reuseImagesOption) reuseImagesOption.style.display = mode === 'short_drama' ? 'none' : 'inline-flex';
       const docCard = document.getElementById('mode-card-documentary');
       const dramaCard = document.getElementById('mode-card-short_drama');
       const docBadge = document.getElementById('badge-mode-doc');
@@ -3551,7 +3662,7 @@
           styleSelect.innerHTML = `
             <option value="plastic_model_kit">Plastic Model Kit / Gunpla-Inspired (組裝模型質感)</option>
             <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
-            <option value="photorealistic_cinema" selected>🎬 Photorealistic Cinema (電影級寫實肖像 · 職場逆襲推薦)</option>
+            <option value="photorealistic_cinema">🎬 Photorealistic Cinema (電影級寫實肖像 · 職場逆襲推薦)</option>
             <option value="anime_shinkai">✨ Anime / Makoto Shinkai (新海誠極致光影風)</option>
             <option value="anime_1980">✨ Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)</option>
             <option value="cyberpunk_neon">🌆 Cyberpunk Sci-Fi Neon (賽博龐克科幻都市)</option>
@@ -3669,7 +3780,7 @@
             <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="diorama_cutaway">3D Architectural Diorama (立體微縮切面模型)</option>
             <option value="tech_schematic">Tech Schematic & Kinetic Callouts (fOx Hsiao style)</option>
-            <option value="photorealistic_cinema" selected>Photorealistic Cinema (Juggernaut XL)</option>
+            <option value="photorealistic_cinema">Photorealistic Cinema (Juggernaut XL)</option>
             <option value="cinematic_documentary">Cinematic Documentary</option>
             <option value="anime_shinkai">Anime / Makoto Shinkai (新海誠極致光影風)</option>
             <option value="anime_1980">Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)</option>
@@ -4701,6 +4812,7 @@
             drama_script: scriptText,
             callout_style: (document.getElementById('confirm-modal-callout-style')?.value || document.getElementById('creator-callout-style')?.value || 'corner_metric'),
             pause_after_scenes: pauseAfterStage3,
+            reduce_image_generation: document.getElementById('creator-reuse-adjacent-images')?.checked || false,
             stage_models: {
               animation: animEngine,
               research: 'ollama',
@@ -4963,7 +5075,6 @@
               density: 'full'
             } : null)),
             user_research: userResearch || null,
-            skip_script_fact_check: Boolean(userResearch && document.getElementById('creator-skip-script-fact-check')?.checked),
             research_mode: researchMode,
             pause_after_research: pauseAfterResearch,
             pause_after_scenes: pauseAfterStage3,
@@ -5522,7 +5633,6 @@
       const pathEl = document.getElementById('preview-file-path');
       const btnPreviewStop = document.getElementById('btn-preview-stop-render');
       const btnActionStop = document.getElementById('btn-action-stop-render');
-      const qualityReviewBtn = document.getElementById('btn-video-quality-review');
 
       const subTitleEl = document.getElementById('preview-card-subtitle');
       const fileBanner = document.getElementById('preview-file-banner');
@@ -5626,16 +5736,6 @@
       }
 
       if (hasVideoFile) {
-        if (qualityReviewBtn) qualityReviewBtn.style.display = isRenderRunning ? 'none' : 'inline-flex';
-        if (!isRenderRunning) {
-          const renderVersion = (p && p.stages && p.stages.render && p.stages.render.updated_at) ||
-            (d && d.final_file && d.final_file.mtime) || (p && p.updated_at) || 'ready';
-          const reviewKey = `${currentProjectId}:${renderVersion}`;
-          if (localStorage.getItem('video_quality_reviewed') !== reviewKey && !qualityReviewInFlight.has(reviewKey)) {
-            qualityReviewInFlight.add(reviewKey);
-            runVideoQualityReview({ automatic: true, reviewKey, projectId: currentProjectId });
-          }
-        }
         if (fileBanner) fileBanner.style.display = 'flex';
         const vsrc = `/api/projects/${currentProjectId}/video`;
         const renderUpdated = (p && p.stages && p.stages.render && p.stages.render.updated_at) || '';
@@ -5694,7 +5794,6 @@
           }
         }
       } else {
-        if (qualityReviewBtn) qualityReviewBtn.style.display = 'none';
         if (vplayer) vplayer.style.display = 'none';
         if (noVideoBox) {
           noVideoBox.style.display = 'block';
@@ -14292,6 +14391,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     let studioProject = null;
     let studioStageRunning = null;
     let studioStageStarted = false;
+    let studioOverlayPlanDirty = false;
+    let studioSceneSavePending = null;
+    let studioOverlaySavePending = null;
 
     function openStudioStage(stageName) {
       if (stageName) activeStudioStage = stageName;
@@ -14303,10 +14405,15 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       switchTab(mode === 'short_drama' ? 'dramastudio' : (mode === 'remotion' ? 'remotionstudio' : 'studio'));
     }
 
-    function switchStudioStage(stKey) {
+    async function switchStudioStage(stKey) {
       if (studioMode === 'remotion' && !REMOTION_STAGE_ORDER.includes(stKey)) {
         return showToast('此 stage 不屬於純 Remotion creator 流程');
       }
+      if (studioOverlaySavePending && !(await studioOverlaySavePending)) return;
+      if (studioSceneSavePending) {
+        try { await studioSceneSavePending; } catch (error) { return; }
+      }
+      if (studioOverlayPlanDirty && !(await saveStudioOverlayPlan())) return;
       activeStudioStage = stKey;
       loadStageStudio(stKey);
     }
@@ -14890,6 +14997,16 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             <div id="studio-visual-plan-status" aria-live="polite" style="font-size:11px;color:#7dd3fc;margin-top:7px;min-height:15px;"></div>
           </div>
 
+          <div style="background:#0b1725;border:1px solid #456477;border-radius:8px;padding:14px 16px;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
+              <div><b style="color:#bae6fd;">🎞️ Stage 3.5：視覺分鏡 · 場景之後／影像提示詞之前</b>
+                <div style="font-size:11px;color:#94a3b8;margin-top:4px;">依旁白功能選擇數值卡、雙欄比較、來源標籤、置中結論或純敘事畫面。</div></div>
+              <div style="display:flex;gap:7px;"><button class="btn-sec" onclick="buildStudioOverlayPlan()">✨ 建議分鏡</button><button class="btn-primary" onclick="saveStudioOverlayPlan()">💾 儲存分鏡</button></div>
+            </div>
+            <div id="studio-overlay-plan-rows" style="max-height:360px;overflow:auto;margin-top:8px;">${renderStudioOverlayPlanRows(scenes)}</div>
+            <div id="studio-overlay-plan-status" aria-live="polite" style="font-size:11px;color:#7dd3fc;margin-top:7px;"></div>
+          </div>
+
           ${diffScenesCount > 0 ? `
             <div style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(15, 23, 42, 0.9) 100%); border: 1.5px solid #f59e0b; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.12);">
               <div style="display: flex; align-items: center; gap: 10px;">
@@ -14946,7 +15063,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               </div>
               <div style="margin-bottom: 10px;">
                 <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Narration Text:</label>
-                <textarea rows="2" style="width: 100%; font-size: 13px; background: #04070e; border: 1px solid ${hasDiff ? 'rgba(245, 158, 11, 0.5)' : '#1e293b'}; color: #fff; padding: 8px; border-radius: 4px;" onchange="studioStageData.scenes[${idx}].narration=this.value">${s.narration}</textarea>
+                <textarea rows="2" style="width: 100%; font-size: 13px; background: #04070e; border: 1px solid ${hasDiff ? 'rgba(245, 158, 11, 0.5)' : '#1e293b'}; color: #fff; padding: 8px; border-radius: 4px;" oninput="studioStageData.scenes[${idx}].narration=this.value">${escapeHtml(s.narration || '')}</textarea>
                 ${hasDiff ? `
                   <div style="background: #020617; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; padding: 10px 12px; margin-top: 8px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -14976,6 +15093,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 <div style="flex: 1; min-width: 200px;">
                   <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">Camera Motion Dynamics:</label>
                   <select style="width: 100%; font-size: 12px; padding: 6px; background: #04070e; border: 1px solid #1e293b; color: #cbd5e1; border-radius: 4px;" onchange="studioStageData.scenes[${idx}].camera_motion=this.value">
+                    ${s.camera_motion && !['slow_zoom_in', 'slow_zoom_out', 'pan_left', 'pan_right', 'static'].includes(s.camera_motion) ? `<option value="${escapeHtml(s.camera_motion)}" selected>${escapeHtml(s.camera_motion)}</option>` : ''}
                     <option value="slow_zoom_in" ${s.camera_motion==='slow_zoom_in'?'selected':''}>Slow Zoom In (Engaging focus)</option>
                     <option value="slow_zoom_out" ${s.camera_motion==='slow_zoom_out'?'selected':''}>Slow Zoom Out (Reveal context)</option>
                     <option value="pan_left" ${s.camera_motion==='pan_left'?'selected':''}>Pan Left (Dynamic cinematic)</option>
@@ -18565,6 +18683,101 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
+    const STUDIO_OVERLAY_ROLES = {
+      narrative: '純敘事影像', metric: '數值資訊卡', comparison: '雙欄比較圖',
+      evidence: '來源畫面＋小標籤', conclusion: '置中結論卡'
+    };
+
+    function renderStudioOverlayPlanRows(scenes) {
+      const planned = (scenes || []).filter(scene => scene.meta?.overlay_plan);
+      if (!planned.length) return '<div style="font-size:12px;color:#94a3b8;padding:8px 2px;">先按「建議分鏡」，再逐幕確認。</div>';
+      return planned.map(scene => {
+        const plan = scene.meta.overlay_plan;
+        const options = Object.entries(STUDIO_OVERLAY_ROLES).map(([key, label]) =>
+          `<option value="${key}" ${plan.selected === key ? 'selected' : ''}>${label}</option>`).join('');
+        return `<div style="display:grid;grid-template-columns:68px minmax(150px,210px) minmax(180px,1fr);gap:9px;align-items:center;padding:7px 0;border-top:1px solid #334155;">
+          <b style="font-size:12px;color:#93c5fd;">#${scene.scene_id}</b>
+          <select aria-label="場景 ${scene.scene_id} 的畫面形式" style="background:#04070e;color:#e2e8f0;padding:5px;" onchange="updateStudioOverlayPlan(${scene.scene_id},'selected',this.value)">${options}</select>
+          <input aria-label="場景 ${scene.scene_id} 的圖卡標題" maxlength="80" value="${escapeHtml(plan.title || '')}" placeholder="精簡圖卡標題（可留空）" style="background:#04070e;color:#e2e8f0;padding:5px;border:1px solid #334155;" oninput="updateStudioOverlayPlan(${scene.scene_id},'title',this.value)">
+          <div style="grid-column:1/-1;font-size:11px;line-height:1.5;color:#cbd5e1;padding:2px 0 4px 77px;">${escapeHtml(scene.narration || '')}</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function buildStudioOverlayPlan() {
+      const status = document.getElementById('studio-overlay-plan-status');
+      if (!currentProjectId || !studioStageData?.scenes) return;
+      try {
+        const result = await apiJson(`/api/projects/${currentProjectId}/overlay-plan`);
+        const plans = new Map((result.plans || []).map(plan => [Number(plan.scene_id), plan]));
+        studioStageData.scenes.forEach(scene => {
+          const plan = plans.get(Number(scene.scene_id));
+          if (!plan) return;
+          scene.narration = plan.narration || '';
+          scene.meta = scene.meta || {};
+          scene.meta.overlay_plan = plan;
+        });
+        studioOverlayPlanDirty = false;
+        document.getElementById('studio-overlay-plan-rows').innerHTML = renderStudioOverlayPlanRows(studioStageData.scenes);
+        if (status) status.textContent = `已產生 ${plans.size} 幕建議；確認後儲存。`;
+      } catch (error) { if (status) status.textContent = error.message; }
+    }
+
+    function updateStudioOverlayPlan(sceneId, field, value) {
+      const scene = studioStageData?.scenes?.find(item => Number(item.scene_id) === Number(sceneId));
+      if (!scene?.meta?.overlay_plan) return;
+      scene.meta.overlay_plan[field] = value;
+      studioOverlayPlanDirty = true;
+      const status = document.getElementById('studio-overlay-plan-status');
+      if (status) status.textContent = '分鏡變更尚未儲存。';
+    }
+
+    function saveStudioOverlayPlan() {
+      if (studioOverlaySavePending) return studioOverlaySavePending;
+      const pending = saveStudioOverlayPlanNow();
+      studioOverlaySavePending = pending;
+      pending.finally(() => { if (studioOverlaySavePending === pending) studioOverlaySavePending = null; });
+      return pending;
+    }
+
+    async function saveStudioOverlayPlanNow() {
+      if (studioSceneSavePending) {
+        try { await studioSceneSavePending; } catch (error) { return false; }
+      }
+      const status = document.getElementById('studio-overlay-plan-status');
+      const planned = (studioStageData?.scenes || []).filter(scene => scene.meta?.overlay_plan);
+      if (!currentProjectId) {
+        if (status) status.textContent = '請先選擇專案，再儲存分鏡。';
+        return false;
+      }
+      if (status) status.textContent = '儲存中…';
+      try {
+        await apiRequest(`/api/projects/${currentProjectId}/stage_data/scenes`, {
+          method: 'PUT', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({scenes: studioStageData.scenes})
+        });
+        if (!planned.length) {
+          if (status) status.textContent = '分鏡台詞與運鏡已儲存。';
+          return true;
+        }
+        const result = await apiJson(`/api/projects/${currentProjectId}/overlay-plan`, {
+          method: 'PUT', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({scenes: planned.map(scene => ({scene_id: scene.scene_id,
+            selected: scene.meta.overlay_plan.selected, title: scene.meta.overlay_plan.title || ''}))})
+        });
+        const savedPlans = new Map((result.plans || []).map(plan => [Number(plan.scene_id), plan]));
+        planned.forEach(scene => {
+          const savedPlan = savedPlans.get(Number(scene.scene_id));
+          if (savedPlan) scene.meta.overlay_plan = savedPlan;
+        });
+        studioOverlayPlanDirty = false;
+        if (status) status.textContent = '分鏡台詞、運鏡與視覺規劃已儲存。';
+        return true;
+      } catch (error) { if (status) status.textContent = error.message; }
+      showToast(`分鏡儲存失敗，修改仍保留在目前畫面：${status?.textContent || '未知錯誤'}`);
+      return false;
+    }
+
     const STUDIO_VISUAL_PLAN_LABELS = {
       generated: 'Generated image',
       authentic: 'Authentic photo / clip',
@@ -18743,14 +18956,16 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
 
       try {
-        await apiRequest(`/api/projects/${currentProjectId}/stage_data/${stKey}`, {
+        const request = apiRequest(`/api/projects/${currentProjectId}/stage_data/${stKey}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        })
+        });
+        if (stKey === 'scenes') studioSceneSavePending = request;
+        try { await request; } finally { if (studioSceneSavePending === request) studioSceneSavePending = null; }
 
         alert(`Stage '${STAGE_META[stKey].name}' data saved successfully!`);
-        loadStageStudio(stKey);
+        if (stKey !== 'scenes' && activeStudioStage === stKey) loadStageStudio(stKey);
       } catch (e) {
         alert("Error saving: " + e.message);
       }
@@ -19171,7 +19386,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       await saveStudioStage('scenes');
       showToast("🎙️ 正在檢查所有分鏡台詞變更，並重新生成過期語音...");
       try {
-        await apiRequest(`/api/projects/${currentProjectId}/fast_rerender_video`, { method: 'POST' })
+        const response = await apiRequest(`/api/projects/${currentProjectId}/fast_rerender_video`, { method: 'POST' });
+        const result = await response.json();
+        if (result.status === 'no_changes') {
+          showToast("✓ 分鏡內容沒有變更，無需重新生成語音或輸出影片。");
+          return;
+        }
 
         startPolling();
         showToast("⚡ 已啟動重新生成語音與影片！系統僅重新合成有修改台詞的分鏡。");
@@ -19880,6 +20100,41 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         prevImg.src = data.thumbnail_url;
         document.getElementById('btn-ts-download').href = data.thumbnail_url;
         document.getElementById('ts-render-status').textContent = cfg.clear_text ? '✓ 已載入 1280×720 縮圖 (純底圖無文字)' : '✓ 已載入 1280×720 縮圖';
+
+        // Replace empty or generic subtitle defaults with script-specific copy.
+        // Preserve custom copy and intentional clear-text thumbnails.
+        const subtitleIds = ['ts-left-1', 'ts-right-1', 'ts-left-2', 'ts-right-2'];
+        const genericSubtitleDefaults = new Set([
+          '底層邏輯全拆解', '底層技術全拆解', '底層架構全拆解', '顛覆傳統認知', '顛覆你的認知',
+          '關鍵數據實測', '關鍵機制剖析', '深度脈絡剖析', '完整脈絡公開', '完整脈絡剖析',
+          '關鍵細節大公開', '運作原理大公開'
+        ]);
+        const needsDefault = id => {
+          const value = document.getElementById(id).value.trim();
+          return !value || genericSubtitleDefaults.has(value);
+        };
+        const defaultSubtitleIds = subtitleIds.filter(needsDefault);
+        if (!cfg.clear_text && defaultSubtitleIds.length) {
+          document.getElementById('ts-render-status').textContent = '正在根據影片內容生成預設副標…';
+          try {
+            const copyData = await apiJson(`/api/projects/${currentProjectId}/thumbnail/auto-copy`, { method: 'POST' });
+            const generated = copyData.copy || {};
+            const generatedById = {
+              'ts-left-1': generated.left_line1,
+              'ts-right-1': generated.right_line1,
+              'ts-left-2': generated.left_line2,
+              'ts-right-2': generated.right_line2,
+            };
+            defaultSubtitleIds.forEach(id => {
+              const field = document.getElementById(id);
+              if (needsDefault(id) && generatedById[id]) field.value = generatedById[id];
+            });
+            await renderCustomThumbnail(false);
+          } catch (copyError) {
+            console.warn('Could not generate default thumbnail subtitles:', copyError);
+            document.getElementById('ts-render-status').textContent = '無法生成預設副標，請使用「AI 一鍵生成繁中文案」重試';
+          }
+        }
       } catch (e) {
         document.getElementById('ts-render-status').textContent = '載入失敗: ' + e.message;
       }
@@ -20825,8 +21080,35 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
+    const UI_LOOK_STORAGE_KEY = 'youtube_video_ui_look';
+
+    function setUiLook(look) {
+      const useOriginalLook = look === 'original';
+      document.body.classList.toggle('ui-original-look', useOriginalLook);
+      const toggleButton = document.getElementById('ui-look-toggle');
+      if (toggleButton) {
+        toggleButton.textContent = useOriginalLook ? 'Switch to new look' : 'Use original look';
+        toggleButton.setAttribute('aria-label', useOriginalLook
+          ? 'Switch to the new grouped sidebar layout'
+          : 'Switch to the original horizontal navigation layout');
+      }
+      try {
+        localStorage.setItem(UI_LOOK_STORAGE_KEY, useOriginalLook ? 'original' : 'new');
+      } catch (error) {
+        console.warn('Could not save the selected UI look:', error);
+      }
+    }
+
+    function toggleUiLook() {
+      const useOriginalLook = document.body.classList.contains('ui-original-look');
+      setUiLook(useOriginalLook ? 'new' : 'original');
+    }
+    window.toggleUiLook = toggleUiLook;
     // Initialize application
     window.addEventListener('DOMContentLoaded', () => {
+      let savedLook = 'new';
+      try { savedLook = localStorage.getItem(UI_LOOK_STORAGE_KEY) || 'new'; } catch (error) {}
+      setUiLook(savedLook);
       loadApiCredits();
       loadStatus();
       loadVoices();
@@ -21802,8 +22084,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         aspect_ratio: document.getElementById('remotion-project-ratio')?.value || '16:9',
         duration_minutes: Number(document.getElementById('remotion-project-duration')?.value || 0.5),
         language: document.getElementById('remotion-project-language')?.value || 'Traditional Chinese',
-        research_provider: document.getElementById('remotion-research-provider')?.value || 'gemini_search',
-        script_provider: document.getElementById('remotion-script-provider')?.value || 'openai_compat',
+        research_provider: document.getElementById('remotion-research-provider')?.value || 'gemini-4-neon',
+        script_provider: document.getElementById('remotion-script-provider')?.value || 'gemini-4-neon',
         fact_check_provider: document.getElementById('remotion-fact-check-provider')?.value || 'openai_compat',
         style_pack: document.getElementById('remotion-style-pack')?.value || 'auto_all',
         voice_profile: document.getElementById('remotion-voice-select')?.value || null,
@@ -21821,8 +22103,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (!topic) { showToast('請先輸入影片主題'); return null; }
       const duration_minutes = Number(document.getElementById('remotion-project-duration')?.value || 0.5);
       const language = document.getElementById('remotion-project-language')?.value || 'Traditional Chinese';
-      const research_provider = document.getElementById('remotion-research-provider')?.value || 'gemini_search';
-      const script_provider = document.getElementById('remotion-script-provider')?.value || 'openai_compat';
+      const research_provider = document.getElementById('remotion-research-provider')?.value || 'gemini-4-neon';
+      const script_provider = document.getElementById('remotion-script-provider')?.value || 'gemini-4-neon';
       const fact_check_provider = document.getElementById('remotion-fact-check-provider')?.value || 'openai_compat';
       const btn = document.getElementById('btn-remotion-gen-script');
       const statusEl = document.getElementById('remotion-draft-status');
@@ -22387,3 +22669,5 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     window.closeTokenUsageModal = closeTokenUsageModal;
     window.switchTokenModalTab = switchTokenModalTab;
     window.loadTokenUsageData = loadTokenUsageData;
+
+

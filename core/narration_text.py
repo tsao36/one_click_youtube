@@ -4,10 +4,40 @@ from __future__ import annotations
 import re
 
 
-def normalize_spoken_narration(text: str) -> str:
-    """Replace ambiguous Chinese zero forms and remove decorative title punctuation."""
+# Editorial ranges often arrive from pasted scripts in several formats, for example
+# `[00:00 - 00:35] Hook`, `[00 00–00 35]`, or `00:00-00:35 Introduction`.
+_TIME_TOKEN = r"\d{1,2}(?:\s*[:.]\s*\d{1,2}|\s+\d{2})(?:(?:\s*[:.]\s*|\s+)\d{2})?"
+_SECTION_LABEL = (
+    r"(?:hook|intro|introduction|background|body|conclusion|outro|summary|"
+    r"開場鉤子|開場引言|開場|背景導引|背景介紹|前言|核心觀點探討|總結啟發|總結與展望|總結|結尾|尾聲)"
+)
+_NARRATION_TIMING_HEADER_RE = re.compile(
+    rf"(?im)^[ \t]*(?:"
+    rf"\[?[ \t]*{_TIME_TOKEN}[ \t]*[-–—][ \t]*{_TIME_TOKEN}[ \t]*\]?"
+    rf"|\[[ \t]*\d{{1,2}}\s+\d{{2}}\s+\d{{1,2}}\s+\d{{2}}[ \t]*\])"
+    rf"[ \t]*(?:{_SECTION_LABEL}[ \t]*[:：|｜-]?[ \t]*)?"
+)
+
+
+def strip_narration_timing_headers(text: str) -> str:
+    """Remove line-leading editorial time ranges and optional section labels."""
     if not text:
         return text
+    return _NARRATION_TIMING_HEADER_RE.sub("", text).strip()
+
+
+def is_editorial_only_narration_change(previous: str | None, current: str | None) -> bool:
+    """Return True when a change only removes an editorial timing/section header."""
+    previous = previous or ""
+    current = current or ""
+    return previous != current and strip_narration_timing_headers(previous) == normalize_spoken_narration(current)
+
+
+def normalize_spoken_narration(text: str) -> str:
+    """Clean editorial headers, then normalize spoken text for narration and TTS."""
+    if not text:
+        return text
+    text = strip_narration_timing_headers(text)
     if not re.search(r"[\u4e00-\u9fff]", text):
         return text.replace("〇", "零")
     text = text.replace("二〇〇〇年代", "兩千年代").replace("二〇〇〇年", "兩千年")

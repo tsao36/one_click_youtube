@@ -5,7 +5,7 @@ video:
   aspect_ratio: '16:9'
   fps: 30
   language: Traditional Chinese
-  visual_style: photorealistic_cinema
+  visual_style: plastic_model_kit
   narration_style: warm, curious, conversational documentary narrator
 hook:
   enabled: true

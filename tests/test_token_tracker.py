@@ -213,3 +213,120 @@ def test_api_system_token_usage_endpoints():
     hist_data = res_hist.json()
     assert "history" in hist_data
     assert len(hist_data["history"]) >= 1
+
+
+def test_updated_gemini_rates_cached_tier_and_2027_hike():
+    import datetime
+    from core.pricing import PRICING, estimate_llm_cost
+
+    # 3.8 Flash in Dec 2026: $0.75 in / $3.75 out / $0.075 cached
+    c_2026, _ = estimate_llm_cost(
+        "gemini-3.8-flash",
+        prompt_tokens=1_000_000,
+        completion_tokens=1_000_000,
+        cached_tokens=500_000,
+        as_of=datetime.date(2026, 12, 7),
+    )
+    assert c_2026 == pytest.approx(0.375 + 0.0375 + 3.75, rel=1e-6)
+
+    # 3.8 Flash on Jan 1, 2027: doubles to $1.50 in / $7.50 out / $0.15 cached
+    c_2027, _ = estimate_llm_cost(
+        "gemini-3.8-flash",
+        prompt_tokens=1_000_000,
+        completion_tokens=1_000_000,
+        as_of=datetime.date(2027, 1, 1),
+    )
+    assert c_2027 == pytest.approx(1.50 + 7.50, rel=1e-6)
+
+    # 3.5 Flash Lite: $0.30 in / $2.50 out / $0.03 cached
+    c_lite, _ = estimate_llm_cost(
+        "gemini-3.5-flash-lite",
+        prompt_tokens=1_000_000,
+        completion_tokens=1_000_000,
+        cached_tokens=0,
+    )
+    assert c_lite == pytest.approx(0.30 + 2.50, rel=1e-6)
+
+    # Neon with cached input + Priority tier (1.8x)
+    c_neon_prio, _ = estimate_llm_cost(
+        "gemini-4-neon",
+        prompt_tokens=1_000_000,
+        completion_tokens=1_000_000,
+        cached_tokens=1_000_000,
+        tier="priority",
+    )
+    assert c_neon_prio == pytest.approx((0.15 + 15.00) * 1.8, rel=1e-6)
+    assert PRICING["search"]["gemini_search"] == pytest.approx(0.014, rel=1e-6)
+
+
+def test_gemini_provider_bills_thinking_and_cached_tokens():
+    prov = GeminiProvider({"api_key_env": "DUMMY"}, model="gemini-4-neon")
+    prov._call = MagicMock(return_value={
+        "modelVersion": "gemini-4-neon",
+        "candidates": [{"content": {"parts": [{"text": "Final answer"}]}}],
+        "usageMetadata": {
+            "promptTokenCount": 10_000,
+            "cachedContentTokenCount": 4_000,
+            "candidatesTokenCount": 500,
+            "thoughtsTokenCount": 8_500,
+            "totalTokenCount": 19_000,
+        },
+    })
+    prov.generate("Solve this")
+    assert prov.last_usage["prompt_tokens"] == 10_000
+    assert prov.last_usage["cached_tokens"] == 4_000
+    assert prov.last_usage["thoughts_tokens"] == 8_500
+    assert prov.last_usage["completion_tokens"] == 9_000  # 500 visible + 8,500 thoughts
+    assert prov.last_usage["total_tokens"] == 19_000
+
+
+def test_gemini_provider_timeout_falls_back_without_retrying_same_model():
+    import requests
+
+    prov = GeminiProvider({"api_key_env": "DUMMY"}, model="gemini-4-neon")
+    ok_resp = MagicMock()
+    ok_resp.status_code = 200
+    ok_resp.json.return_value = {
+        "modelVersion": "gemini-3.8-flash",
+        "candidates": [{"content": {"parts": [{"text": "ok"}]}}],
+        "usageMetadata": {"promptTokenCount": 100, "candidatesTokenCount": 20, "totalTokenCount": 120},
+    }
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs["timeout"]))
+        if "gemini-4-neon" in url:
+            raise requests.ReadTimeout("timed out")
+        return ok_resp
+
+    with patch("providers.llm.gemini_provider.get_secret", return_value="k"), \
+         patch("requests.post", side_effect=fake_post):
+        out = prov.generate("hi")
+
+    assert out == "ok"
+    # Neon called only ONCE with 150s timeout, then fell back to gemini-flash-latest
+    assert len(calls) == 2
+    assert "gemini-4-neon" in calls[0][0] and calls[0][1] == 150
+    assert "gemini-flash-latest" in calls[1][0]
+
+
+def test_llm_client_json_fails_fast_on_402_and_does_not_double_count_stale_usage():
+    from providers.llm.base import LLMError
+
+    fake_prov = MagicMock()
+    fake_prov.name = "gemini"
+    fake_prov.model = "gemini-4-neon"
+    fake_prov.last_usage = {"prompt_tokens": 9999, "completion_tokens": 9999, "total_tokens": 19998, "model": "gemini-4-neon"}
+    fake_prov.generate.side_effect = LLMError("Gemini HTTP 402: Payment Required")
+
+    with patch.object(LLMClient, "_resolve", return_value=fake_prov):
+        client = LLMClient("scene_planning", json_retries=3)
+        with pytest.raises(LLMError, match="402"):
+            client.json("plan scenes")
+
+    # Failed fast on attempt 1 (did not retry 3x) and did NOT log stale 9999 tokens
+    assert fake_prov.generate.call_count == 1
+    summary = get_token_summary()
+    assert summary["total_tokens"] == 0
+    assert summary["cost_usd"] == 0.0
+    assert summary["total_failed_requests"] == 1

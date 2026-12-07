@@ -313,6 +313,9 @@ def build_chapter_timeline(
                 transition="fadeblack",
                 audio_duration=0.0
             )
+            # The interstitial uses the upcoming chapter's artwork as its full-frame background.
+            if chunk.scenes and chunk.scenes[0].image:
+                pt_scene.image = chunk.scenes[0].image.model_copy(deep=True)
             setattr(pt_scene, "_phase_tag", f"phase_turn_{pt_count:02d}")
             card_slot_index = len(timeline_items)
             expanded_scenes.append(pt_scene)

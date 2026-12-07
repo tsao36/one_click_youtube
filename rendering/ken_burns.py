@@ -226,8 +226,8 @@ def _wrap_phase_card_text(text: str, width: int, font_size: int) -> str:
 
 
 def render_phase_turn_card(text: str, output: Path, seconds: float, width: int, height: int, fps: int,
-                           encoder_args: list[str] | None = None) -> None:
-    """Render a dramatic interstitial card: pure black background with centered critical text."""
+                           encoder_args: list[str] | None = None, background_image: Path | None = None) -> None:
+    """Render an interstitial over the upcoming scene's opaque image, with a vivid caption."""
     frames = max(2, math.ceil(seconds * fps) + 1)
     font = _best_chinese_font_file()
         
@@ -247,15 +247,26 @@ def render_phase_turn_card(text: str, output: Path, seconds: float, width: int, 
     fade_d = 0.35
     alpha_expr = f"if(lt(t,{fade_d}),t/{fade_d},if(gt(t,{seconds - fade_d}),({seconds}-t)/{fade_d},1))"
 
-    draw = (f"drawtext=fontfile='{font}':textfile='{tf_str}':fontcolor=white:fontsize={fs}:"
-            f"line_spacing={line_spacing}:x=(w-text_w)/2:y=(h-text_h)/2:fix_bounds=1:alpha='{alpha_expr}'")
+    # Match the editorial transition-card treatment: keep the full-bleed image
+    # visible under a translucent dark veil, then center the high-contrast title.
+    # A negative eq brightness crushes shadows to black and makes only the
+    # bright center of the image appear to fill the frame.
+    veil = "drawbox=x=0:y=0:w=iw:h=ih:color=black@0.38:t=fill"
+    draw = (f"{veil},drawbox=x=(iw-240)/2:y=ih*0.34:w=240:h=6:color=0xF5B942:t=fill,"
+            f"drawtext=fontfile='{font}':textfile='{tf_str}':fontcolor=white:borderw=4:bordercolor=black:fontsize={fs}:"
+            f"line_spacing={line_spacing}:x=(w-text_w)/2:y=(h-text_h)*0.43:fix_bounds=1:alpha='{alpha_expr}'")
             
     enc = encoder_args or ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "4", "-pix_fmt", "yuv420p"]
     
+    if background_image and background_image.is_file():
+        source = ["-loop", "1", "-framerate", str(fps), "-i", str(background_image)]
+        base = f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
+    else:
+        source = ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r={fps}"]
+        base = ""
     run_ffmpeg([
-        "-threads", "4",
-        "-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r={fps}",
-        "-vf", f"{draw},format=yuv420p",
+        "-threads", "4", *source,
+        "-vf", f"{base}{',' if base else ''}{draw},format=yuv420p",
         "-frames:v", str(frames),
         "-r", str(fps),
         *enc, "-an", str(output)

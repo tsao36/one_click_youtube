@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.config import DATA_DIR
-from core.pricing import estimate_llm_cost
+from core.pricing import PRICING, estimate_llm_cost, usd_to_twd
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +34,9 @@ def _get_timestamp() -> str:
 def _empty_stats_dict() -> Dict[str, Any]:
     return {
         "prompt_tokens": 0,
+        "cached_tokens": 0,
         "completion_tokens": 0,
+        "thoughts_tokens": 0,
         "total_tokens": 0,
         "wasted_tokens": 0,
         "cost_usd": 0.0,
@@ -53,7 +55,9 @@ def _empty_db() -> Dict[str, Any]:
             "stages": {},
             "total_tokens": 0,
             "prompt_tokens": 0,
+            "cached_tokens": 0,
             "completion_tokens": 0,
+            "thoughts_tokens": 0,
             "wasted_tokens": 0,
             "cost_usd": 0.0,
             "requests": 0,
@@ -99,9 +103,20 @@ def load_usage_db() -> Dict[str, Any]:
             return _empty_db()
 
 
-def _add_stats(target: Dict[str, Any], prompt_tok: int, comp_tok: int, wasted_tok: int, cost: float, is_failure: bool) -> None:
+def _add_stats(
+    target: Dict[str, Any],
+    prompt_tok: int,
+    comp_tok: int,
+    wasted_tok: int,
+    cost: float,
+    is_failure: bool,
+    cached_tok: int = 0,
+    thoughts_tok: int = 0,
+) -> None:
     target["prompt_tokens"] = target.get("prompt_tokens", 0) + prompt_tok
+    target["cached_tokens"] = target.get("cached_tokens", 0) + cached_tok
     target["completion_tokens"] = target.get("completion_tokens", 0) + comp_tok
+    target["thoughts_tokens"] = target.get("thoughts_tokens", 0) + thoughts_tok
     target["total_tokens"] = target.get("total_tokens", 0) + prompt_tok + comp_tok
     target["wasted_tokens"] = target.get("wasted_tokens", 0) + wasted_tok
     target["cost_usd"] = round(target.get("cost_usd", 0.0) + cost, 6)
@@ -120,9 +135,13 @@ def record_usage(
     provider_name: str = "",
     project_id: str = "",
     calculated_cost: Optional[float] = None,
+    cached_tokens: int = 0,
+    thoughts_tokens: int = 0,
+    tier: str = "standard",
+    grounded_search: bool = False,
 ) -> Dict[str, Any]:
     """
-    Record an LLM call or retry event into the central daily & cumulative database.
+    Record an LLM/media API call or retry event into the central daily & cumulative database.
     
     If `is_failure` is True or `wasted_tokens` > 0, those tokens are marked as wasted.
     """
@@ -139,8 +158,20 @@ def record_usage(
     # Determine dollar cost
     if calculated_cost is not None and calculated_cost >= 0:
         cost = calculated_cost
+    elif is_failure and prompt_tokens == 0 and completion_tokens == 0:
+        # Unbilled local/HTTP failure (e.g. 402/404/503 before token generation)
+        cost = 0.0
     else:
-        cost, _ = estimate_llm_cost(model_key, prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, requests=1)
+        cost, _ = estimate_llm_cost(
+            model_key,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            requests=1,
+            cached_tokens=cached_tokens,
+            tier=tier,
+        )
+        if grounded_search:
+            cost += PRICING["search"]["gemini_search"]
 
     today = _get_today()
 
@@ -155,7 +186,9 @@ def record_usage(
             "stages": {},
             "total_tokens": 0,
             "prompt_tokens": 0,
+            "cached_tokens": 0,
             "completion_tokens": 0,
+            "thoughts_tokens": 0,
             "wasted_tokens": 0,
             "cost_usd": 0.0,
             "requests": 0,
@@ -163,38 +196,40 @@ def record_usage(
         })
 
         # Daily overall stats
-        _add_stats(day_bucket, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure)
+        _add_stats(day_bucket, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
         # Daily stage stats
         day_stages = day_bucket.setdefault("stages", {})
         stage_entry = day_stages.setdefault(stage_key, _empty_stats_dict())
         stage_entry.setdefault("models", {})
-        _add_stats(stage_entry, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure)
+        _add_stats(stage_entry, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
         # Daily model within stage
         model_entry = stage_entry["models"].setdefault(model_key, _empty_stats_dict())
-        _add_stats(model_entry, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure)
+        _add_stats(model_entry, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
         # 2. Update Cumulative Bucket
         cumul = db.setdefault("cumulative", {
             "stages": {},
             "total_tokens": 0,
             "prompt_tokens": 0,
+            "cached_tokens": 0,
             "completion_tokens": 0,
+            "thoughts_tokens": 0,
             "wasted_tokens": 0,
             "cost_usd": 0.0,
             "requests": 0,
             "failed_requests": 0,
         })
-        _add_stats(cumul, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure)
+        _add_stats(cumul, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
         cumul_stages = cumul.setdefault("stages", {})
         cumul_stage = cumul_stages.setdefault(stage_key, _empty_stats_dict())
         cumul_stage.setdefault("models", {})
-        _add_stats(cumul_stage, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure)
+        _add_stats(cumul_stage, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
         cumul_model = cumul_stage["models"].setdefault(model_key, _empty_stats_dict())
-        _add_stats(cumul_model, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure)
+        _add_stats(cumul_model, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
         _atomic_write_json(USAGE_DB_PATH, db)
 
@@ -202,8 +237,11 @@ def record_usage(
         "stage": stage_key,
         "model": model_key,
         "total_tokens": total_tokens,
+        "cached_tokens": cached_tokens,
+        "thoughts_tokens": thoughts_tokens,
         "wasted_tokens": wasted_tokens,
         "cost_usd": cost,
+        "cost_twd": usd_to_twd(cost),
         "is_failure": is_failure,
     }
 
@@ -258,10 +296,13 @@ def get_token_summary(date: Optional[str] = None) -> Dict[str, Any]:
         "updated_at": db.get("updated_at"),
         "total_tokens": tot_tokens,
         "prompt_tokens": scope.get("prompt_tokens", 0),
+        "cached_tokens": scope.get("cached_tokens", 0),
         "completion_tokens": scope.get("completion_tokens", 0),
+        "thoughts_tokens": scope.get("thoughts_tokens", 0),
         "wasted_tokens": wasted_tokens,
         "waste_pct": overall_waste_pct,
         "cost_usd": round(scope.get("cost_usd", 0.0), 4),
+        "cost_twd": usd_to_twd(scope.get("cost_usd", 0.0)),
         "total_requests": scope.get("requests", 0),
         "total_failed_requests": scope.get("failed_requests", 0),
         "top_consumer": ranked_stages[0]["stage"] if ranked_stages else "None",
@@ -288,6 +329,7 @@ def get_daily_history(days: int = 14) -> List[Dict[str, Any]]:
             "wasted_tokens": wasted,
             "waste_pct": waste_pct,
             "cost_usd": round(entry.get("cost_usd", 0.0), 4),
+            "cost_twd": usd_to_twd(entry.get("cost_usd", 0.0)),
             "requests": entry.get("requests", 0),
             "stages_count": len(entry.get("stages", {})),
         })

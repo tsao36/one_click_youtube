@@ -315,10 +315,42 @@ class MotionGraphicsDirector:
             except Exception as ve:
                 log.warning("Skipping invalid motion graphic scene item (%s): %s", item, ve)
 
+        # Reviewed visual direction takes precedence over the automatic director.
+        planned_ids = set()
+        for s in eligible_scenes:
+            plan = (s.meta or {}).get("overlay_plan") or {}
+            role = plan.get("selected")
+            if role not in ("metric", "comparison", "conclusion", "evidence", "narrative"):
+                continue
+            sid = s.scene_id
+            planned_ids.add(sid)
+            valid_scenes = [item for item in valid_scenes if item.scene_id != sid]
+            chosen_ids.discard(sid)
+            if role in ("evidence", "narrative"):
+                continue
+            title = str(plan.get("title") or "").strip()[:80] or "重點解析"
+            narr = (s.narration or "").strip()
+            clauses = [part.strip()[:70] for part in re.split(r"[，。；;\n]", narr) if part.strip()]
+            props = {
+                "sceneRole": "synthesis" if role == "conclusion" else role,
+                "title": title,
+                "statement": "" if role == "conclusion" else (clauses[1] if len(clauses) > 1 else ""),
+                "items": [{"label": f"{i + 1:02d}", "value": part} for i, part in enumerate(clauses[:2])] if role == "comparison" else [],
+                "metric": (re.search(r"\d[\d,.]*\s*(?:%|％|倍|億|萬|元|美元|秒|年|GB|GHz|Mbps|Gbps)", narr, re.I) or [""])[0] if role == "metric" else "",
+                "accentColor": configured_accent or "#38BDF8",
+            }
+            valid_scenes.append(MotionGraphicScene(
+                id=f"planned-{sid:03d}", scene_id=sid, sceneType=SceneType.EDITORIAL_EXPLAINER,
+                layout=LayoutType.FULL_SCREEN, startFrame=scene_start_frames[sid],
+                durationInFrames=scene_duration_frames[sid], props=props,
+                reason="Reviewed visual direction plan", confidence=1.0,
+            ))
+            chosen_ids.add(sid)
+
         # If density is full, backfill any unassigned eligible scene with KineticTypographyScene
         if density == "full":
             for s in eligible_scenes:
-                if s.scene_id not in chosen_ids:
+                if s.scene_id not in chosen_ids and s.scene_id not in planned_ids:
                     sid = s.scene_id
                     narr = (s.narration or "").strip()
                     first_sentence = re.split(r"[，。！？,!?\n]", narr)[0].strip() or narr[:25]
@@ -680,6 +712,32 @@ class MotionGraphicsDirector:
                     chosen_ids.add(sid)
             out_scenes.sort(key=lambda item: item.scene_id)
 
+        # Keep reviewed choices even when the LLM response required fallback.
+        for s in eligible:
+            plan = (s.meta or {}).get("overlay_plan") or {}
+            role = plan.get("selected")
+            if role not in ("metric", "comparison", "conclusion", "evidence", "narrative"):
+                continue
+            sid = s.scene_id
+            out_scenes = [item for item in out_scenes if item.scene_id != sid]
+            if role in ("evidence", "narrative"):
+                continue
+            narr = (s.narration or "").strip()
+            clauses = [part.strip()[:70] for part in re.split(r"[，。；;\n]", narr) if part.strip()]
+            metric_match = re.search(r"\d[\d,.]*\s*(?:%|％|倍|億|萬|元|美元|秒|年|GB|GHz|Mbps|Gbps)", narr, re.I)
+            out_scenes.append(MotionGraphicScene(
+                id=f"planned-{sid:03d}", scene_id=sid, sceneType=SceneType.EDITORIAL_EXPLAINER,
+                layout=LayoutType.FULL_SCREEN, startFrame=scene_start_frames[sid],
+                durationInFrames=scene_duration_frames[sid], confidence=1.0,
+                reason="Reviewed visual direction plan",
+                props={"sceneRole": "synthesis" if role == "conclusion" else role,
+                       "title": str(plan.get("title") or "重點解析")[:80],
+                       "statement": clauses[1] if role != "conclusion" and len(clauses) > 1 else "",
+                       "items": [{"label": f"{i + 1:02d}", "value": part} for i, part in enumerate(clauses[:2])] if role == "comparison" else [],
+                       "metric": metric_match.group(0) if role == "metric" and metric_match else "",
+                       "accentColor": configured_accent or "#38BDF8"},
+            ))
+        out_scenes.sort(key=lambda item: item.scene_id)
         return MotionGraphicsTimeline(
             videoId=self.p.id,
             fps=fps,

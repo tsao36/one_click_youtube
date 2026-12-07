@@ -433,7 +433,7 @@ def _parse_generic_script(text: str) -> list[dict[str, Any]]:
 
 def _normalize_parsed_scenes(raw_list: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Ensure consistent typing and required fields on parsed scenes."""
-    from core.narration_text import normalize_spoken_narration
+    from core.narration_text import normalize_spoken_narration, is_editorial_only_narration_change
 
     normalized = []
     for idx, item in enumerate(raw_list, start=1):
@@ -710,7 +710,7 @@ def apply_stage3_import(
     4. Saves the updated scenes to disk
     """
     from core.models import Scene, Status
-    from core.narration_text import normalize_spoken_narration
+    from core.narration_text import normalize_spoken_narration, is_editorial_only_narration_change
 
     imported_scenes = [
         {**item, "narration": normalize_spoken_narration(str(item.get("narration") or ""))}
@@ -731,6 +731,7 @@ def apply_stage3_import(
     prompt_changed_scene_ids: set[int] = set()
     updated_scene_objs: list[Scene] = []
     avatar_narr_changed = False
+    editorial_only_narration_ids: set[int] = set()
 
     for raw_imp in imported_scenes:
         sid = raw_imp.get("scene_id")
@@ -743,8 +744,11 @@ def apply_stage3_import(
             sc_data = existing_sc.model_dump(mode="json")
             old_narration = existing_sc.narration.strip()
             new_narration = (raw_imp.get("narration") or "").strip()
+            editorial_only = is_editorial_only_narration_change(old_narration, new_narration)
+            if editorial_only:
+                editorial_only_narration_ids.add(sid)
             if (
-                old_narration != new_narration
+                (old_narration != new_narration and not editorial_only)
                 or (raw_imp.get("visual_description") and raw_imp["visual_description"].strip() != existing_sc.visual_description.strip())
                 or (raw_imp.get("visual_type") and raw_imp["visual_type"] != existing_sc.visual_type)
             ):
@@ -786,7 +790,7 @@ def apply_stage3_import(
                     "review_feedback": diff_info.get("review_feedback"),
                 }
 
-                if old_narration != new_narration:
+                if old_narration != new_narration and not editorial_only:
                     # Invalidate old audio and mark for TTS regeneration
                     sc.audio.status = Status.PENDING
                     sc.audio.error = None
@@ -843,14 +847,19 @@ def apply_stage3_import(
             project.invalidate("prompts")
             project.save_scenes()
         # Check if any narration changed
-        narr_changed = any(d.get("narration_changed") for d in diff_result.get("diffs", []))
-        if narr_changed:
-            project.invalidate("voice")
+        subtitle_text_changed = any(d.get("narration_changed") for d in diff_result.get("diffs", []))
+        narr_changed = any(
+            d.get("narration_changed") and d.get("scene_id") not in editorial_only_narration_ids
+            for d in diff_result.get("diffs", [])
+        )
+        if subtitle_text_changed:
             project.invalidate("subtitles")
             project.invalidate("render")
-            project.set_stage("voice", Status.PENDING)
             project.set_stage("subtitles", Status.PENDING)
             project.set_stage("render", Status.PENDING)
+            if narr_changed:
+                project.invalidate("voice")
+                project.set_stage("voice", Status.PENDING)
             if avatar_narr_changed:
                 project.invalidate("presenter")
                 project.invalidate("animation")

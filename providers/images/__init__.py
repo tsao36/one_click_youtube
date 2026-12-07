@@ -826,6 +826,17 @@ class NanoBanana21ImageProvider(ImageProvider):
                     rgb.save(req.output, format="PNG")
                     width, height = rgb.size
                 _check_not_blank(req.output)
+                try:
+                    from core.token_tracker import record_usage
+                    record_usage(
+                        stage="images",
+                        model=model,
+                        provider_name=self.name,
+                        calculated_cost=float(self.rate_per_image),
+                        tier="batch",
+                    )
+                except Exception as track_err:
+                    log.debug("Image batch usage recording bypassed: %s", track_err)
                 results.append({
                     "provider": self.name, "model": model, "billing_mode": "batch",
                     "seed": req.seed, "width": width, "height": height,
@@ -1025,6 +1036,19 @@ class NanoBanana21ImageProvider(ImageProvider):
                             out_w, out_h = rgb_im.size
 
                         _check_not_blank(req.output)
+
+                        std_rate = float(self.rate_per_image * 2 if getattr(self, "supports_batch", False) else self.rate_per_image)
+                        try:
+                            from core.token_tracker import record_usage
+                            record_usage(
+                                stage="images",
+                                model=m,
+                                provider_name=self.name,
+                                calculated_cost=std_rate,
+                                tier="standard",
+                            )
+                        except Exception as track_err:
+                            log.debug("Sync image usage recording bypassed: %s", track_err)
 
                         return {
 

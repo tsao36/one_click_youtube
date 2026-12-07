@@ -410,8 +410,16 @@ def extract_motion_callouts(
         callout_data: dict[str, Any] | None = None
         is_manual = False
 
+        overlay_plan = (getattr(sc, "meta", None) or {}).get("overlay_plan") or {}
+        if overlay_plan.get("selected") == "narrative":
+            continue
+        if overlay_plan.get("selected") == "evidence":
+            callout_data = {
+                "tag": "佐證畫面", "title": str(overlay_plan.get("title") or "關鍵資料").strip()[:22],
+                "subtitle": "", "match_char_start": 0, "style": "FoxCalloutCard",
+            }
         # 1. Manual user override in Scene Inspector has top priority
-        if getattr(sc, "callout_text", None) and str(sc.callout_text).strip():
+        if callout_data is None and getattr(sc, "callout_text", None) and str(sc.callout_text).strip():
             is_manual = True
             manual_str = str(sc.callout_text).strip()
             parts = [p.strip() for p in re.split(r"[|｜:]", manual_str) if p.strip()]
@@ -430,7 +438,7 @@ def extract_motion_callouts(
                 "match_char_end": len(sc.narration),
                 "style": "FoxCalloutCard",
             }
-        else:
+        elif callout_data is None:
             # 2. Automated transcript-grounded extraction
             callout_data = extract_motion_callout(sc.narration, sc.section)
 
@@ -498,7 +506,7 @@ def extract_motion_callouts(
             "title": entry_title,
             "subtitle": entry_sub,
             "style": "FoxCalloutCard",
-            "banner_style": banner_style,
+            "banner_style": "youtube_editorial" if overlay_plan.get("selected") == "evidence" else banner_style,
             "scene_id": getattr(sc, "scene_id", 0),
         }
         callouts.append(callout_entry)

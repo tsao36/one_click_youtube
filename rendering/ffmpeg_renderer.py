@@ -8,12 +8,12 @@ import threading
 import uuid
 from pathlib import Path
 from typing import Callable
+import json
 
 from core.config import ROOT
 from core.logging_setup import log
 from core.models import Scene, Status
 from core.project_manager import Project
-import json
 import re
 import subprocess
 from generators.music import (
@@ -212,7 +212,9 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
                              "intermediate": INTERMEDIATE}, sort_keys=True)
     if sc.visual_type == "phase_turn_card":
         txt = getattr(sc, "phase_turn_text", None) or sc.section
-        return hashlib.md5(f"phase_turn_layout_v4|{txt}|{slot.clip_length:.3f}|{w}x{h}@{fps}|{motion_key}".encode()).hexdigest()[:10]
+        bg = project.abs(sc.image.path) if sc.image and sc.image.path else None
+        bg_stamp = bg.stat().st_mtime_ns if bg and bg.exists() else 0
+        return hashlib.md5(f"phase_turn_layout_v8|{txt}|{bg}|{bg_stamp}|{slot.clip_length:.3f}|{w}x{h}@{fps}|{motion_key}".encode()).hexdigest()[:10]
     is_drama = bool(
         settings.get("project_mode") == "short_drama"
         or (hasattr(project, "data") and project.data and project.data.settings.get("project_mode") == "short_drama")
@@ -275,7 +277,8 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
     try:
         if sc.visual_type == "phase_turn_card":
             card_text = getattr(sc, "phase_turn_text", None) or sc.section
-            ken_burns.render_phase_turn_card(card_text, tmp_out, seconds, w, h, fps, INTERMEDIATE)
+            bg = project.abs(sc.image.path) if sc.image and sc.image.path else None
+            ken_burns.render_phase_turn_card(card_text, tmp_out, seconds, w, h, fps, INTERMEDIATE, bg)
             tmp_out.replace(out)
             return out
 
@@ -970,5 +973,37 @@ def render_project(project: Project, draft: bool = False, progress: Callable[[in
         sync_project_chapters(project)
     except Exception as cs_err:
         log.debug("Chapter sync note: %s", cs_err)
+    if not draft:
+        project.data.outputs["fast_rerender_signature"] = project_render_fingerprint(project)
+        project.save()
     log.info("Rendered %s (%.1fs, %d scenes, music=%s)", out.name, total, len(scenes), info.get("music"))
     return out
+
+
+def project_render_fingerprint(project: Project) -> str:
+    """Fingerprint all persisted scene data, project settings, and referenced scene assets."""
+    scenes = []
+    for scene in project.scenes:
+        scene_data = scene.model_dump(mode="json")
+        assets = {}
+        for name in ("image", "audio", "animation"):
+            asset = getattr(scene, name)
+            path = project.abs(asset.path) if asset.path else None
+            try:
+                stat = path.stat() if path else None
+                assets[name] = {
+                    "exists": bool(stat),
+                    "size": stat.st_size if stat else None,
+                    "mtime_ns": stat.st_mtime_ns if stat else None,
+                }
+            except OSError:
+                assets[name] = {"exists": False}
+        scenes.append({"data": scene_data, "asset_files": assets})
+    payload = json.dumps(
+        {"settings": project.settings, "scenes": scenes},
+        sort_keys=True,
+        ensure_ascii=False,
+        default=str,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()

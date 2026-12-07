@@ -152,11 +152,11 @@ class CreateProjectRequest(BaseModel):
     presenter_placement: Optional[str] = "none"
     default_avatar: Optional[str] = None
     user_research: Optional[str] = None
-    skip_script_fact_check: bool = False
     research_mode: Optional[str] = "auto"
     pause_after_research: bool = False
     pause_after_scenes: bool = False
     pause_after_stage3: bool = False
+    reduce_image_generation: bool = False
     auto_stock_mode: Optional[str] = "balanced"
     enforce_character_real_ratio: bool = True
     character_real_ratio: float = 0.9
@@ -406,10 +406,11 @@ def build_project_settings(
         "voice_profile": req.voice_profile,
         "cloud": {"enabled": req.cloud_enabled},
         "stage_models": {
-            "research": "gemini_4_carbon",
-            "script": "gpt-6.2-astra",
-            "scenes": "gpt-6.2-astra",
-            "prompts": "gpt-6.2-astra",
+            "research": "gemini-4-neon",
+            "script": "gemini-4-neon",
+            "scenes": "gemini-4-neon",
+            "prompts": "gemini-4-neon",
+            "fact_check": "gemini-4-neon",
         },
     }
     if req.stage_models:
@@ -465,13 +466,14 @@ def build_project_settings(
 
     if req.user_research:
         settings["user_research"] = req.user_research.strip()
-    settings["skip_script_fact_check"] = bool(req.skip_script_fact_check and req.user_research and req.user_research.strip())
     if req.research_mode:
         settings["research_mode"] = req.research_mode
     if req.pause_after_research:
         settings["pause_after_research"] = True
     if req.pause_after_scenes or req.pause_after_stage3:
         settings["pause_after_scenes"] = True
+    if req.reduce_image_generation and (req.project_mode or "documentary") == "documentary":
+        settings["images"]["reuse_adjacent_scenes"] = True
 
     project_mode = req.project_mode or "documentary"
     aspect_ratio = req.aspect_ratio or ("9:16" if project_mode == "short_drama" else "16:9")
@@ -2256,8 +2258,8 @@ async def get_fact_check_endpoint(project_id: str):
 
 
 @app.post("/api/projects/{project_id}/script/fact-check")
-async def run_script_fact_check_endpoint(project_id: str, auto_patch: bool = True):
-    """Run an on-demand fact & numerical consistency check on the script."""
+async def run_script_fact_check_endpoint(project_id: str, auto_patch: bool = False):
+    """Run an on-demand fact check; require explicit opt-in before patching script text."""
     p = get_project(project_id)
     if not p:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -2475,7 +2477,7 @@ def join_lines_smart(lines: list[str]) -> str:
 def parse_script_markdown_to_sections(md_text: str) -> tuple[str, list[dict], int]:
     """Parse Markdown script into (title, sections, word_count) respecting section headers."""
     from agents.script_writer import strip_narration_citation_markers
-    from core.narration_text import normalize_spoken_narration
+    from core.narration_text import normalize_spoken_narration, is_editorial_only_narration_change
 
     title = ""
     sections = []
@@ -2550,40 +2552,59 @@ def update_stage_data_endpoint(project_id: str, stage_name: str, payload: dict[s
         if "scenes" in payload:
             existing_scenes_map = {s.scene_id: s for s in p.scenes}
             modified_text_scenes = []
+            audio_text_scenes = []
             changed_prompt_scenes = set()
             incoming_scenes = []
             has_avatar_narr_change = False
             for raw_s in payload["scenes"]:
                 sc = Scene(**raw_s)
-                from core.narration_text import normalize_spoken_narration
+                from core.narration_text import normalize_spoken_narration, is_editorial_only_narration_change
                 sc.narration = normalize_spoken_narration(sc.narration)
                 old_sc = existing_scenes_map.get(sc.scene_id)
+                # Stage 3 storyboard saves edit narration and shot planning. If
+                # an older presenter scene arrives with default image fields and
+                # no animation payload, retain its presenter identity and clip.
+                # Presenter configuration belongs to the Presenter stage; a
+                # narration correction must not silently erase lip-sync media.
+                if (
+                    stage_name == "scenes"
+                    and old_sc
+                    and (getattr(old_sc, "is_presenter", False) or old_sc.visual_type in ("talking_head", "talking_actor"))
+                    and not raw_s.get("is_presenter", False)
+                    and raw_s.get("visual_type") in (None, "image", "generated_video")
+                    and not (raw_s.get("animation") or {}).get("path")
+                ):
+                    sc.is_presenter = old_sc.is_presenter
+                    sc.visual_type = old_sc.visual_type
+                    sc.avatar_profile = old_sc.avatar_profile
+                    sc.animation = old_sc.animation.model_copy(deep=True)
+                editorial_only = bool(old_sc and is_editorial_only_narration_change(old_sc.narration, sc.narration))
                 if old_sc is None or any(
                     getattr(old_sc, field) != getattr(sc, field)
-                    for field in ("narration", "visual_description", "entities", "visual_type", "prompt", "visual_prompt", "negative_prompt")
+                    for field in (("visual_description", "entities", "visual_type", "prompt", "visual_prompt", "negative_prompt") if editorial_only else ("narration", "visual_description", "entities", "visual_type", "prompt", "visual_prompt", "negative_prompt"))
                 ):
                     changed_prompt_scenes.add(sc.scene_id)
                 if old_sc and old_sc.narration.strip() != sc.narration.strip():
                     modified_text_scenes.append(sc.scene_id)
-                    # Narration text changed! Invalidate old audio and mark for TTS regeneration
-                    sc.audio.status = Status.PENDING
-                    sc.audio.error = None
-                    if sc.audio.meta is None:
-                        sc.audio.meta = {}
-                    sc.audio.meta["text_outdated"] = True
-                    sc.audio.meta["previous_narration"] = old_sc.narration
-
-                    # If this is an avatar presenter scene, invalidate presenter animation so it re-syncs
-                    if getattr(sc, "is_presenter", False) or sc.visual_type in ("talking_head", "talking_actor"):
-                        sc.animation.status = Status.PENDING
-                        if sc.animation.meta is None:
-                            sc.animation.meta = {}
-                        sc.animation.meta["audio_outdated"] = True
-                        try:
-                            p.path("animation", f"{sc.tag}.mp4").unlink(missing_ok=True)
-                        except Exception:
-                            pass
-                        has_avatar_narr_change = True
+                    if not is_editorial_only_narration_change(old_sc.narration, sc.narration):
+                        audio_text_scenes.append(sc.scene_id)
+                        # Real narration change: invalidate old audio and presenter animation.
+                        sc.audio.status = Status.PENDING
+                        sc.audio.error = None
+                        if sc.audio.meta is None:
+                            sc.audio.meta = {}
+                        sc.audio.meta["text_outdated"] = True
+                        sc.audio.meta["previous_narration"] = old_sc.narration
+                        if getattr(sc, "is_presenter", False) or sc.visual_type in ("talking_head", "talking_actor"):
+                            sc.animation.status = Status.PENDING
+                            if sc.animation.meta is None:
+                                sc.animation.meta = {}
+                            sc.animation.meta["audio_outdated"] = True
+                            try:
+                                p.path("animation", f"{sc.tag}.mp4").unlink(missing_ok=True)
+                            except Exception:
+                                pass
+                            has_avatar_narr_change = True
                 incoming_scenes.append(sc)
             p.set_scenes(incoming_scenes)
             if stage_name == "scenes":
@@ -2600,8 +2621,9 @@ def update_stage_data_endpoint(project_id: str, stage_name: str, payload: dict[s
                     p.save_scenes()
                 if modified_text_scenes:
                     log.info("Scenes %s narration text modified; invalidating voice, subtitles, and render stages", modified_text_scenes)
-                    p.invalidate("voice")
-                    p.set_stage("voice", Status.PENDING)
+                    if audio_text_scenes:
+                        p.invalidate("voice")
+                        p.set_stage("voice", Status.PENDING)
                     p.set_stage("subtitles", Status.PENDING)
                     p.set_stage("render", Status.PENDING)
                     if has_avatar_narr_change:
@@ -3949,13 +3971,22 @@ def update_scenes(project_id: str, scenes: list[Scene]):
 
     for scene in scenes:
         previous = existing_scenes.get(scene.scene_id)
+        if previous and previous.narration.strip() != scene.narration.strip():
+            from core.overlay_plan import recommend_overlay
+            previous_plan = (previous.meta or {}).get("overlay_plan") or {}
+            scene.meta = dict(scene.meta or {})
+            current_plan = dict(scene.meta.get("overlay_plan") or previous_plan)
+            if current_plan.get("title") == recommend_overlay(previous)["title"]:
+                current_plan["title"] = recommend_overlay(scene)["title"]
+                scene.meta["overlay_plan"] = current_plan
         previous_audio_meta = (previous.audio.meta or {}) if previous else {}
         audio_text_mismatch = bool(
             previous
             and previous_audio_meta.get("narration_hash")
             and previous_audio_meta["narration_hash"] != narration_fingerprint(scene.narration)
         )
-        if previous and (previous.narration.strip() != scene.narration.strip() or audio_text_mismatch):
+        editorial_only = bool(previous and is_editorial_only_narration_change(previous.narration, scene.narration))
+        if previous and (previous.narration.strip() != scene.narration.strip() or audio_text_mismatch) and not editorial_only:
             scene.audio.status = Status.PENDING
             scene.audio.error = None
             scene.audio.meta = scene.audio.meta or {}
@@ -3973,6 +4004,54 @@ def update_scenes(project_id: str, scenes: list[Scene]):
         p.data.outputs.pop("final", None)
     p.save()
     return {"status": "updated", "count": len(scenes)}
+
+
+@app.get("/api/projects/{project_id}/overlay-plan")
+def get_overlay_plan(project_id: str):
+    from core.overlay_plan import ROLES, recommend_overlay
+    p = get_project(project_id)
+    plans = []
+    for scene in p.scenes:
+        plan = recommend_overlay(scene)
+        saved = (scene.meta or {}).get("overlay_plan") or {}
+        if saved.get("selected") in ROLES:
+            plan["selected"] = saved["selected"]
+        if saved.get("title") is not None:
+            plan["title"] = str(saved["title"])[:80]
+        plans.append({"scene_id": scene.scene_id, "narration": scene.narration or "", **plan})
+    return {"plans": plans}
+
+
+@app.put("/api/projects/{project_id}/overlay-plan")
+def save_overlay_plan(project_id: str, payload: dict[str, Any]):
+    from core.overlay_plan import ROLES, recommend_overlay
+    p = get_project(project_id)
+    entries = payload.get("scenes")
+    if not isinstance(entries, list):
+        raise HTTPException(status_code=400, detail="Overlay plan scenes must be a list.")
+    by_id = {scene.scene_id: scene for scene in p.scenes}
+    if len(entries) != len({item.get("scene_id") for item in entries if isinstance(item, dict)}):
+        raise HTTPException(status_code=400, detail="Duplicate scene IDs in overlay plan.")
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("scene_id") not in by_id or entry.get("selected") not in ROLES:
+            raise HTTPException(status_code=400, detail="Invalid overlay plan scene or role.")
+        if len(str(entry.get("title") or "")) > 80:
+            raise HTTPException(status_code=400, detail="Overlay title exceeds 80 characters.")
+    for entry in entries:
+        scene = by_id[entry["scene_id"]]
+        scene.meta = dict(scene.meta or {})
+        new_plan = {**recommend_overlay(scene), "selected": entry["selected"],
+                    "title": str(entry.get("title") or "").strip()}
+        previous = scene.meta.get("overlay_plan") or {}
+        if previous.get("selected") != new_plan["selected"] or previous.get("title") != new_plan["title"]:
+            scene.animation.status = Status.PENDING
+            p.set_stage("animation", Status.PENDING)
+            p.set_stage("subtitles", Status.PENDING)
+            p.set_stage("render", Status.PENDING)
+        scene.meta["overlay_plan"] = new_plan
+    p.save_scenes()
+    p.save()
+    return get_overlay_plan(project_id)
 
 
 @app.get("/api/projects/{project_id}/visual-plan")

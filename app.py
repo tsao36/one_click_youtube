@@ -222,7 +222,7 @@ def main():
     parser.add_argument("--duration", type=float, default=10.0, help="Duration in minutes (e.g. 10 or 0.5)")
     parser.add_argument("--language", type=str, default="English", help="Narration language")
     parser.add_argument("--voice", type=str, default="default_local", help="Voice profile name")
-    parser.add_argument("--style", type=str, default="cinematic_documentary", help="Visual style")
+    parser.add_argument("--style", type=str, default="plastic_model_kit", help="Visual style")
     parser.add_argument("--ai-video", type=float, default=10.0, help="Percentage of scenes with AI video (0-20)")
     parser.add_argument("--port", type=int, default=8000, help="Web server port")
     parser.add_argument("--no-browser", action="store_true", help="Do not open web browser automatically")

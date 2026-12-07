@@ -38,10 +38,11 @@ class GeminiProvider(LLMProvider):
                 candidates.append(fb)
 
         has_tools = bool(body.get("tools"))
-        timeout = 65 if has_tools else 35
 
         last_err = None
         for cand in candidates:
+            is_thinking_model = any(k in cand.lower() for k in ("neon", "hydrogen", "carbon", "pro"))
+            timeout = 150 if is_thinking_model else (65 if has_tools else 45)
             # If search grounding is used, 1 attempt is sufficient to prevent long duplicate freezes
             max_attempts = 1 if has_tools else 2
             for attempt in range(max_attempts):
@@ -52,6 +53,13 @@ class GeminiProvider(LLMProvider):
                         headers={"x-goog-api-key": self.key},
                         timeout=timeout
                     )
+                except requests.ReadTimeout as e:
+                    last_err = LLMError(f"Gemini timeout ({cand}, {timeout}s): {e.__class__.__name__}")
+                    log.warning(
+                        "Gemini model '%s' timed out after %ds (server may still bill tokens); falling back without retrying same model",
+                        cand, timeout,
+                    )
+                    break
                 except requests.RequestException as e:
                     last_err = LLMError(f"Gemini request failed: {e.__class__.__name__}")
                     continue
@@ -84,23 +92,35 @@ class GeminiProvider(LLMProvider):
         except (KeyError, IndexError) as e:
             raise LLMError(f"Unexpected Gemini response: {str(data)[:300]}") from e
 
-    def _record_tokens(self, data: dict, prompt: str, text: str) -> None:
+    def _record_tokens(self, data: dict, prompt: str, text: str, grounded_search: bool = False) -> None:
         usage = data.get("usageMetadata", {}) or {}
         p_tok = usage.get("promptTokenCount")
         c_tok = usage.get("candidatesTokenCount")
+        th_tok = usage.get("thoughtsTokenCount") or 0
+        cached_tok = usage.get("cachedContentTokenCount") or 0
         t_tok = usage.get("totalTokenCount")
 
         if p_tok is None or p_tok <= 0:
             p_tok = self.estimate_tokens(prompt)
         if c_tok is None or c_tok <= 0:
             c_tok = self.estimate_tokens(text)
+
+        # Gemini thinking models (e.g. Gemini 4 Neon) bill thoughtsTokenCount at the output token rate.
+        billable_out = c_tok + th_tok
+        if t_tok and t_tok > (p_tok + billable_out):
+            inferred_thoughts = t_tok - p_tok - c_tok
+            th_tok = max(th_tok, inferred_thoughts)
+            billable_out = t_tok - p_tok
         if t_tok is None or t_tok <= 0:
-            t_tok = p_tok + c_tok
+            t_tok = p_tok + billable_out
 
         self.last_usage = {
             "prompt_tokens": p_tok,
-            "completion_tokens": c_tok,
+            "cached_tokens": cached_tok,
+            "completion_tokens": billable_out,
+            "thoughts_tokens": th_tok,
             "total_tokens": t_tok,
+            "grounded_search": grounded_search,
             "model": data.get("modelVersion") or getattr(self, "last_model", None) or self.model or "gemini",
         }
 
@@ -140,7 +160,7 @@ class GeminiProvider(LLMProvider):
         try:
             raw_res = self._call(body)
             res_text = self._text(raw_res)
-            self._record_tokens(raw_res, prompt, res_text)
+            self._record_tokens(raw_res, prompt, res_text, grounded_search=True)
             return res_text
         except LLMError as e:
             # If Google Search grounding hits quota or tool restrictions, fall back to standard generation

@@ -31,12 +31,12 @@ llm:
       api_key_env: OPENAI_API_KEY
   # which provider (and optional model override) to use for each job
   jobs:
-    research:          {provider: openai_compat}
-    script:            {provider: openai_compat}
-    scene_planning:    {provider: openai_compat}
-    prompt_generation: {provider: openai_compat}
-    prompt_translation: {provider: openai_compat}
-    fact_check: {provider: openai_compat, model: gpt-6-luna}
+    research:          {provider: gemini-4-neon}
+    script:            {provider: gemini-4-neon}
+    scene_planning:    {provider: gemini-4-neon}
+    prompt_generation: {provider: gemini-4-neon}
+    prompt_translation: {provider: gemini-4-neon}
+    fact_check: {provider: gemini-4-neon}
     script_review: {provider: openai_compat, model: gpt-6-luna}
   # used automatically when the configured provider is not reachable
   fallback_order: [ollama]

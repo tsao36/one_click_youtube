@@ -16,6 +16,7 @@
     </div>
     <div style="display: flex; gap: 8px; align-items: center;">
       <button class="btn-sec" data-ui-click="static_001">Free VRAM</button>
+      <button type="button" id="ui-look-toggle" class="btn-sec" data-ui-click="ui_look_toggle" aria-label="Switch to the original horizontal navigation layout" aria-controls="app-content-shell">Use original look</button>
       <button class="btn-sec" data-ui-click="static_002">Refresh Status</button>
     </div>
   </header>
@@ -34,6 +35,7 @@
           <span style="font-size: 12px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Active Project</span>
           <div style="display: flex; gap: 6px; align-items: center;">
             <select id="global-project-select" data-ui-change="static_003" style="padding: 6px 10px; font-size: 13px; font-weight: 600; min-width: 220px;"></select>
+            <span id="global-project-id" title="Active project ID" style="font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: #cbd5e1; white-space: nowrap;"></span>
             <button class="btn-sec btn-danger" data-ui-click="static_004" style="padding: 5px 9px; font-size: 12px; display: flex; align-items: center; gap: 3px;" title="Permanently delete active project and all generated content files">🗑️ Delete</button>
           </div>
         </div>
@@ -99,22 +101,43 @@
     </div>
   </div>
 
-  <div class="nav-tabs">
-    <button class="nav-tab active" data-tab="creator" data-ui-click="static_017">🎙️ Documentary Creator</button>
-    <button class="nav-tab" data-tab="drama" data-ui-click="static_018">🎭 Short Drama Studio</button>
-    <button class="nav-tab" data-tab="remotion" data-ui-click="static_299">⚛️ Remotion Video</button>
-    <button class="nav-tab" data-tab="studio" data-ui-click="static_019">🛠️ Documentary Stage Studio</button>
-    <button class="nav-tab" data-tab="dramastudio" data-ui-click="static_020">🎭 Drama Stage Studio</button>
-    <button class="nav-tab" data-tab="remotionstudio" data-ui-click="static_300">⚛️ Remotion Stage Studio</button>
-    <button class="nav-tab" data-tab="preview" data-ui-click="static_021">📺 Player & YouTube</button>
-    <button class="nav-tab" data-tab="voices" data-ui-click="static_022">Voice Profiles</button>
-    <button class="nav-tab" data-tab="music" data-ui-click="static_023">🎵 Ambient Music</button>
-    <button class="nav-tab" data-tab="avatars" data-ui-click="static_024">🎭 Virtual Presenter</button>
-    <button class="nav-tab" data-tab="characters" data-ui-click="static_025">👥 Drama Cast</button>
-    <button class="nav-tab" data-tab="settings" data-ui-click="static_026">Settings</button>
-    <button class="nav-tab" data-tab="logs" data-ui-click="static_027">Logs</button>
-  </div>
-
+  <div id="app-content-shell" class="app-content-shell">
+    <nav class="nav-tabs" aria-label="Main navigation">
+      <details class="nav-group" open>
+        <summary class="nav-group-title">Create</summary>
+        <div class="nav-group-items">
+          <button type="button" class="nav-tab active" aria-current="page" data-tab="creator" data-ui-click="static_017">Documentary Creator</button>
+          <button type="button" class="nav-tab" data-tab="drama" data-ui-click="static_018">Short Drama Studio</button>
+          <button type="button" class="nav-tab" data-tab="remotion" data-ui-click="static_299">Remotion Video</button>
+        </div>
+      </details>
+      <details class="nav-group" open>
+        <summary class="nav-group-title">Production</summary>
+        <div class="nav-group-items">
+          <button type="button" class="nav-tab" data-tab="studio" data-ui-click="static_019">Documentary Stage Studio</button>
+          <button type="button" class="nav-tab" data-tab="dramastudio" data-ui-click="static_020">Drama Stage Studio</button>
+          <button type="button" class="nav-tab" data-tab="remotionstudio" data-ui-click="static_300">Remotion Stage Studio</button>
+          <button type="button" class="nav-tab" data-tab="preview" data-ui-click="static_021">Player &amp; YouTube</button>
+        </div>
+      </details>
+      <details class="nav-group" open>
+        <summary class="nav-group-title">Library</summary>
+        <div class="nav-group-items">
+          <button type="button" class="nav-tab" data-tab="voices" data-ui-click="static_022">Voice Profiles</button>
+          <button type="button" class="nav-tab" data-tab="music" data-ui-click="static_023">Ambient Music</button>
+          <button type="button" class="nav-tab" data-tab="avatars" data-ui-click="static_024">Virtual Presenter</button>
+          <button type="button" class="nav-tab" data-tab="characters" data-ui-click="static_025">Drama Cast</button>
+        </div>
+      </details>
+      <details class="nav-group" open>
+        <summary class="nav-group-title">System</summary>
+        <div class="nav-group-items">
+          <button type="button" class="nav-tab" data-tab="settings" data-ui-click="static_026">Settings</button>
+          <button type="button" class="nav-tab" data-tab="logs" data-ui-click="static_027">Logs</button>
+        </div>
+      </details>
+    </nav>
+    <main id="app-main-content" class="workspace-main">
   <div id="tab-remotion" class="tab-content">
     <div class="card">
       <div class="card-title">⚛️ Remotion Video <span style="font-size:12px;color:#94a3b8;font-weight:400;">Selectable Cloud Research + Script LLM + Remotion Director + TTS / Avatar / Subtitles / Render</span></div>
@@ -123,10 +146,10 @@
         <label>影片標題 / Title<input id="remotion-project-title" type="text" placeholder="可留白，預設使用主題" style="width:100%;box-sizing:border-box;margin-top:5px;"></label>
         <label>目標時長 / Length<select id="remotion-project-duration" style="width:100%;margin-top:5px;"><option value="0.5" selected>30 秒 · 0.5 min</option><option value="1">1 分鐘 · 1 min</option><option value="5">5 分鐘 · 5 min</option><option value="10">10 分鐘 · 10 min</option></select></label>
         <label>旁白語言 / Language<select id="remotion-project-language" style="width:100%;margin-top:5px;"><option value="Traditional Chinese" selected>Traditional Chinese (台灣繁體中文)</option><option value="English">English</option><option value="Japanese">Japanese</option><option value="Spanish">Spanish</option></select></label>
-        <label>研究模型 / Research LLM<select id="remotion-research-provider" style="width:100%;margin-top:5px;"><option value="gemini_search" selected>Cloud: Gemini Search Grounding</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini-4-neon">Cloud: Gemini 4 Neon</option><option value="openai_compat">Cloud: GPT-6 Luna</option><option value="ollama">Local fallback: qwen3:8b</option><option value="none">Disabled</option></select></label>
-        <label>腳本模型 / Script LLM<select id="remotion-script-provider" style="width:100%;margin-top:5px;"><option value="openai_compat" selected>Cloud: Configured OpenAI-compatible model</option><option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option><option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option><option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option><option value="gemini">Cloud: Gemini Flash</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini-4-neon">Cloud: Gemini 4 Neon</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
+        <label>研究模型 / Research LLM<select id="remotion-research-provider" style="width:100%;margin-top:5px;"><option value="gemini_search">Cloud: Gemini Search Grounding</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini-4-neon" selected>Cloud: Gemini 4 Neon</option><option value="openai_compat">Cloud: GPT-6 Luna</option><option value="ollama">Local fallback: qwen3:8b</option><option value="none">Disabled</option></select></label>
+        <label>腳本模型 / Script LLM<select id="remotion-script-provider" style="width:100%;margin-top:5px;"><option value="openai_compat">Cloud: Configured OpenAI-compatible model</option><option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option><option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option><option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option><option value="gemini">Cloud: Gemini Flash</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini-4-neon" selected>Cloud: Gemini 4 Neon</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
         <label>Remotion 風格套件 / Style Pack<select id="remotion-style-pack" style="width:100%;margin-top:5px;"><option value="auto_all" selected>🤖 Auto All 全庫智能匹配</option><option value="rve_templates">🧩 RVE Community 81 Templates</option><option value="rve">📊 RVE 動態圖表套件</option><option value="modern_tech_explainer">✨ Gary Chen 現代科技解說</option><option value="coordinate_zero">🧭 座標零 桌面實驗室</option><option value="finance_market">📈 金融市場與財報</option><option value="archival_history">📜 歷史檔案與編年</option><option value="vox_journalism">🗞️ Vox 深度調查</option><option value="fox_documentary">📌 fOx 紀錄片資訊卡</option></select></label>
-        <label>事實查核 / Fact Check LLM<select id="remotion-fact-check-provider" style="width:100%;margin-top:5px;"><option value="openai_compat" selected>Cloud: GPT-6 Luna</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini-4-neon">Cloud: Gemini 4 Neon</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini">Cloud: Gemini Flash</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
+        <label>事實查核 / Fact Check LLM<select id="remotion-fact-check-provider" style="width:100%;margin-top:5px;"><option value="openai_compat">Cloud: GPT-6 Luna</option><option value="gemini-4-hydrogen">Cloud: Gemini 4 Hydrogen</option><option value="gemini-4-neon" selected>Cloud: Gemini 4 Neon</option><option value="gemini_4_carbon">Cloud: Gemini 4 Carbon</option><option value="gemini">Cloud: Gemini Flash</option><option value="ollama">Local fallback: qwen3:8b</option></select></label>
         <label>聲音形象 / Voice Profile<select id="remotion-voice-select" style="width:100%;margin-top:5px;"><option value="">載入音色中...</option></select></label>
         <label>虛擬講者 / Avatar Presenter<select id="remotion-avatar-select" style="width:100%;margin-top:5px;"><option value="">(不使用虛擬講者)</option></select></label>
         <label>講者出鏡位置 / Placement<select id="remotion-presenter-placement" onchange="onRemotionPresenterPlacementChange()" style="width:100%;margin-top:5px;"><option value="none" selected>🚫 不出鏡 Pure Remotion</option><option value="intro">🎬 僅開頭 Scene 1</option><option value="intro_outro">🎯 開頭 + 結尾</option><option value="intro_middle_outro">⭐ 開頭 + 中間 + 結尾</option><option value="chapters">📑 各章節開頭</option><option value="all">🎙️ 全片講者</option></select></label>
@@ -196,7 +219,7 @@
       </div>
 <!-- 1. Video Topic Input (Core Clean View) -->
       <div class="form-group" style="margin-bottom: 16px;">
-        <label style="font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center;">
+        <label for="topic" style="font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center;">
           <span>Video Topic / 影片主題靈感</span>
           <span id="creator-topic-subtext" style="font-size: 11.5px; font-weight: normal; color: var(--text-muted);">輸入想探討的主題、科技突破或歷史事件</span>
         </label>
@@ -233,7 +256,7 @@
             <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="diorama_cutaway">3D Architectural Diorama (立體微縮切面模型)</option>
             <option value="tech_schematic">Tech Schematic & Kinetic Callouts (fOx Hsiao style)</option>
-            <option value="photorealistic_cinema" selected>Photorealistic Cinema (Juggernaut XL)</option>
+            <option value="photorealistic_cinema">Photorealistic Cinema (Juggernaut XL)</option>
             <option value="cinematic_documentary">Cinematic Documentary</option>
             <option value="anime_shinkai">Anime / Makoto Shinkai (新海誠極致光影風)</option>
             <option value="anime_1980">Anime / 1980s Japanese Anime (日本動畫 1980 年代風格)</option>
@@ -323,6 +346,10 @@
               <input type="checkbox" id="creator-pause-after-stage3" onchange="syncPauseAfterStage3Checkboxes(this.checked)" style="width: 15px; height: 15px; cursor: pointer; accent-color: #38bdf8;">
               <span>⏸️ Stage 3 腳本完成後自動暫停供分享審閱 (Stop after Stage 3 Scripts)</span>
             </label>
+          <label id="creator-reuse-adjacent-images-option" style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; color: #86efac; font-weight: 700;" title="在相鄰場景適合共用同一畫面時自動沿用前一張圖片，減少圖片生成費用；開場、轉折與不同場景仍會保留獨立畫面。">
+            <input type="checkbox" id="creator-reuse-adjacent-images" style="width: 15px; height: 15px; cursor: pointer; accent-color: #22c55e;">
+            <span>💸 減少圖片生成費用：共用相鄰場景圖片</span>
+          </label>
           </div>
           <button id="btn-create-video" class="btn-primary" data-ui-click="static_038" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
             🚀 CREATE VIDEO
@@ -492,12 +519,7 @@
             <div id="creator-research-upload-status" style="display: none; font-size: 11.5px; color: #38bdf8; margin-bottom: 6px; padding: 4px 8px; background: rgba(56, 189, 248, 0.1); border-radius: 4px;"></div>
 
             <!-- Textarea -->
-            <textarea id="creator-user-research" rows="7" placeholder="貼上或輸入您的自訂研究資料、關鍵事實、技術參數、故事大綱、專家名言或逐字稿...&#10;JSON 若含 main_question 與非空 script，會直接使用並略過 Stage 1/2 的生成與查核。" data-ui-input="static_054" style="width: 100%; box-sizing: border-box; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height: 1.5; background: rgba(5, 8, 15, 0.85); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: var(--radius); padding: 10px 12px; color: #f8fafc; resize: vertical;"></textarea>
-
-            <label style="display:flex; align-items:flex-start; gap:8px; margin-top:9px; color:#fbbf24; font-size:12px; font-weight:600; cursor:pointer;">
-              <input type="checkbox" id="creator-skip-script-fact-check" checked style="width:15px; height:15px; margin-top:1px; accent-color:#f59e0b; flex-shrink:0;">
-              <span>略過第二輪腳本查核與自動改寫 (Skip script review/fact-check when I provide my own draft)<br><span style="font-size:11px; color:#94a3b8; font-weight:400;">只在上方有輸入自訂內容時生效；取消勾選會保留完整查核與修訂。</span></span>
-            </label>
+            <textarea id="creator-user-research" rows="7" placeholder="貼上或輸入您的自訂研究資料、關鍵事實、技術參數、故事大綱、專家名言或逐字稿...&#10;含 main_question 與非空 script 的 JSON 會直接沿用原文，不做編輯性改寫；系統仍會查核事實並產生報告。" data-ui-input="static_054" style="width: 100%; box-sizing: border-box; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height: 1.5; background: rgba(5, 8, 15, 0.85); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: var(--radius); padding: 10px 12px; color: #f8fafc; resize: vertical;"></textarea>
 
             <!-- Footer Bar: Counts & Pause Checkbox -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 11.5px; color: #94a3b8;">
@@ -692,9 +714,9 @@
               <label id="label-stage-model-research">Stage 1: Web Research</label>
               <select id="model-stage-research" data-ui-change="static_065">
                 <option value="gemini_search">Cloud: Google Gemini (Search Grounding)</option>
-                <option value="gemini_4_carbon" selected>Cloud: Google Gemini 4 Carbon (Search Grounding)</option>
+                <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon (Search Grounding)</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
-                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon (Search Grounding)</option>
+                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon (Search Grounding)</option>
                 <option value="ollama">Local: Ollama (qwen3:8b)</option>
                 <option value="none">Disabled (Skip Research)</option>
               </select>
@@ -705,9 +727,9 @@
                 <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
                 <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
-                <option value="gpt-6.2-astra" selected>Cloud: OpenAI GPT-6.2 Astra</option>
+                <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
                 <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
                 <option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option>
               </select>
@@ -718,9 +740,9 @@
                 <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
                 <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
-                <option value="gpt-6.2-astra" selected>Cloud: OpenAI GPT-6.2 Astra</option>
+                <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
                 <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
                 <option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option>
               </select>
@@ -731,9 +753,9 @@
                 <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
                 <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
-                <option value="gpt-6.2-astra" selected>Cloud: OpenAI GPT-6.2 Astra</option>
+                <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
                 <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
                 <option value="gpt-6-luna">Cloud: OpenAI GPT-6 Luna</option>
               </select>
@@ -741,9 +763,9 @@
             <div class="form-group">
               <label id="label-stage-model-fact-check">Fact Check LLM</label>
               <select id="model-stage-fact-check" data-ui-change="static_301">
-                <option value="openai_compat" selected>Cloud: GPT-6 Luna (Recommended)</option>
+                <option value="openai_compat">Cloud: GPT-6 Luna</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
                 <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon</option>
                 <option value="gemini">Cloud: Gemini Flash</option>
                 <option value="ollama">Local: Ollama (qwen3:8b)</option>
@@ -3362,6 +3384,9 @@
     </div>
   </div>
 
+  </main>
+  </div>
+
   <!-- STAGE INSPECTOR MODAL -->
   <div id="inspector-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9999; justify-content:center; align-items:center;">
     <div style="background:var(--card); border:1px solid #2b456b; border-radius:12px; max-width:850px; width:95%; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);">
@@ -5145,3 +5170,6 @@
 
 </body>
 </html>
+
+
+

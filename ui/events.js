@@ -1,6 +1,7 @@
 // Delegated event wiring extracted from index.html.
 (function registerStaticUiEvents() {
   const handlers = {
+    "ui_look_toggle": function(event) { toggleUiLook() },
     "static_001": function(event) { unloadVRAM() },
     "static_002": function(event) { loadStatus() },
     "static_003": function(event) { onSwitchProject(this.value) },
@@ -340,3 +341,4 @@
     }, eventName === "focus" || eventName === "blur");
   }
 })();
+

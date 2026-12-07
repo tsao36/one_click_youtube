@@ -93,16 +93,43 @@ class LLMClient:
         if self.on_request:
             self.on_request(self.provider)
 
+    def _reset_last_usage(self) -> None:
+        """Clear stale usage from any previous call before starting a new attempt."""
+        self.provider.last_usage = {
+            "prompt_tokens": 0,
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "thoughts_tokens": 0,
+            "total_tokens": 0,
+            "grounded_search": False,
+            "model": getattr(self.provider, "model", "") or getattr(self.provider, "name", "llm"),
+        }
+
+    @staticmethod
+    def _is_non_retryable_error(err: Exception) -> bool:
+        msg = str(err).lower()
+        return any(k in msg for k in (
+            "http 402", "payment required", "credits are depleted", "prepayment credits",
+            "http 401", "http 403", "api key not valid", "permission_denied",
+        ))
+
     def _record_tokens(self, is_failure: bool = False, wasted_tokens: int = 0) -> None:
         try:
             from core.token_tracker import record_usage
             usage = getattr(self.provider, "last_usage", {}) or {}
             p_tok = usage.get("prompt_tokens", 0)
             c_tok = usage.get("completion_tokens", 0)
+            cached_tok = usage.get("cached_tokens", 0)
+            thoughts_tok = usage.get("thoughts_tokens", 0)
+            grounded_search = bool(usage.get("grounded_search", False))
             if not isinstance(p_tok, (int, float)):
                 p_tok = 0
             if not isinstance(c_tok, (int, float)):
                 c_tok = 0
+            if not isinstance(cached_tok, (int, float)):
+                cached_tok = 0
+            if not isinstance(thoughts_tok, (int, float)):
+                thoughts_tok = 0
             m_name = usage.get("model")
             if not isinstance(m_name, str) or not m_name:
                 m_name = getattr(self.provider, "model", "")
@@ -119,12 +146,16 @@ class LLMClient:
                 is_failure=is_failure,
                 provider_name=self.provider.name,
                 project_id=self.project_id,
+                cached_tokens=cached_tok,
+                thoughts_tokens=thoughts_tok,
+                grounded_search=grounded_search,
             )
         except Exception as e:
             log.debug("Token usage recording bypassed: %s", e)
 
     def text(self, prompt: str, system: str = "", temperature: float = 0.7, max_tokens: int = 4096) -> str:
         self._track()
+        self._reset_last_usage()
         try:
             res = self.provider.generate(prompt, system, json_mode=False, temperature=temperature, max_tokens=max_tokens)
             self._record_tokens(is_failure=False, wasted_tokens=0)
@@ -143,6 +174,7 @@ class LLMClient:
         last: Exception | None = None
         for attempt in range(1, self.json_retries + 1):
             self._track()
+            self._reset_last_usage()
             try:
                 if search and hasattr(self.provider, "generate_with_search"):
                     raw = self.provider.generate_with_search(
@@ -165,6 +197,8 @@ class LLMClient:
                 attempt_tok = attempt_tok or 0
                 self._record_tokens(is_failure=True, wasted_tokens=attempt_tok)
                 log.warning("LLM JSON attempt %d/%d for %s failed: %s (wasted ~%d tokens)", attempt, self.json_retries, self.job, str(e)[:200], attempt_tok)
+                if self._is_non_retryable_error(e):
+                    raise LLMError(f"Non-retryable LLM error for {self.job}: {e}") from e
                 temperature = max(0.2, temperature - 0.15)
         raise LLMError(f"LLM failed to return valid JSON for {self.job}: {last}")
 
@@ -174,6 +208,7 @@ class LLMClient:
 
     def search(self, prompt: str, system: str = "") -> str:
         self._track()
+        self._reset_last_usage()
         try:
             res = self.provider.generate_with_search(prompt, system)
             self._record_tokens(is_failure=False, wasted_tokens=0)

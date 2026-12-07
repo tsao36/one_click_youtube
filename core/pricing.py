@@ -1,9 +1,19 @@
 """Cloud and local AI pricing catalog and per-stage cost calculation engine."""
 from __future__ import annotations
 
+import datetime
 import logging
 from typing import Any
 from core.models import Status
+
+DEFAULT_USD_TO_TWD = 32.0
+TIER_MULTIPLIERS: dict[str, float] = {
+    "batch": 0.5,
+    "flex": 0.5,
+    "standard": 1.0,
+    "priority": 1.8,
+}
+GEMINI_38_FLASH_HIKE_DATE = datetime.date(2027, 1, 1)
 
 log = logging.getLogger(__name__)
 
@@ -32,14 +42,18 @@ PRICING = {
         "gemini_4_carbon": {"input_1m": 2.00, "output_1m": 10.00, "default_req": 0.0080, "is_cloud": True},
         "gemini-4-hydrogen": {"input_1m": 1.50, "output_1m": 7.50, "default_req": 0.0040, "is_cloud": True},
         "gemini_4_hydrogen": {"input_1m": 1.50, "output_1m": 7.50, "default_req": 0.0040, "is_cloud": True},
-        "gemini-4-neon": {"input_1m": 3.00, "output_1m": 15.00, "default_req": 0.0180, "is_cloud": True},
-        "gemini_4_neon": {"input_1m": 3.00, "output_1m": 15.00, "default_req": 0.0180, "is_cloud": True},
-        "gemini-3.8-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
-        "gemini-3.5-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
-        "gemini-2.5-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
+        "gemini-4-neon": {"input_1m": 3.00, "output_1m": 15.00, "cached_input_1m": 0.15, "default_req": 0.0180, "is_cloud": True},
+        "gemini_4_neon": {"input_1m": 3.00, "output_1m": 15.00, "cached_input_1m": 0.15, "default_req": 0.0180, "is_cloud": True},
+        # Gemini 3.8 Flash promo ($0.75/$3.75) expires Dec 31, 2026; doubles to $1.50/$7.50 on Jan 1, 2027.
+        "gemini-3.8-flash": {"input_1m": 0.75, "output_1m": 3.75, "cached_input_1m": 0.075, "post_2027_input_1m": 1.50, "post_2027_output_1m": 7.50, "post_2027_cached_input_1m": 0.15, "default_req": 0.0045, "is_cloud": True},
+        "gemini-flash-latest": {"input_1m": 0.75, "output_1m": 3.75, "cached_input_1m": 0.075, "post_2027_input_1m": 1.50, "post_2027_output_1m": 7.50, "post_2027_cached_input_1m": 0.15, "default_req": 0.0045, "is_cloud": True},
+        "gemini-3.5-flash-lite": {"input_1m": 0.30, "output_1m": 2.50, "cached_input_1m": 0.03, "default_req": 0.0028, "is_cloud": True},
+        "gemini-flash-lite-latest": {"input_1m": 0.30, "output_1m": 2.50, "cached_input_1m": 0.03, "default_req": 0.0028, "is_cloud": True},
+        "gemini-3.5-flash": {"input_1m": 0.30, "output_1m": 2.50, "cached_input_1m": 0.03, "default_req": 0.0028, "is_cloud": True},
+        "gemini-2.5-flash": {"input_1m": 0.15, "output_1m": 0.60, "cached_input_1m": 0.0375, "default_req": 0.0008, "is_cloud": True},
         "gemini-1.5-flash": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
         "gemini-1.5-pro": {"input_1m": 1.25, "output_1m": 5.00, "default_req": 0.0040, "is_cloud": True},
-        "gemini": {"input_1m": 0.075, "output_1m": 0.30, "default_req": 0.0006, "is_cloud": True},
+        "gemini": {"input_1m": 0.75, "output_1m": 3.75, "cached_input_1m": 0.075, "post_2027_input_1m": 1.50, "post_2027_output_1m": 7.50, "post_2027_cached_input_1m": 0.15, "default_req": 0.0045, "is_cloud": True},
         "gpt-4-hydrogen": {"input_1m": 1.50, "output_1m": 7.50, "default_req": 0.0040, "is_cloud": True},
         "gpt-4o": {"input_1m": 2.50, "output_1m": 10.00, "default_req": 0.0150, "is_cloud": True},
         # Default request estimates assume 1K input + 1K output tokens.
@@ -50,10 +64,10 @@ PRICING = {
         "ollama": {"input_1m": 0.0, "output_1m": 0.0, "default_req": 0.0, "is_cloud": False},
         "local": {"input_1m": 0.0, "output_1m": 0.0, "default_req": 0.0, "is_cloud": False},
     },
-    # Search grounding cost
+    # Search grounding cost ($14.00 per 1,000 requests after 5,000/mo free quota)
     "search": {
-        "gemini_search": 0.0010,  # $1.00 per 1k grounded search requests
-        "google_search": 0.0010,
+        "gemini_search": 0.0140,
+        "google_search": 0.0140,
     },
     # Image providers (per image generated)
     "images": {
@@ -155,12 +169,26 @@ PRICING = {
 }
 
 
-def estimate_llm_cost(model_name: str, prompt_tokens: int = 0, completion_tokens: int = 0, requests: int = 1) -> tuple[float, str]:
-    """Estimate cost for an LLM call or stage."""
+def usd_to_twd(usd: float, fx_rate: float = DEFAULT_USD_TO_TWD) -> float:
+    """Convert USD cost to TWD using the configured FX rate."""
+    return round(float(usd) * float(fx_rate), 2)
+
+
+def estimate_llm_cost(
+    model_name: str,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+    requests: int = 1,
+    cached_tokens: int = 0,
+    tier: str = "standard",
+    as_of: datetime.date | None = None,
+) -> tuple[float, str]:
+    """Estimate cost for an LLM call or stage (including cached input, tier multiplier, and 2027 rate hikes)."""
     m_key = model_name.lower().strip()
     rate_info = PRICING["llm"].get(m_key)
     if not rate_info:
-        for k, v in PRICING["llm"].items():
+        # Longest-key match first so specific models (e.g. gemini-3.5-flash-lite) beat generic keys (gemini)
+        for k, v in sorted(PRICING["llm"].items(), key=lambda kv: len(kv[0]), reverse=True):
             if k in m_key:
                 rate_info = v
                 break
@@ -170,11 +198,28 @@ def estimate_llm_cost(model_name: str, prompt_tokens: int = 0, completion_tokens
     if not rate_info.get("is_cloud", False):
         return 0.0, f"{model_name} (Local Free)"
 
+    eff_date = as_of or datetime.date.today()
+    post_2027 = eff_date >= GEMINI_38_FLASH_HIKE_DATE
+    in_rate = rate_info["post_2027_input_1m"] if (post_2027 and "post_2027_input_1m" in rate_info) else rate_info["input_1m"]
+    out_rate = rate_info["post_2027_output_1m"] if (post_2027 and "post_2027_output_1m" in rate_info) else rate_info["output_1m"]
+    cached_rate = (
+        rate_info["post_2027_cached_input_1m"]
+        if (post_2027 and "post_2027_cached_input_1m" in rate_info)
+        else rate_info.get("cached_input_1m", in_rate)
+    )
+    tier_mult = TIER_MULTIPLIERS.get((tier or "standard").lower().strip(), 1.0)
+
     if prompt_tokens > 0 or completion_tokens > 0:
-        cost = (prompt_tokens * rate_info["input_1m"] / 1_000_000.0) + (completion_tokens * rate_info["output_1m"] / 1_000_000.0)
+        eff_cached = min(max(0, int(cached_tokens or 0)), max(0, int(prompt_tokens)))
+        uncached_in = max(0, int(prompt_tokens) - eff_cached)
+        cost = (
+            (uncached_in * in_rate / 1_000_000.0)
+            + (eff_cached * cached_rate / 1_000_000.0)
+            + (completion_tokens * out_rate / 1_000_000.0)
+        ) * tier_mult
         desc = f"{model_name} ({prompt_tokens:,} in, {completion_tokens:,} out)"
     else:
-        cost = requests * rate_info.get("default_req", 0.0006)
+        cost = requests * rate_info.get("default_req", 0.0045) * tier_mult
         desc = f"{model_name} ({requests} req)"
     return cost, desc
 

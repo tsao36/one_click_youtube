@@ -131,6 +131,7 @@ NARRATION_RULES = f"""Rules for narration:
 - Fast micro-documentary pacing: break narration into short, punchy clauses (6-14 Chinese characters per clause), with tight 14-22 character semantic beats.
 - Zero filler words: Strictly eliminate verbal crutches and empty filler phrases such as "然後", "其實呢", "其實", "我們可以看到", "可以看到", "接下來我們看", "值得一提的是", "也就是說", "事實上". Move the narrative forward with direct subject-verb-impact delivery.
 - Concrete examples and numbers beat vague claims. Do not invent precise statistics; prefer ranges or qualitative statements when unsure.
+- Number formatting for every scene's narration: never use punctuation as a thousands-grouping separator. Write 1000, not 1,000; write 11萬3900, not 11萬3,900. Keep numerical values contiguous and preserve their meaning; decimal points or signs may be used when mathematically necessary.
 - No markdown, no headings, no bullet points, no emojis, no stage directions, no speaker labels.
 - Never include editorial timing labels such as [00:00 - 00:35] in narration; timing belongs in scene metadata, not spoken text.
 - Do not recap the previous section; move the story forward.

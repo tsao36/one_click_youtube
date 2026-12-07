@@ -450,18 +450,22 @@ class DocumentaryPipeline(BasePipeline):
                 self.p.write_text("script/script.md", markdown)
                 self.p.write_text("script/script_original.md", markdown)
                 self.p.write_text("script/script_final.md", markdown)
-                review = {
-                    "final_script": scr,
-                    "high_risk": False,
-                    "review_status": "skipped_user_supplied_script",
-                    "review_note": "Script generation, automated review, and script fact-check were skipped because the Creator supplied this script in JSON.",
-                }
-                self.p.write_json("script/script_review_report.json", review)
-                self.p.write_text("script/script_review_report.md", str(review))
+                try:
+                    self.p.activity("Stage 2/10: Verifying facts in Creator-supplied script...")
+                    from core.fact_checker import verify_script_facts
+                    fact_check_prov = self.get_stage_model("fact_check", "openai_compat")
+                    verify_script_facts(
+                        self.p,
+                        on_request=self._track_llm_request,
+                        provider_override=fact_check_prov,
+                        auto_patch=False,
+                    )
+                except Exception as fce:
+                    log.warning("Creator-supplied script fact verification failed: %s", fce)
                 self.p.data.title = scr.get("title", self.p.data.topic)
                 self.p.set_stage("script", Status.COMPLETED, done=scr["word_count"], total=scr["target_words"], duration_override=0.1)
                 self.p.save()
-                log.info("Used Creator-supplied script; skipped Stage 2 generation and review")
+                log.info("Used Creator-supplied script; completed non-patching factual verification")
                 return
 
             scr = write_script(self.p.data.topic, res, cfg, self._track_llm_request, partial=partial, on_section=on_sec, provider_override=scr_prov)
@@ -475,47 +479,22 @@ class DocumentaryPipeline(BasePipeline):
             self.p.path("script", "script.md").write_text(script_markdown(scr), encoding="utf-8")
             self.p.write_json("script/script_original.json", scr)
             self.p.path("script", "script_original.md").write_text(script_markdown(scr), encoding="utf-8")
-            skip_script_fact_check = bool(cfg.get("skip_script_fact_check") and cfg.get("user_research"))
-            if skip_script_fact_check:
-                review = {
-                    "final_script": scr,
-                    "high_risk": False,
-                    "review_status": "skipped_by_user",
-                    "review_note": "Automated script review and fact-checking were skipped by the user.",
-                }
-            else:
-                self.p.activity("Stage 2/10: Reviewing script for information density...")
-                from core.script_reviewer import review_script
-                review = review_script(self.p, scr, res, on_request=self._track_llm_request)
-            if review.get("high_risk"):
-                review["review_status"] = "pending_user_review"
-                review["pipeline_continued_after_high_risk"] = True
-                review["review_note"] = (
-                    "The AI-applied final_script was used to continue generation. "
-                    "Review the recorded findings and sources before publication."
-                )
-                log.warning(
-                    "Script review marked high risk for %s; applying final_script and continuing: %s",
-                    self.p.id,
-                    "; ".join(review.get("risk_reasons", [])),
-                )
-            self.p.write_json("script/script_review_report.json", review)
-            self.p.path("script", "script_review_report.md").write_text(str(review), encoding="utf-8")
-            scr = review["final_script"]
             self.p.write_json("script/script_final.json", scr)
             self.p.path("script", "script_final.md").write_text(script_markdown(scr), encoding="utf-8")
-            self.p.write_json("script/script.json", scr)
-            self.p.path("script", "script.md").write_text(script_markdown(scr), encoding="utf-8")
 
             # Stage 2: Fact check script against research dossier to catch hallucinations and invalid multipliers
-            if not skip_script_fact_check:
-                try:
-                    self.p.activity("Stage 2/10: Verifying script factual grounding & numbers...")
-                    from core.fact_checker import verify_script_facts
-                    fact_check_prov = self.get_stage_model("fact_check", "openai_compat")
-                    verify_script_facts(self.p, on_request=self._track_llm_request, provider_override=fact_check_prov, auto_patch=True)
-                except Exception as fce:
-                    log.warning("Stage 2 script fact verification failed: %s", fce)
+            try:
+                self.p.activity("Stage 2/10: Verifying script factual grounding & numbers...")
+                from core.fact_checker import verify_script_facts
+                fact_check_prov = self.get_stage_model("fact_check", "openai_compat")
+                verify_script_facts(
+                    self.p,
+                    on_request=self._track_llm_request,
+                    provider_override=fact_check_prov,
+                    auto_patch=not bool(cfg.get("user_research")),
+                )
+            except Exception as fce:
+                log.warning("Stage 2 script fact verification failed: %s", fce)
 
             self.p.data.title = scr.get("title", self.p.data.topic)
 
@@ -928,6 +907,33 @@ class DocumentaryPipeline(BasePipeline):
 
 
         scenes = self.p.active_scenes()
+
+        if self.p.data.settings.get("images", {}).get("reuse_adjacent_scenes"):
+            from core.visual_plan import build_visual_plan
+
+            automatic_plan = build_visual_plan(scenes, topic=self.p.data.topic)
+            for index, plan in enumerate(automatic_plan):
+                scene = scenes[index]
+                scene.meta = dict(scene.meta or {})
+                saved = dict(scene.meta.get("visual_plan") or {})
+                if saved.get("selected") in ("generated", "authentic", "reuse", "graphic", "presenter"):
+                    continue
+                if plan["recommended"] != "reuse" or index == 0:
+                    continue
+                source = scenes[index - 1]
+                if is_avatar_overlapping_scene(self.p, scene, index, scenes) or is_avatar_overlapping_scene(self.p, source, index - 1, scenes):
+                    continue
+                saved.update({
+                    "version": 1,
+                    **plan,
+                    "selected": "reuse",
+                    "previous_ai_video": bool(scene.ai_video),
+                    "applied": True,
+                })
+                scene.meta["visual_plan"] = saved
+                scene.ai_video = False
+            self.p.save_scenes()
+            self.p.save()
 
 
 
@@ -3250,17 +3256,20 @@ class DocumentaryPipeline(BasePipeline):
 
             except Exception as e:
 
-
-
                 log.warning("Video clip generation failed for scene %d (%s); falling back to Ken Burns", s.scene_id, e)
-
-
 
                 s.animation.status = Status.SKIPPED
 
-
-
                 s.animation.error = f"Video gen failed: {e}; used Ken Burns"
+
+                err_low = str(e).lower()
+                if any(k in err_low for k in ("http 404", "not_found", "http 402", "payment required", "credits are depleted")):
+                    log.warning("Circuit-breaking %s animation stage after fatal provider error (%s); skipping remaining scenes to Ken Burns", anim_prov_name, str(e)[:120])
+                    for rem in to_gen[i + 1:]:
+                        rem.animation.status = Status.SKIPPED
+                        rem.animation.error = f"Skipped after {anim_prov_name} fatal error; used Ken Burns"
+                    self.p.save_scenes()
+                    break
 
 
 
