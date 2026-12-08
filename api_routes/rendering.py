@@ -216,6 +216,13 @@ def fast_rerender_preview(project_id: str):
     for sc in project.active_scenes():
         diff = (sc.meta or {}).get("import_diff") or {}
         image_meta = (sc.image.meta or {}) if sc.image else {}
+        image_path = project.abs(sc.image.path) if sc.image and sc.image.path else None
+        image_is_manual = bool(
+            getattr(sc, "is_manual_upload", False)
+            or image_meta.get("is_manual_upload")
+            or image_meta.get("source") == "manual_upload"
+            or image_meta.get("provider") == "manual_upload"
+        )
         audio_meta = (sc.audio.meta or {}) if sc.audio else {}
         animation_meta = (sc.animation.meta or {}) if sc.animation else {}
         stages = []
@@ -228,9 +235,8 @@ def fast_rerender_preview(project_id: str):
         narration_changed = diff.get("old_narration") != diff.get("new_narration") and diff.get("old_narration") is not None
         if narration_changed:
             stages.append("Subtitles")
-        if diff or stages:
+        if diff or stages or image_is_manual:
             stages.append("Final render")
-            image_path = project.abs(sc.image.path) if sc.image and sc.image.path else None
             image_meta = (sc.image.meta or {}) if sc.image else {}
             can_keep_image = bool(
                 image_path and image_path.is_file() and image_path.stat().st_size > 0
@@ -244,6 +250,9 @@ def fast_rerender_preview(project_id: str):
                 "stages": stages,
                 "can_keep_image": can_keep_image,
                 "image_needs_update": "Images" in stages,
+                "image_is_manual": image_is_manual,
+                "image_filename": image_meta.get("filename") or image_meta.get("title") or "Manual upload",
+                "image_url": f"/media/{project_id}/{sc.image.path}?t={image_path.stat().st_mtime_ns}" if can_keep_image and image_path else None,
             })
     return {"state": project.data.state, "scenes": scenes}
 

@@ -198,6 +198,7 @@ class RegenImageRequest(BaseModel):
     model: Optional[str] = None
     visual_style: Optional[str] = None
     prompt: Optional[str] = None
+    use_current_image: Optional[bool] = False
     negative: Optional[str] = None
     steps: Optional[int] = None
     cfg: Optional[float] = None
@@ -4515,6 +4516,18 @@ def regenerate_scene_image(project_id: str, scene_id: int, req_body: Optional[Re
     provider = get_image_provider(prov_name, cfg)
     if not provider.available()[0]:
         provider = get_image_provider(img_cfg.get("fallback_provider", "placeholder"), cfg)
+    if req_body and req_body.use_current_image and getattr(provider, "name", "") not in (
+        "nano-banana-2.1", "nano-banana-2", "nano-banana-pro", "imagen3"
+    ):
+        raise HTTPException(status_code=400, detail="The selected image model is unavailable for reference editing. Choose an available Gemini image model.")
+
+    current_image_reference = None
+    if req_body and req_body.use_current_image:
+        if prov_name not in ("nano-banana-2.1", "nano-banana-2", "nano-banana-pro", "imagen3"):
+            raise HTTPException(status_code=400, detail="Continuing from the current image requires a Gemini image model (Nano Banana or Imagen 3).")
+        current_image_reference = p.abs(s.image.path) if s.image and s.image.path else None
+        if not current_image_reference or not current_image_reference.is_file():
+            raise HTTPException(status_code=400, detail="This scene has no current image to use as an editing reference.")
 
     chosen_style = (req_body.visual_style if req_body and req_body.visual_style else None) or s.visual_style or p.data.settings.get("video", {}).get("visual_style") or p.settings.get("video", {}).get("visual_style", "cinematic_documentary")
     s.visual_style = chosen_style
@@ -4605,6 +4618,12 @@ def regenerate_scene_image(project_id: str, scene_id: int, req_body: Optional[Re
     if ref_img_path:
         extra_dict["reference_image"] = str(ref_img_path)
         extra_dict["character_name"] = ref_char_name
+    if current_image_reference:
+        extra_dict["reference_image"] = str(current_image_reference)
+        extra_dict["reference_image_instruction"] = (
+            "Use the attached current scene image as the visual starting point. Preserve its subject, composition, and details "
+            "unless the requested prompt explicitly changes them. Apply the requested edits while keeping continuity with this image."
+        )
 
     req = ImageRequest(
         prompt=raw_prompt,

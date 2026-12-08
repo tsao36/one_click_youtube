@@ -773,7 +773,33 @@ class DocumentaryPipeline(BasePipeline):
         style_changed = bool(old_style) and any(old_style.get(field) != style.get(field) for field in style_fields)
 
         st = self.p.stage("prompts")
-        if st.status == Status.COMPLETED and self.p.path("prompts", "image_prompts.json").exists() and not style_changed:
+        scenes = self.p.scenes
+        if not scenes:
+            raise RuntimeError("No scenes available to prompt")
+
+        existing_raw = self.p.read_json("prompts/image_prompts.json", [])
+        existing_by_id = (
+            {item["scene_id"]: item for item in existing_raw if isinstance(item, dict) and "scene_id" in item}
+            if isinstance(existing_raw, list)
+            else {}
+        )
+        manual_scene_ids = {
+            s.scene_id for s in scenes
+            if s.is_manual_upload or (s.image.meta or {}).get("is_manual_upload") or (s.image.meta or {}).get("source") == "manual_upload"
+        }
+        prompt_style_mismatch_ids = {
+            s.scene_id for s in scenes
+            if s.scene_id not in manual_scene_ids
+            and (existing_by_id.get(s.scene_id) or {}).get("style_key") != style.get("key")
+        }
+        has_stale_prompts = any((s.image.meta or {}).get("prompt_stale") for s in scenes)
+        if (
+            st.status == Status.COMPLETED
+            and self.p.path("prompts", "image_prompts.json").exists()
+            and not style_changed
+            and not prompt_style_mismatch_ids
+            and not has_stale_prompts
+        ):
             return
         if self._cancel_flag:
             raise PipelineCancelled()
@@ -782,19 +808,13 @@ class DocumentaryPipeline(BasePipeline):
         self.p.activity("Stage 4/10: Creating image generation prompts...")
         self.p.set_stage("prompts", Status.RUNNING)
 
-        scenes = self.p.scenes
-        if not scenes:
-            raise RuntimeError("No scenes available to prompt")
-
         from rendering.ffmpeg_renderer import scene_has_real_image
 
-        scenes_needing_prompts = scenes if style_changed else [s for s in scenes if not scene_has_real_image(self.p, s)]
-        existing_raw = self.p.read_json("prompts/image_prompts.json", [])
-        existing_by_id = (
-            {item["scene_id"]: item for item in existing_raw if isinstance(item, dict) and "scene_id" in item}
-            if isinstance(existing_raw, list)
-            else {}
-        )
+        scenes_needing_prompts = [
+            s for s in scenes
+            if s.scene_id not in manual_scene_ids
+            and (style_changed or s.scene_id in prompt_style_mismatch_ids or not scene_has_real_image(self.p, s))
+        ]
 
         if not scenes_needing_prompts:
             out_prompts = []
@@ -867,7 +887,8 @@ class DocumentaryPipeline(BasePipeline):
                     continue
                 s.image.meta = dict(s.image.meta or {})
                 prompt_stale = bool(s.image.meta.pop("prompt_stale", False))
-                if not (style_changed or prompt_stale):
+                prompt_style_mismatch = s.scene_id in prompt_style_mismatch_ids
+                if not (style_changed or prompt_stale or prompt_style_mismatch):
                     continue
                 if s.is_manual_upload or (s.image.meta or {}).get("is_manual_upload") or (s.image.meta or {}).get("source") == "manual_upload":
                     continue

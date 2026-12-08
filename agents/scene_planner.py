@@ -858,6 +858,8 @@ def direct_scenes(topic: str, raw: list[dict], bible: dict, settings: dict, clie
         prompt = (f"Video topic: {topic}\n{world_ctx}Recurring entities: {ent_names}\n\nScenes:\n{lines}\n\n"
                   "For EVERY scene id return a visual plan. JSON shape:\n"
                   '{"scenes": [{"id": 1, "visual_description": "one concrete photographable shot: subject, action, setting", '
+                  '"media_source": "youtube_snippet, wikimedia, stock_portrait, or ai", '
+                  '"search_keyword": "a concise search phrase grounded in this exact narration line, or empty string", '
                   '"visual_type": "image or diagram", "importance": 0.0-1.0, "motion_potential": 0.0-1.0, '
                   '"narrative_emphasis": 0.0-1.0, "camera_motion": "one of ' + "|".join(CAMERA_MOTIONS) + '", '
                   '"entities": ["names from recurring entities used in this shot"], '
@@ -867,7 +869,12 @@ def direct_scenes(topic: str, raw: list[dict], bible: dict, settings: dict, clie
                   '"pause_after_ms": 400 to 600 if immediately before major rhetorical turns (但是, 結果, 那是不是) or major cadence breathing room, otherwise null, '
                   '"phase_turn_text": "for the opening scene of a new section/phase, a dramatic 8-18 character critical turning title or question in Traditional Chinese that foretells the next phase of the story (e.g. 關鍵真相：客廳 AI 革命), otherwise empty string"}]}\n'
                   "Vary shot sizes (wide, medium, close-up, macro, aerial). For any people, ensure strictly two arms and two hands, clear detailed facial features, and distinct non-identical faces for multiple people (strictly no duplicate faces or cloned lookalikes). Never request readable text or logos on images. "
-                  "Use phase_turn_text at key section turns to foretell the dramatic direction of the next phase.")
+                  "Choose reference media from each scene's narration, not from the topic alone. For real events, live demonstrations, "
+                  "a person performing an action, or technology in motion, prefer youtube_snippet so the scene can use moving footage. "
+                  "For a static portrait, historical document, building, or object, prefer the matching real-photo source. Use ai when "
+                  "no specific, searchable real subject is supported by that scene's narration. Keep search_keyword short and factual; "
+                  "never invent a URL or claim that a source exists. It is expected that several distinct scenes may use YouTube clips "
+                  "when their narration supports moving footage. Use phase_turn_text at key section turns to foretell the dramatic direction of the next phase.")
 
         def val(d, ids=[s["scene_id"] for s in chunk]):
             items = d.get("scenes", []) if isinstance(d, dict) else []

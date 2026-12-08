@@ -366,27 +366,31 @@
         if (event.target === overlay) closeFastRerenderReview();
       });
       const rows = scenes.length ? scenes.map(scene => {
-        const hasKeepChoice = scene.image_needs_update && scene.can_keep_image;
+        const hasKeepChoice = (scene.image_needs_update || scene.image_is_manual) && scene.can_keep_image;
         const stages = (scene.stages || []).map(stage => {
           const imageStage = hasKeepChoice && (stage === 'Image prompts' || stage === 'Images');
           return `<span data-stage-chip="${escapeHtml(stage)}" data-image-stage="${imageStage ? 'true' : 'false'}" style="display:inline-block;margin:2px;padding:3px 7px;border-radius:999px;background:${imageStage ? '#064e3b' : '#172033'};color:${imageStage ? '#86efac' : '#cbd5e1'};font-size:11px;">${escapeHtml(stage)}${imageStage ? ' · kept' : ''}</span>`;
         }).join('');
-        const keepImage = scene.image_needs_update && scene.can_keep_image
-          ? `<label style="display:flex;align-items:center;gap:6px;color:#86efac;font-size:12px;white-space:nowrap;"><input type="checkbox" class="fr-keep-image" value="${Number(scene.scene_id)}" checked> Keep current image</label>`
+        const keepImage = hasKeepChoice
+          ? `<label style="display:flex;align-items:center;gap:6px;color:#86efac;font-size:12px;white-space:nowrap;"><input type="checkbox" class="fr-keep-image" value="${Number(scene.scene_id)}" checked> ${scene.image_is_manual ? 'Use this image' : 'Keep current image'}</label>`
           : (scene.image_needs_update ? '<span style="color:#fca5a5;font-size:12px;">Existing image unavailable</span>' : '<span style="color:#64748b;font-size:12px;">No image change</span>');
+        const imagePreview = scene.image_url
+          ? `<div style="display:flex;align-items:center;gap:8px;min-width:0;"><img src="${escapeHtml(scene.image_url)}" alt="Scene ${Number(scene.scene_id)} current image" style="width:72px;height:48px;object-fit:cover;border:1px solid #475569;border-radius:5px;background:#020617;"><span style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cbd5e1;font-size:11px;" title="${escapeHtml(scene.image_filename || '')}">${escapeHtml(scene.image_filename || 'Current image')}${scene.image_is_manual ? ' · uploaded' : ''}</span></div>`
+          : '<span style="color:#64748b;font-size:12px;">No image preview</span>';
         const excerpt = (scene.narration || '').slice(0, 100);
-        return `<div class="fr-scene-row" style="display:grid;grid-template-columns:70px minmax(180px,1fr) minmax(150px,auto) minmax(140px,auto);gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #1e293b;">
+        const manualStage = scene.image_is_manual ? '<span style="display:inline-block;margin:2px;padding:3px 7px;border-radius:999px;background:#422006;color:#fde68a;font-size:11px;">Manual image</span>' : '';
+        return `<div class="fr-scene-row" style="display:grid;grid-template-columns:70px minmax(180px,1fr) minmax(150px,auto) minmax(190px,auto) minmax(140px,auto);gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #1e293b;">
           <div><b style="color:#f8fafc;">Scene ${Number(scene.scene_id)}</b><div style="margin-top:3px;color:${scene.changed ? '#fbbf24' : '#64748b'};font-size:10px;">${scene.changed ? 'Stage 3 changed' : 'Asset state'}</div></div>
           <div style="min-width:0;color:#cbd5e1;font-size:12px;line-height:1.45;">${escapeHtml(excerpt || 'No narration')}</div>
-          <div>${stages}</div>${keepImage}
+          <div>${stages}${manualStage}</div><div>${imagePreview}</div>${keepImage}
         </div>`;
       }).join('') : '<div style="padding:22px;color:#94a3b8;text-align:center;">No scene-level changes detected. Fast Re-render will apply project-level changes and rebuild the final video.</div>';
       overlay.innerHTML = `<div style="width:min(980px,96vw);max-height:88vh;display:flex;flex-direction:column;background:#0b1220;border:1px solid #334155;border-radius:12px;box-shadow:0 24px 80px #0009;color:#e2e8f0;overflow:hidden;">
         <div style="padding:18px 20px;border-bottom:1px solid #1e293b;"><div style="font-size:18px;font-weight:750;color:#f8fafc;">Review Fast Re-render changes</div>
           <div style="margin-top:6px;font-size:12px;color:#94a3b8;line-height:1.5;">Detected scenes and downstream stages are listed below. Fast Re-render does not generate images. For scenes with stale image prompts, keep the existing image checked to reuse it.</div>
         </div>
-        <div style="display:grid;grid-template-columns:70px minmax(180px,1fr) minmax(150px,auto) minmax(140px,auto);gap:10px;padding:9px 12px;background:#111b2c;color:#94a3b8;font-size:11px;font-weight:700;text-transform:uppercase;">
-          <span>Scene</span><span>Current narration</span><span>Stages requiring update</span><span>Image choice</span>
+        <div style="display:grid;grid-template-columns:70px minmax(180px,1fr) minmax(150px,auto) minmax(190px,auto) minmax(140px,auto);gap:10px;padding:9px 12px;background:#111b2c;color:#94a3b8;font-size:11px;font-weight:700;text-transform:uppercase;">
+          <span>Scene</span><span>Current narration</span><span>Stages requiring update</span><span>Current image</span><span>Image choice</span>
         </div>
         <div style="overflow:auto;flex:1;min-height:120px;">${rows}</div>
         <div style="padding:14px 18px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:12px;">
@@ -11497,6 +11501,7 @@
 
               <div style="margin-top: 2px; display: flex; gap: 4px; flex-wrap: wrap;">
                 <button class="btn-sec" style="flex: 1; font-size: 12px; padding:5px 8px; background:#1e3a8a; border-color:#3b82f6; color:#fff; font-weight: 600;" onclick="regenImageWithCustomSettings(${s.scene_id})" id="btn-regen-${s.scene_id}">🔄 Regenerate</button>
+                ${imgUrl ? `<button class="btn-sec" style="font-size:12px; padding:5px 8px; background:rgba(217,119,6,.22); border-color:#d97706; color:#fde68a; font-weight:600;" onclick="continueEditingSceneImage(${s.scene_id}, 'scene-model-${s.scene_id}')" id="insp-btn-edit-current-${s.scene_id}" title="Use the current image as the reference for your next prompt edit">✏️ Edit from this image</button>` : ''}
                 ${isDrama ? '' : `
                   <button class="btn-sec" style="font-size: 12px; padding: 5px 8px; background: ${s.quick_stock_available ? 'rgba(5, 150, 105, 0.35)' : 'rgba(5, 150, 105, 0.15)'}; border-color: ${s.quick_stock_available ? '#10b981' : '#059669'}; color: ${s.quick_stock_available ? '#a7f3d0' : '#6ee7b7'}; font-weight: 600;" onclick="quickStockPhotoForScene(${s.scene_id}, true)" title="${s.quick_stock_available ? `抓取真實素材: ${s.quick_stock_target} (${s.quick_stock_source === 'youtube_snippet' ? 'YouTube' : 'Wikimedia'})` : `搜尋線上圖庫並套用至 Scene #${s.scene_id}`}">
                     ${s.quick_stock_available ? '⚡ Quick Stock (真實素材)' : '🌐 Quick Stock'}
@@ -13656,6 +13661,39 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (styleEl) onInspSceneStyleChange(sceneId, styleEl.value);
     }
 
+    function continueEditingSceneImage(sceneId, modelSelectId) {
+      const stageData = studioStageData || inspectedStageData;
+      const scene = stageData?.scenes?.find(sc => sc.scene_id === sceneId);
+      if (!scene?.image?.path) {
+        alert('This scene has no current image to continue editing.');
+        return;
+      }
+
+      const modelEl = document.getElementById(modelSelectId);
+      const referenceModels = ['nano-banana-2.1', 'nano-banana-2', 'nano-banana-pro', 'imagen3'];
+      if (modelEl && !referenceModels.includes(modelEl.value)) {
+        const compatibleOption = Array.from(modelEl.options).find(option => referenceModels.includes(option.value));
+        if (!compatibleOption) {
+          alert('Choose a Gemini image model (Nano Banana or Imagen 3) to edit from the current image.');
+          return;
+        }
+        modelEl.value = compatibleOption.value;
+      }
+
+      window.sceneImageEditFromCurrent = window.sceneImageEditFromCurrent || new Set();
+      window.sceneImageEditFromCurrent.add(sceneId);
+      ['studio', 'insp'].forEach(prefix => {
+        const btn = document.getElementById(`${prefix}-btn-edit-current-${sceneId}`);
+        if (btn) {
+          btn.textContent = '✓ Editing from current image';
+          btn.style.background = 'rgba(5,150,105,.25)';
+          btn.style.borderColor = '#059669';
+          btn.style.color = '#a7f3d0';
+        }
+      });
+      showToast('Current image set as the edit reference. Adjust the prompt, then regenerate.');
+    }
+
     async function regenImageWithCustomSettings(sceneId) {
       if (!currentProjectId) return;
       const promptEl = document.getElementById(`scene-prompt-${sceneId}`);
@@ -13721,7 +13759,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         model: modelEl ? modelEl.value : null,
         visual_style: styleEl ? styleEl.value : null,
         steps: stepsEl ? parseInt(stepsEl.value) : 25,
-        cfg: cfgEl ? parseFloat(cfgEl.value) : 6.5
+        cfg: cfgEl ? parseFloat(cfgEl.value) : 6.5,
+        use_current_image: Boolean(window.sceneImageEditFromCurrent?.has(sceneId))
       };
 
       try {
@@ -13730,6 +13769,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         })
+
+        window.sceneImageEditFromCurrent?.delete(sceneId);
 
         if (pollTimer) clearInterval(pollTimer);
         if (progBar) progBar.style.width = "100%";
@@ -13968,7 +14009,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               <button type="button" class="btn-sec" style="font-size: 11px; padding: 6px 12px; color: #93c5fd; border-color: #3b82f6;" onclick="rescanProjectCharacters(${isInspector})">
                 🔄 重新檢索素材
               </button>
-              <label style="display:inline-flex; align-items:center; gap:6px; color:#fbbf24; font-size:11px;">真實素材目標 <input id="char-real-ratio-${isInspector ? 'inspector' : 'studio'}" type="range" min="0" max="100" step="5" value="90" style="width:100px; accent-color:#f59e0b;" oninput="this.nextElementSibling.textContent=this.value+'%'"> <span>90%</span></label>
+              <label style="display:inline-flex; align-items:center; gap:6px; color:#fbbf24; font-size:11px;">真實素材目標 <input class="real-media-ratio-slider" id="char-real-ratio-${isInspector ? 'inspector' : 'studio'}" type="range" min="0" max="100" step="5" value="90" style="width:100px; accent-color:#f59e0b;" oninput="this.nextElementSibling.textContent=this.value+'%'"> <span>90%</span></label>
               <button type="button" class="btn-primary" style="font-size: 11px; padding: 6px 14px; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); font-weight: 700; border: 1px solid #f43f5e;" onclick="enforceMainCharacterRealRatio(${isInspector})">
                 ⚡ 確保主角分鏡達指定真實素材比例
               </button>
@@ -13983,6 +14024,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
       characters.forEach((char, cIdx) => {
         const charId = char.id || `char_${cIdx + 1}`;
+        const boostScope = isInspector ? 'inspector' : 'studio';
         const targetScenesStr = Array.isArray(char.target_scenes) ? char.target_scenes.join(', ') : (char.target_scenes || '');
         const images = char.images || [];
         const clips = char.clips || [];
@@ -14041,9 +14083,15 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                   </select>
                   <span style="color: #64748b;">(自動裁切約 10 秒 YouTube 高畫質片段並依分鏡時長對齊)</span>
                 </div>
-                <button type="button" class="btn-primary" style="font-size: 11px; padding: 5px 14px; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); border: 1px solid #f59e0b; color: #fff; font-weight: 700; white-space: nowrap;" onclick="boostCharacterRatio(${cIdx}, ${isInspector})">
+                <button type="button" id="char-boost-btn-${boostScope}-${cIdx}" class="btn-primary" style="font-size: 11px; padding: 5px 14px; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); border: 1px solid #f59e0b; color: #fff; font-weight: 700; white-space: nowrap;" onclick="boostCharacterRatio(${cIdx}, ${isInspector})">
                   ⚡ 一鍵提高主角真實影音佔比 (批次套用分鏡)
                 </button>
+                <div id="char-boost-progress-${boostScope}-${cIdx}" class="character-media-progress" style="display:none; flex:1 0 100%;" role="status" aria-live="polite">
+                  <div class="character-media-progress-label">正在搜尋、下載並指派真實素材…</div>
+                  <div class="progress-bar-bg" role="progressbar" aria-label="${escapeHtml(char.name)} real media assignment progress" aria-valuetext="In progress; percentage unavailable">
+                    <div class="progress-bar-fill progress-bar-striped" style="width:100%; background-color:#f59e0b;"></div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -14211,10 +14259,20 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const extraQueries = rawKws.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
 
       const targetScenes = Array.isArray(char.target_scenes) ? char.target_scenes : [];
+      const boostScope = isInspector ? 'inspector' : 'studio';
+      const boostButton = document.getElementById(`char-boost-btn-${boostScope}-${charIdx}`);
+      const progressEl = document.getElementById(`char-boost-progress-${boostScope}-${charIdx}`);
 
       if (!confirm(`確定要為主角「${char.name}」批次提高真實影音佔比嗎？\n\n- 原生外語搜尋詞: ${extraQueries.join(', ') || char.name}\n- 實拍影片比例: ${Math.round(clipRatio * 100)}% (自動剪輯約 10 秒 YouTube 實拍片段)\n- 劇照比例: ${Math.round((1 - clipRatio) * 100)}%\n- 目標分鏡: ${targetScenes.length ? targetScenes.join(', ') : '自動比對主角分鏡'}\n\n這將把真實歷史影片與劇照寫入對應分鏡，大幅提高紀錄片真實畫面佔比！`)) {
         return;
       }
+
+      if (boostButton) {
+        boostButton.disabled = true;
+        boostButton.setAttribute('aria-busy', 'true');
+        boostButton.textContent = '正在套用真實素材…';
+      }
+      if (progressEl) progressEl.style.display = 'block';
 
       try {
         if (typeof showToast === 'function') showToast(`⚡ 正在批次下載與裁切 ~10s 實拍影片片段與劇照 (需數十秒)...`);
@@ -14238,6 +14296,13 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         }
       } catch (e) {
         alert("操作失敗: " + e.message);
+      } finally {
+        if (boostButton) {
+          boostButton.disabled = false;
+          boostButton.removeAttribute('aria-busy');
+          boostButton.innerHTML = '⚡ 一鍵提高主角真實影音佔比 (批次套用分鏡)';
+        }
+        if (progressEl) progressEl.style.display = 'none';
       }
     }
 
@@ -15631,6 +15696,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               ` : `
                 <div style="margin-top: 2px; display: flex; gap: 4px; flex-wrap: wrap;">
                   <button class="btn-sec" style="flex: 1; font-size: 12px; padding: 6px 12px; background: #1e3a8a; border-color: #3b82f6; color: #fff; font-weight: 600;" onclick="regenStudioImage(${s.scene_id})" id="studio-btn-regen-${s.scene_id}">🔄 Regenerate Scene Image</button>
+                  ${imgUrl ? `<button class="btn-sec" style="font-size:12px; padding:6px 10px; background:rgba(217,119,6,.22); border-color:#d97706; color:#fde68a; font-weight:600;" onclick="continueEditingSceneImage(${s.scene_id}, 'studio-scene-model-${s.scene_id}')" id="studio-btn-edit-current-${s.scene_id}" title="Use the current image as the reference for your next prompt edit">✏️ Edit from this image</button>` : ''}
                   <button class="btn-sec" style="font-size: 12px; padding: 6px 10px; background: rgba(5, 150, 105, 0.25); border-color: #059669; color: #6ee7b7; font-weight: 600;" onclick="quickStockPhotoForScene(${s.scene_id}, false)" title="Immediately fetch online stock photo for Scene #${s.scene_id}">🌐 Quick Stock</button>
                   <button class="btn-sec" style="font-size: 12px; padding: 6px 10px; background: rgba(16, 185, 129, 0.2); border-color: #059669; color: #6ee7b7; font-weight: 600;" onclick="openStockMediaModal(${s.scene_id}, \`${(s.visual_description || s.prompt || '').replace(/[`\\$]/g, ' ')}\`)" title="Search online stock footage & photos for Scene #${s.scene_id}">🔍 Stock Library</button>
                   <button class="btn-sec" id="studio-btn-upload-${s.scene_id}" style="font-size: 12px; padding: 6px 10px; background: rgba(147, 51, 234, 0.25); border-color: #a855f7; color: #d8b4fe; font-weight: 600;" onclick="triggerSceneImageUpload(${s.scene_id})" title="Manually upload an image from your computer to Scene #${s.scene_id}">📤 Upload Image</button>
@@ -19312,7 +19378,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         model: modelEl ? modelEl.value : null,
         visual_style: styleEl ? styleEl.value : null,
         steps: stepsEl ? parseInt(stepsEl.value) : 25,
-        cfg: cfgEl ? parseFloat(cfgEl.value) : 6.5
+        cfg: cfgEl ? parseFloat(cfgEl.value) : 6.5,
+        use_current_image: Boolean(window.sceneImageEditFromCurrent?.has(sceneId))
       };
 
       try {
@@ -19323,6 +19390,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         });
 
         const resData = await res.json().catch(() => ({}));
+        window.sceneImageEditFromCurrent?.delete(sceneId);
         if (pollTimer) clearInterval(pollTimer);
         const curProgBar = document.getElementById(`studio-prog-bar-${sceneId}`);
         const curProgPct = document.getElementById(`studio-prog-pct-${sceneId}`);

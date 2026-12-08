@@ -534,6 +534,6 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
             negs = world_setting["negative_anachronisms"]
         s.negative_prompt = merge_negative_prompts(base_neg, UNIVERSAL_QUALITY_NEGATIVE, negs, domain_negs)
         s.seed = int(style["consistency_seed"]) + s.scene_id * 101
-        out.append({"scene_id": s.scene_id, "prompt": s.prompt, "visual_prompt": s.prompt, "negative": s.negative_prompt, "seed": s.seed,
+        out.append({"scene_id": s.scene_id, "style_key": style.get("key"), "prompt": s.prompt, "visual_prompt": s.prompt, "negative": s.negative_prompt, "seed": s.seed,
                     "parts": parts})
     return out

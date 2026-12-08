@@ -314,6 +314,25 @@ h2 {
   background-size: 20px 20px;
   animation: move-stripes 1s linear infinite;
 }
+.character-media-progress {
+  min-width: 180px;
+}
+.character-media-progress-label {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.character-media-progress .progress-bar-bg {
+  height: 8px;
+  margin-top: 5px;
+}
+.character-media-progress .progress-bar-fill {
+  background: #f59e0b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .character-media-progress .progress-bar-striped {
+    animation: none;
+  }
+}
 @keyframes move-stripes {
   from { background-position: 0 0; }
   to { background-position: 20px 0; }
@@ -523,6 +542,23 @@ input, select, textarea {
   font-size: 13px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="range"].real-media-ratio-slider {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  accent-color: #f59e0b;
+  cursor: pointer;
+}
+input[type="range"].real-media-ratio-slider:focus {
+  border: 0;
+  box-shadow: none;
+}
+input[type="range"].real-media-ratio-slider:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 input:focus, select:focus, textarea:focus {
   border-color: var(--border-focus);
