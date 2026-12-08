@@ -603,6 +603,23 @@ button.btn-primary, .button.btn-primary {
   background: #415984 !important;
 }
 
+#studio-stepper {
+  scrollbar-width: auto;
+  scrollbar-color: var(--gold) var(--bg-sunken);
+  scroll-behavior: smooth;
+}
+#studio-stepper::-webkit-scrollbar { height: 12px; }
+#studio-stepper::-webkit-scrollbar-track {
+  background: var(--bg-sunken);
+  border-radius: 6px;
+}
+#studio-stepper::-webkit-scrollbar-thumb {
+  background: var(--gold);
+  border: 3px solid var(--bg-sunken);
+  border-radius: 6px;
+}
+#studio-stepper::-webkit-scrollbar-thumb:hover { background: var(--gold-hover); }
+
 .takes-scroll-strip {
   display: flex !important;
   gap: 10px !important;

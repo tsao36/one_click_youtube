@@ -13908,8 +13908,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               <button type="button" class="btn-sec" style="font-size: 11px; padding: 6px 12px; color: #93c5fd; border-color: #3b82f6;" onclick="rescanProjectCharacters(${isInspector})">
                 🔄 重新檢索素材
               </button>
-              <label style="display:inline-flex; align-items:center; gap:6px; color:#fbbf24; font-size:11px;">真實素材目標 <input id="char-real-ratio-${isInspector ? 'inspector' : 'studio'}-${cIdx}" type="range" min="0" max="100" step="5" value="90" style="width:100px; accent-color:#f59e0b;" oninput="this.nextElementSibling.textContent=this.value+'%'"> <span>90%</span></label>
-              <button type="button" class="btn-primary" style="font-size: 11px; padding: 6px 14px; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); font-weight: 700; border: 1px solid #f43f5e;" onclick="enforceMainCharacterRealRatio(${isInspector}, ${cIdx})">
+              <label style="display:inline-flex; align-items:center; gap:6px; color:#fbbf24; font-size:11px;">真實素材目標 <input id="char-real-ratio-${isInspector ? 'inspector' : 'studio'}" type="range" min="0" max="100" step="5" value="90" style="width:100px; accent-color:#f59e0b;" oninput="this.nextElementSibling.textContent=this.value+'%'"> <span>90%</span></label>
+              <button type="button" class="btn-primary" style="font-size: 11px; padding: 6px 14px; background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); font-weight: 700; border: 1px solid #f43f5e;" onclick="enforceMainCharacterRealRatio(${isInspector})">
                 ⚡ 確保主角分鏡達指定真實素材比例
               </button>
               <button type="button" class="btn-primary" style="font-size: 11px; padding: 6px 14px; background: linear-gradient(135deg, #059669 0%, #047857 100%); font-weight: 700; border: 1px solid #10b981;" onclick="applyApprovedCharacterMedia(${isInspector})">
@@ -14181,9 +14181,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
-    async function enforceMainCharacterRealRatio(isInspector, charIdx) {
+    async function enforceMainCharacterRealRatio(isInspector) {
       if (!currentProjectId) return alert("請先選取專案");
-      const ratioInput = document.getElementById(`char-real-ratio-${isInspector ? 'inspector' : 'studio'}-${charIdx}`);
+      const ratioInput = document.getElementById(`char-real-ratio-${isInspector ? 'inspector' : 'studio'}`);
       const ratio = ratioInput ? parseInt(ratioInput.value, 10) / 100 : 0.9;
       if (!confirm(`確定要將主角提及分鏡的真實素材提高至 ${Math.round(ratio * 100)}% 嗎？\n\n系統將自動分析所有提及主角的分鏡，自動抓取並裁切約 10 秒 YouTube 實拍片段與真實劇照覆蓋 AI 生成圖。`)) {
         return;
@@ -14321,6 +14321,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (mode === 'remotion' || studioMode === 'remotion') return STAGE_META_REMOTION;
       if (mode === 'short_drama' || studioMode === 'short_drama') return STAGE_META_DRAMA;
       return STAGE_META;
+    }
+
+    function studioStageHeading(meta, project) {
+      const stageCount = studioStageOrderFor(project).length;
+      const title = (meta.title || meta.name || 'Stage').replace(/^Stage \d+\/\d+:\s*/, '');
+      return `Studio Stage ${meta.num}/${stageCount}: ${title}`;
     }
 
     function applyStudioModeChrome() {
@@ -14484,11 +14490,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       // Show loading in workspace
       const activeMetaMap = studioStageMetaFor(studioProject);
       const meta = activeMetaMap[activeStudioStage] || STAGE_META[activeStudioStage] || {};
+      const heading = studioStageHeading(meta, studioProject);
       if (wsEl) {
         wsEl.innerHTML = `
           <div style="text-align: center; padding: 50px; color: var(--text-muted);">
             <div class="spinner-inline" style="width: 28px; height: 28px; margin-bottom: 12px;"></div>
-            <div>Loading ${meta.title || activeStudioStage}...</div>
+            <div>Loading ${heading}...</div>
           </div>
         `;
       }
@@ -14538,15 +14545,23 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           : 'background: rgba(14, 20, 34, 0.7); border: 1px solid rgba(124, 145, 182, 0.25); color: #cbd5e1;';
 
         html += `
-          <button onclick="switchStudioStage('${stKey}')" style="${activeStyles} border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; transition: all 0.2s;">
+          <button onclick="switchStudioStage('${stKey}')" ${isActive ? 'aria-current="step"' : ''} style="${activeStyles} border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; transition: all 0.2s;">
             <span style="font-size: 14px;">${meta.icon}</span>
-            <span>${meta.num}. ${meta.name}</span>
+            <span>${idx + 1}/${activeStageOrder.length} · ${meta.name}</span>
             ${badgeHtml}
           </button>
         `;
       });
 
       stepperEl.innerHTML = html;
+      const activeButton = stepperEl.querySelector('[aria-current="step"]');
+      if (activeButton) {
+        const item = activeButton.getBoundingClientRect();
+        const viewport = stepperEl.getBoundingClientRect();
+        if (item.left < viewport.left || item.right > viewport.right) {
+          activeButton.scrollIntoView({ block: 'nearest', inline: item.left < viewport.left ? 'start' : 'end', behavior: 'smooth' });
+        }
+      }
     }
 
     function renderStudioWorkspace(stKey, data, project) {
@@ -14703,7 +14718,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <span style="font-size: 26px;">${meta.icon}</span>
-              <h2 style="font-size: 18px; font-weight: 800; color: #fff; margin: 0;">${meta.title}</h2>
+              <h2 style="font-size: 18px; font-weight: 800; color: #fff; margin: 0;">${studioStageHeading(meta, project)}</h2>
               <span style="font-size: 12px; padding: 3px 8px; border-radius: 12px; font-weight: 700; ${isDone ? 'background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981;' : (isRunning ? 'background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid #3b82f6;' : 'background: #1e293b; color: #94a3b8;')}">
                 ${st ? st.status : 'PENDING'}
               </span>
