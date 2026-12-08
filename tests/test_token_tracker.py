@@ -330,3 +330,35 @@ def test_llm_client_json_fails_fast_on_402_and_does_not_double_count_stale_usage
     assert summary["total_tokens"] == 0
     assert summary["cost_usd"] == 0.0
     assert summary["total_failed_requests"] == 1
+
+
+def test_per_project_usage_context_feeds_calculate_project_costs():
+    from types import SimpleNamespace
+    from core.pricing import calculate_project_costs
+    from core.token_tracker import get_project_usage, project_usage_context
+
+    with project_usage_context("proj_live_42"):
+        record_usage(
+            stage="prompts",
+            model="gemini-4-neon",
+            prompt_tokens=23_115,
+            completion_tokens=44_146,
+            thoughts_tokens=36_192,
+        )
+
+    proj_usage = get_project_usage("proj_live_42")
+    assert proj_usage["stages"]["prompts"]["thoughts_tokens"] == 36_192
+
+    fake_proj = SimpleNamespace(
+        id="proj_live_42",
+        settings={"stage_models": {"prompts": "gemini-4-neon"}},
+        data=None,
+        scenes=[SimpleNamespace(narration="x", image=None, audio=None, animation=None) for _ in range(64)],
+        read_json=lambda *_a, **_kw: {},
+    )
+    res = calculate_project_costs(fake_proj)
+    prompts_det = res["stage_details"]["prompts"]
+    assert prompts_det["source"] == "actual"
+    assert prompts_det["thoughts_tokens"] == 36_192
+    assert res["stage_costs"]["prompts"] == pytest.approx(0.73154, rel=1e-3)
+    assert "36,192 thoughts" in prompts_det["description"]

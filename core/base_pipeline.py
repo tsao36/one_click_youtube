@@ -416,7 +416,10 @@ class BasePipeline:
 
 
 
+        from core.token_tracker import project_usage_context
+
         try:
+          with project_usage_context(self.p.id):
 
             self._run_research()
 
@@ -717,9 +720,12 @@ class BasePipeline:
 
 
 
+        from core.token_tracker import project_usage_context
+
         try:
 
-            stage_methods[stage_name]()
+            with project_usage_context(self.p.id):
+                stage_methods[stage_name]()
 
             # Snapshot newly completed output as the active version
 

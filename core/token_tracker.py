@@ -6,13 +6,15 @@ per stage and provider in a thread-safe JSON database at data/api_usage.json.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import contextvars
 import datetime
 import json
 import logging
 import os
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from core.config import DATA_DIR
 from core.pricing import PRICING, estimate_llm_cost, usd_to_twd
@@ -21,6 +23,22 @@ log = logging.getLogger(__name__)
 
 USAGE_DB_PATH = DATA_DIR / "api_usage.json"
 _LOCK = threading.RLock()
+_ACTIVE_PROJECT_ID: contextvars.ContextVar[str] = contextvars.ContextVar("active_project_id", default="")
+
+
+def get_active_project_id() -> str:
+    """Return the active project_id bound to the current execution context, if any."""
+    return _ACTIVE_PROJECT_ID.get() or ""
+
+
+@contextlib.contextmanager
+def project_usage_context(project_id: str) -> Iterator[None]:
+    """Bind a project_id to the current thread/task so nested API calls attribute cost to it."""
+    token = _ACTIVE_PROJECT_ID.set((project_id or "").strip())
+    try:
+        yield
+    finally:
+        _ACTIVE_PROJECT_ID.reset(token)
 
 
 def _get_today() -> str:
@@ -51,6 +69,7 @@ def _empty_db() -> Dict[str, Any]:
         "created_at": _get_timestamp(),
         "updated_at": _get_timestamp(),
         "daily": {},
+        "projects": {},
         "cumulative": {
             "stages": {},
             "total_tokens": 0,
@@ -231,6 +250,31 @@ def record_usage(
         cumul_model = cumul_stage["models"].setdefault(model_key, _empty_stats_dict())
         _add_stats(cumul_model, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
 
+        # 3. Update Per-Project Bucket (explicit project_id or active pipeline context)
+        eff_project_id = (project_id or get_active_project_id() or "").strip()
+        if eff_project_id:
+            projects_map = db.setdefault("projects", {})
+            proj_bucket = projects_map.setdefault(eff_project_id, {
+                "project_id": eff_project_id,
+                "stages": {},
+                "total_tokens": 0,
+                "prompt_tokens": 0,
+                "cached_tokens": 0,
+                "completion_tokens": 0,
+                "thoughts_tokens": 0,
+                "wasted_tokens": 0,
+                "cost_usd": 0.0,
+                "requests": 0,
+                "failed_requests": 0,
+            })
+            _add_stats(proj_bucket, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
+            proj_stages = proj_bucket.setdefault("stages", {})
+            proj_stage = proj_stages.setdefault(stage_key, _empty_stats_dict())
+            proj_stage.setdefault("models", {})
+            _add_stats(proj_stage, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
+            proj_model = proj_stage["models"].setdefault(model_key, _empty_stats_dict())
+            _add_stats(proj_model, prompt_tokens, completion_tokens, wasted_tokens, cost, is_failure, cached_tokens, thoughts_tokens)
+
         _atomic_write_json(USAGE_DB_PATH, db)
 
     return {
@@ -244,6 +288,16 @@ def record_usage(
         "cost_twd": usd_to_twd(cost),
         "is_failure": is_failure,
     }
+
+
+def get_project_usage(project_id: str) -> Dict[str, Any]:
+    """Return recorded per-stage token and cost telemetry for a specific project_id."""
+    pid = (project_id or "").strip()
+    if not pid:
+        return {}
+    db = load_usage_db()
+    proj = db.get("projects", {}).get(pid)
+    return proj if isinstance(proj, dict) else {}
 
 
 def get_token_summary(date: Optional[str] = None) -> Dict[str, Any]:

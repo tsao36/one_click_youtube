@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-16T22:32:40.174600",
-  "updated_at": "2026-12-08T00:25:09.665335",
+  "updated_at": "2026-12-08T08:47:12.499171",
   "daily": {
     "2026-11-16": {
       "date": "2026-11-16",
@@ -2641,8 +2641,8 @@
           "thoughts_tokens": 0,
           "total_tokens": 0,
           "wasted_tokens": 0,
-          "cost_usd": 1.0416,
-          "requests": 62,
+          "cost_usd": 1.1086,
+          "requests": 63,
           "failed_requests": 0,
           "models": {
             "gemini-3.1-flash-lite-image": {
@@ -2654,6 +2654,17 @@
               "wasted_tokens": 0,
               "cost_usd": 1.0416,
               "requests": 62,
+              "failed_requests": 0
+            },
+            "gemini-3-pro-image": {
+              "prompt_tokens": 0,
+              "cached_tokens": 0,
+              "completion_tokens": 0,
+              "thoughts_tokens": 0,
+              "total_tokens": 0,
+              "wasted_tokens": 0,
+              "cost_usd": 0.067,
+              "requests": 1,
               "failed_requests": 0
             }
           }
@@ -2689,8 +2700,8 @@
       "completion_tokens": 3067,
       "thoughts_tokens": 2973,
       "wasted_tokens": 0,
-      "cost_usd": 1.090242,
-      "requests": 63,
+      "cost_usd": 1.157242,
+      "requests": 64,
       "failed_requests": 0
     }
   },
@@ -3029,8 +3040,8 @@
         "thoughts_tokens": 0,
         "total_tokens": 0,
         "wasted_tokens": 0,
-        "cost_usd": 1.1086,
-        "requests": 63,
+        "cost_usd": 1.1756,
+        "requests": 64,
         "failed_requests": 0,
         "models": {
           "gemini-3-pro-image": {
@@ -3040,8 +3051,8 @@
             "thoughts_tokens": 0,
             "total_tokens": 0,
             "wasted_tokens": 0,
-            "cost_usd": 0.067,
-            "requests": 1,
+            "cost_usd": 0.134,
+            "requests": 2,
             "failed_requests": 0
           },
           "gemini-3.1-flash-lite-image": {
@@ -3062,8 +3073,8 @@
     "prompt_tokens": 5274601,
     "completion_tokens": 1923040,
     "wasted_tokens": 744793,
-    "cost_usd": 32.562999,
-    "requests": 2263,
+    "cost_usd": 32.629999,
+    "requests": 2264,
     "failed_requests": 326,
     "cached_tokens": 0,
     "thoughts_tokens": 40659

@@ -302,6 +302,38 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
     scenes = getattr(project, "scenes", []) or []
     scene_count = len(scenes)
 
+    # Load actual recorded per-project LLM token/cost telemetry when available
+    proj_id = str(getattr(project, "id", "") or getattr(data, "id", "") or "").strip()
+    proj_stages: dict[str, dict[str, Any]] = {}
+    if proj_id:
+        try:
+            from core.token_tracker import get_project_usage
+            proj_stages = (get_project_usage(proj_id) or {}).get("stages", {}) or {}
+        except Exception:
+            proj_stages = {}
+
+    def _actual_llm_stage(stage_key: str) -> tuple[float, str, str, dict[str, Any]] | None:
+        st = proj_stages.get(stage_key)
+        if not isinstance(st, dict) or st.get("requests", 0) <= 0:
+            return None
+        cost_val = float(st.get("cost_usd", 0.0))
+        p_tok = int(st.get("prompt_tokens", 0))
+        c_tok = int(st.get("completion_tokens", 0))
+        th_tok = int(st.get("thoughts_tokens", 0))
+        reqs = int(st.get("requests", 0))
+        models = list((st.get("models") or {}).keys())
+        prov_label = ", ".join(models) if models else stage_models.get(stage_key, "llm")
+        thoughts_note = f" incl. {th_tok:,} thoughts" if th_tok > 0 else ""
+        desc = f"{prov_label} ({p_tok:,} in, {c_tok:,} out{thoughts_note}; {reqs} reqs)"
+        return cost_val, prov_label, desc, {
+            "source": "actual",
+            "prompt_tokens": p_tok,
+            "completion_tokens": c_tok,
+            "thoughts_tokens": th_tok,
+            "cached_tokens": int(st.get("cached_tokens", 0)),
+            "requests": reqs,
+        }
+
     # 1. RESEARCH
     res_model = stage_models.get("research") or ("gemini_search" if cloud_enabled else "gemini")
     res_data = project.read_json("research/research.json", {}) if hasattr(project, "read_json") else {}
@@ -338,12 +370,25 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
         else:
             res_desc = f"{res_model} (Local Compute)"
     stage_costs["research"] = round(res_cost, 5)
-    stage_details["research"] = {
-        "cost": round(res_cost, 5),
-        "provider": res_model,
-        "description": res_desc,
-        "units": f"{1 if has_res else 0} research run"
-    }
+    res_actual = _actual_llm_stage("research")
+    if res_actual:
+        act_cost, act_prov, act_desc, act_meta = res_actual
+        stage_costs["research"] = round(act_cost, 5)
+        stage_details["research"] = {
+            "cost": round(act_cost, 5),
+            "provider": act_prov,
+            "description": act_desc,
+            "units": f"{act_meta['requests']} API calls ({act_meta['prompt_tokens'] + act_meta['completion_tokens']:,} tokens)",
+            **act_meta,
+        }
+    else:
+        stage_details["research"] = {
+            "cost": round(res_cost, 5),
+            "provider": res_model,
+            "description": res_desc,
+            "units": f"{1 if has_res else 0} research run",
+            "source": "estimated",
+        }
 
     # 2. SCRIPT
     scr_model = stage_models.get("script") or ("gemini" if cloud_enabled else "ollama")
@@ -357,12 +402,25 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
         approx_out = max(800, int(word_count * 1.6))
         scr_cost, scr_desc = estimate_llm_cost(scr_model, prompt_tokens=approx_in, completion_tokens=approx_out, requests=2)
     stage_costs["script"] = round(scr_cost, 5)
-    stage_details["script"] = {
-        "cost": round(scr_cost, 5),
-        "provider": scr_model,
-        "description": scr_desc,
-        "units": f"{word_count} words ({len(scr_data.get('sections', []))} sections)"
-    }
+    scr_actual = _actual_llm_stage("script")
+    if scr_actual:
+        act_cost, act_prov, act_desc, act_meta = scr_actual
+        stage_costs["script"] = round(act_cost, 5)
+        stage_details["script"] = {
+            "cost": round(act_cost, 5),
+            "provider": act_prov,
+            "description": act_desc,
+            "units": f"{word_count} words ({act_meta['requests']} calls, {act_meta['prompt_tokens'] + act_meta['completion_tokens']:,} tok)",
+            **act_meta,
+        }
+    else:
+        stage_details["script"] = {
+            "cost": round(scr_cost, 5),
+            "provider": scr_model,
+            "description": scr_desc,
+            "units": f"{word_count} words ({len(scr_data.get('sections', []))} sections)",
+            "source": "estimated",
+        }
 
     # 3. SCENES
     scenes_model = stage_models.get("scenes") or ("gemini" if cloud_enabled else "ollama")
@@ -374,12 +432,25 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
         approx_out = max(600, scene_count * 150)
         scenes_cost, scenes_desc = estimate_llm_cost(scenes_model, prompt_tokens=approx_in, completion_tokens=approx_out, requests=2)
     stage_costs["scenes"] = round(scenes_cost, 5)
-    stage_details["scenes"] = {
-        "cost": round(scenes_cost, 5),
-        "provider": scenes_model,
-        "description": scenes_desc,
-        "units": f"{scene_count} storyboard scenes"
-    }
+    scenes_actual = _actual_llm_stage("scenes")
+    if scenes_actual:
+        act_cost, act_prov, act_desc, act_meta = scenes_actual
+        stage_costs["scenes"] = round(act_cost, 5)
+        stage_details["scenes"] = {
+            "cost": round(act_cost, 5),
+            "provider": act_prov,
+            "description": act_desc,
+            "units": f"{scene_count} scenes ({act_meta['requests']} calls, {act_meta['prompt_tokens'] + act_meta['completion_tokens']:,} tok)",
+            **act_meta,
+        }
+    else:
+        stage_details["scenes"] = {
+            "cost": round(scenes_cost, 5),
+            "provider": scenes_model,
+            "description": scenes_desc,
+            "units": f"{scene_count} storyboard scenes",
+            "source": "estimated",
+        }
 
     # 4. PROMPTS
     prompts_model = stage_models.get("prompts") or ("gemini" if cloud_enabled else "ollama")
@@ -391,12 +462,25 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
         approx_out = max(500, scene_count * 180)
         prompts_cost, prompts_desc = estimate_llm_cost(prompts_model, prompt_tokens=approx_in, completion_tokens=approx_out, requests=max(1, scene_count // 6))
     stage_costs["prompts"] = round(prompts_cost, 5)
-    stage_details["prompts"] = {
-        "cost": round(prompts_cost, 5),
-        "provider": prompts_model,
-        "description": prompts_desc,
-        "units": f"{scene_count} image prompts"
-    }
+    prompts_actual = _actual_llm_stage("prompts")
+    if prompts_actual:
+        act_cost, act_prov, act_desc, act_meta = prompts_actual
+        stage_costs["prompts"] = round(act_cost, 5)
+        stage_details["prompts"] = {
+            "cost": round(act_cost, 5),
+            "provider": act_prov,
+            "description": act_desc,
+            "units": f"{scene_count} prompts ({act_meta['requests']} calls, {act_meta['prompt_tokens'] + act_meta['completion_tokens']:,} tok)",
+            **act_meta,
+        }
+    else:
+        stage_details["prompts"] = {
+            "cost": round(prompts_cost, 5),
+            "provider": prompts_model,
+            "description": prompts_desc,
+            "units": f"{scene_count} image prompts",
+            "source": "estimated",
+        }
 
     # 5. IMAGES
     img_prov_default = stage_models.get("images") or settings.get("images", {}).get("provider", "comfyui")
