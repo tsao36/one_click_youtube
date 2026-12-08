@@ -1047,6 +1047,8 @@ def normalize_to_taiwan_mandarin(text: str) -> str:
 
     # Clean up known OpenCC segmentation false-positives
     text = (text
+            .replace("裡見甫", "里見甫")
+            .replace("裡見", "里見")
             .replace("全閘道器注", "全網關注")
             .replace("閘道器注", "網關注")
             .replace("閘道器鍵", "關鍵")

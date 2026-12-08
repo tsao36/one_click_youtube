@@ -345,8 +345,10 @@ def compose(parts: dict, style: dict, entity_desc: list[str], visual_type: str, 
             pieces.append("detailed clear facial features, sharp distinct facial structures, clear expressive eyes and mouth")
             if has_multiple_people:
                 pieces.append("distinct individual faces with diverse varied features and unique facial appearances, completely different facial structure, varied haircuts and hairstyles, distinct personal expressions, absolutely no identical faces, no cloned triplets or duplicate lookalikes")
-        # Global anti-text requirement for all scenes: prevent malformed Chinese characters and gibberish typography
-        pieces.append("strictly no text, no chinese characters, no letters, no words, blank signage and clean displays")
+
+    # Global anti-text requirement for ALL styles (including cartoon/political explainers and diagrams):
+    # prevent malformed Chinese characters, English prompt leakage, and gibberish typography on charts/signs.
+    pieces.append("strictly no text, no chinese characters, no letters, no words, no labels, blank signage and clean displays")
 
     pieces.append("16:9 widescreen composition, high detail" if not is_cloud else "16:9 widescreen composition")
     seen, out = set(), []
@@ -406,11 +408,13 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
             "- Human Characters: ALWAYS describe all people as simple circular-head cartoon figures with two black dot eyes and a single line mouth, completely bald (no hair, no nose, no ears), wearing simplified solid-color suits/hoodies with cylindrical limbs and mitt hands.\n"
             "- Visual Metaphors: Strongly translate abstract economic, social, or military terms into concrete, clever cartoon visual props and situations (e.g. padlocked items in fridges, characters dumping sacks of cash into trash, plunging red arrow graphs, oversized coins, contracts with red X marks).\n"
             "- Color Accents: Include spot accents like vibrant red warning signs/graphs or golden yellow money stacks against clean, muted backgrounds.\n"
+            "- Strictly No Text / No Labels: NEVER include readable text, Chinese characters, English captions, year labels, chart titles, or inset flashback boxes with words on screens, posters, whiteboards, or ballot boxes.\n"
         )
     elif is_political_explainer:
         cartoon_directive = (
             "\nSPECIAL STYLE DIRECTIVE (TAIWAN POLITICAL EXPLAINER / 一起看世界風格):\n"
             "- Visual Art Style: 2D clean vector flat editorial illustration, Japanese and Taiwanese political caricature art style, bold clean black outlines, flat solid color fills, subtle cel-shading.\n"
+            "- Strictly No Text / No Labels: NEVER include readable text, Chinese characters, English headings, chart legends, or prompt wording on screens, maps, podiums, or wall boards.\n"
             "- Background: ALWAYS use a solid pitch black background ('isolated on solid black background, stage spotlight, theatrical dark backdrop') so characters and visual props pop out sharply with dramatic contrast.\n"
             "- Recognizable Politician Caricatures: When real Taiwanese politicians or public figures appear, ALWAYS describe their iconic caricature traits in 'subject':\n"
             "  * 盧秀燕 (Lu Shiow-yen): female Taiwanese mayor, short pixie haircut, light blue suit blazer, white open-collar shirt, expressive facial caricature.\n"

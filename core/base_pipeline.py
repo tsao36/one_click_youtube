@@ -2217,6 +2217,25 @@ class BasePipeline:
                 render_project_thumbnail(self.p)
             except Exception as th_err:
                 log.warning("Auto thumbnail generation skipped: %s", th_err)
+            try:
+                from core.video_quality_review import review_rendered_video
+                self.p.activity("Running automatic post-render quality rating...")
+                q_report = review_rendered_video(self.p)
+                self.p.data.outputs["quality_review"] = {
+                    "overall_score": q_report.get("overall_score"),
+                    "grade": q_report.get("grade"),
+                    "verdict": q_report.get("verdict"),
+                    "verdict_label": q_report.get("verdict_label"),
+                    "checked_at": q_report.get("checked_at"),
+                }
+                log.info(
+                    "Auto quality rating completed: %.1f/10 (%s) — %s",
+                    float(q_report.get("overall_score") or 0.0),
+                    q_report.get("grade", ""),
+                    q_report.get("verdict_label", ""),
+                )
+            except Exception as qr_err:
+                log.warning("Auto post-render quality rating skipped: %s", qr_err)
             elapsed = round(max(0.1, time.perf_counter() - t0), 1)
             self.p.set_stage("render", Status.COMPLETED, done=1, total=1, duration_override=elapsed)
             log.info("Final video rendered in %.1fs: %s", elapsed, mp4_path)

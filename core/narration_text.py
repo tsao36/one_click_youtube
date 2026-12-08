@@ -18,12 +18,29 @@ _NARRATION_TIMING_HEADER_RE = re.compile(
     rf"[ \t]*(?:{_SECTION_LABEL}[ \t]*[:：|｜-]?[ \t]*)?"
 )
 
+# Structural script/beat markers that occasionally leak into scene narration from LLM outlines,
+# e.g. `Act 1 Milestone`, `Act 2:`, `Milestone 1 -`, `[Scene 3]`, `Chapter 2 |`.
+_EDITORIAL_STRUCTURAL_HEADER_RE = re.compile(
+    r"(?im)^[ \t]*(?:"
+    r"\[?[ \t]*(?:act|milestone|beat|scene|chapter|part|segment)[ \t]+\d+"
+    r"(?:[ \t]+(?:milestone|beat|hook|intro|outro|climax|turning[ \t]+point|summary|conclusion))?"
+    r"[ \t]*\]?"
+    r"|\[[ \t]*(?:hook|intro|introduction|outro|conclusion|milestone)[ \t]*\]"
+    r")[ \t]*(?:[:：|｜\-–—][ \t]*|[ \t]+(?=\S))"
+)
+
 
 def strip_narration_timing_headers(text: str) -> str:
-    """Remove line-leading editorial time ranges and optional section labels."""
+    """Remove line-leading editorial time ranges and structural section/milestone labels."""
     if not text:
         return text
-    return _NARRATION_TIMING_HEADER_RE.sub("", text).strip()
+    cleaned = _NARRATION_TIMING_HEADER_RE.sub("", text)
+    # Strip repeatedly in case a line has both a timing range and an editorial label.
+    prev = None
+    while prev != cleaned:
+        prev = cleaned
+        cleaned = _EDITORIAL_STRUCTURAL_HEADER_RE.sub("", cleaned)
+    return cleaned.strip()
 
 
 def is_editorial_only_narration_change(previous: str | None, current: str | None) -> bool:

@@ -215,12 +215,9 @@ def _wrap_phase_card_text(text: str, width: int, font_size: int) -> str:
 
     output: list[str] = []
     for paragraph in text.splitlines() or [text]:
-        clauses = re.split(r"\s*\|\s*", paragraph)
-        for index, clause in enumerate(clauses):
-            line_limit = max_units - (1.5 if index < len(clauses) - 1 else 0)
-            wrapped = wrap_clause(clause, line_limit)
-            if index < len(clauses) - 1:
-                wrapped[-1] = f"{wrapped[-1]} |"
+        clauses = [c.strip() for c in re.split(r"\s*[|｜]\s*", paragraph) if c.strip()]
+        for clause in clauses:
+            wrapped = wrap_clause(clause, max_units)
             output.extend(wrapped)
     return "\n".join(output)
 

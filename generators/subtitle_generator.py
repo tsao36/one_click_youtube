@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from core.narration_text import strip_narration_timing_headers
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 from core.text_distiller import is_meta_section_label
 from rendering.transitions import Slot
@@ -125,7 +126,7 @@ def split_phrases(text: str, max_chars: int) -> list[str]:
             if len(s) <= max_chars:
                 out.append(s)
                 continue
-            clauses = [c.strip() for c in re.split(r"(?<=[，、,;:—–])", s) if c.strip()]
+            clauses = [c.strip() for c in re.split(r"(?:(?<=[，、;:—–])|(?<=,)(?!\d))", s) if c.strip()]
             buf = ""
             for c in clauses:
                 if len(buf) + len(c) <= max_chars:
@@ -136,13 +137,16 @@ def split_phrases(text: str, max_chars: int) -> list[str]:
                     if len(c) <= max_chars:
                         buf = c
                     else:
-                        # Chunk long clause
-                        for k in range(0, len(c), max_chars):
-                            chunk = c[k:k + max_chars]
-                            if len(chunk) == max_chars:
-                                out.append(chunk)
+                        # Chunk long clause without splitting inside ASCII numbers/words (e.g. 54, 3900, 2026)
+                        tokens = re.findall(r"[A-Za-z0-9]+(?:[.,%][A-Za-z0-9]+)*|.", c)
+                        cur = ""
+                        for tok in tokens:
+                            if cur and len(cur) + len(tok) > max_chars:
+                                out.append(cur)
+                                cur = tok
                             else:
-                                buf = chunk
+                                cur += tok
+                        buf = cur
             if buf:
                 out.append(buf)
         return [p for p in out if p]
@@ -197,22 +201,50 @@ _CJK_LINE_START_PUNCTUATION = "，、。；：！？,.!?;:)]}）】》」』”�
 
 
 def _wrap_cjk_caption(text: str, max_chars: int, max_lines: int) -> list[str]:
-    """Wrap CJK text without leaving closing punctuation at the start of a line."""
+    """Wrap CJK text without leaving closing punctuation at line start or splitting ASCII numbers/words."""
+    tokens = re.findall(r"[A-Za-z0-9]+(?:[.,%][A-Za-z0-9]+)*|.", text)
     lines: list[str] = []
-    remaining = text
-    while remaining and len(lines) < max_lines:
-        line = remaining[:max_chars]
-        remaining = remaining[max_chars:]
-        while remaining and remaining[0] in _CJK_LINE_START_PUNCTUATION:
-            line += remaining[0]
-            remaining = remaining[1:]
-        lines.append(line)
-    return lines
+    current = ""
+    idx = 0
+    while idx < len(tokens) and len(lines) < max_lines:
+        tok = tokens[idx]
+        if current and len(current) + len(tok) > max_chars:
+            if tok in _CJK_LINE_START_PUNCTUATION:
+                current += tok
+                idx += 1
+                continue
+            lines.append(current.rstrip())
+            current = tok.lstrip()
+        else:
+            current += tok
+        idx += 1
+    if current.strip():
+        if len(lines) < max_lines:
+            lines.append(current.strip())
+        elif lines:
+            lines[-1] = (lines[-1] + current).strip()
+    return lines or [text]
 
 
-def _remove_caption_punctuation(text: str) -> str:
-    """Remove Unicode punctuation from on-screen caption text."""
-    return re.sub(r"\s+", " ", "".join(ch for ch in text if not unicodedata.category(ch).startswith("P"))).strip()
+def _remove_caption_punctuation(text: str, *, keep_question: bool = True) -> str:
+    """Clean display punctuation from on-screen caption text while preserving readable spacing and numeric formatting."""
+    if not text:
+        return ""
+    # Preserve decimal/thousand punctuation inside numbers (e.g. 170,000 or 3.5) and optional question marks.
+    out: list[str] = []
+    n = len(text)
+    for i, ch in enumerate(text):
+        if keep_question and ch in ("?", "？"):
+            out.append(ch)
+        elif ch in (",", ".") and i > 0 and i + 1 < n and text[i - 1].isdigit() and text[i + 1].isdigit():
+            out.append(ch)
+        elif ch in ("，", "、", "；", ";", "：", ":", "—", "–"):
+            out.append(" ")
+        elif unicodedata.category(ch).startswith("P"):
+            continue
+        else:
+            out.append(ch)
+    return re.sub(r"\s+", " ", "".join(out)).strip()
 
 
 def build_cues(scene_texts: list[tuple[str, Slot]], max_chars_per_line: int = 42, max_lines: int = 2,
@@ -225,8 +257,9 @@ def build_cues(scene_texts: list[tuple[str, Slot]], max_chars_per_line: int = 42
         max_chars_per_line = min(max_chars_per_line, 15)
     fit_cjk = caption_chars_per_line(frame_width, frame_height, style) if (frame_width and frame_height) else None
     for text, slot in scene_texts:
-        # This is display-only: callers retain the original narration for TTS.
-        text = _remove_caption_punctuation(text)
+        # Strip editorial timing/act headers first, then split while punctuation is still intact
+        # so phrases break naturally on sentence/clause boundaries instead of mid-word/mid-number.
+        text = strip_narration_timing_headers(text)
         has_cjk = bool(re.search(r"[\u4e00-\u9fff]", text))
         cjk_max = min(max_chars_per_line, 15 if is_cinema else 22) if has_cjk else max_chars_per_line
         if fit_cjk:
@@ -255,8 +288,10 @@ def build_cues(scene_texts: list[tuple[str, Slot]], max_chars_per_line: int = 42
                 if cp:
                     cleaned_phrases.append(cp)
             phrases = cleaned_phrases
-            if not phrases:
-                continue
+        else:
+            phrases = [cp for p in phrases if (cp := _remove_caption_punctuation(p, keep_question=True))]
+        if not phrases:
+            continue
 
         total_chars = sum(len(p) for p in phrases)
         t = slot.audio_start

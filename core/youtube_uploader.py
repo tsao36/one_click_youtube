@@ -571,7 +571,13 @@ def collect_project_asset_attributions(project: Project) -> list[str]:
             continue
 
         # 2. Online Stock / Wikimedia Commons Images
-        is_online_image = bool(
+        raw_title_check = str(im.get("title") or an.get("title") or "")
+        is_manual_or_generated = (
+            ms == "manual"
+            or im.get("provider") in ("manual", "upload", "gemini", "imagen3", "nano-banana", "nano-banana-2.1", "flux", "comfyui")
+            or raw_title_check.startswith("Gemini_Generated_Image")
+        )
+        is_online_image = (not is_manual_or_generated) and bool(
             ms in ("wikimedia", "stock", "stock_portrait", "stock_photos") or
             im.get("provider") in ("stock", "wikimedia") or
             im.get("source") in ("wikimedia", "wikipedia") or

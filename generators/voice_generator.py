@@ -10,6 +10,7 @@ from pathlib import Path
 from core.config import ROOT, VOICES_DIR
 from core.logging_setup import log
 from core.narration_text import normalize_spoken_narration
+from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 from providers.tts import TTSError, get_tts_provider
 from rendering.ffmpeg_utils import duration, run_ffmpeg
 
@@ -369,8 +370,10 @@ def default_profile_name(settings: dict) -> str:
 
 # ---------------- synthesis ----------------
 def prepare_text(text: str) -> str:
-    """Clean narration for TTS while retaining sentence and phrase pause cues."""
+    """Clean narration for TTS while keeping Taiwan Mandarin wording aligned with subtitles."""
     t = normalize_spoken_narration(text)
+    if re.search(r"[\u4e00-\u9fff]", t):
+        t = normalize_to_taiwan_mandarin(t)
     t = re.sub(r"\s+", " ", t).strip()
     t = t.replace("Wi-Fi", "Wi-Fi").replace("&", " and ")
     t = re.sub(r"\s+", " ", t).strip()

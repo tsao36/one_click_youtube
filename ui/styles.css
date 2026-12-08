@@ -480,6 +480,29 @@ body.ui-original-look .nav-tab {
   gap: 16px;
   margin-bottom: 16px;
 }
+.callout-style-widget--creator {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.8fr) minmax(280px, 1fr) minmax(300px, 1.5fr);
+  grid-template-areas:
+    "header header header"
+    "chips featured info"
+    "compare compare compare"
+    "grid grid grid";
+  align-items: start;
+  gap: 0 12px;
+}
+.callout-style-widget--creator > .callout-style-widget__header { grid-area: header; }
+.callout-style-widget--creator > .callout-style-widget__chips { grid-area: chips; align-content: start; }
+.callout-style-widget--creator > .callout-style-widget__featured { grid-area: featured; width: 100%; }
+.callout-style-widget--creator > .callout-style-widget__info { grid-area: info; align-self: start; }
+.callout-style-widget--creator > .callout-style-widget__compare-toggle { grid-area: compare; }
+.callout-style-widget--creator > .callout-style-widget__compare-grid { grid-area: grid; }
+@media (max-width: 900px) {
+  .callout-style-widget--creator {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "chips" "featured" "info" "compare" "grid";
+  }
+}
 .form-group {
   display: flex;
   flex-direction: column;

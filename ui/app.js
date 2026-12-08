@@ -5209,6 +5209,11 @@
             txt.textContent = (p.outputs && p.outputs.youtube_url) ? 'Re-upload to YouTube (@tsao36)' : 'Upload to YouTube (@tsao36)';
           }
         }
+        if (hasFinalVideo && typeof loadSavedVideoQualityReview === 'function') {
+          const qrMeta = p.outputs && p.outputs.quality_review;
+          const qrKey = `${p.id}:${(qrMeta && qrMeta.checked_at) || p.outputs.final || ''}`;
+          loadSavedVideoQualityReview(p.id, qrKey);
+        }
 
         // Determine current active stage
         let activeStageName = "Initializing";
@@ -5881,16 +5886,14 @@
         let stageCosts = u.stage_costs || {};
         let stageDetails = u.stage_details || {};
         let totalCost = u.estimated_cost_usd !== undefined ? u.estimated_cost_usd : 0;
-        if (!stageDetails.images || !Array.isArray(stageDetails.images.breakdown)) {
-          try {
-            const freshCosts = await apiJson(`/api/projects/${currentProjectId}/costs`);
-            if (freshCosts && freshCosts.stage_details) {
-              stageCosts = freshCosts.stage_costs || stageCosts;
-              stageDetails = freshCosts.stage_details || stageDetails;
-              if (freshCosts.total_cost_usd !== undefined) totalCost = freshCosts.total_cost_usd;
-            }
-          } catch (e) { /* keep cached usage */ }
-        }
+        try {
+          const freshCosts = await apiJson(`/api/projects/${currentProjectId}/costs`);
+          if (freshCosts && freshCosts.stage_details) {
+            stageCosts = freshCosts.stage_costs || stageCosts;
+            stageDetails = freshCosts.stage_details || stageDetails;
+            if (freshCosts.total_cost_usd !== undefined) totalCost = freshCosts.total_cost_usd;
+          }
+        } catch (e) { /* keep cached usage */ }
         const isCloudAccelerated = (p && p.settings && p.settings.cloud && p.settings.cloud.enabled) || totalCost > 0;
 
         let costRows = '';
@@ -6134,15 +6137,72 @@
     }
     window.seekFinalVideoTo = seekFinalVideoTo;
 
+    let _lastLoadedQualityReviewKey = '';
+    async function loadSavedVideoQualityReview(projectId, cacheKey) {
+      if (!projectId || !cacheKey || _lastLoadedQualityReviewKey === cacheKey) return;
+      _lastLoadedQualityReviewKey = cacheKey;
+      try {
+        const report = await apiJson(`/api/projects/${projectId}/quality-review`);
+        if (report && typeof report === 'object' && currentProjectId === projectId) {
+          displayVideoQualityReview(report);
+        }
+      } catch (_err) {
+        // No saved quality review yet; keep panel hidden until generated
+      }
+    }
+
     function displayVideoQualityReview(report) {
       const panel = document.getElementById('video-quality-review-results');
       if (!panel) return;
       const statusStyle = { pass: '#4ade80', warning: '#fbbf24', fail: '#f87171', info: '#94a3b8' };
+      const verdictColors = {
+        ready: { bg: 'rgba(34,197,94,0.14)', border: '#22c55e', text: '#4ade80' },
+        edit_recommended: { bg: 'rgba(251,191,36,0.14)', border: '#f59e0b', text: '#fbbf24' },
+        needs_rework: { bg: 'rgba(248,113,113,0.14)', border: '#ef4444', text: '#f87171' },
+      };
+      const hasScore = typeof report.overall_score === 'number';
+      const vStyle = verdictColors[report.verdict] || verdictColors.edit_recommended;
+      const scoreBanner = hasScore ? `
+        <div style="margin:10px 0 14px;padding:12px 14px;border-radius:10px;background:${vStyle.bg};border:1px solid ${vStyle.border};display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:baseline;gap:10px;">
+            <span style="font-size:28px;font-weight:800;color:${vStyle.text};">${Number(report.overall_score).toFixed(1)}</span>
+            <span style="font-size:13px;color:#cbd5e1;">/ 10</span>
+            ${report.grade ? `<span style="padding:2px 8px;border-radius:999px;background:rgba(15,23,42,0.55);color:${vStyle.text};font-weight:700;font-size:12px;">Grade ${escapeHtml(report.grade)}</span>` : ''}
+          </div>
+          <div style="font-weight:700;font-size:14px;color:${vStyle.text};">${escapeHtml(report.verdict_label || report.verdict || '')}</div>
+        </div>` : '';
+
+      const dimsObj = report.dimension_scores || {};
+      const dimsHtml = Object.keys(dimsObj).length ? `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px;">
+          ${Object.values(dimsObj).map(d => {
+            const sc = Number(d.score || 0);
+            const barColor = sc >= 8 ? '#4ade80' : (sc >= 6 ? '#fbbf24' : '#f87171');
+            return `<div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);border-radius:8px;padding:8px 10px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;margin-bottom:5px;">
+                <span>${escapeHtml(d.label || '')}</span>
+                <b style="color:${barColor};">${sc.toFixed(1)}</b>
+              </div>
+              <div style="height:5px;background:rgba(148,163,184,0.2);border-radius:999px;overflow:hidden;">
+                <div style="height:100%;width:${Math.max(0, Math.min(100, sc * 10))}%;background:${barColor};"></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>` : '';
+
+      const topFixes = (report.top_fixes || []).length ? `
+        <div style="margin:10px 0 12px;padding:10px 12px;border-radius:8px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);">
+          <b style="color:#fbbf24;font-size:13px;">建議上傳前優先處理（Top Fixes）</b>
+          <ul style="margin:6px 0 0;padding-left:18px;color:#e2e8f0;font-size:13px;">
+            ${(report.top_fixes || []).map(f => `<li style="margin:4px 0;">${escapeHtml(f)}</li>`).join('')}
+          </ul>
+        </div>` : '';
+
       const checks = (report.checks || []).filter(item => item.title !== 'Black frames').map(item => `<div style="margin:7px 0;"><b style="color:${statusStyle[item.status] || '#cbd5e1'}">${escapeHtml(String(item.status || 'info').toUpperCase())}</b> · <b>${escapeHtml(item.title)}</b><div style="color:#cbd5e1;margin-left:12px;">${escapeHtml(item.detail)}</div></div>`).join('');
-      const findings = (report.findings || []).map(item => `<li style="margin:7px 0;"><b>${escapeHtml(item.severity || 'info')} · ${escapeHtml(item.title)}</b>: ${escapeHtml(item.detail || '')}${qualityReviewTimestampLink(item)}</li>`).join('') || '<li>No likely spoken narration mismatches reported from the available transcript.</li>';
+      const findings = (report.findings || []).map(item => `<li style="margin:7px 0;"><b>${escapeHtml(item.severity || 'info')} · ${escapeHtml(item.title)}</b>: ${escapeHtml(item.detail || '')}${qualityReviewTimestampLink(item)}</li>`).join('') || '<li>No major issues detected.</li>';
       const suggestions = (report.suggested_manual_checks || []).map(item => `<li>${escapeHtml(item)}</li>`).join('');
       panel.style.display = 'block';
-      panel.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><b style="font-size:16px;color:#ddd6fe;">AI Video Quality Review</b><span style="color:#94a3b8;font-size:12px;">${escapeHtml(report.video_filename || '')} · ${Number(report.duration_seconds || 0).toFixed(1)}s</span></div><div style="margin-top:10px;">${checks}</div><h4 style="margin:14px 0 6px;">AI findings</h4><ul style="margin:0;padding-left:20px;">${findings}</ul><div style="margin-top:6px;color:#94a3b8;font-size:12px;">Timestamp links seek the video player; locations are approximate. Transcript differences that sound the same are not treated as spoken errors.</div><div style="margin-top:6px;color:#94a3b8;font-size:12px;">${escapeHtml(report.transcript_status || '')}</div>${report.transcript ? `<details style="margin-top:8px;"><summary style="cursor:pointer;color:#c4b5fd;">Show recognized transcript</summary><pre style="white-space:pre-wrap;color:#cbd5e1;font:12px/1.5 inherit;">${escapeHtml(report.transcript)}</pre></details>` : ''}<h4 style="margin:14px 0 6px;">Suggested additional checks</h4><ul style="margin:0;padding-left:20px;color:#cbd5e1;">${suggestions}</ul>`;
+      panel.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><b style="font-size:16px;color:#ddd6fe;">AI Video Quality Rating & Review</b><span style="color:#94a3b8;font-size:12px;">${escapeHtml(report.video_filename || '')} · ${Number(report.duration_seconds || 0).toFixed(1)}s</span></div>${scoreBanner}${dimsHtml}${topFixes}<div style="margin-top:10px;">${checks}</div><h4 style="margin:14px 0 6px;">Detailed Findings</h4><ul style="margin:0;padding-left:20px;">${findings}</ul><div style="margin-top:6px;color:#94a3b8;font-size:12px;">Timestamp links seek the video player; locations are approximate.</div><div style="margin-top:6px;color:#94a3b8;font-size:12px;">${escapeHtml(report.transcript_status || '')}</div>${report.transcript ? `<details style="margin-top:8px;"><summary style="cursor:pointer;color:#c4b5fd;">Show recognized transcript</summary><pre style="white-space:pre-wrap;color:#cbd5e1;font:12px/1.5 inherit;">${escapeHtml(report.transcript)}</pre></details>` : ''}<h4 style="margin:14px 0 6px;">Suggested additional checks</h4><ul style="margin:0;padding-left:20px;color:#cbd5e1;">${suggestions}</ul>`;
     }
 
     function showVideoQualityWarning(report) {
@@ -10173,7 +10233,7 @@
         }).join('');
 
         compareGridHtml = `
-          <div style="margin-top:10px; background:#04070e; border:1px solid #1e293b; border-radius:8px; padding:10px;">
+          <div class="callout-style-widget__compare-grid" style="margin-top:10px; background:#04070e; border:1px solid #1e293b; border-radius:8px; padding:10px;">
             <div style="font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
               <span>👀 全部 ${Object.keys(CALLOUT_STYLES_INFO).length} 款訊息風格視覺對比 (點擊卡片即可切換套用)</span>
               <span style="color:#64748b; font-size:10px;">Click card to apply</span>
@@ -10186,23 +10246,23 @@
       }
 
       return `
-        <div style="background:#060a12; border:1px solid #1e293b; border-radius:8px; padding:10px 12px; margin-top:8px;">
+        <div class="callout-style-widget${selectId === 'creator-callout-style' ? ' callout-style-widget--creator' : ''}" style="background:#060a12; border:1px solid #1e293b; border-radius:8px; padding:10px 12px; margin-top:8px;">
           <!-- Quick Chips -->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div class="callout-style-widget__header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span style="font-size:11px; font-weight:700; color:#cbd5e1;">即時樣式切換與預覽 (Live Style Preview):</span>
             <span style="font-size:10px; color:#38bdf8; font-weight:600;">16:9 模擬畫面</span>
           </div>
-          <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
+          <div class="callout-style-widget__chips" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
             ${chipsHtml}
           </div>
 
           <!-- Featured Screen -->
-          <div style="max-width:480px; margin:0 auto;">
+          <div class="callout-style-widget__featured" style="max-width:480px; margin:0 auto;">
             ${renderCalloutStyleScreenHtml(currentVal, false)}
           </div>
 
           <!-- Info Bar -->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:6px; background:#080d16; border:1px solid #1e293b; border-radius:6px; padding:8px 12px;">
+          <div class="callout-style-widget__info" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:6px; background:#080d16; border:1px solid #1e293b; border-radius:6px; padding:8px 12px;">
             <div style="flex:1; min-width:200px;">
               <span style="font-size:12px; font-weight:700; color:#f8fafc;">${activeInfo.name}</span>
               <span style="font-size:11px; color:#38bdf8; margin-left:6px; font-weight:600;">${activeInfo.badge}</span>
@@ -10214,7 +10274,7 @@
           </div>
 
           <!-- Compare All Toggle Button -->
-          <div style="margin-top:8px;">
+          <div class="callout-style-widget__compare-toggle" style="margin-top:8px;">
             <button type="button" class="btn-sec" onclick="toggleCalloutCompareGrid('${selectId}', '${containerId}')"
               style="width:100%; padding:5px 10px; font-size:11px; font-weight:700; color:#93c5fd; background:rgba(59,130,246,0.08); border:1px dashed rgba(59,130,246,0.35); border-radius:5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
               <span>${isExpanded ? `▲ 收合 ${Object.keys(CALLOUT_STYLES_INFO).length} 款樣式對比 (Hide All Styles)` : `🔍 展開 ${Object.keys(CALLOUT_STYLES_INFO).length} 款樣式並排對比 (Compare All Styles)`}</span>
@@ -15063,6 +15123,19 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           const origResText = Array.isArray(origRes) ? `${origRes[0]}×${origRes[1]}` : (origRes || '480p');
           const enhEngine = s.enhanced_engine || enhMeta.engine || 'Real-ESRGAN (4× Super-Resolution)';
           const imgPreviewUrl = s.image_url || (s.image && s.image.path ? `/media/${currentProjectId}/${s.image.path}` : null);
+          const realMediaLabels = {
+            stock_portrait: '真實肖像 / 劇照',
+            authentic_portrait: '真實肖像 / 劇照',
+            celebrity_portrait: '真實肖像 / 劇照',
+            wikimedia: 'Wikimedia 照片',
+            historical_footage: '歷史影像',
+            youtube_snippet: 'YouTube 實拍片段',
+            youtube_screenshot: 'YouTube 截圖',
+            stock: '真實素材',
+            upload: '上傳素材'
+          };
+          const mediaSource = s.media_source || 'ai';
+          const realMediaLabel = realMediaLabels[mediaSource];
 
           bodyHtml += `
             <div class="stage3-scene-card ${hasDiff ? 'has-stage3-diff' : ''}" style="background: #080d16; border: ${hasDiff ? '1.5px solid #f59e0b' : (isAvatarOverlap ? '1.5px solid #8b5cf6' : (isEnhanced ? '1.5px solid #10b981' : '1px solid var(--card-border)'))}; ${hasDiff ? 'box-shadow: 0 0 16px rgba(245, 158, 11, 0.15);' : (isAvatarOverlap ? 'box-shadow: 0 0 14px rgba(139, 92, 246, 0.12);' : (isEnhanced ? 'box-shadow: 0 0 12px rgba(16, 185, 129, 0.12);' : ''))} border-radius: 8px; padding: 14px;">
@@ -15094,6 +15167,13 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                     ${diffObj.review_feedback ? `<div style="margin-top:6px; font-size:11.5px; color:#38bdf8; background:rgba(56,189,248,0.1); padding:4px 8px; border-radius:4px;"><b>💬 審核意見:</b> ${escapeHtml(diffObj.review_feedback)}</div>` : ''}
                   </div>
                 ` : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;background:${realMediaLabel ? 'rgba(16,185,129,.08)' : 'rgba(15,23,42,.45)'};border:1px solid ${realMediaLabel ? 'rgba(16,185,129,.35)' : '#1e293b'};border-radius:6px;padding:9px 10px;margin-bottom:10px;">
+                ${realMediaLabel && imgPreviewUrl ? `<img src="${escapeHtml(imgPreviewUrl)}" alt="Scene ${s.scene_id} assigned real media" style="width:112px;height:64px;object-fit:cover;border-radius:4px;background:#000;flex-shrink:0;" onerror="this.style.display='none';">` : ''}
+                <div style="min-width:0;">
+                  <div style="font-size:11px;font-weight:700;color:${realMediaLabel ? '#6ee7b7' : '#94a3b8'};">${realMediaLabel ? `✓ 已指派：${realMediaLabel}` : '尚未指派真實照片；將使用 AI 生成'}</div>
+                  ${realMediaLabel ? `<div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(s.search_keyword || s.image?.meta?.filename || '已套用素材')}</div>${imgPreviewUrl ? `<a href="${escapeHtml(imgPreviewUrl)}" target="_blank" style="font-size:10px;color:#38bdf8;">開啟場景素材 ↗</a>` : '<div style="font-size:10px;color:#fbbf24;margin-top:3px;">素材預覽尚未就緒</div>'}` : ''}
+                </div>
               </div>
               ${isEnhanced ? `
                 <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; padding: 8px 12px; margin-top: 8px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
