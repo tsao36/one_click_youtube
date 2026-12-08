@@ -15122,7 +15122,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           const origRes = s.original_resolution || enhMeta.original_size || (s.image && s.image.meta && (s.image.meta.original_width ? [s.image.meta.original_width, s.image.meta.original_height] : (s.image.meta.width ? [s.image.meta.width, s.image.meta.height] : null)));
           const origResText = Array.isArray(origRes) ? `${origRes[0]}×${origRes[1]}` : (origRes || '480p');
           const enhEngine = s.enhanced_engine || enhMeta.engine || 'Real-ESRGAN (4× Super-Resolution)';
-          const imgPreviewUrl = s.image_url || (s.image && s.image.path ? `/media/${currentProjectId}/${s.image.path}` : null);
+          const imgPreviewUrl = s.image_url || (s.image && s.image.path ? `/media/${currentProjectId}/${s.image.path}` : (s.media_source && s.media_source !== 'ai' ? `/media/${currentProjectId}/images/scene_${String(s.scene_id).padStart(3, '0')}.png` : null));
           const realMediaLabels = {
             stock_portrait: '真實肖像 / 劇照',
             authentic_portrait: '真實肖像 / 劇照',

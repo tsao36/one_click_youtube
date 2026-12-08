@@ -304,11 +304,15 @@ DISALLOWED_CLIP_TITLE_PATTERNS = [
 
 def _character_is_relevant_to_scene(char: dict[str, Any], scene: Any) -> tuple[bool, str]:
     """Require a character identity in the scene before applying that character's media."""
-    char_tokens = [
-        token.strip()
-        for token in [char.get("name"), char.get("original_name")] + (char.get("aliases") or [])
-        if isinstance(token, str) and len(token.strip()) >= 2
-    ]
+    char_tokens = []
+    for token in [char.get("name"), char.get("original_name")] + (char.get("aliases") or []):
+        if not isinstance(token, str):
+            continue
+        char_tokens.extend(
+            part.strip()
+            for part in re.split(r"[/|｜（()）]+", token)
+            if len(part.strip()) >= 2
+        )
     if not char_tokens:
         return False, "Character has no name or aliases to match"
 
