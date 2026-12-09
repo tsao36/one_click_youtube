@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 from google.auth.transport.requests import Request
+from google_auth_httplib2 import AuthorizedHttp
 from google.oauth2.credentials import Credentials
+import httplib2
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import Resource, build
 from googleapiclient.errors import HttpError
@@ -88,6 +90,23 @@ _auth_state: dict[str, Any] = {
 
 _upload_lock = threading.Lock()
 active_uploads: dict[str, dict[str, Any]] = {}
+_upload_cancel_events: dict[str, threading.Event] = {}
+
+
+class UploadCancelled(Exception):
+    """Raised when the user asks to stop an upload between transfer chunks."""
+
+
+def _mark_upload_cancelled(project_id: str) -> None:
+    with _upload_lock:
+        state = active_uploads.get(project_id, {})
+        state.update({
+            "status": "cancelled",
+            "completed_at": datetime.now().isoformat(),
+            "error": None,
+        })
+        active_uploads[project_id] = state
+    log.info("YouTube upload cancelled for project %s", project_id)
 
 
 def ensure_youtube_dir() -> Path:
@@ -162,7 +181,11 @@ def get_youtube_service() -> Optional[Resource]:
     if not creds:
         return None
     try:
-        return build("youtube", "v3", credentials=creds)
+        # Bound each API request so a stalled network cannot leave uploads pending forever.
+        http = AuthorizedHttp(creds, http=httplib2.Http(timeout=90))
+        # YouTube resumable uploads use 308 to mean "Resume Incomplete", not a redirect.
+        http.http.redirect_codes = tuple(code for code in http.http.redirect_codes if code != 308)
+        return build("youtube", "v3", http=http)
     except Exception as e:
         log.error("Failed to build YouTube service: %s", e)
         return None
@@ -902,6 +925,7 @@ def _upload_video_worker(
     category_id: str,
     upload_thumbnail: bool,
     thumbnail_path: Optional[str],
+    cancel_event: threading.Event,
 ) -> None:
     """Background worker that performs the resumable video upload to YouTube."""
     global active_uploads
@@ -911,7 +935,14 @@ def _upload_video_worker(
     tags = [normalize_to_taiwan_mandarin(t) for t in (tags or [])]
     description = _append_upload_hashtags(description, tags)
 
+    if cancel_event.is_set():
+        _mark_upload_cancelled(project_id)
+        return
+
     service = get_youtube_service()
+    if cancel_event.is_set():
+        _mark_upload_cancelled(project_id)
+        return
     if not service:
         with _upload_lock:
             active_uploads[project_id] = {
@@ -953,6 +984,9 @@ def _upload_video_worker(
 
     file_size = video_abs.stat().st_size
     channel_info = get_channel_info() or {}
+    if cancel_event.is_set():
+        _mark_upload_cancelled(project_id)
+        return
 
     with _upload_lock:
         active_uploads[project_id] = {
@@ -1005,8 +1039,26 @@ def _upload_video_worker(
             )
 
             response = None
+            next_progress_log = 5
             while response is None:
-                upload_status, response = insert_request.next_chunk()
+                if cancel_event.is_set():
+                    raise UploadCancelled()
+                transport_attempt = 0
+                while True:
+                    try:
+                        upload_status, response = insert_request.next_chunk(num_retries=4)
+                        break
+                    except (httplib2.HttpLib2Error, OSError, TimeoutError) as ex:
+                        if transport_attempt >= 3:
+                            raise
+                        transport_attempt += 1
+                        delay = min(2 ** transport_attempt, 8)
+                        log.warning(
+                            "YouTube upload transport stalled for project %s; retry %d/3 in %ds: %s",
+                            project_id, transport_attempt, delay, ex,
+                        )
+                        if cancel_event.wait(delay):
+                            raise UploadCancelled()
                 if upload_status:
                     bytes_uploaded = upload_status.resumable_progress
                     progress = int((bytes_uploaded / file_size) * 100)
@@ -1014,6 +1066,15 @@ def _upload_video_worker(
                         if project_id in active_uploads:
                             active_uploads[project_id]["progress_percent"] = min(99, progress)
                             active_uploads[project_id]["bytes_uploaded"] = bytes_uploaded
+                    if progress >= next_progress_log:
+                        log.info(
+                            "YouTube upload progress for project %s: %d%% (%.1f / %.1f MB)",
+                            project_id,
+                            min(99, progress),
+                            bytes_uploaded / (1024 * 1024),
+                            file_size / (1024 * 1024),
+                        )
+                        next_progress_log = progress + 5
         finally:
             # Explicitly close file descriptor so Windows releases file lock immediately
             if hasattr(media, "_fd") and media._fd and not media._fd.closed:
@@ -1097,6 +1158,8 @@ def _upload_video_worker(
                 "error": None,
             }
 
+    except UploadCancelled:
+        _mark_upload_cancelled(project_id)
     except HttpError as he:
         error_msg = f"YouTube API Error ({he.resp.status}): {he.error_details if hasattr(he, 'error_details') else str(he)}"
         log.error("YouTube upload failed for project %s: %s", project_id, error_msg)
@@ -1138,8 +1201,19 @@ def start_video_upload(
     with _upload_lock:
 
         current = active_uploads.get(project_id)
-        if current and current.get("status") == "uploading":
+        if current and current.get("status") in ("starting", "uploading"):
             return {"status": "already_uploading", "details": current}
+
+        active_uploads[project_id] = {
+            "status": "starting",
+            "progress_percent": 0,
+            "bytes_uploaded": 0,
+            "total_bytes": None,
+            "started_at": datetime.now().isoformat(),
+            "error": None,
+        }
+        cancel_event = threading.Event()
+        _upload_cancel_events[project_id] = cancel_event
 
     thread = threading.Thread(
         target=_upload_video_worker,
@@ -1152,12 +1226,44 @@ def start_video_upload(
             category_id,
             upload_thumbnail,
             thumbnail_path,
+            cancel_event,
         ),
         daemon=True,
     )
-    thread.start()
+    try:
+        thread.start()
+    except Exception as e:
+        with _upload_lock:
+            active_uploads[project_id] = {
+                "status": "failed",
+                "progress_percent": 0,
+                "error": f"Could not start YouTube upload worker: {e}",
+                "completed_at": datetime.now().isoformat(),
+            }
+        raise
 
     return {"status": "started", "project_id": project_id}
+
+
+def cancel_video_upload(project_id: str) -> dict[str, Any]:
+    """Request cancellation of an active upload; the current 4 MB chunk may finish first."""
+    with _upload_lock:
+        current = active_uploads.get(project_id)
+        if not current:
+            return {"status": "idle"}
+        status = current.get("status")
+        if status == "cancelling":
+            return {"status": "cancelling"}
+        if status not in ("starting", "uploading"):
+            return {"status": status or "idle"}
+        cancel_event = _upload_cancel_events.get(project_id)
+        if not cancel_event:
+            return {"status": "failed", "error": "Upload cancellation is unavailable for this worker."}
+        cancel_event.set()
+        current["status"] = "cancelling"
+        current["cancel_requested_at"] = datetime.now().isoformat()
+    log.info("YouTube upload cancellation requested for project %s", project_id)
+    return {"status": "cancelling"}
 
 
 def get_upload_status(project_id: str) -> dict[str, Any]:
