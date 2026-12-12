@@ -60,7 +60,7 @@ from rendering.ffmpeg_renderer import project_timeline
 from rendering.transitions import total_length
 
 
-def _creator_json_dossier(raw: str) -> tuple[dict, dict] | None:
+def _creator_json_dossier(raw: str, *, preserve_narration: bool = False) -> tuple[dict, dict] | None:
     """Return compatible research and script artifacts from a Creator JSON dossier."""
     if not raw:
         return None
@@ -102,8 +102,9 @@ def _creator_json_dossier(raw: str) -> tuple[dict, dict] | None:
     if not sections:
         return None
 
-    for section in sections:
-        section["text"] = normalize_spoken_narration(strip_narration_timing_headers(section["text"]))
+    if not preserve_narration:
+        for section in sections:
+            section["text"] = normalize_spoken_narration(strip_narration_timing_headers(section["text"]))
     sections = [section for section in sections if section["text"]]
     if not sections:
         return None
@@ -1758,125 +1759,142 @@ class DocumentaryPipeline(BasePipeline):
 
 
 
-                    search_term = getattr(s, "search_keyword", None) or s.narration
-
-
-
-                    self.p.activity(f"Stage 5/10: Fetching Wikimedia photo for '{search_term}' (scene {s.scene_id})...")
-
-
+                    original_search_term = getattr(s, "search_keyword", None) or s.narration
+                    search_term = original_search_term
+                    self.p.activity(f"Preparing a subject-focused photo search for scene {s.scene_id}...")
 
                     try:
+                        from providers.stock_client import download_media_file, format_stock_image
+                        from core.media_relevance import (
+                            refine_scene_search_keyword, search_scene_photo_pages,
+                            resolve_scene_photo_urls, verify_scene_photo_candidates, search_reference_photos,
+                        )
 
+                        search_term = refine_scene_search_keyword(
+                            s.narration or "",
+                            s.visual_description or "",
+                            original_search_term,
+                            self.p.data.topic or "",
+                        ) or original_search_term
+                        if search_term != original_search_term:
+                            s.search_keyword = search_term
+                            self.p.save_scenes()
+                            log.info("Scene %d photo query refined from %r to subject-first query %r", s.scene_id, original_search_term, search_term)
 
-
-                        from providers.stock_client import search_wikimedia, search_stock_media, download_media_file, format_stock_image, extract_stock_search_keywords
-
-
-
+                        self.p.activity(f"Stage 5/10: Searching photos for '{search_term}' (scene {s.scene_id})...")
                         w_target = int(self.p.settings.get("images", {}).get("width", 1920))
-
-
-
                         h_target = int(self.p.settings.get("images", {}).get("height", 1080))
+                        # Let grounded LLM web search discover sources across the open web;
+                        # extract image URLs from those real pages, then verify the pixels with Gemini Vision.
+                        scene_args = (search_term, s.narration or "", s.visual_description or "", self.p.data.topic or "")
+                        candidates = search_reference_photos(*scene_args)
+                        if not candidates:
+                            candidates = resolve_scene_photo_urls(search_scene_photo_pages(*scene_args, limit=8))
+                        unique_candidates = []
+                        seen_candidate_urls = set()
+                        for candidate in candidates:
+                            media_url = candidate.get("media_url")
+                            if media_url and media_url not in seen_candidate_urls:
+                                seen_candidate_urls.add(media_url)
+                                unique_candidates.append(candidate)
+                        candidates = unique_candidates[:8]
 
+                        downloaded_candidates = []
+                        candidate_temp_paths = []
+                        for candidate_index, candidate in enumerate(candidates):
+                            if not pick_best_media_candidate(
+                                [candidate], s.scene_id, media_registry,
+                                min_distance=DEFAULT_MIN_SCENE_DISTANCE,
+                            ):
+                                continue
+                            candidate_path = img_path.with_name(f"{img_path.stem}_verify_{candidate_index:02d}.jpg")
+                            try:
+                                download_media_file(candidate.get("thumbnail_url") or candidate["media_url"], candidate_path)
+                                if candidate_path.exists() and candidate_path.stat().st_size > 1000:
+                                    downloaded_candidates.append({**candidate, "path": str(candidate_path)})
+                                    candidate_temp_paths.append(candidate_path)
+                                else:
+                                    candidate_path.unlink(missing_ok=True)
+                            except Exception as candidate_err:
+                                log.debug("Could not download scene %d photo candidate %r: %s", s.scene_id, candidate.get("title"), candidate_err)
+                                candidate_path.unlink(missing_ok=True)
 
+                        verified_candidates = []
+                        if downloaded_candidates:
+                            try:
+                                checks = verify_scene_photo_candidates(
+                                    downloaded_candidates,
+                                    s.narration or "",
+                                    s.visual_description or "",
+                                    self.p.data.topic or "",
+                                    minimum_score=8,
+                                )
+                                verified_candidates = [
+                                    {**downloaded_candidates[check["index"]], "verification": check}
+                                    for check in checks if check.get("direct_match")
+                                ]
+                            except Exception as verify_err:
+                                log.warning("AI photo relevance check failed for scene %d; rejecting online candidates: %s", s.scene_id, verify_err)
 
-                        wiki_res = search_wikimedia(search_term, media_type="image", limit=5)
-
-
-
-                        if not wiki_res:
-
-
-
-                            cand_kws = extract_stock_search_keywords(search_term)
-
-
-
-                            for ckw in cand_kws:
-
-
-
-                                wiki_res = search_wikimedia(ckw, media_type="image", limit=5)
-
-
-
-                                if wiki_res:
-
-
-
-                                    break
-
-
-
-                        if not wiki_res:
-
-
-
-                            wiki_res = search_stock_media(search_term, media_type="image", limit=5)
-
-
-
-
-
-
-
-                        if wiki_res:
-                            chosen = pick_best_media_candidate(
-                                wiki_res, s.scene_id, media_registry, min_distance=DEFAULT_MIN_SCENE_DISTANCE
+                        chosen_record = max(
+                            verified_candidates,
+                            key=lambda item: item["verification"]["score"],
+                            default=None,
+                        )
+                        if chosen_record:
+                            chosen = chosen_record
+                            temp_dl = img_path.with_name(f"{img_path.stem}_wiki_raw.jpg")
+                            download_media_file(chosen["media_url"], temp_dl)
+                            format_stock_image(temp_dl, img_path, target_w=w_target, target_h=h_target)
+                            temp_dl.unlink(missing_ok=True)
+                            if img_path.exists() and img_path.stat().st_size > 1000:
+                                merged_meta = dict(existing_img_meta)
+                                merged_meta.update({
+                                    "provider": "stock",
+                                    "source": chosen.get("source", "wikimedia"),
+                                    "search_keyword": search_term,
+                                    "title": chosen.get("title", ""),
+                                    "author": chosen.get("author", ""),
+                                    "license": chosen.get("license", "Unknown; check source page terms"),
+                                    "url": chosen.get("media_url", ""),
+                                    "source_page_url": chosen.get("source_url", chosen.get("page_url", "")),
+                                    "media_source": "online_photo",
+                                    "is_stock": True,
+                                    "visual_relevance": {
+                                        "verified": True,
+                                        "model": "Gemini Vision",
+                                        **chosen["verification"],
+                                    },
+                                })
+                                merged_meta["takes"] = prev_img_takes
+                                s.image.status = Status.COMPLETED
+                                s.image.path = self.p.rel(img_path)
+                                s.image.meta = merged_meta
+                                s.image.error = None
+                                generated = True
+                                cid = extract_canonical_media_id(chosen.get("media_url"))
+                                if cid:
+                                    media_registry.setdefault(cid, []).append(s.scene_id)
+                                log.info(
+                                    "Scene %d accepted visually verified photo for %r: %s (score %s/10; %s)",
+                                    s.scene_id, search_term, chosen.get("title"),
+                                    chosen["verification"]["score"], chosen["verification"]["visible_subject"],
+                                )
+                        else:
+                            log.info(
+                                "No online photo passed visual relevance verification for scene %d (%r); falling back to AI image generation.",
+                                s.scene_id, search_term,
                             )
-                            if not chosen:
-                                log.info("All Wikimedia candidates for '%s' are in cooldown. Falling back to AI image generation for scene %d.", search_term, s.scene_id)
-                            else:
-                                temp_dl = img_path.with_name(f"{img_path.stem}_wiki_raw.jpg")
-                                download_media_file(chosen["media_url"], temp_dl)
-                                format_stock_image(temp_dl, img_path, target_w=w_target, target_h=h_target)
-                                if temp_dl.exists():
-                                    try:
-                                        temp_dl.unlink()
-                                    except Exception:
-                                        pass
-
-                                if img_path.exists() and img_path.stat().st_size > 1000:
-                                    merged_meta = dict(existing_img_meta)
-                                    merged_meta.update({
-                                        "provider": "stock",
-                                        "source": chosen.get("source", "wikimedia"),
-                                        "search_keyword": search_term,
-                                        "title": chosen.get("title", ""),
-                                        "author": chosen.get("author", "Wikimedia Contributor"),
-                                        "license": chosen.get("license", "CC / Public Domain"),
-                                        "url": chosen.get("media_url", ""),
-                                        "media_source": "wikimedia",
-                                        "is_stock": True,
-                                    })
-                                    merged_meta["takes"] = prev_img_takes
-                                    s.image.status = Status.COMPLETED
-                                    s.image.path = self.p.rel(img_path)
-                                    s.image.meta = merged_meta
-                                    s.image.error = None
-                                    generated = True
-                                    cid = extract_canonical_media_id(chosen.get("media_url"))
-                                    if cid:
-                                        media_registry.setdefault(cid, []).append(s.scene_id)
-                                    log.info("Scene %d successfully sourced Wikimedia image for '%s': %s",
-                                             s.scene_id, search_term, chosen.get("title"))
+                        for candidate_path in candidate_temp_paths:
+                            candidate_path.unlink(missing_ok=True)
                     except Exception as wiki_err:
+                        log.warning("Wikimedia photo sourcing failed for scene %d (%r); falling back to primary AI model: %s", s.scene_id, search_term, wiki_err)
 
-
-
-                        log.warning("Wikimedia fetch failed for scene %d ('%s'): %s; falling back to primary AI model",
-
-
-
-                                    s.scene_id, search_term, wiki_err)
-
-
-
-
-
-
+                if not generated and (existing_img_meta.get("is_stock") or existing_img_meta.get("provider") == "stock"):
+                    for source_key in ("source", "title", "author", "license", "url", "media_url", "media_source", "is_stock", "visual_relevance"):
+                        existing_img_meta.pop(source_key, None)
+                    if getattr(s, "media_source", "ai") in ("wikimedia", "stock", "stock_photos", "youtube_snippet", "youtube_screenshot"):
+                        s.media_source = "ai"
 
                 gemini_depleted = False
                 flux_depleted = False
