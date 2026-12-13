@@ -319,8 +319,9 @@
                 ⚠️ No presenter scenes are currently designated in this project.
               </div>
               <div style="font-size:11px; color:#94a3b8;">
-                Tip: You can enable "🎭 虛擬主播出鏡 (Talking Avatar)" on any scene card in Stage Studio or Scene Editor first.
+                Add the selected avatar to the intro, middle, and ending scenes, then generate lip-sync clips and rebuild the video.
               </div>
+              ${cachedRaAvatars.length ? '<button type="button" class="btn-primary" data-ui-click="quick_setup_presenter_and_render" style="margin-top:10px;background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:#8b5cf6;font-weight:700;">✨ Add Presenter & Re-render (Intro · Middle · End)</button>' : '<div style="font-size:11px;color:#fca5a5;margin-top:8px;">Create an avatar profile before setting up presenter scenes.</div>'}
             `;
           }
         }
@@ -336,6 +337,63 @@
 
       } catch (err) {
         if (diagBox) diagBox.innerHTML = `<span style="color:#f87171;">Failed to inspect project: ${err.message}</span>`;
+      }
+    }
+
+    async function quickSetupPresenterAndRerender() {
+      const pid = resolveActiveProjectId();
+      const avatar = document.getElementById('ra-avatar-profile')?.value;
+      const btn = document.querySelector('[data-ui-click="quick_setup_presenter_and_render"]');
+      if (!pid) return alert('Please select a project first.');
+      if (!avatar) return alert('Please select an avatar profile first.');
+
+      const avatarObj = cachedRaAvatars.find(a => a.name === avatar);
+      const avatarLabel = avatarObj?.display_name || avatar;
+      if (!window.confirm(`Apply ${avatarLabel} to the intro, middle, and ending scenes, generate lip-sync clips, and rebuild the video? Existing narration audio will be kept. The avatar engine may use Fal.ai credits.`)) return;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Setting up presenter…';
+      }
+      try {
+        const projectData = await apiJson(`/api/projects/${pid}`);
+        if ((projectData.project?.state || '').toLowerCase() === 'running') {
+          throw new Error('This project is already running. Wait for it to finish before starting avatar generation.');
+        }
+
+        const placement = await apiJson(`/api/projects/${pid}/apply_presenter_placement`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ placement: 'intro_middle_outro', avatar_profile: avatar })
+        });
+        if (!placement.presenter_scenes_count) {
+          throw new Error('No eligible presenter scenes were found. Check that the project has scenes that are not manual uploads.');
+        }
+
+        const result = await apiJson(`/api/projects/${pid}/rerender_avatar_clips`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            avatar_profile: avatar,
+            scene_ids: null,
+            voice_profile: 'keep',
+            voice_scope: 'presenter'
+          })
+        });
+        if (result.status === 'already_running') {
+          throw new Error('This project is already running. Wait for it to finish before starting avatar generation.');
+        }
+
+        closeRerenderAvatarModal();
+        startPolling();
+        alert(`🚀 Presenter scenes configured and avatar lip-sync render started for ${placement.presenter_scenes_count} scene(s). Existing narration audio is preserved.`);
+      } catch (err) {
+        alert('Presenter setup failed: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '✨ Add Presenter & Re-render (Intro · Middle · End)';
+        }
       }
     }
 
@@ -20591,6 +20649,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         if (cfg.bg_source) bgSel.value = cfg.bg_source;
 
         document.getElementById('ts-template').value = cfg.template || 'editorial_chill';
+        const jpControls = document.getElementById('ts-japanese-controls');
+        if (jpControls) jpControls.style.display = cfg.template === 'japanese_editorial' ? 'block' : 'none';
         document.getElementById('ts-color-preset').value = cfg.color_preset || 'random';
         if (document.getElementById('ts-font-family') && cfg.font_family) {
           document.getElementById('ts-font-family').value = cfg.font_family;
@@ -20602,6 +20662,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           document.getElementById('ts-primary-color').value = cfg.primary_color;
         }
         if (cfg.secondary_color && document.getElementById('ts-secondary-color')) document.getElementById('ts-secondary-color').value = cfg.secondary_color;
+        [['bg-color', 'japanese_background_color'], ['accent-color', 'japanese_accent_color'], ['title-scale', 'japanese_title_scale'], ['photo-size', 'japanese_photo_size'], ['photo-x', 'japanese_photo_center_x'], ['photo-y', 'japanese_photo_center_y']].forEach(([id, key]) => {
+          const input = document.getElementById(`ts-jp-${id}`);
+          if (input && cfg[key] !== undefined) input.value = cfg[key];
+        });
         [['title', 'title_backdrop_opacity'], ['subtext', 'subtext_backdrop_opacity']].forEach(([kind, key]) => {
           const value = cfg[key] ?? 0;
           const input = document.getElementById(`ts-${kind}-backdrop`);
@@ -20834,6 +20898,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     function onThumbnailTemplateChange() {
       const tmpl = document.getElementById('ts-template').value;
+      const jpControls = document.getElementById('ts-japanese-controls');
+      if (jpControls) jpControls.style.display = tmpl === 'japanese_editorial' ? 'block' : 'none';
       const castDiv = document.getElementById('ts-cast-inputs');
       const stdDiv = document.getElementById('ts-standard-inputs');
       if (tmpl === 'cinematic_cast') {
@@ -20890,6 +20956,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           subtext_backdrop_opacity: parseInt(document.getElementById('ts-subtext-backdrop')?.value || '0', 10),
           kicker_color: isRandom ? null : (THUMB_COLOR_MAP[presetVal] ? null : primaryColorVal),
           random_color: isRandom,
+          japanese_background_color: document.getElementById('ts-jp-bg-color')?.value || '#ffcf12',
+          japanese_accent_color: document.getElementById('ts-jp-accent-color')?.value || '#f02a91',
+          japanese_title_scale: parseFloat(document.getElementById('ts-jp-title-scale')?.value || '1'),
+          japanese_photo_size: parseInt(document.getElementById('ts-jp-photo-size')?.value || '570', 10),
+          japanese_photo_center_x: parseInt(document.getElementById('ts-jp-photo-x')?.value || '650', 10),
+          japanese_photo_center_y: parseInt(document.getElementById('ts-jp-photo-y')?.value || '300', 10),
           font_family: document.getElementById('ts-font-family') ? document.getElementById('ts-font-family').value : 'jf-openhuninn-2.1',
           font_weight: document.getElementById('ts-font-weight') ? document.getElementById('ts-font-weight').value : 'bold',
           top_kicker: shouldClearText ? '' : topKicker,

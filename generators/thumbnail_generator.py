@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import random
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 from core.config import ROOT
 
@@ -91,6 +91,29 @@ COLOR_PRESETS = {
     },
 }
 
+JAPANESE_BANNER_TEMPLATES = {
+    "japanese_lifestyle": {
+        "id": "japanese_lifestyle", "name": "日系留白生活誌",
+        "description": "Warm white editorial frame, wide landscape photo, large headline in a white masthead.",
+    },
+    "japanese_portrait": {
+        "id": "japanese_portrait", "name": "日系清透人像",
+        "description": "Powder-blue copy panel on the left, full-height portrait on the right, airy spacing.",
+    },
+    "japanese_product": {
+        "id": "japanese_product", "name": "日系極簡商品",
+        "description": "Centered product photo in a rounded landscape card, cream background and a short centered headline.",
+    },
+    "japanese_retro": {
+        "id": "japanese_retro", "name": "日系昭和復古直排",
+        "description": "Warm parchment, vertical Traditional Chinese display title on the left, framed photo on the right.",
+    },
+    "japanese_promo": {
+        "id": "japanese_promo", "name": "日系撞色促銷",
+        "description": "Bold red diagonal panel, oversized high-contrast headline, big photo on the left and a small round badge.",
+    },
+}
+
 TEMPLATES = {
     "editorial_chill": {
         "id": "editorial_chill",
@@ -142,6 +165,7 @@ TEMPLATES = {
         "name": "日本風格",
         "description": "亮黃放射線、網點、圓形主視覺與白邊特粗標題，搭配桃紅字幕帶",
     },
+    **JAPANESE_BANNER_TEMPLATES,
     "bottom_bar": {
         "id": "bottom_bar",
         "name": "全幅底部色塊標題風 (Bottom Bar)",
@@ -224,6 +248,8 @@ def generate_ai_thumbnail_candidates(project, provider_name: str, count: int = 3
             "into two oversized, slightly tilted black captions outlined in white, overlapping opposite "
             "edges of the circle. Set a concise supporting phrase on a hot-pink bottom strap."
         )
+    elif template in JAPANESE_BANNER_TEMPLATES:
+        composition = JAPANESE_BANNER_TEMPLATES[template]["description"]
     else:
         composition = (
             "Create a compelling cinematic documentary composition, landscape 16:9, clear focal "
@@ -1026,19 +1052,27 @@ def _render_youtube_editorial(canvas: Image.Image, bg_processed: Image.Image, co
 
 
 def _render_japanese_editorial(canvas: Image.Image, config: dict[str, Any]) -> None:
-    ink, paper, yellow = "#131014", "#fffaf3", "#ffcf12"
-    diameter = 570
-    photo = ImageOps.fit(canvas.convert("RGB"), (diameter, diameter))
+    ink, paper = "#131014", "#fffaf3"
+    yellow = config.get("japanese_background_color") or "#ffcf12"
+    accent = config.get("japanese_accent_color") or "#f02a91"
+    bg_rgb = ImageColor.getrgb(yellow)
+    ray_color = "#" + "".join(f"{round(channel * 0.82):02x}" for channel in bg_rgb)
+    diameter = max(400, min(700, int(config.get("japanese_photo_size", 570))))
+    photo = ImageOps.fit(canvas.convert("RGB"), (diameter, diameter), centering=(
+        max(0.0, min(1.0, float(config.get("japanese_photo_x", 0.5)))),
+        max(0.0, min(1.0, float(config.get("japanese_photo_y", 0.5)))),
+    ))
     photo = ImageEnhance.Color(ImageOps.autocontrast(photo, cutoff=1)).enhance(1.12)
     draw = ImageDraw.Draw(canvas)
     draw.rectangle((0, 0, THUMB_W, THUMB_H), fill=yellow)
-    cx, cy = 650, 300
+    cx = max(diameter // 2 + 12, min(THUMB_W - diameter // 2 - 12, int(config.get("japanese_photo_center_x", 650))))
+    cy = max(diameter // 2 + 12, min(THUMB_H - diameter // 2 - 12, int(config.get("japanese_photo_center_y", 300))))
     for angle in range(0, 360, 18):
         points = []
         for radius, offset in ((270, 0), (900, -1.5), (900, 2)):
             theta = math.radians(angle + offset)
             points.append((cx + radius * math.cos(theta), cy + radius * math.sin(theta)))
-        draw.polygon(points, fill="#ffab14")
+        draw.polygon(points, fill=ray_color)
     for y in range(0, 610, 22):
         for x in range((y // 22 % 2) * 11, THUMB_W, 22):
             distance = math.hypot(x - cx, y - cy)
@@ -1079,7 +1113,7 @@ def _render_japanese_editorial(canvas: Image.Image, config: dict[str, Any]) -> N
             midpoint = min(spaces, key=lambda i: abs(i-midpoint))
     else:
         midpoint = len(title)
-    height = max(60, min(259, round(213 * float(config.get("title_scale", 1)))))
+    height = max(60, min(310, round(213 * float(config.get("japanese_title_scale", config.get("title_scale", 1))))))
     caption(title[:midpoint].strip(), (14, 104, 590, height), -6)
     caption(title[midpoint:].strip(), (700, 346, 567, height), 7)
     kicker = (config.get("top_kicker") or "").strip()
@@ -1094,7 +1128,7 @@ def _render_japanese_editorial(canvas: Image.Image, config: dict[str, Any]) -> N
     badge = (config.get("duration_badge") or "").strip()
     if strap:
         draw.rectangle((0, 595, THUMB_W, THUMB_H), fill=ink)
-        draw.rectangle((0, 604, THUMB_W, 706), fill="#f02a91")
+        draw.rectangle((0, 604, THUMB_W, 706), fill=accent)
         caption(strap, (20, 608, 1080 if badge else 1240, 92))
     if badge:
         draw.rounded_rectangle((1110, 642, 1266, 704), radius=7, fill=paper, outline=ink, width=4)
