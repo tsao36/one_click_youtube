@@ -3355,6 +3355,11 @@
               <select id="set-thumb-template" data-ui-change="static_175">
                 <option value="editorial_chill">潮流雜誌大字風 (Editorial Chill Lab)</option>
                 <option value="japanese_editorial">日本風格</option>
+                <option value="japanese_lifestyle">日系留白生活誌</option>
+                <option value="japanese_portrait">日系清透人像</option>
+                <option value="japanese_product">日系極簡商品</option>
+                <option value="japanese_retro">日系昭和復古直排</option>
+                <option value="japanese_promo">日系撞色促銷</option>
                 <option value="cinematic_cast">電影雙側全明星卡司風 (Cinematic Ensemble Cast — 台灣電影同款)</option>
                 <option value="hiphop_mv_3d">嘻哈MV 3D立體字卡風 (Dr. Beauty 3D)</option>
                 <option value="indie_mv_film">獨立樂團電影字卡風 (Indie MV Film — 美秀同款)</option>
@@ -4202,7 +4207,7 @@
                   <option value="light">極簡細體 (Editorial Light)</option>
                 </select>
               </div>
-              <div style="display:flex; align-items:center;">
+              <div id="ts-subject-overlap-controls" style="display:flex; align-items:center;">
                 <label style="font-size:12px; color:#e2e8f0; display:flex; align-items:center; gap:6px; cursor:pointer;">
                   <input type="checkbox" id="ts-subject-overlap" checked data-ui-change="static_244">
                   <span>人像前景疊字景深</span>
@@ -4250,6 +4255,11 @@
               <select id="ts-template" data-ui-change="static_250" style="width:100%; font-size:12px; padding:7px 8px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:6px;">
                 <option value="editorial_chill">潮流雜誌大字風 (Editorial Chill Lab — 範例同款)</option>
                 <option value="japanese_editorial">日本風格</option>
+                <option value="japanese_lifestyle">日系留白生活誌</option>
+                <option value="japanese_portrait">日系清透人像</option>
+                <option value="japanese_product">日系極簡商品</option>
+                <option value="japanese_retro">日系昭和復古直排</option>
+                <option value="japanese_promo">日系撞色促銷</option>
                 <option value="cinematic_cast">電影雙側全明星卡司風 (Cinematic Ensemble Cast — 台灣電影同款)</option>
                 <option value="hiphop_mv_3d">嘻哈MV 3D立體字卡風 (Dr. Beauty 3D 範例同款)</option>
                 <option value="indie_mv_film">獨立樂團電影字卡風 (Indie MV Film — 美秀集團同款)</option>
@@ -4276,7 +4286,7 @@
                   <option value="magazine_white">⚪ 極簡雜誌白 (#FFFFFF)</option>
                 </select>
                 <input type="color" id="ts-primary-color" value="#00E626" data-ui-change="static_252" style="width:36px; height:32px; padding:0; border:1px solid #334155; border-radius:6px; background:transparent; cursor:pointer;" title="自訂主標題顏色">
-                <label for="ts-secondary-color" style="font-size:11px; color:#cbd5e1; white-space:nowrap;">副標</label>
+                <label id="ts-secondary-color-label" for="ts-secondary-color" style="font-size:11px; color:#cbd5e1; white-space:nowrap;">副標</label>
                 <input type="color" id="ts-secondary-color" value="#FFFFFF" data-ui-change="static_252" style="width:36px; height:32px; padding:0; border:1px solid #334155; border-radius:6px; background:transparent; cursor:pointer;" title="自訂副標文字顏色">
                 <button type="button" class="btn-sec" data-ui-click="static_253" id="btn-ts-random-color" style="padding:6px 10px; font-size:12px; font-weight:700; border-color:#00e626; color:#4ade80; white-space:nowrap; display:flex; align-items:center; gap:4px;" title="重新隨機抽選高對比配色 (Randomize Color)">
                   🎲 換個配色
@@ -4285,7 +4295,7 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px;">
+          <div id="ts-text-backdrop-controls" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px;">
             <div>
               <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">主標底色 (<span id="ts-title-backdrop-val">30%</span>)</label>
               <input type="range" id="ts-title-backdrop" min="0" max="100" step="5" value="30" data-ui-input="static_302" data-ui-change="static_303" style="width:100%;">

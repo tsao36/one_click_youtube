@@ -20260,6 +20260,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     const THUMB_TEMPLATE_LABELS = {
       editorial_chill: '潮流雜誌大字風 (Editorial Chill)',
       japanese_editorial: '日本風格',
+      japanese_lifestyle: '日系留白生活誌',
+      japanese_portrait: '日系清透人像',
+      japanese_product: '日系極簡商品',
+      japanese_retro: '日系昭和復古直排',
+      japanese_promo: '日系撞色促銷',
       cinematic_cast: '電影雙側全明星卡司風 (Cinematic Ensemble Cast)',
       hiphop_mv_3d: '嘻哈MV 3D立體字卡風 (Dr. Beauty 3D)',
       indie_mv_film: '獨立樂團電影字卡風 (Indie MV Film)',
@@ -20276,6 +20281,16 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       'noto_serif_tc': '思源宋體',
       'jhenghei': '微軟正黑體',
     };
+
+    function updateThumbnailTemplateControls(template) {
+      const isJapaneseBanner = template.startsWith('japanese_') && template !== 'japanese_editorial';
+      document.getElementById('ts-japanese-controls').style.display = template === 'japanese_editorial' ? 'block' : 'none';
+      document.getElementById('ts-subject-overlap-controls').style.display = isJapaneseBanner ? 'none' : 'flex';
+      document.getElementById('ts-text-backdrop-controls').style.display = isJapaneseBanner ? 'none' : 'grid';
+      for (const id of ['ts-secondary-color-label', 'ts-secondary-color']) {
+        document.getElementById(id).style.display = isJapaneseBanner ? 'none' : '';
+      }
+    }
 
     function updateDefaultThumbSummaryBanner(th) {
       const el = document.getElementById('set-thumb-active-summary');
@@ -20497,6 +20512,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
         const cfg = data.config || {};
         if (document.getElementById('ts-template')) document.getElementById('ts-template').value = cfg.template || 'editorial_chill';
+        updateThumbnailTemplateControls(cfg.template || 'editorial_chill');
         if (document.getElementById('ts-color-preset')) document.getElementById('ts-color-preset').value = cfg.color_preset || 'random';
         if (document.getElementById('ts-primary-color') && cfg.primary_color && cfg.primary_color !== 'random') {
           document.getElementById('ts-primary-color').value = cfg.primary_color;
@@ -20649,8 +20665,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         if (cfg.bg_source) bgSel.value = cfg.bg_source;
 
         document.getElementById('ts-template').value = cfg.template || 'editorial_chill';
-        const jpControls = document.getElementById('ts-japanese-controls');
-        if (jpControls) jpControls.style.display = cfg.template === 'japanese_editorial' ? 'block' : 'none';
+        updateThumbnailTemplateControls(cfg.template || 'editorial_chill');
         document.getElementById('ts-color-preset').value = cfg.color_preset || 'random';
         if (document.getElementById('ts-font-family') && cfg.font_family) {
           document.getElementById('ts-font-family').value = cfg.font_family;
@@ -20898,8 +20913,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     function onThumbnailTemplateChange() {
       const tmpl = document.getElementById('ts-template').value;
-      const jpControls = document.getElementById('ts-japanese-controls');
-      if (jpControls) jpControls.style.display = tmpl === 'japanese_editorial' ? 'block' : 'none';
+      updateThumbnailTemplateControls(tmpl);
       const castDiv = document.getElementById('ts-cast-inputs');
       const stdDiv = document.getElementById('ts-standard-inputs');
       if (tmpl === 'cinematic_cast') {

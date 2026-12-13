@@ -1135,6 +1135,121 @@ def _render_japanese_editorial(canvas: Image.Image, config: dict[str, Any]) -> N
         caption(badge, (1118, 649, 140, 47), outlined=False)
 
 
+def _render_japanese_banner(canvas: Image.Image, photo: Image.Image, config: dict[str, Any], style: str) -> None:
+    draw = ImageDraw.Draw(canvas)
+    ink, white = "#171619", "#ffffff"
+    accent = config.get("primary_color") or "#ffbd36"
+    family, weight = config.get("font_family"), config.get("font_weight", "bold")
+    title_scale = max(0.75, min(1.25, float(config.get("title_scale", 1.0))))
+    title = (config.get("main_title") or "").strip()
+    kicker = (config.get("top_kicker") or "").strip()
+    subtitles = [
+        "　".join(config[key] for key in (f"left_line{i}", f"right_line{i}") if config.get(key))
+        for i in (1, 2)
+    ]
+    badge = (config.get("duration_badge") or "").strip()
+
+    def place_photo(box, radius=0):
+        left, top, right, bottom = box
+        size = right - left, bottom - top
+        cropped = _cover_resize(photo, *size)
+        mask = None
+        if radius:
+            mask = Image.new("L", size)
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius, fill=255)
+        canvas.paste(cropped, (left, top), mask)
+
+    def lettering(value, box, size, *, color=ink, align="left", wrap=False):
+        if not value:
+            return
+        left, top, right, bottom = box
+        font = _find_zh_font(size, weight, family)
+        spacing = max(4, size // 12)
+        if wrap and "\n" not in value and len(value) > 3 and font.getlength(value) > right - left:
+            middle = len(value) // 2
+            spaces = [i for i, char in enumerate(value) if char.isspace()]
+            split = min(spaces, key=lambda i: abs(i - middle)) if spaces else middle
+            value = value[:split].rstrip() + "\n" + value[split:].lstrip()
+        l, t, r, b = draw.multiline_textbbox((0, 0), value, font=font, spacing=spacing, align=align)
+        l, t, r, b = math.floor(l), math.floor(t), math.ceil(r), math.ceil(b)
+        layer = Image.new("RGBA", (max(1, r - l), max(1, b - t)))
+        ImageDraw.Draw(layer).multiline_text((-l, -t), value, font=font, fill=color, spacing=spacing, align=align)
+        layer.thumbnail((right - left, bottom - top), Image.Resampling.LANCZOS)
+        x = left + (right - left - layer.width) // 2 if align == "center" else left
+        canvas.alpha_composite(layer, (x, top + (bottom - top - layer.height) // 2))
+
+    def supporting_copy(box, *, color=ink, align="left", size=32):
+        lettering("\n".join(filter(None, subtitles)), box, size, color=color, align=align)
+
+    title_color = ink
+    if style == "japanese_lifestyle":
+        title_bg = "#f9f6ed"
+        draw.rectangle((0, 0, THUMB_W, THUMB_H), fill=title_bg)
+        draw.rectangle((44, 41, 92, 48), fill=accent)
+        lettering(kicker, (108, 20, 1230, 62), 26)
+        lettering(title, (44, 63, 1236, 164), round(92 * title_scale))
+        place_photo((44, 178, 1236, 613))
+        supporting_copy((44, 623, 1030, 700))
+    elif style == "japanese_portrait":
+        title_bg = "#dcebf5"
+        draw.rectangle((0, 0, THUMB_W, THUMB_H), fill=title_bg)
+        place_photo((550, 0, THUMB_W, THUMB_H))
+        draw.rectangle((44, 148, 96, 155), fill=accent)
+        lettering(kicker, (44, 63, 506, 127), 34)
+        lettering(title, (44, 176, 506, 425), round(105 * title_scale), wrap=True)
+        supporting_copy((44, 457, 504, 625))
+    elif style == "japanese_product":
+        title_bg = "#f4e6d0"
+        draw.rectangle((0, 0, THUMB_W, THUMB_H), fill=title_bg)
+        draw.rounded_rectangle((274, 172, 1006, 607), radius=30, fill=accent)
+        place_photo((286, 180, 994, 589), radius=22)
+        lettering(kicker, (150, 18, 1130, 63), 30, align="center")
+        lettering(title, (92, 65, 1188, 164), round(92 * title_scale), align="center")
+        supporting_copy((250, 618, 1030, 698), align="center")
+    elif style == "japanese_retro":
+        title_bg = "#eadaae"
+        draw.rectangle((0, 0, THUMB_W, THUMB_H), fill=title_bg)
+        draw.rectangle((26, 26, 1253, 693), outline=ink, width=3)
+        draw.rectangle((356, 61, 1217, 574), fill=accent)
+        place_photo((367, 72, 1206, 563))
+        lettering(kicker, (63, 50, 320, 108), 28)
+        characters = "".join(title.split())
+        if re.search(r"[\u3400-\u9fff]", characters):
+            # Read the first column on the right, then continue on the left.
+            split = (len(characters) + 1) // 2 if len(characters) > 5 else len(characters)
+            for column, x in ((characters[:split], 185 if characters[split:] else 76), (characters[split:], 64)):
+                lettering("\n".join(column), (x, 119, x + 120, 652), round(94 * title_scale), align="center")
+        else:
+            lettering(title, (63, 119, 325, 652), round(94 * title_scale), wrap=True)
+        supporting_copy((367, 585, 1020, 680))
+    else:
+        title_bg = "#a91d2d"
+        title_color = white
+        place_photo((0, 0, 744, THUMB_H))
+        draw.polygon([(745, 0), (THUMB_W, 0), (THUMB_W, THUMB_H), (524, THUMB_H)], fill=title_bg)
+        draw.polygon([(723, 0), (745, 0), (524, THUMB_H), (502, THUMB_H)], fill=accent)
+        lettering(kicker, (800, 52, 1222, 117), 32, color=white)
+        lettering(title, (745, 126, 1222, 487), round(118 * title_scale), color=white, wrap=True)
+        supporting_copy((703, 495, 1222, 661), color=white, size=36)
+
+    if badge:
+        if style == "japanese_promo":
+            draw.ellipse((401, 518, 555, 672), fill=accent, outline=ink, width=4)
+            badge_color = max((ink, white), key=lambda color: _calc_contrast_ratio(color, accent))
+            lettering(badge, (420, 557, 536, 630), 34, color=badge_color, align="center")
+        else:
+            draw.rounded_rectangle((1052, 628, 1236, 680), radius=10, fill=ink)
+            lettering(badge, (1062, 634, 1226, 674), 30, color=white, align="center")
+
+    ratio = _calc_contrast_ratio(title_color, title_bg)
+    config.update(
+        contrast_ratio=round(ratio, 2), contrast_is_enough=ratio >= 4.5,
+        contrast_rating="AAA" if ratio >= 7 else "AA",
+        contrast_palette_name=JAPANESE_BANNER_TEMPLATES[style]["name"],
+        bg_luminance=round(_calc_relative_luminance(title_bg), 3),
+    )
+
+
 def _render_reference_cover(canvas: Image.Image, bg_processed: Image.Image, config: dict[str, Any], style: str) -> None:
     """Render the three reference inspired documentary, product, and bottom-bar covers."""
     draw = ImageDraw.Draw(canvas)
@@ -2470,6 +2585,8 @@ def render_project_thumbnail(
     if not is_clear_text:
         if template_id == "japanese_editorial":
             _render_japanese_editorial(canvas, opts)
+        elif template_id in JAPANESE_BANNER_TEMPLATES:
+            _render_japanese_banner(canvas, processed_bg, opts, template_id)
         elif template_id in ("documentary_split", "premium_product", "bottom_bar"):
             _render_reference_cover(canvas, processed_bg, opts, template_id)
         elif template_id == "youtube_editorial":
@@ -2613,6 +2730,8 @@ def render_sample_thumbnail(
     canvas = processed_bg.convert("RGBA")
     if template_id == "japanese_editorial":
         _render_japanese_editorial(canvas, opts)
+    elif template_id in JAPANESE_BANNER_TEMPLATES:
+        _render_japanese_banner(canvas, processed_bg, opts, template_id)
     elif template_id in ("documentary_split", "premium_product", "bottom_bar"):
         _render_reference_cover(canvas, processed_bg, opts, template_id)
     elif template_id == "youtube_editorial":
