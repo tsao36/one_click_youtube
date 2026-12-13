@@ -924,9 +924,43 @@ class DocumentaryPipeline(BasePipeline):
 
     # ---------------- Stage 5: Images ----------------
 
+    def _ensure_stage14_character_real_media(self) -> None:
+        """Identify characters and enforce real-photo ratio for Stage 1-4 imports before Stage 5."""
+        res_data = self.p.read_json("research/research.json", {})
+        if not isinstance(res_data, dict) or res_data.get("mode") != "documentary-stage1-4-v1":
+            return
+
+        img_settings = self.p.data.settings.get("images") or {}
+        enforce_character_real_ratio = bool(img_settings.get("enforce_character_real_ratio", True))
+        auto_stock_mode = img_settings.get("auto_stock_mode") or self.p.settings.get("auto_stock_mode", "balanced")
+        character_real_ratio = float(img_settings.get("character_real_ratio", 0.9))
+        already_applied = bool(img_settings.get("stage14_character_real_ratio_applied"))
+
+        if (
+            already_applied
+            or not enforce_character_real_ratio
+            or auto_stock_mode in ("disabled", "off")
+            or character_real_ratio <= 0
+        ):
+            return
+
+        try:
+            self.p.activity("Stage 5/10: Identifying key characters & sourcing real historical media...")
+            from core.character_detector import (
+                scan_and_populate_project_characters,
+                enforce_all_characters_real_image_ratio,
+            )
+
+            scan_and_populate_project_characters(self.p, force=True)
+            enforce_all_characters_real_image_ratio(self.p, ratio=character_real_ratio)
+            self.p.data.settings.setdefault("images", {})["stage14_character_real_ratio_applied"] = True
+            self.p.save()
+        except Exception as enf_err:
+            log.warning("Stage 1-4 character real-photo enforcement skipped: %s", enf_err)
+
     def _run_images(self) -> None:
 
-
+        self._ensure_stage14_character_real_media()
 
         scenes = self.p.active_scenes()
 

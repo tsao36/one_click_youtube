@@ -92,3 +92,114 @@ def test_legacy_dossier_keeps_standard_stages(client):
     response = create(client, {"main_question": "Why?", "script": "Rain falls."}, import_stage14=False, start_now=False)
     assert response.status_code == 200
     assert Project(response.json()["project_id"]).stage("research").status == Status.PENDING
+
+
+def _create_stage14_project(client, **kwargs):
+    package = example()
+    response = create(client, package, start_now=False, **kwargs)
+    assert response.status_code == 200, response.text
+    return Project(response.json()["project_id"])
+
+
+def test_stage14_enforces_character_real_media_before_images(client, monkeypatch):
+    p = _create_stage14_project(client, enforce_character_real_ratio=True, character_real_ratio=1.0)
+    calls = []
+
+    monkeypatch.setattr(
+        "core.character_detector.scan_and_populate_project_characters",
+        lambda proj, force=False: calls.append(("scan", proj.id, force)) or [{"name": "Test"}],
+    )
+    monkeypatch.setattr(
+        "core.character_detector.enforce_all_characters_real_image_ratio",
+        lambda proj, ratio=0.9, **kw: calls.append(("enforce", proj.id, ratio)) or {"status": "success"},
+    )
+
+    pipeline = DocumentaryPipeline(p)
+    pipeline._ensure_stage14_character_real_media()
+    assert calls == [("scan", p.id, True), ("enforce", p.id, 1.0)]
+    assert p.data.settings["images"]["stage14_character_real_ratio_applied"] is True
+
+    # Calling a second time is a no-op once applied
+    pipeline._ensure_stage14_character_real_media()
+    assert calls == [("scan", p.id, True), ("enforce", p.id, 1.0)]
+
+
+@pytest.mark.parametrize("overrides", [
+    {"enforce_character_real_ratio": False, "character_real_ratio": 1.0},
+    {"enforce_character_real_ratio": True, "auto_stock_mode": "disabled", "character_real_ratio": 1.0},
+    {"enforce_character_real_ratio": True, "character_real_ratio": 0.0},
+])
+def test_stage14_skips_character_real_media_when_disabled(client, monkeypatch, overrides):
+    p = _create_stage14_project(client, **overrides)
+    calls = []
+
+    monkeypatch.setattr(
+        "core.character_detector.scan_and_populate_project_characters",
+        lambda *a, **kw: calls.append("scan"),
+    )
+    monkeypatch.setattr(
+        "core.character_detector.enforce_all_characters_real_image_ratio",
+        lambda *a, **kw: calls.append("enforce"),
+    )
+
+    DocumentaryPipeline(p)._ensure_stage14_character_real_media()
+    assert calls == []
+
+
+def test_enforce_all_characters_skips_presenter_and_completes_image(tmp_path, monkeypatch):
+    monkeypatch.setattr(project_manager, "PROJECTS_DIR", tmp_path)
+    from core.models import Scene
+    from core.character_detector import enforce_all_characters_real_image_ratio
+
+    p = Project.create(topic="貝當與法國維希政權")
+    scenes = [
+        Scene(
+            scene_id=1,
+            section="開場",
+            narration="貝當在開場介紹中出現。",
+            is_presenter=True,
+            visual_type="talking_head",
+        ),
+        Scene(
+            scene_id=2,
+            section="歷史",
+            narration="貝當在一九四〇年成立維希政權。",
+            visual_description="Marshal Pétain in 1940",
+            prompt="Pétain portrait",
+        ),
+    ]
+    p.set_scenes(scenes)
+    p.write_json("research/characters.json", [{
+        "id": "char_1",
+        "name": "貝當",
+        "original_name": "Philippe Pétain",
+        "status": "pending",
+        "images": [{
+            "url": "https://upload.wikimedia.org/wikipedia/commons/petain_1940.jpg",
+            "title": "Philippe Pétain 1940",
+            "source": "wikimedia",
+        }],
+        "clips": [{"url": "https://www.youtube.com/watch?v=petain12345", "title": "Pétain archive"}],
+    }])
+    p.save()
+
+    def fake_download(url, out_path):
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(b"x" * 2048)
+
+    monkeypatch.setattr("core.character_detector.download_media_file", fake_download)
+    monkeypatch.setattr("core.character_detector.format_stock_image", lambda src, dst, **kw: dst.write_bytes(src.read_bytes()))
+
+    res = enforce_all_characters_real_image_ratio(p, ratio=1.0, clip_ratio=0.0)
+    assert res["updated_scenes"] == [2]
+
+    reloaded = Project(p.id)
+    s1, s2 = reloaded.scenes
+    assert s1.media_source == "ai"
+    assert s1.image.status == Status.PENDING
+    assert s2.media_source == "stock_portrait"
+    assert s2.image.status == Status.COMPLETED
+    assert s2.image.path == "images/scene_002.png"
+    assert s2.image.meta["is_stock"] is True
+    assert s2.image.meta["media_source"] == "stock_portrait"
+

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from core.logging_setup import log
+from core.models import Status
 from core.project_manager import Project
 from providers.llm import LLMClient
 from providers.stock_client import resolve_wikipedia_portrait, search_wikimedia, download_media_file, format_stock_image
@@ -1204,7 +1205,7 @@ def enforce_all_characters_real_image_ratio(
         generated_scene_ids = []
         for sid in matched_ids:
             s = scenes_map.get(sid)
-            if not s:
+            if not s or getattr(s, "is_presenter", False):
                 continue
             is_real = (
                 getattr(s, "media_source", "ai") in ("youtube_snippet", "stock_portrait", "authentic_portrait", "celebrity_portrait", "wikimedia", "historical_footage")
@@ -1261,6 +1262,18 @@ def enforce_all_characters_real_image_ratio(
                         media_registry=registry,
                         min_scene_distance=DEFAULT_MIN_SCENE_DISTANCE,
                     )
+                    if img_out.exists() and img_out.stat().st_size > 1000:
+                        s.image.status = Status.COMPLETED
+                        s.image.path = project.rel(img_out)
+                        s.image.error = None
+                        s.image.meta = {
+                            **(s.image.meta or {}),
+                            "provider": "youtube",
+                            "media_source": "youtube_snippet",
+                            "url": chosen_clip.get("url"),
+                            "title": chosen_clip.get("title"),
+                            "is_stock": True,
+                        }
                     cid = extract_canonical_media_id(chosen_clip)
                     if cid:
                         registry.setdefault(cid, []).append(sid)
@@ -1294,6 +1307,21 @@ def enforce_all_characters_real_image_ratio(
                             format_stock_image(img_out, img_out, target_w=1920, target_h=1080)
                         if clip_out.exists():
                             clip_out.unlink(missing_ok=True)
+                        if img_out.exists() and img_out.stat().st_size > 1000:
+                            s.image.status = Status.COMPLETED
+                            s.image.path = project.rel(img_out)
+                            s.image.error = None
+                            s.image.meta = {
+                                **(s.image.meta or {}),
+                                "provider": chosen_img.get("source", "wikimedia"),
+                                "search_keyword": s.search_keyword,
+                                "title": chosen_img.get("title"),
+                                "url": img_url,
+                                "author": chosen_img.get("author", "Wikipedia / Wikimedia Commons"),
+                                "license": chosen_img.get("license", "Public Domain / CC"),
+                                "media_source": "stock_portrait",
+                                "is_stock": True,
+                            }
                         cid = extract_canonical_media_id(chosen_img)
                         if cid:
                             registry.setdefault(cid, []).append(sid)
