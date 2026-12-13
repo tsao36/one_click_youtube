@@ -75,6 +75,7 @@ from core.youtube_uploader import (
     disconnect_youtube,
     generate_youtube_metadata,
     ensure_luring_youtube_title,
+    ensure_youtube_seo_tags,
     ensure_project_youtube_thumbnail,
     start_video_upload,
     get_upload_status,
@@ -6594,6 +6595,12 @@ def youtube_metadata(project_id: str, fast: bool = False):
 def youtube_metadata_luring_title(project_id: str, refresh: bool = False):
     p = get_project(project_id)
     return ensure_luring_youtube_title(p, force_refresh=refresh)
+
+
+@app.post("/api/projects/{project_id}/youtube_metadata/seo_tags")
+def youtube_metadata_seo_tags(project_id: str, refresh: bool = False):
+    p = get_project(project_id)
+    return ensure_youtube_seo_tags(p, force_refresh=refresh)
 
 
 @app.post("/api/projects/{project_id}/youtube_metadata/thumbnail")

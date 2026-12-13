@@ -31,6 +31,16 @@ from core.config import DATA_DIR, YOUTUBE_DIR, load_settings
 from core.logging_setup import log
 from core.project_manager import Project
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
+from core.youtube_seo import (
+    YOUTUBE_MAX_HASHTAGS,
+    YOUTUBE_SAFE_TAGS_CHARS,
+    build_fast_fallback_tags,
+    generate_youtube_seo_bundle,
+    get_cached_youtube_seo,
+    pack_youtube_tags,
+    select_youtube_hashtags,
+    youtube_tags_total_length,
+)
 import re
 
 YOUTUBE_TITLE_PREFIX = "5分鐘瞭解:"
@@ -149,22 +159,30 @@ def generate_luring_youtube_title(
     return clean_raw, [clean_raw] if clean_raw else []
 
 
-def _append_upload_hashtags(description: str, tags: list[str]) -> str:
+def _append_upload_hashtags(description: str, tags: list[str], max_total: int = YOUTUBE_MAX_HASHTAGS) -> str:
+    """Ensure the description ends with 3-5 focused hashtags (never >15, which YouTube ignores as spam)."""
     def hashtag_for(tag: str) -> str:
         normalized = normalize_to_taiwan_mandarin(str(tag or "").strip().lstrip("#"))
         token = "".join(char for char in normalized if char.isalnum() or char == "_")
         return f"#{token}" if token else ""
 
-    existing = {
-        hashtag_for(match.group(1)).casefold()
+    existing_matches = [
+        hashtag_for(match.group(1))
         for match in re.finditer(r"(?<!\w)#([^\s#]+)", description or "")
-    }
+    ]
+    existing_lower = {h.casefold() for h in existing_matches if h}
+    remaining_slots = max(0, max_total - len(existing_lower))
+    if remaining_slots <= 0:
+        return description or ""
+
+    chosen = select_youtube_hashtags(tags or [], max_hashtags=max_total)
     additions = []
-    for tag in (tags or [])[:30]:
-        hashtag = hashtag_for(tag)
-        if hashtag and hashtag.casefold() not in existing:
-            existing.add(hashtag.casefold())
+    for hashtag in chosen:
+        if hashtag.casefold() not in existing_lower:
+            existing_lower.add(hashtag.casefold())
             additions.append(hashtag)
+            if len(additions) >= remaining_slots:
+                break
     if not additions:
         return description or ""
 
@@ -212,6 +230,7 @@ _music_catalog_cache: dict[str, Any] = {
 _enrich_locks_guard = threading.Lock()
 _luring_title_locks: dict[str, threading.Lock] = {}
 _thumb_render_locks: dict[str, threading.Lock] = {}
+_seo_tags_locks: dict[str, threading.Lock] = {}
 
 
 def _get_project_enrich_lock(registry: dict[str, threading.Lock], project_id: str) -> threading.Lock:
@@ -990,6 +1009,38 @@ def ensure_luring_youtube_title(project: Project, force_refresh: bool = False) -
         }
 
 
+def ensure_youtube_seo_tags(project: Project, force_refresh: bool = False) -> dict[str, Any]:
+    """Generate (or return cached) 5-tier high-discovery YouTube SEO tags, hashtags, and SEO hook."""
+    lock = _get_project_enrich_lock(_seo_tags_locks, project.id)
+    with lock:
+        settings = load_settings().get("youtube", {})
+        channel_handle = settings.get("channel_handle", "@tsao36")
+        raw_title = _raw_project_title(project)
+        cached_title_pair = _get_cached_luring_title(project, raw_title)
+        effective_title = cached_title_pair[0] if cached_title_pair else raw_title
+        script_text = _read_project_script_text(project)
+        topic = project.data.topic or raw_title
+
+        bundle = generate_youtube_seo_bundle(
+            project,
+            topic=topic,
+            title=effective_title,
+            script_text=script_text,
+            channel_handle=channel_handle,
+            force_refresh=force_refresh,
+        )
+        return {
+            "project_id": project.id,
+            "tags": bundle["tags"],
+            "hashtags": bundle["hashtags"],
+            "seo_hook": bundle["seo_hook"],
+            "autocomplete_hits": bundle["autocomplete_hits"],
+            "tiers": bundle["tiers"],
+            "tags_char_count": bundle["char_count"],
+            "tags_pending": False,
+        }
+
+
 def ensure_project_youtube_thumbnail(project: Project, force_refresh: bool = False) -> dict[str, Any]:
     """Render the styled 1280x720 YouTube thumbnail if missing/stale, deduplicated per project."""
     lock = _get_project_enrich_lock(_thumb_render_locks, project.id)
@@ -1079,29 +1130,61 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         chapters = build_youtube_chapters(scenes, min_chunk_seconds=min_chunk, max_chunk_seconds=max_chunk)
         current_time_sec = sum(float(getattr(sc, "audio_duration", None) or getattr(sc, "estimated_duration", None) or 8.0) for sc in scenes)
 
-    # 4. Generate Tags in Traditional Chinese
-    tags = []
-    # Add keywords from topic
-    topic_words = [w for w in pdata.topic.replace(",", " ").split() if len(w) > 2]
-    tags.extend(topic_words[:6])
-    tags.extend(["AI影片", "深度解說", "科普探索", "知識紀錄片"])
-    # De-duplicate
-    seen = set()
-    cleaned_tags = []
-    for t in tags:
-        t_clean = normalize_to_taiwan_mandarin(t.strip("#.,!").strip())
-        if t_clean.lower() not in seen and len(t_clean) > 1:
-            seen.add(t_clean.lower())
-            cleaned_tags.append(t_clean)
+    # 4. Generate High-Discovery YouTube SEO Tags (5-tier Taiwan search + autocomplete + 500-char budget)
+    channel_handle = settings.get("channel_handle", "@tsao36")
+    channel_url = settings.get("channel_url", "https://www.youtube.com/@tsao36")
+    topic_str = pdata.topic or raw_title
+    clean_topic = normalize_to_taiwan_mandarin(str(topic_str or "").strip())
+    clean_luring = normalize_to_taiwan_mandarin(str(luring_title or raw_title or "").strip())
+    seo_source_key = f"{clean_topic}||{clean_luring}"
+
+    tags_pending = False
+    seo_hook = ""
+    seo_hashtags: list[str] = []
+    seo_tiers: dict[str, list[str]] = {}
+    autocomplete_hits: list[str] = []
+
+    if defer_slow:
+        cached_seo = get_cached_youtube_seo(project, seo_source_key)
+        if cached_seo is not None:
+            cleaned_tags = list(cached_seo["tags"])
+            seo_hashtags = list(cached_seo["hashtags"])
+            seo_hook = str(cached_seo["seo_hook"] or "")
+            seo_tiers = dict(cached_seo.get("tiers") or {})
+            autocomplete_hits = list(cached_seo.get("autocomplete_hits") or [])
+        else:
+            cleaned_tags = build_fast_fallback_tags(
+                clean_topic,
+                clean_luring,
+                script_text=script_text,
+                channel_handle=channel_handle,
+            )
+            seo_hashtags = select_youtube_hashtags(cleaned_tags, max_hashtags=YOUTUBE_MAX_HASHTAGS, topic_context=f"{clean_topic} {clean_luring}")
+            tags_pending = bool(clean_topic or clean_luring)
+    else:
+        bundle = generate_youtube_seo_bundle(
+            project,
+            topic=clean_topic,
+            title=clean_luring,
+            script_text=script_text,
+            channel_handle=channel_handle,
+        )
+        cleaned_tags = list(bundle["tags"])
+        seo_hashtags = list(bundle["hashtags"])
+        seo_hook = str(bundle["seo_hook"] or "")
+        seo_tiers = dict(bundle.get("tiers") or {})
+        autocomplete_hits = list(bundle.get("autocomplete_hits") or [])
 
     # 5. Build Comprehensive Description in Traditional Chinese
     desc_lines = []
     desc_lines.append(f"{title}")
     desc_lines.append("")
     desc_lines.append("📌 影片摘要：")
-    if script_text:
-        # First 350 characters of script as summary
-        summary = script_text[:350].replace("\n", " ").strip()
+    if seo_hook:
+        desc_lines.append(normalize_to_taiwan_mandarin(seo_hook))
+    elif script_text:
+        # First 300 characters of script as clean summary
+        summary = re.sub(r"\s+", " ", script_text[:300]).strip()
         desc_lines.append(f"{normalize_to_taiwan_mandarin(summary)}...")
     else:
         topic_tc = normalize_to_taiwan_mandarin(pdata.topic)
@@ -1120,14 +1203,13 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
             desc_lines.extend(attributions)
             desc_lines.append("")
 
-    channel_handle = settings.get("channel_handle", "@tsao36")
-    channel_url = settings.get("channel_url", "https://www.youtube.com/@tsao36")
     desc_lines.append(f"🔔 歡迎訂閱頻道掌握最新深度影片：{channel_url}")
     desc_lines.append(f"頻道專屬製作：{channel_handle}")
     desc_lines.append("")
 
-    # Add hashtags
-    hashtags = " ".join([f"#{t.replace(' ', '')}" for t in cleaned_tags[:6]])
+    # Add 3-5 focused hashtags (YouTube displays top 3 above title and ignores all if >15)
+    hashtags_list = seo_hashtags or select_youtube_hashtags(cleaned_tags, max_hashtags=YOUTUBE_MAX_HASHTAGS, topic_context=f"{clean_topic} {clean_luring}")
+    hashtags = " ".join(hashtags_list[:YOUTUBE_MAX_HASHTAGS])
     if hashtags:
         desc_lines.append(hashtags)
 
@@ -1177,6 +1259,12 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "title_pending": title_pending,
         "description": full_description,
         "tags": cleaned_tags,
+        "tags_pending": tags_pending,
+        "tags_char_count": youtube_tags_total_length(cleaned_tags),
+        "hashtags": hashtags_list[:YOUTUBE_MAX_HASHTAGS],
+        "seo_hook": seo_hook,
+        "seo_tiers": seo_tiers,
+        "autocomplete_hits": autocomplete_hits,
         "privacy_status": settings.get("default_privacy", "public"),
         "category_id": settings.get("default_category_id", "28"),
         "video_path": str(final_abs) if has_video else None,
@@ -1207,9 +1295,14 @@ def _upload_video_worker(
     """Background worker that performs the resumable video upload to YouTube."""
     global active_uploads
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
+    # and strictly packed within YouTube's 500-char tag budget & <=5 hashtag policy.
     title = _ensure_youtube_title_prefix(title)
     description = normalize_to_taiwan_mandarin(description)
-    tags = [normalize_to_taiwan_mandarin(t) for t in (tags or [])]
+    tags = pack_youtube_tags(
+        tags or [],
+        max_chars=YOUTUBE_SAFE_TAGS_CHARS,
+        topic_context=title,
+    )
     description = _append_upload_hashtags(description, tags)
 
     if cancel_event.is_set():
@@ -1292,6 +1385,8 @@ def _upload_video_worker(
                 "description": description[:5000],
                 "tags": tags[:30],
                 "categoryId": str(category_id),
+                "defaultLanguage": "zh-Hant",
+                "defaultAudioLanguage": "zh-TW",
             },
             "status": {
                 "privacyStatus": privacy_status,

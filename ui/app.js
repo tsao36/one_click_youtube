@@ -19927,6 +19927,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     let ytModalSessionId = 0;
     let ytModalTitleUserEdited = false;
     let ytModalDescUserEdited = false;
+    let ytModalTagsUserEdited = false;
     let ytModalInputListenersBound = false;
 
     function _bindYouTubeModalInputListeners() {
@@ -19943,6 +19944,95 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         descInput.addEventListener('input', () => {
           ytModalDescUserEdited = true;
         });
+      }
+      const tagsInput = document.getElementById('yt-modal-tags');
+      if (tagsInput) {
+        tagsInput.addEventListener('input', () => {
+          ytModalTagsUserEdited = true;
+          updateTagsCounter();
+        });
+      }
+    }
+
+    function updateTagsCounter() {
+      const tagsInput = document.getElementById('yt-modal-tags');
+      const counter = document.getElementById('yt-tags-counter');
+      if (!tagsInput || !counter) return;
+      const items = tagsInput.value
+        .split(',')
+        .map(t => t.trim())
+        .filter(t => t.length > 0);
+      const totalChars = items.length === 0
+        ? 0
+        : items.reduce((acc, t) => acc + t.length + (t.includes(' ') ? 2 : 0), 0) + (items.length - 1);
+      counter.textContent = `${totalChars} / 500 chars • ${items.length} tags`;
+      if (totalChars > 500) {
+        counter.style.color = '#f87171';
+      } else if (totalChars >= 360) {
+        counter.style.color = '#34d399';
+      } else {
+        counter.style.color = 'var(--text-muted)';
+      }
+    }
+
+    function _applySeoTagsToModal(res, { force = false } = {}) {
+      if (!res || !Array.isArray(res.tags)) return;
+      if (currentYouTubeMetadata) {
+        currentYouTubeMetadata.tags = res.tags;
+        currentYouTubeMetadata.hashtags = res.hashtags || [];
+        currentYouTubeMetadata.seo_hook = res.seo_hook || '';
+        currentYouTubeMetadata.autocomplete_hits = res.autocomplete_hits || [];
+      }
+      const tagsEl = document.getElementById('yt-modal-tags');
+      const statusEl = document.getElementById('yt-tags-ai-status');
+      if (tagsEl && (force || !ytModalTagsUserEdited)) {
+        tagsEl.value = res.tags.join(', ');
+        updateTagsCounter();
+        const acCount = Array.isArray(res.autocomplete_hits) ? res.autocomplete_hits.length : 0;
+        if (statusEl) {
+          statusEl.textContent = acCount > 0
+            ? `✨ 已套用 ${res.tags.length} 個高流量標籤（含 ${acCount} 個熱搜詞）`
+            : `✨ 已套用 ${res.tags.length} 個 AI 高流量標籤`;
+        }
+      } else if (statusEl) {
+        statusEl.textContent = '';
+      }
+
+      // Seamlessly upgrade description summary hook & 3-5 hashtags if user hasn't manually edited description
+      const descEl = document.getElementById('yt-modal-description');
+      if (descEl && (force || !ytModalDescUserEdited)) {
+        let desc = descEl.value || '';
+        if (res.seo_hook && desc.includes('📌 影片摘要：\n')) {
+          desc = desc.replace(/(📌 影片摘要：\n)[^\n]+/, `$1${res.seo_hook}`);
+        }
+        if (Array.isArray(res.hashtags) && res.hashtags.length > 0) {
+          const newHashLine = res.hashtags.slice(0, 5).join(' ');
+          if (/\n#[A-Za-z0-9_\u4e00-\u9fff][^\n]*$/.test(desc.trimEnd())) {
+            desc = desc.trimEnd().replace(/\n#[A-Za-z0-9_\u4e00-\u9fff][^\n]*$/, `\n${newHashLine}`);
+          } else {
+            desc = desc.trimEnd() + `\n\n${newHashLine}`;
+          }
+        }
+        descEl.value = desc;
+      }
+    }
+
+    async function refreshYouTubeSeoTags() {
+      const pid = (currentYouTubeMetadata && currentYouTubeMetadata.project_id) || currentProjectId;
+      if (!pid) return;
+      const statusEl = document.getElementById('yt-tags-ai-status');
+      const btn = document.getElementById('btn-yt-refresh-tags');
+      if (statusEl) statusEl.textContent = '✨ 正在分析 YouTube 熱搜詞與長尾關鍵字...';
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiJson(`/api/projects/${pid}/youtube_metadata/seo_tags?refresh=1`, { method: 'POST' });
+        ytModalTagsUserEdited = false;
+        _applySeoTagsToModal(res, { force: true });
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '⚠️ 標籤優化失敗';
+        alert('Failed to refresh SEO tags: ' + e.message);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -20073,6 +20163,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const sessionId = ++ytModalSessionId;
       ytModalTitleUserEdited = false;
       ytModalDescUserEdited = false;
+      ytModalTagsUserEdited = false;
 
       const modal = document.getElementById('youtube-upload-modal');
       if (modal) modal.style.display = 'flex';
@@ -20091,6 +20182,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (errorTitle) errorTitle.textContent = 'Upload Failed';
       const titleAiStatus = document.getElementById('yt-title-ai-status');
       if (titleAiStatus) titleAiStatus.textContent = '';
+      const tagsAiStatus = document.getElementById('yt-tags-ai-status');
+      if (tagsAiStatus) tagsAiStatus.textContent = '';
 
       // Fire metadata (fast non-blocking mode) immediately in parallel with status.
       // If we already have a warm authenticated status in memory, don't block on /api/youtube/status at all.
@@ -20156,6 +20249,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
         document.getElementById('yt-modal-description').value = meta.description || '';
         document.getElementById('yt-modal-tags').value = (meta.tags || []).join(', ');
+        updateTagsCounter();
         document.getElementById('yt-modal-privacy').value = meta.privacy_status || 'public';
         document.getElementById('yt-modal-category').value = meta.category_id || '28';
 
@@ -20238,6 +20332,26 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 _renderYouTubeThumbCopySummary(meta.thumbnail_config, false);
               }
             });
+        }
+
+        // Progressive enrichment #3: 5-tier AI YouTube SEO tags + live Taiwan autocomplete (non-blocking)
+        if (meta.tags_pending) {
+          if (tagsAiStatus) tagsAiStatus.textContent = '✨ AI 分析 YouTube 熱搜標籤中...';
+          apiJson(`/api/projects/${pid}/youtube_metadata/seo_tags`, { method: 'POST' })
+            .then((res) => {
+              if (sessionId !== ytModalSessionId) return;
+              _applySeoTagsToModal(res, { force: false });
+            })
+            .catch(() => {
+              if (sessionId === ytModalSessionId && tagsAiStatus) {
+                tagsAiStatus.textContent = '';
+              }
+            });
+        } else if (tagsAiStatus && Array.isArray(meta.tags) && meta.tags.length >= 5) {
+          const acCount = Array.isArray(meta.autocomplete_hits) ? meta.autocomplete_hits.length : 0;
+          tagsAiStatus.textContent = acCount > 0
+            ? `✨ 已載入 ${meta.tags.length} 個高流量標籤（含 ${acCount} 個熱搜詞）`
+            : `✨ 已載入 ${meta.tags.length} 個高流量標籤`;
         }
       } catch (e) {
         if (loadingView) loadingView.style.display = 'none';
@@ -21137,6 +21251,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         currentYouTubeMetadata = meta;
         document.getElementById('yt-modal-description').value = meta.description || '';
         document.getElementById('yt-modal-tags').value = (meta.tags || []).join(', ');
+        updateTagsCounter();
       } catch (e) {
         alert("Failed to rebuild metadata: " + e.message);
       }

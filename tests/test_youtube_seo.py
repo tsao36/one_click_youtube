@@ -1,0 +1,162 @@
+"""Unit tests for YouTube SEO keyword tagging, autocomplete packing, and hashtag policy."""
+from __future__ import annotations
+
+import re
+
+from core.models import Scene, Status
+from core.project_manager import Project
+from core import youtube_seo as yseo
+from core import youtube_uploader as yu
+
+
+def test_pack_youtube_tags_respects_500_char_limit_and_filters_spam():
+    # Generate 40 tags that would easily exceed 500 chars
+    raw_tags = ["AI影片", "YouTube", "台積電", "TSMC", "台積電 2奈米"] + [
+        f"台灣半導體產業鏈深度關鍵字第{i:02d}組" for i in range(40)
+    ]
+    packed = yseo.pack_youtube_tags(raw_tags, max_chars=480, topic_context="台積電 2奈米製程")
+
+    assert "AI影片" not in packed
+    assert "YouTube" not in packed
+    assert packed[0] == "台積電"
+    assert packed[1] == "TSMC"
+    assert yseo.youtube_tags_total_length(packed) <= 480
+    assert len(packed) <= yseo.YOUTUBE_MAX_TAGS_COUNT
+
+    # When topic is genuinely about AI video generation, "AI影片" is allowed
+    packed_ai = yseo.pack_youtube_tags(["AI影片", "Sora 2", "影片生成"], topic_context="Sora AI影片生成革命")
+    assert "AI影片" in packed_ai
+
+
+def test_append_upload_hashtags_caps_at_5_total():
+    many_tags = [f"關鍵字{i}" for i in range(30)]
+    desc = "測試影片說明\n\n#既有標籤1 #既有標籤2"
+    updated = yu._append_upload_hashtags(desc, many_tags)
+
+    hashtags = re.findall(r"(?<!\w)#([^\s#]+)", updated)
+    assert len(hashtags) == 5
+    assert "既有標籤1" in hashtags
+    assert "既有標籤2" in hashtags
+
+    # If description already has 5 hashtags, no more are appended
+    desc_full = "測試\n\n#一 #二 #三 #四 #五"
+    assert yu._append_upload_hashtags(desc_full, many_tags) == desc_full
+
+
+def test_extract_seed_queries_and_fast_fallback_tags():
+    seeds = yseo.extract_seed_queries(
+        "台積電2奈米為何讓Intel與Samsung追不上？",
+        "5分鐘瞭解:台積電2奈米技術護城河",
+        "TSMC 與 NVIDIA 合作推動 AI 晶片革命",
+    )
+    assert len(seeds) >= 2
+    assert any("台積電" in s for s in seeds)
+
+    tags = yseo.build_fast_fallback_tags(
+        "台積電2奈米為何讓Intel與Samsung追不上？",
+        "5分鐘瞭解:台積電2奈米技術護城河",
+        "TSMC 與 NVIDIA 合作推動 AI 晶片革命",
+    )
+    assert len(tags) >= 6
+    assert "AI影片" not in tags
+    assert "5分鐘瞭解" in tags
+    assert yseo.youtube_tags_total_length(tags) <= 480
+
+
+def test_generate_youtube_seo_bundle_combines_tiers_autocomplete_and_caches(monkeypatch):
+    p = Project.create("test_yt_seo_bundle")
+    try:
+        p.data.topic = "美軍軍費1兆美元為何造船輸給中國"
+        p.data.title = "美軍軍費1兆美元為何造船輸給中國"
+        s1 = Scene(scene_id=1, section="開場", narration="美國國防預算突破1兆美元，但造船產能面臨瓶頸。", audio_duration=6.0)
+        s1.audio.status = Status.COMPLETED
+        p.set_scenes([s1])
+
+        llm_calls = {"count": 0}
+
+        class _FakeLLM:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def json(self, *args, **kwargs):
+                llm_calls["count"] += 1
+                return {
+                    "core_queries": ["美國軍費", "美軍造船", "中美海軍", "國防預算"],
+                    "long_tail_queries": ["美國軍費為什麼這麼高", "美軍造船廠現況", "中美軍事實力對比", "美國海軍造船落後原因"],
+                    "entities_and_bilingual": ["US Navy", "五角大廈", "神盾艦", "GDP"],
+                    "niche_clusters": ["地緣政治", "軍事科技", "國際局勢", "深度解析"],
+                    "hashtags": ["美國軍費", "地緣政治", "軍事解析", "5分鐘瞭解"],
+                    "seo_hook": "美國軍費飆破1兆美元，為何海軍造船速度卻大幅落後？帶你5分鐘看懂美軍造船廠背後的關鍵瓶頸與地緣政治影響。",
+                }
+
+        monkeypatch.setattr(
+            yseo,
+            "fetch_youtube_autocomplete_suggestions",
+            lambda seeds, **kw: ["美國軍費 2026", "美軍造船 落後", "中美海軍 實力"],
+        )
+        monkeypatch.setattr("providers.llm.LLMClient", _FakeLLM)
+
+        bundle = yseo.generate_youtube_seo_bundle(
+            p,
+            topic=p.data.topic,
+            title=p.data.title,
+            script_text="美國國防預算突破1兆美元...",
+        )
+        assert llm_calls["count"] == 1
+        assert "美國軍費" in bundle["tags"]
+        assert "美國軍費 2026" in bundle["tags"]
+        assert "US Navy" in bundle["tags"]
+        assert "5分鐘瞭解" in bundle["tags"]
+        assert "AI影片" not in bundle["tags"]
+        assert 3 <= len(bundle["hashtags"]) <= 5
+        assert all(h.startswith("#") for h in bundle["hashtags"])
+        assert "1兆美元" in bundle["seo_hook"]
+        assert bundle["char_count"] <= 480
+
+        # Second call uses cache (no extra LLM call)
+        bundle2 = yseo.generate_youtube_seo_bundle(
+            p,
+            topic=p.data.topic,
+            title=p.data.title,
+            script_text="美國國防預算突破1兆美元...",
+        )
+        assert llm_calls["count"] == 1
+        assert bundle2["tags"] == bundle["tags"]
+
+        # force_refresh regenerates
+        yseo.generate_youtube_seo_bundle(
+            p,
+            topic=p.data.topic,
+            title=p.data.title,
+            script_text="美國國防預算突破1兆美元...",
+            force_refresh=True,
+        )
+        assert llm_calls["count"] == 2
+    finally:
+        Project.delete_project(p.id)
+
+
+def test_generate_youtube_metadata_defer_slow_marks_tags_pending(monkeypatch):
+    p = Project.create("test_yt_seo_fast")
+    try:
+        p.data.topic = "Wi-Fi 7 技術原理與實測"
+        p.data.title = "Wi-Fi 7 技術原理與實測"
+        s1 = Scene(scene_id=1, section="開場", narration="Wi-Fi 7 帶來 MLO 多重連接技術。", audio_duration=5.0)
+        s2 = Scene(scene_id=2, section="核心", narration="320MHz 頻寬與 4K-QAM 調變。", audio_duration=5.0)
+        s3 = Scene(scene_id=3, section="結尾", narration="現在值得升級嗎？", audio_duration=5.0)
+        p.set_scenes([s1, s2, s3])
+
+        def _boom(*args, **kwargs):
+            raise AssertionError("Slow SEO generator must not run in defer_slow=True mode")
+
+        monkeypatch.setattr(yu, "generate_luring_youtube_title", _boom)
+        monkeypatch.setattr(yu, "generate_youtube_seo_bundle", _boom)
+
+        meta = yu.generate_youtube_metadata(p, defer_slow=True)
+        assert meta["tags_pending"] is True
+        assert len(meta["tags"]) >= 5
+        assert "AI影片" not in meta["tags"]
+        assert len(meta["hashtags"]) <= 5
+        assert meta["tags_char_count"] <= 480
+    finally:
+        Project.delete_project(p.id)
