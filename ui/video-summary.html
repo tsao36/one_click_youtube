@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Summary Studio</title><link rel="stylesheet" href="/styles.css">
+<style>
+body{background:#12171d;color:#f5f2e9;font:16px "Microsoft JhengHei",sans-serif} main{max-width:1100px;margin:auto;padding:28px}
+fieldset,article{border:1px solid #45515c;border-radius:8px;padding:16px;margin:16px 0} label{display:inline-grid;gap:5px;margin:5px}
+textarea{width:100%;min-height:80px} input,select,button,textarea{font:inherit} video{width:min(100%,640px)} h1{color:#ffd044}
+a{color:#ffd044} [hidden]{display:none!important}
+</style></head><body><main>
+<a href="/">← Workspace</a><h1>Video Summary Studio</h1>
+<form id="import"><fieldset><legend>Source video</legend>
+<label>YouTube URL <input name="url" placeholder="https://youtu.be/…"></label>
+<label>Or upload <input name="file" type="file" accept="video/*"></label>
+<label>Language <select name="language"><option value="zh">繁體中文</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+<label>Target minutes <input name="minutes" type="number" min="1" max="30" value="10"></label>
+<button>Generate draft</button></fieldset></form>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="studio" hidden>
+<video id="source" controls preload="metadata"></video>
+<fieldset><legend>Presenter and sound</legend>
+<label>Avatar <select id="avatar"><option value="">None</option></select></label>
+<label>TTS voice <select id="voice"><option value="">Use avatar or default voice</option></select></label>
+<label>Speed <input id="speed" type="number" min=".5" max="2" step=".05" value="1"></label>
+<label>Ambient music <select id="music"><option value="">None</option></select></label>
+<label>Music level (dB) <input id="music_db" type="number" min="-60" max="0" value="-27"></label></fieldset>
+<h2>Scenes</h2><div id="scenes"></div>
+<button id="add">Add scene</button> <button id="save">Save draft</button> <button id="render">Render video</button>
+</section><section id="output" hidden><h2>Export</h2><video id="result" controls></video><br><a id="download" download="video-summary.mp4">Download MP4</a></section>
+</main><script src="/video-summary.js"></script></body></html>

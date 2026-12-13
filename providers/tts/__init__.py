@@ -649,13 +649,17 @@ class CosyVoiceTTS(TTSProvider):
 
     @staticmethod
     def transcribe(wav_path: str, language: str = "zh", base_url: str = "http://127.0.0.1:50000") -> str:
+        return CosyVoiceTTS.transcribe_result(wav_path, language, base_url).get("text", "")
+
+    @staticmethod
+    def transcribe_result(wav_path: str, language: str = "zh", base_url: str = "http://127.0.0.1:50000") -> dict:
         d = ensure_cosyvoice_server(base_url, wait_seconds=240)
         if not d or not d.get("loaded"):
             raise TTSError(f"CosyVoice server not ready: {(d or {}).get('error') or 'not running'}")
         r = requests.post(f"{base_url}/transcribe", data={"wav": wav_path, "language": language}, timeout=600)
         if r.status_code != 200:
             raise TTSError(f"Transcription failed: HTTP {r.status_code}: {r.text[:200]}")
-        return r.json().get("text", "")
+        return r.json()
 
 
 

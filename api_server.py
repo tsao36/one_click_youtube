@@ -96,12 +96,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+from api_routes.video_summary import router as video_summary_router
+
 app.include_router(system_router)
 app.include_router(media_router)
 app.include_router(remotion_router)
 app.include_router(remotion_console_router)
 app.include_router(remotion_projects_router)
 app.include_router(rendering_router)
+app.include_router(video_summary_router)
 
 
 def get_project(project_id: str) -> Project:
