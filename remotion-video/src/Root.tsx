@@ -87,6 +87,14 @@ import { RveImageComparisonScene } from "./RveImageComparisonScene";
 import { RveChapterTitleScene } from "./RveChapterTitleScene";
 import { MiniatureWifiVignette } from "./MiniatureWifiVignette";
 import { RVE_TEMPLATE_REGISTRY } from "./rveTemplateRegistry";
+import {
+  GlobalMilitarySpendingVideo,
+  MILITARY_VIDEO_TOTAL_FRAMES,
+} from "./military-spending/GlobalMilitarySpendingVideo";
+import {
+  DataJournalismVideo,
+  DataJournalismVideoSchema,
+} from "./data-journalism/DataJournalismVideo";
 
 
 const videoDimensions = { fps: 30, width: 1920, height: 1080 };
@@ -94,6 +102,62 @@ const videoDimensions = { fps: 30, width: 1920, height: 1080 };
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="GlobalMilitarySpendingVideo"
+        component={GlobalMilitarySpendingVideo}
+        durationInFrames={MILITARY_VIDEO_TOTAL_FRAMES}
+        {...videoDimensions}
+      />
+      <Composition
+        id="DataJournalismVideo"
+        component={DataJournalismVideo}
+        schema={DataJournalismVideoSchema}
+        durationInFrames={900}
+        calculateMetadata={({ props }) => {
+          const last = props.scenes[props.scenes.length - 1];
+          const total = last ? last.startFrame + last.durationInFrames : 900;
+          return { durationInFrames: Math.max(90, total) };
+        }}
+        defaultProps={{
+          title: "數據解析專題",
+          style: {
+            bg: "#080B10",
+            surface: "#111722",
+            primaryAccent: "#F97316",
+            secondaryAccent: "#3B82F6",
+            dangerAccent: "#EF4444",
+            emeraldAccent: "#10B981",
+            referenceLabel: "進壘點・暗黑數據戰情室",
+          },
+          audio: { bgmVolume: 0.16 },
+          avatar: {
+            enabled: false,
+            isVideo: false,
+            lipSynced: false,
+            placement: "fullscreen_to_pip",
+            sizePct: 22,
+            shape: "circle",
+            fullscreenSec: 6,
+            pipSec: 8,
+          },
+          scenes: [
+            {
+              id: "scene_1",
+              chapterLabel: "01 // HOOK",
+              eyebrow: "DATA BRIEFING",
+              title: "用數據尺規重新看世界",
+              badgeText: "總覽",
+              archetype: "kpi_dashboard",
+              narration: "示範分鏡",
+              startFrame: 0,
+              durationInFrames: 300,
+            },
+          ],
+          subtitles: [{ text: "示範分鏡字幕", startFrame: 10, endFrame: 280 }],
+        }}
+        {...videoDimensions}
+      />
+
       {/* 1. Production Documentary Archetypes */}
       <Folder name="Editorial-Explainer-Template">
         <Composition

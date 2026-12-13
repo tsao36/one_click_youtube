@@ -272,7 +272,7 @@ class BasePipeline:
 
                     v_val = new_models["voice"]
 
-                    if v_val not in ("bluemagpie", "elevenlabs", "edge", "sapi", "openai_tts", "http_clone", "voai"):
+                    if v_val not in ("bluemagpie", "cosyvoice", "moss_tts", "ming_tts", "elevenlabs", "edge", "sapi", "openai_tts", "http_clone", "voai"):
 
 
                         self.p.data.settings["voice_profile"] = v_val
@@ -1966,7 +1966,7 @@ class BasePipeline:
         stage_provider = self.get_stage_model("voice") or cfg.get("voice", {}).get("provider", "bluemagpie")
         # Resolve project-level voice profile (timbre / reference audio)
         default_p_name = self.p.data.settings.get("voice_profile")
-        PROVIDER_NAMES = ("bluemagpie", "cosyvoice", "cozyvoice", "http_clone", "elevenlabs", "voai", "edge", "sapi", "openai_tts")
+        PROVIDER_NAMES = ("bluemagpie", "cosyvoice", "cozyvoice", "moss_tts", "ming_tts", "http_clone", "elevenlabs", "voai", "edge", "sapi", "openai_tts")
         from generators.voice_generator import list_profiles
         all_vps = list_profiles()
         vp_names = [vp["name"] for vp in all_vps]
@@ -1974,6 +1974,11 @@ class BasePipeline:
             if stage_provider in ("cosyvoice", "cozyvoice"):
                 for vp in all_vps:
                     if vp.get("provider") in ("cosyvoice", "cozyvoice"):
+                        default_p_name = vp["name"]
+                        break
+            elif stage_provider == "moss_tts":
+                for vp in all_vps:
+                    if vp.get("provider") == "moss_tts":
                         default_p_name = vp["name"]
                         break
             elif stage_provider == "http_clone":

@@ -45,6 +45,110 @@ def _ensure_youtube_title_prefix(title: str) -> str:
     return title
 
 
+def _read_project_script_text(project: Project) -> str:
+    for cand_path in [
+        project.path("script", "script.txt"),
+        project.path("script", "script.md"),
+        project.path("script", "narration.txt"),
+    ]:
+        if cand_path.exists():
+            try:
+                return cand_path.read_text(encoding="utf-8").strip()
+            except Exception:
+                pass
+    return ""
+
+
+def _raw_project_title(project: Project) -> str:
+    pdata = project.data
+    raw_title = pdata.title.strip() if pdata.title else pdata.topic.strip()
+    return raw_title.strip('"\'#*')
+
+
+def _get_cached_luring_title(project: Project, raw_title: str) -> Optional[tuple[str, list[str]]]:
+    clean_raw = normalize_to_taiwan_mandarin(str(raw_title or "").strip().strip("\"'#*"))
+    cached = project.data.settings.get("youtube_luring_title_cache") or {}
+    if (
+        isinstance(cached, dict)
+        and cached.get("source_title") == clean_raw
+        and cached.get("best_title")
+    ):
+        return str(cached["best_title"]), list(cached.get("candidates") or [cached["best_title"]])
+    return None
+
+
+def generate_luring_youtube_title(
+    project: Project,
+    raw_title: str,
+    script_text: str = "",
+    force_refresh: bool = False,
+) -> tuple[str, list[str]]:
+    """Use Gemini 4 Neon to craft a high-CTR, curiosity-gap YouTube title in Taiwan Traditional Chinese.
+
+    Caches the generated title on the project settings keyed by raw_title so reopening the upload modal is instant.
+    """
+    clean_raw = normalize_to_taiwan_mandarin(str(raw_title or "").strip().strip("\"'#*"))
+    if not force_refresh:
+        cached_pair = _get_cached_luring_title(project, clean_raw)
+        if cached_pair is not None:
+            return cached_pair
+
+    excerpt = (script_text or "").strip()[:1800]
+    if not excerpt:
+        try:
+            scenes = project.active_scenes()
+            excerpt = "\n".join((s.narration or s.visual_description or "")[:200] for s in scenes[:8])
+        except Exception:
+            excerpt = ""
+
+    try:
+        from providers.llm import LLMClient
+        llm = LLMClient("script", provider_override="gemini-4-neon")
+        prompt = f"""你是台灣百萬訂閱知識型 YouTube 頻道的爆款標題總監（風格參考：進壘點、志祺七七、Cheap、老高、Vox）。
+請根據以下影片主題與腳本內容，產出 3 個極具點擊率（CTR）與好奇心缺口的繁體中文 YouTube 標題，並選出最強的 1 個作為 best_title。
+
+原始主題：{clean_raw}
+腳本內容摘要：
+{excerpt or clean_raw}
+
+【爆款標題鐵則】
+1. 開頭 12 字內必須直接拋出「反直覺衝突」、「驚人具體數字」或「顛覆常識的反轉」（例如：花1兆美元竟排第4？、把40%全國GDP燒進戰場、這21國根本沒軍隊卻更安全）。
+2. 嚴禁死板教科書字眼：禁止使用「深度解析」「全面了解」「帶你認識」「真相揭秘」「探討」「介紹」「為什麼只看…會誤判」等平淡句型。
+3. 每個標題長度嚴格控制在 22～36 個中文字之間（不含「5分鐘瞭解:」前綴，不要自己加前綴），手機版不會被截斷。
+4. 全部使用台灣繁體中文與台灣慣用語，不可過度浮誇造假，必須100%忠於腳本真實數據。
+
+請只回傳嚴格 JSON：
+{{
+  "best_title": "最具點擊誘因的首選標題",
+  "candidates": ["選項1", "選項2", "選項3"]
+}}"""
+        data = llm.json(prompt, system="You are a top Taiwanese YouTube CTR title strategist. Output strict JSON only.", temperature=0.75, max_tokens=1024)
+        best = normalize_to_taiwan_mandarin(str((data or {}).get("best_title") or "").strip().strip("\"'#*"))
+        cands = [
+            normalize_to_taiwan_mandarin(str(c).strip().strip("\"'#*"))
+            for c in ((data or {}).get("candidates") or [])
+            if str(c).strip()
+        ]
+        if best:
+            if best not in cands:
+                cands.insert(0, best)
+            try:
+                with project.lock:
+                    project.data.settings["youtube_luring_title_cache"] = {
+                        "source_title": clean_raw,
+                        "best_title": best,
+                        "candidates": cands[:3],
+                    }
+                    project.save()
+            except Exception:
+                pass
+            return best, cands[:3]
+    except Exception as exc:
+        log.warning("Luring YouTube title generation failed for %s (%s); using raw title", project.id, exc)
+
+    return clean_raw, [clean_raw] if clean_raw else []
+
+
 def _append_upload_hashtags(description: str, tags: list[str]) -> str:
     def hashtag_for(tag: str) -> str:
         normalized = normalize_to_taiwan_mandarin(str(tag or "").strip().lstrip("#"))
@@ -91,6 +195,51 @@ _auth_state: dict[str, Any] = {
 _upload_lock = threading.Lock()
 active_uploads: dict[str, dict[str, Any]] = {}
 _upload_cancel_events: dict[str, threading.Event] = {}
+
+_channel_info_lock = threading.Lock()
+_CHANNEL_INFO_TTL_SECONDS = 600.0
+_channel_info_cache: dict[str, Any] = {
+    "data": None,
+    "fetched_at": 0.0,
+    "token_sig": None,
+}
+
+_music_catalog_cache: dict[str, Any] = {
+    "mtime_ns": None,
+    "by_basename": {},
+}
+
+_enrich_locks_guard = threading.Lock()
+_luring_title_locks: dict[str, threading.Lock] = {}
+_thumb_render_locks: dict[str, threading.Lock] = {}
+
+
+def _get_project_enrich_lock(registry: dict[str, threading.Lock], project_id: str) -> threading.Lock:
+    with _enrich_locks_guard:
+        lock = registry.get(project_id)
+        if lock is None:
+            lock = threading.Lock()
+            registry[project_id] = lock
+        return lock
+
+
+def _get_token_signature() -> Optional[tuple[int, int]]:
+    if not TOKEN_FILE.exists():
+        return None
+    try:
+        st = TOKEN_FILE.stat()
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def invalidate_channel_info_cache() -> None:
+    global _last_channel_error
+    with _channel_info_lock:
+        _channel_info_cache["data"] = None
+        _channel_info_cache["fetched_at"] = 0.0
+        _channel_info_cache["token_sig"] = None
+    _last_channel_error = None
 
 
 class UploadCancelled(Exception):
@@ -139,6 +288,7 @@ def save_client_secrets_data(data: dict | str) -> bool:
         raise ValueError("Invalid client secrets JSON: missing 'installed' or 'web' client configuration.")
 
     CLIENT_SECRETS_FILE.write_text(json.dumps(parsed, indent=2), encoding="utf-8")
+    invalidate_channel_info_cache()
     log.info("Saved YouTube client_secrets.json to %s", CLIENT_SECRETS_FILE)
     return True
 
@@ -164,6 +314,7 @@ def get_credentials() -> Optional[Credentials]:
 
 def disconnect_youtube() -> bool:
     """Remove stored token.json to disconnect channel."""
+    invalidate_channel_info_cache()
     if TOKEN_FILE.exists():
         try:
             TOKEN_FILE.unlink()
@@ -175,14 +326,14 @@ def disconnect_youtube() -> bool:
     return True
 
 
-def get_youtube_service() -> Optional[Resource]:
+def get_youtube_service(timeout: int = 90) -> Optional[Resource]:
     """Build and return an authorized YouTube Resource object."""
     creds = get_credentials()
     if not creds:
         return None
     try:
         # Bound each API request so a stalled network cannot leave uploads pending forever.
-        http = AuthorizedHttp(creds, http=httplib2.Http(timeout=90))
+        http = AuthorizedHttp(creds, http=httplib2.Http(timeout=timeout))
         # YouTube resumable uploads use 308 to mean "Resume Incomplete", not a redirect.
         http.http.redirect_codes = tuple(code for code in http.http.redirect_codes if code != 308)
         return build("youtube", "v3", http=http)
@@ -194,10 +345,25 @@ def get_youtube_service() -> Optional[Resource]:
 _last_channel_error: Optional[dict[str, Any]] = None
 
 
-def get_channel_info() -> Optional[dict[str, Any]]:
-    """Retrieve authenticated channel profile (title, handle, avatar, subscriber count)."""
+def get_channel_info(force_refresh: bool = False) -> Optional[dict[str, Any]]:
+    """Retrieve authenticated channel profile (title, handle, avatar, subscriber count).
+
+    Caches successful lookups in memory for 10 minutes (keyed by token.json mtime/size)
+    so opening the One-Click YouTube Upload modal does not block on a live Google API round-trip.
+    """
     global _last_channel_error
-    service = get_youtube_service()
+    token_sig = _get_token_signature()
+    if not force_refresh and token_sig is not None:
+        with _channel_info_lock:
+            cached_data = _channel_info_cache.get("data")
+            if (
+                cached_data is not None
+                and _channel_info_cache.get("token_sig") == token_sig
+                and (time.monotonic() - float(_channel_info_cache.get("fetched_at") or 0.0)) < _CHANNEL_INFO_TTL_SECONDS
+            ):
+                return dict(cached_data)
+
+    service = get_youtube_service(timeout=15)
     if not service:
         return None
 
@@ -220,7 +386,7 @@ def get_channel_info() -> Optional[dict[str, Any]]:
         if handle and not handle.startswith("@"):
             handle = f"@{handle}"
 
-        return {
+        result = {
             "channel_id": ch.get("id"),
             "title": snippet.get("title", ""),
             "handle": handle,
@@ -230,6 +396,11 @@ def get_channel_info() -> Optional[dict[str, Any]]:
             "video_count": stats.get("videoCount", "0"),
             "view_count": stats.get("viewCount", "0"),
         }
+        with _channel_info_lock:
+            _channel_info_cache["data"] = dict(result)
+            _channel_info_cache["fetched_at"] = time.monotonic()
+            _channel_info_cache["token_sig"] = _get_token_signature()
+        return result
     except HttpError as e:
         err_str = str(e)
         log.warning("HttpError fetching YouTube channel info: %s", err_str)
@@ -254,7 +425,7 @@ def get_channel_info() -> Optional[dict[str, Any]]:
         return None
 
 
-def get_youtube_status() -> dict[str, Any]:
+def get_youtube_status(force_refresh: bool = False) -> dict[str, Any]:
     """Get the aggregate YouTube connection status."""
     settings = load_settings().get("youtube", {})
     target_channel = settings.get("channel_handle", "@tsao36")
@@ -269,7 +440,7 @@ def get_youtube_status() -> dict[str, Any]:
     creds = get_credentials()
     if creds and creds.valid:
         is_authenticated = True
-        channel_info = get_channel_info()
+        channel_info = get_channel_info(force_refresh=force_refresh)
 
     with _auth_lock:
         auth_status = dict(_auth_state)
@@ -278,7 +449,6 @@ def get_youtube_status() -> dict[str, Any]:
     if channel_info and channel_info.get("handle"):
         is_matched_target = channel_info["handle"].lower() == target_channel.lower()
 
-    cfg = load_settings().get("youtube", {})
     return {
         "is_configured": has_secrets,
         "is_authenticated": is_authenticated,
@@ -290,8 +460,8 @@ def get_youtube_status() -> dict[str, Any]:
         "auth_state": auth_status,
         "token_file_exists": TOKEN_FILE.exists(),
         "client_secrets_path": str(secrets_path) if secrets_path else None,
-        "default_privacy": cfg.get("default_privacy", "public"),
-        "default_category_id": cfg.get("default_category_id", "28"),
+        "default_privacy": settings.get("default_privacy", "public"),
+        "default_category_id": settings.get("default_category_id", "28"),
     }
 
 
@@ -351,7 +521,8 @@ class OAuthCallbackHandler(BaseHTTPRequestHandler):
             try:
                 _active_flow.fetch_token(code=code)
                 TOKEN_FILE.write_text(_active_flow.credentials.to_json(), encoding="utf-8")
-                ch_info = get_channel_info()
+                invalidate_channel_info_cache()
+                ch_info = get_channel_info(force_refresh=True)
                 ch_handle = ch_info.get("handle", "@tsao36") if ch_info else "@tsao36"
                 ch_title = ch_info.get("title", "tsao36") if ch_info else "tsao36"
 
@@ -519,7 +690,8 @@ def submit_auth_code(code_or_url: str) -> dict[str, Any]:
 
     flow.fetch_token(code=code)
     TOKEN_FILE.write_text(flow.credentials.to_json(), encoding="utf-8")
-    ch_info = get_channel_info()
+    invalidate_channel_info_cache()
+    ch_info = get_channel_info(force_refresh=True)
     ch_handle = ch_info.get("handle", "@tsao36") if ch_info else "@tsao36"
     ch_title = ch_info.get("title", "tsao36") if ch_info else "tsao36"
 
@@ -637,11 +809,19 @@ def collect_project_asset_attributions(project: Project) -> list[str]:
             catalog_by_basename: dict[str, dict[str, Any]] = {}
             if catalog_file.exists():
                 try:
-                    cdata = json.loads(catalog_file.read_text(encoding="utf-8"))
-                    for t in cdata.get("tracks", []):
-                        bn = t.get("basename") or Path(t.get("filename", "")).name
-                        if bn:
-                            catalog_by_basename[bn.lower()] = t
+                    cat_mtime = catalog_file.stat().st_mtime_ns
+                    if _music_catalog_cache["mtime_ns"] == cat_mtime:
+                        catalog_by_basename = _music_catalog_cache["by_basename"]
+                    else:
+                        cdata = json.loads(catalog_file.read_text(encoding="utf-8"))
+                        parsed_map: dict[str, dict[str, Any]] = {}
+                        for t in cdata.get("tracks", []):
+                            bn = t.get("basename") or Path(t.get("filename", "")).name
+                            if bn:
+                                parsed_map[bn.lower()] = t
+                        _music_catalog_cache["mtime_ns"] = cat_mtime
+                        _music_catalog_cache["by_basename"] = parsed_map
+                        catalog_by_basename = parsed_map
                 except Exception:
                     pass
 
@@ -758,21 +938,128 @@ def collect_project_asset_attributions(project: Project) -> list[str]:
     return lines
 
 
-def generate_youtube_metadata(project: Project) -> dict[str, Any]:
-    """Generate professional, ready-to-upload YouTube metadata from project scenes and script."""
+def _resolve_final_video_path(project: Project) -> Optional[Path]:
+    pdata = project.data
+    final_rel = pdata.outputs.get("final") or f"final/{project.id}.mp4"
+    final_abs = project.abs(final_rel)
+    if (not final_abs or not final_abs.exists()) and pdata.outputs.get("external_archive_path"):
+        ext_candidate = Path(pdata.outputs["external_archive_path"])
+        if ext_candidate.exists():
+            final_abs = ext_candidate
+    return final_abs
+
+
+def _thumbnail_needs_render(project: Project, final_abs: Optional[Path] = None) -> bool:
+    styled_thumb = project.path("output", "thumbnail.png")
+    if not styled_thumb.exists():
+        return True
+    if final_abs is None:
+        final_abs = _resolve_final_video_path(project)
+    if final_abs and final_abs.exists():
+        try:
+            if final_abs.stat().st_mtime > styled_thumb.stat().st_mtime:
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def ensure_luring_youtube_title(project: Project, force_refresh: bool = False) -> dict[str, Any]:
+    """Generate (or return cached) high-CTR YouTube title for a project, deduplicated per project."""
+    lock = _get_project_enrich_lock(_luring_title_locks, project.id)
+    with lock:
+        raw_title = _raw_project_title(project)
+        script_text = _read_project_script_text(project)
+        luring_title, title_candidates = generate_luring_youtube_title(
+            project,
+            raw_title,
+            script_text=script_text,
+            force_refresh=force_refresh,
+        )
+        if len(luring_title) > 95:
+            title = luring_title[:92] + "..."
+        else:
+            title = luring_title or raw_title or f"Video: {project.id}"
+        title = _ensure_youtube_title_prefix(normalize_to_taiwan_mandarin(title))
+        formatted_candidates = [_ensure_youtube_title_prefix(c) for c in title_candidates]
+        return {
+            "project_id": project.id,
+            "title": title,
+            "title_candidates": formatted_candidates,
+            "title_pending": False,
+        }
+
+
+def ensure_project_youtube_thumbnail(project: Project, force_refresh: bool = False) -> dict[str, Any]:
+    """Render the styled 1280x720 YouTube thumbnail if missing/stale, deduplicated per project."""
+    lock = _get_project_enrich_lock(_thumb_render_locks, project.id)
+    with lock:
+        final_abs = _resolve_final_video_path(project)
+        styled_thumb = project.path("output", "thumbnail.png")
+        if force_refresh or _thumbnail_needs_render(project, final_abs=final_abs):
+            try:
+                from generators.thumbnail_generator import render_project_thumbnail
+                render_project_thumbnail(project)
+            except Exception as th_err:
+                log.warning("Background thumbnail render for %s failed: %s", project.id, th_err)
+
+        thumbnail_path = None
+        thumbnail_rel = "output/thumbnail.png"
+        if styled_thumb.exists():
+            thumbnail_path = str(styled_thumb)
+            thumbnail_rel = project.rel(styled_thumb)
+        else:
+            scenes = project.active_scenes()
+            if scenes:
+                from generators.thumbnail_generator import get_scene_visual_path
+                vis = get_scene_visual_path(project, scenes[0])
+                if vis and vis.exists():
+                    thumbnail_path = str(vis)
+                    thumbnail_rel = project.rel(vis)
+
+        return {
+            "project_id": project.id,
+            "thumbnail_path": thumbnail_path,
+            "thumbnail_rel": thumbnail_rel,
+            "thumbnail_config": project.data.settings.get("thumbnail_config") or {},
+            "thumbnail_pending": False,
+        }
+
+
+def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dict[str, Any]:
+    """Generate professional, ready-to-upload YouTube metadata from project scenes and script.
+
+    When defer_slow=True, skips blocking LLM luring-title generation and blocking thumbnail
+    rendering if they are not already cached/up-to-date, returning immediately (<100ms) with
+    title_pending / thumbnail_pending flags so the UI can open instantly and enrich asynchronously.
+    """
     settings = load_settings().get("youtube", {})
     pdata = project.data
 
-    # 1. Clean Title (max 100 chars for YouTube)
-    raw_title = pdata.title.strip() if pdata.title else pdata.topic.strip()
-    # Strip any enclosing quotes or formatting
-    raw_title = raw_title.strip('"\'#*')
-    if len(raw_title) > 95:
-        title = raw_title[:92] + "..."
+    # 3. Read Script Content if available (load early so luring title generator can mine the best hook/stats)
+    script_text = _read_project_script_text(project)
+
+    # 1. Craft Luring High-CTR Title (max 100 chars for YouTube)
+    raw_title = _raw_project_title(project)
+    title_pending = False
+    if defer_slow:
+        cached_pair = _get_cached_luring_title(project, raw_title)
+        if cached_pair is not None:
+            luring_title, title_candidates = cached_pair
+        else:
+            luring_title = normalize_to_taiwan_mandarin(raw_title)
+            title_candidates = [luring_title] if luring_title else []
+            title_pending = bool(raw_title)
     else:
-        title = raw_title or f"Video: {project.id}"
+        luring_title, title_candidates = generate_luring_youtube_title(project, raw_title, script_text=script_text)
+
+    if len(luring_title) > 95:
+        title = luring_title[:92] + "..."
+    else:
+        title = luring_title or raw_title or f"Video: {project.id}"
     title = normalize_to_taiwan_mandarin(title)
     title = _ensure_youtube_title_prefix(title)
+    title_candidates = [_ensure_youtube_title_prefix(c) for c in title_candidates]
 
     # 2. Build Chapter Markers aligned with Video Black Frames (Universal Framework)
     # YouTube requires chapters to start at 00:00 and have at least 3 chapters.
@@ -791,15 +1078,6 @@ def generate_youtube_metadata(project: Project) -> dict[str, Any]:
         max_chunk = float(settings.get("max_chapter_duration_seconds", 180.0))
         chapters = build_youtube_chapters(scenes, min_chunk_seconds=min_chunk, max_chunk_seconds=max_chunk)
         current_time_sec = sum(float(getattr(sc, "audio_duration", None) or getattr(sc, "estimated_duration", None) or 8.0) for sc in scenes)
-
-    # 3. Read Script Content if available
-    script_text = ""
-    script_file = project.path("script", "script.txt")
-    if script_file.exists():
-        try:
-            script_text = script_file.read_text(encoding="utf-8").strip()
-        except Exception:
-            pass
 
     # 4. Generate Tags in Traditional Chinese
     tags = []
@@ -858,12 +1136,7 @@ def generate_youtube_metadata(project: Project) -> dict[str, Any]:
         full_description = full_description[:4940] + "\n..."
 
     # 6. Locate Final MP4 Video
-    final_rel = pdata.outputs.get("final") or f"final/{project.id}.mp4"
-    final_abs = project.abs(final_rel)
-    if (not final_abs or not final_abs.exists()) and pdata.outputs.get("external_archive_path"):
-        ext_candidate = Path(pdata.outputs["external_archive_path"])
-        if ext_candidate.exists():
-            final_abs = ext_candidate
+    final_abs = _resolve_final_video_path(project)
     has_video = final_abs is not None and final_abs.exists()
     file_size_mb = 0.0
     if has_video:
@@ -873,17 +1146,18 @@ def generate_youtube_metadata(project: Project) -> dict[str, Any]:
     thumbnail_path = None
     thumbnail_rel = "output/thumbnail.png"
     styled_thumb = project.path("output", "thumbnail.png")
-    needs_render = not styled_thumb.exists()
-    if styled_thumb.exists() and final_abs and final_abs.exists():
-        if final_abs.stat().st_mtime > styled_thumb.stat().st_mtime:
-            needs_render = True
+    needs_render = _thumbnail_needs_render(project, final_abs=final_abs)
+    thumbnail_pending = False
 
     if needs_render:
-        try:
-            from generators.thumbnail_generator import render_project_thumbnail
-            render_project_thumbnail(project)
-        except Exception as th_err:
-            log.warning("Auto thumbnail render during youtube_metadata failed: %s", th_err)
+        if defer_slow:
+            thumbnail_pending = True
+        else:
+            try:
+                from generators.thumbnail_generator import render_project_thumbnail
+                render_project_thumbnail(project)
+            except Exception as th_err:
+                log.warning("Auto thumbnail render during youtube_metadata failed: %s", th_err)
 
     if styled_thumb.exists():
         thumbnail_path = str(styled_thumb)
@@ -899,6 +1173,8 @@ def generate_youtube_metadata(project: Project) -> dict[str, Any]:
     return {
         "project_id": project.id,
         "title": title,
+        "title_candidates": title_candidates,
+        "title_pending": title_pending,
         "description": full_description,
         "tags": cleaned_tags,
         "privacy_status": settings.get("default_privacy", "public"),
@@ -910,6 +1186,7 @@ def generate_youtube_metadata(project: Project) -> dict[str, Any]:
         "thumbnail_path": thumbnail_path,
         "thumbnail_rel": thumbnail_rel,
         "thumbnail_config": project.data.settings.get("thumbnail_config") or {},
+        "thumbnail_pending": thumbnail_pending,
         "target_channel": channel_handle,
         "target_channel_url": channel_url,
         "chapters_count": len(chapters),

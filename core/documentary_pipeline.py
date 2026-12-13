@@ -2752,7 +2752,6 @@ class DocumentaryPipeline(BasePipeline):
 
         from generators.avatar_generator import (
             generate_talking_avatar, load_avatar, is_fal_balance_depleted,
-            FalBalanceDepletedError, turn_off_project_avatar
         )
 
         avatar_allowed = self.p.is_avatar_enabled() if hasattr(self.p, "is_avatar_enabled") else (self.p.settings.get("presenter_placement") not in ("none", "off", "disabled", False))
@@ -2767,8 +2766,6 @@ class DocumentaryPipeline(BasePipeline):
 
         if presenter_scenes:
             self.p.activity(f"Stage 8/10: Generating talking avatar presenter clips for {len(presenter_scenes)} scene(s)...")
-            avatar_turned_off = False
-
             for ps in presenter_scenes:
                 if self._cancel_flag: raise PipelineCancelled()
 
@@ -2837,22 +2834,23 @@ class DocumentaryPipeline(BasePipeline):
 
                 except Exception as ex:
                     if is_fal_balance_depleted(ex):
-                        log.warning(
-                            "Fal.ai balance depleted (%s). Turning off avatar altogether in the video and continuing video making.",
-                            ex
+                        warning = (
+                            f"Avatar presenter lip-sync stopped at scene {ps.scene_id}: Fal.ai credits are depleted ({ex}). "
+                            "Top up credits at https://fal.ai/dashboard/billing, then restart video creation."
                         )
-                        self.p.activity("Stage 8/10: ⚠️ Fal.ai 額度已耗盡，已全面關閉影片中的虛擬人出鏡，繼續以全畫面分鏡視覺製作影片...")
-                        turn_off_project_avatar(self.p)
-                        avatar_turned_off = True
-                        break
+                        log.error("%s", warning)
+                        ps.animation.status = Status.FAILED
+                        ps.animation.error = warning
+                        self.p.set_stage("presenter", Status.FAILED, error=warning)
+                        self.p.activity(f"⚠️ {warning}")
+                        self.p.save_scenes()
+                        self.p.save()
+                        raise RuntimeError(warning) from ex
                     else:
                         log.error("Failed to generate talking avatar for scene %d: %s", ps.scene_id, ex)
                         ps.animation.error = f"Avatar gen error: {ex}"
 
-            if avatar_turned_off:
-                scenes = self.p.scenes
-            else:
-                self.p.save_scenes()
+            self.p.save_scenes()
 
         # Determine which scenes get AI video (excluding presenter scenes)
 

@@ -189,6 +189,15 @@ def validate_minimax_key(key: str) -> tuple[bool, str]:
     return True, "MiniMax API key format valid"
 
 
+def validate_pinterest_cookie(cookie: str) -> tuple[bool, str]:
+    cookie = cookie.strip()
+    if not cookie:
+        return False, "Pinterest cookie is empty"
+    if len(cookie) < 16:
+        return False, "Pinterest cookie appears too short"
+    return True, "Pinterest cookie saved (will be attached to Pinterest searches)"
+
+
 VALIDATORS = {
     "OPENAI_API_KEY": validate_openai_key,
     "GEMINI_API_KEY": validate_gemini_key,
@@ -199,6 +208,7 @@ VALIDATORS = {
     "VOAI_KEY": validate_voai_key,
     "PEXELS_API_KEY": validate_pexels_key,
     "PIXABAY_API_KEY": validate_pixabay_key,
+    "PINTEREST_COOKIE": validate_pinterest_cookie,
     "TYPESAFE_API_KEY": validate_typesafe_key,
     "TYPESAFE_KEY": validate_typesafe_key,
     "KLING_API_KEY": validate_kling_key,

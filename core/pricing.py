@@ -128,6 +128,7 @@ PRICING = {
         "edge": 0.0,             # Microsoft Edge TTS (Free cloud)
         "edge_tts": 0.0,
         "bluemagpie": 0.0,       # Local TTS (Free)
+        "moss_tts": 0.0,         # Local OpenMOSS MOSS-TTS (Free)
         "sapi": 0.0,             # Local Windows SAPI (Free)
     },
     # AI Video / Animation providers (per clip)
@@ -674,6 +675,8 @@ def calculate_project_costs(project: Any) -> dict[str, Any]:
             disp_voice = "Edge TTS (Free Cloud)"
         elif "cosy" in p_key or "cozy" in p_key:
             disp_voice = "CosyVoice (Local)"
+        elif "moss" in p_key:
+            disp_voice = "MOSS-TTS (Local)"
         elif "sapi" in p_key:
             disp_voice = "Windows SAPI (Local)"
         elif "bluemagpie" in p_key or "magpie" in p_key:

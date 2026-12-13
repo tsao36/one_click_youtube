@@ -1,0 +1,608 @@
+{
+  "title": "為什麼荷蘭比整個北歐還「大」？用 GDP 重繪歐洲版圖",
+  "style": {
+    "bg": "#080B10",
+    "surface": "#111722",
+    "primaryAccent": "#F97316",
+    "secondaryAccent": "#3B82F6",
+    "dangerAccent": "#EF4444",
+    "emeraldAccent": "#10B981",
+    "referenceLabel": "進壘點・暗黑數據戰情室"
+  },
+  "audio": {
+    "narrationSrc": "console-jobs/rc_1796853918_1e08cc/narration.mp3",
+    "bgmSrc": "military-spending/bgm.mp3",
+    "bgmVolume": 0.16,
+    "whooshSrc": "military-spending/whoosh.mp3"
+  },
+  "avatar": {
+    "enabled": false,
+    "src": null,
+    "isVideo": false,
+    "name": "女大生",
+    "placement": "intro_outro",
+    "sizePct": 28,
+    "shape": "circle"
+  },
+  "scenes": [
+    {
+      "id": "scene_1",
+      "chapterLabel": "01 // THE HOOK",
+      "eyebrow": "IMF 2025 NOMINAL GDP CARTOGRAM",
+      "title": "丟掉地理課本：用錢重畫歐洲",
+      "badgeText": "經濟變形",
+      "accentColor": "#F97316",
+      "archetype": "world_map",
+      "mapMode": "gdp",
+      "narration": "當你想像歐洲地圖，大腦會自動用土地面積替國家排序。但現在把那張地圖丟掉，如果改用實際創造的財富來重畫歐洲，整塊大陸瞬間面目全非。荷蘭膨脹成比挪威加瑞典還大的巨人，瑞士凌駕於波蘭之上，而土地最大的烏克蘭，竟縮水到連小小丹麥的一半都不到。",
+      "kpis": [
+        {
+          "value": "€4.53兆",
+          "label": "德國經濟規模",
+          "sub": "穩居全歐最大經濟體",
+          "color": "#F97316"
+        },
+        {
+          "value": "€1.17兆",
+          "label": "荷蘭強勢膨脹",
+          "sub": "規模超越挪威加瑞典",
+          "color": "#06B6D4"
+        },
+        {
+          "value": "€1,900億",
+          "label": "烏克蘭急劇萎縮",
+          "sub": "不及丹麥產值一半",
+          "color": "#EF4444"
+        }
+      ],
+      "bars": [],
+      "steps": [],
+      "calloutTitle": "地理面積早已不等於經濟權力",
+      "calloutBody": "從物理版圖切換至 2025 年 GDP 版圖，西歐核心急劇膨脹，北歐與東歐顯著縮小。",
+      "startFrame": 0,
+      "durationInFrames": 702
+    },
+    {
+      "id": "scene_2",
+      "chapterLabel": "02 // METHODOLOGY",
+      "eyebrow": "DATA SOURCE: IMF 2025 & WORLD BANK",
+      "title": "一張透視財富的六邊形 X 光片",
+      "badgeText": "地圖規則",
+      "accentColor": "#06B6D4",
+      "archetype": "step_architecture",
+      "mapMode": "total",
+      "narration": "為了讓比較絕對公平，這張變形地圖採用國際貨幣基金組織的 2025 年名目 GDP 數據，並統一換算成歐元。畫面中的每一個六邊形，都代表約兩百五十億歐元的經濟產出。同時我們排除橫跨歐亞的俄羅斯與土耳其，以及安道爾、梵蒂岡等微型國家，讓歐洲本土的財富結構無所遁形。",
+      "kpis": [],
+      "bars": [],
+      "steps": [
+        {
+          "step": "RULE 01",
+          "title": "統一採用 2025 名目 GDP",
+          "desc": "引自國際貨幣基金組織與世界銀行資料，全面換算為歐元計價。",
+          "color": "#06B6D4"
+        },
+        {
+          "step": "RULE 02",
+          "title": "每格六邊形等於 250 億歐元",
+          "desc": "以等值六邊形網格取代平方公里，直觀量化各國真實經濟重量。",
+          "color": "#3B82F6"
+        },
+        {
+          "step": "RULE 03",
+          "title": "聚焦歐洲本土與島嶼經濟體",
+          "desc": "排除跨歐亞的俄羅斯、土耳其，以及梵蒂岡與安道爾等微型國家。",
+          "color": "#F97316"
+        }
+      ],
+      "calloutTitle": "極度頭重腳輕的大陸結構",
+      "calloutBody": "拿掉國土濾鏡後，歐洲的財富高度集中在少數核心經濟體與高密度貿易走廊。",
+      "startFrame": 702,
+      "durationInFrames": 730
+    },
+    {
+      "id": "scene_3",
+      "chapterLabel": "03 // THE €15T CORE",
+      "eyebrow": "TOP 5 EUROPEAN ECONOMIES (2025)",
+      "title": "頭重腳輕：15 兆歐元的核心五強",
+      "badgeText": "核心五國",
+      "accentColor": "#EAB308",
+      "archetype": "bar_ranking",
+      "mapMode": "total",
+      "narration": "正坐落在地圖中央的，是歐洲的重量級核心：德國、英國、法國、義大利和西班牙。光是這五個國家，合計就創造了約十五兆歐元的驚人產出。高居榜首的德國高達四點五三兆歐元，單靠一國之力就比義大利加西班牙還大。在傳統地圖上看似龐大的法國與西班牙，換成經濟版圖後明顯被德英比了下去。",
+      "kpis": [],
+      "bars": [
+        {
+          "label": "德國 Germany",
+          "value": 4.53,
+          "displayValue": "€4.53兆",
+          "note": "單國規模超越義＋西",
+          "highlight": true
+        },
+        {
+          "label": "英國 UK",
+          "value": 3.55,
+          "displayValue": "€3.55兆",
+          "note": "全歐第二大經濟體",
+          "highlight": true
+        },
+        {
+          "label": "法國 France",
+          "value": 2.99,
+          "displayValue": "€2.99兆",
+          "note": "西歐面積最大但產值第三",
+          "highlight": false
+        },
+        {
+          "label": "義大利 Italy",
+          "value": 2.26,
+          "displayValue": "€2.26兆",
+          "note": "南歐製造與設計重鎮",
+          "highlight": false
+        },
+        {
+          "label": "西班牙 Spain",
+          "value": 1.69,
+          "displayValue": "€1.69兆",
+          "note": "地理大國但經濟量級第五",
+          "highlight": false
+        }
+      ],
+      "steps": [],
+      "calloutTitle": "五強合計撐起約 15 兆歐元產值",
+      "calloutBody": "德國 4.53 兆歐元的體量，甚至大於義大利 2.26 兆與西班牙 1.69 兆的總和。",
+      "startFrame": 1432,
+      "durationInFrames": 780
+    },
+    {
+      "id": "scene_4",
+      "chapterLabel": "04 // DUAL ENGINES",
+      "eyebrow": "GERMANY MANUFACTURING VS UK SERVICES",
+      "title": "德英雙雄：硬製造與軟服務的對決",
+      "badgeText": "產業對比",
+      "accentColor": "#3B82F6",
+      "archetype": "kpi_dashboard",
+      "mapMode": "total",
+      "narration": "有趣的是，稱霸歐洲的前兩大經濟體，走的卻是截然相反的致富路線。即使全球轉向數位服務，德國的肌肉依然來自製造實體產品，汽車、機械與化工巨頭讓製造業在 2025 年仍貢獻近兩成附加價值。而位居第二的英國，高達八成產出來自服務業，靠倫敦全球金融、專業服務與醫療零售撐起三點五五兆歐元版圖。",
+      "kpis": [
+        {
+          "value": "€15兆",
+          "label": "五大核心國總產值",
+          "sub": "德英法義西合計經濟規模",
+          "color": "#EAB308"
+        },
+        {
+          "value": "約 20%",
+          "label": "德國製造業佔比",
+          "sub": "汽車、機械與化工硬實力",
+          "color": "#F97316"
+        },
+        {
+          "value": "約 80%",
+          "label": "英國服務業佔比",
+          "sub": "全球金融與高階專業服務",
+          "color": "#3B82F6"
+        }
+      ],
+      "bars": [],
+      "steps": [],
+      "calloutTitle": "硬體工廠與金融樞紐的雙軌稱霸",
+      "calloutBody": "無論是實體製造還是金融服務，高附加價值產業才是讓國家在 GDP 地圖上劇烈膨脹的關鍵。",
+      "startFrame": 2212,
+      "durationInFrames": 826
+    },
+    {
+      "id": "scene_5",
+      "chapterLabel": "05 // PUNCHING ABOVE WEIGHT",
+      "eyebrow": "NETHERLANDS VS NORWAY & SWEDEN",
+      "title": "荷蘭奇蹟：小國土如何海放北歐？",
+      "badgeText": "物流霸權",
+      "accentColor": "#10B981",
+      "archetype": "iceberg_ledger",
+      "mapMode": "total",
+      "narration": "這張地圖最迷人的地方，在於那些遠遠超越地理量級的國家。以荷蘭為例，國土面積僅三萬三千多平方公里，不到德國的十分之一，卻創造了一點一七兆歐元產值，躍居全歐第六強，甚至超越面積超過它二十倍的挪威與瑞典總和。關鍵就在物流，擁有歐洲第一大港鹿特丹港，讓荷蘭成為整塊大陸的商品前門。",
+      "kpis": [],
+      "bars": [],
+      "steps": [
+        {
+          "step": "SURFACE",
+          "title": "地理假象：不到德國 10% 土地",
+          "desc": "荷蘭面積僅 33,670 平方公里，對比挪威加瑞典高達 771,540 平方公里。",
+          "color": "#94A3B8"
+        },
+        {
+          "step": "REALITY",
+          "title": "經濟逆襲：€1.17兆 超越北歐雙雄",
+          "desc": "荷蘭穩居全歐第六大經濟體，產值力壓挪威加瑞典合計的 1.07 兆歐元。",
+          "color": "#10B981"
+        },
+        {
+          "step": "ENGINE",
+          "title": "底層引擎：鹿特丹港貿易前門",
+          "desc": "作為歐洲第一大港，將全球海洋商品、能源與原物料直輸歐洲工業腹地。",
+          "color": "#06B6D4"
+        }
+      ],
+      "calloutTitle": "控制門戶，比擁有大片荒野更有價值",
+      "calloutBody": "荷蘭用二十倍小的土地創造更高產值，證明戰略物流樞紐具備驚人的財富槓桿。",
+      "startFrame": 3038,
+      "durationInFrames": 804
+    },
+    {
+      "id": "scene_6",
+      "chapterLabel": "06 // SMALL LAND GIANTS",
+      "eyebrow": "HIGH-VALUE SPECIALIZATION RANKING",
+      "title": "小國大產出：瑞士比荷愛集體超車",
+      "badgeText": "超車榜單",
+      "accentColor": "#8B5CF6",
+      "archetype": "bar_ranking",
+      "mapMode": "total",
+      "narration": "德國南邊的瑞士也上演了同樣戲碼。國土僅三萬九千多平方公里、人口約波蘭四分之一，但靠著高度專精於製藥、銀行與保險等超高附加價值產業，瑞士以九千三百九十億歐元硬是壓過波蘭的九千兩百一十億。仔細觀察，六千四百二十億的比利時與六千零二十億的愛爾蘭，規模也都雙雙超越幅員遼闊的瑞典。",
+      "kpis": [],
+      "bars": [
+        {
+          "label": "荷蘭 (3.37萬 km²)",
+          "value": 1170,
+          "displayValue": "€1.17兆",
+          "note": "歐洲物流第一大前門",
+          "highlight": true
+        },
+        {
+          "label": "挪威＋瑞典 (77.15萬 km²)",
+          "value": 1070,
+          "displayValue": "€1.07兆",
+          "note": "面積逾荷蘭二十倍",
+          "highlight": false
+        },
+        {
+          "label": "瑞士 (3.95萬 km²)",
+          "value": 939,
+          "displayValue": "€9,390億",
+          "note": "製藥、銀行與保險專精",
+          "highlight": true
+        },
+        {
+          "label": "波蘭 (30.63萬 km²)",
+          "value": 921,
+          "displayValue": "€9,210億",
+          "note": "國土為瑞士近八倍",
+          "highlight": false
+        },
+        {
+          "label": "比利時 (微型國土)",
+          "value": 642,
+          "displayValue": "€6,420億",
+          "note": "經濟體量超越瑞典",
+          "highlight": true
+        },
+        {
+          "label": "愛爾蘭 (島嶼經濟)",
+          "value": 602,
+          "displayValue": "€6,020億",
+          "note": "經濟體量超越瑞典",
+          "highlight": true
+        }
+      ],
+      "steps": [],
+      "calloutTitle": "高附加價值專精，徹底改寫國力排序",
+      "calloutBody": "瑞士以八分之一的土地超越波蘭，比利時與愛爾蘭也在經濟版圖上全面領先北歐大國瑞典。",
+      "startFrame": 3842,
+      "durationInFrames": 813
+    },
+    {
+      "id": "scene_7",
+      "chapterLabel": "07 // GEOGRAPHIC PARADOX",
+      "eyebrow": "UKRAINE WAR IMPACT & RECONSTRUCTION",
+      "title": "地理悖論：最大國土與戰火代價",
+      "badgeText": "懸殊落差",
+      "accentColor": "#EF4444",
+      "archetype": "cliff_distribution",
+      "mapMode": "total",
+      "narration": "轉向另一個極端，北歐因大片森林與凍原大幅縮小，而土地與產出落差最劇烈的則是烏克蘭。它是這張地圖上土地最大的單一國家，2025 年 GDP 卻僅一千九百億歐元，不到國土僅其百分之七的丹麥一半。這更是戰爭的毀滅性代價，2022 年實質 GDP 萎縮近三成，未來十年估計需要高達五千億歐元才能完成重建。",
+      "kpis": [],
+      "bars": [
+        {
+          "label": "愛爾蘭 2025 GDP",
+          "value": 602,
+          "displayValue": "€6,020億",
+          "note": "西歐高產值小國對照",
+          "highlight": false
+        },
+        {
+          "label": "烏克蘭十年重建估計",
+          "value": 500,
+          "displayValue": "€5,000億",
+          "note": "住宅、交通與電網修復",
+          "highlight": true
+        },
+        {
+          "label": "丹麥 2025 GDP",
+          "value": 417,
+          "displayValue": "€4,170億",
+          "note": "面積僅烏克蘭 7%，產值逾兩倍",
+          "highlight": false
+        },
+        {
+          "label": "烏克蘭 2025 GDP",
+          "value": 190,
+          "displayValue": "€1,900億",
+          "note": "2022 戰火重創萎縮近 30%",
+          "highlight": true
+        }
+      ],
+      "steps": [],
+      "calloutTitle": "戰火摧毀基礎設施，十年重建費達 GDP 的 2.6 倍",
+      "calloutBody": "烏克蘭 2022 年經濟萎縮近 30%，其 1,900 億歐元產值遠低於 5,000 億歐元的重建資金缺口。",
+      "startFrame": 4655,
+      "durationInFrames": 816
+    },
+    {
+      "id": "scene_8",
+      "chapterLabel": "08 // CORE INSIGHT",
+      "eyebrow": "21ST CENTURY ECONOMIC GRAVITY",
+      "title": "21 世紀法則：面積不等於權力",
+      "badgeText": "終極洞察",
+      "accentColor": "#F59E0B",
+      "archetype": "synthesis_matrix",
+      "mapMode": "total",
+      "narration": "當我們剝除物理國界、用金錢重畫歐洲，結論無比清晰：在二十一世紀，平方公里數絕不等於經濟引力。真正讓國家在這張地圖上膨脹的，從來不是控制了多少土地，而是貿易門戶、高附加價值製造與金融網絡，以及和平穩定的局勢。哪一個國家變形後的樣子最讓你意外？歡迎留言告訴我們，訂閱看更多數據解析。",
+      "kpis": [],
+      "bars": [],
+      "steps": [
+        {
+          "step": "PILLAR 01",
+          "title": "關鍵貿易門戶",
+          "desc": "如荷蘭鹿特丹港，掌控跨海物流節點即可放大數十倍經濟槓桿。",
+          "color": "#10B981"
+        },
+        {
+          "step": "PILLAR 02",
+          "title": "高附加價值與金融網",
+          "desc": "如德國工業、英國服務業與瑞士製藥金融，以技術與資本拉開差距。",
+          "color": "#3B82F6"
+        },
+        {
+          "step": "PILLAR 03",
+          "title": "和平與制度穩定",
+          "desc": "烏克蘭的劇烈萎縮證明，沒有和平與基礎設施，再大國土也難以轉化為財富。",
+          "color": "#F59E0B"
+        }
+      ],
+      "calloutTitle": "真正決定國家大小的，是連結世界的深度",
+      "calloutBody": "哪一個歐洲國家在 GDP 地圖上的變形最讓你驚訝？歡迎在留言區分享你的觀察。",
+      "startFrame": 5471,
+      "durationInFrames": 815
+    }
+  ],
+  "subtitles": [
+    {
+      "text": "當你想像歐洲地圖，大腦會自動用土地面積替國家排序。",
+      "startFrame": 12,
+      "endFrame": 156
+    },
+    {
+      "text": "但現在把那張地圖丟掉，如果改用實際創造的財富來重畫歐洲，",
+      "startFrame": 156,
+      "endFrame": 317
+    },
+    {
+      "text": "整塊大陸瞬間面目全非。荷蘭膨脹成比挪威加瑞典還大的巨人，",
+      "startFrame": 317,
+      "endFrame": 478
+    },
+    {
+      "text": "瑞士凌駕於波蘭之上，而土地最大的烏克蘭，",
+      "startFrame": 478,
+      "endFrame": 593
+    },
+    {
+      "text": "竟縮水到連小小丹麥的一半都不到。",
+      "startFrame": 593,
+      "endFrame": 685
+    },
+    {
+      "text": "為了讓比較絕對公平，",
+      "startFrame": 702,
+      "endFrame": 757
+    },
+    {
+      "text": "這張變形地圖採用國際貨幣基金組織的 2025 年名目 GDP 數據，",
+      "startFrame": 757,
+      "endFrame": 943
+    },
+    {
+      "text": "並統一換算成歐元。畫面中的每一個六邊形，",
+      "startFrame": 943,
+      "endFrame": 1053
+    },
+    {
+      "text": "都代表約兩百五十億歐元的經濟產出。",
+      "startFrame": 1053,
+      "endFrame": 1146
+    },
+    {
+      "text": "同時我們排除橫跨歐亞的俄羅斯與土耳其，以及安道爾、梵蒂岡等微型國家，",
+      "startFrame": 1146,
+      "endFrame": 1333
+    },
+    {
+      "text": "讓歐洲本土的財富結構無所遁形。",
+      "startFrame": 1333,
+      "endFrame": 1415
+    },
+    {
+      "text": "正坐落在地圖中央的，",
+      "startFrame": 1432,
+      "endFrame": 1489
+    },
+    {
+      "text": "是歐洲的重量級核心：德國、英國、法國、義大利和西班牙。",
+      "startFrame": 1489,
+      "endFrame": 1644
+    },
+    {
+      "text": "光是這五個國家，合計就創造了約十五兆歐元的驚人產出。",
+      "startFrame": 1644,
+      "endFrame": 1794
+    },
+    {
+      "text": "高居榜首的德國高達四點五三兆歐元，",
+      "startFrame": 1794,
+      "endFrame": 1891
+    },
+    {
+      "text": "單靠一國之力就比義大利加西班牙還大。",
+      "startFrame": 1891,
+      "endFrame": 1995
+    },
+    {
+      "text": "在傳統地圖上看似龐大的法國與西班牙，",
+      "startFrame": 1995,
+      "endFrame": 2098
+    },
+    {
+      "text": "換成經濟版圖後明顯被德英比了下去。",
+      "startFrame": 2098,
+      "endFrame": 2196
+    },
+    {
+      "text": "有趣的是，稱霸歐洲的前兩大經濟體，走的卻是截然相反的致富路線。",
+      "startFrame": 2212,
+      "endFrame": 2390
+    },
+    {
+      "text": "即使全球轉向數位服務，德國的肌肉依然來自製造實體產品，",
+      "startFrame": 2390,
+      "endFrame": 2545
+    },
+    {
+      "text": "汽車、機械與化工巨頭讓製造業在 2025 年仍貢獻近兩成附加價值。",
+      "startFrame": 2545,
+      "endFrame": 2735
+    },
+    {
+      "text": "而位居第二的英國，高達八成產出來自服務業，",
+      "startFrame": 2735,
+      "endFrame": 2855
+    },
+    {
+      "text": "靠倫敦全球金融、專業服務與醫療零售撐起三點五五兆歐元版圖。",
+      "startFrame": 2855,
+      "endFrame": 3022
+    },
+    {
+      "text": "這張地圖最迷人的地方，在於那些遠遠超越地理量級的國家。以荷蘭為例，",
+      "startFrame": 3038,
+      "endFrame": 3229
+    },
+    {
+      "text": "國土面積僅三萬三千多平方公里，不到德國的十分之一，",
+      "startFrame": 3229,
+      "endFrame": 3374
+    },
+    {
+      "text": "卻創造了一點一七兆歐元產值，躍居全歐第六強，",
+      "startFrame": 3374,
+      "endFrame": 3501
+    },
+    {
+      "text": "甚至超越面積超過它二十倍的挪威與瑞典總和。關鍵就在物流，",
+      "startFrame": 3501,
+      "endFrame": 3663
+    },
+    {
+      "text": "擁有歐洲第一大港鹿特丹港，讓荷蘭成為整塊大陸的商品前門。",
+      "startFrame": 3663,
+      "endFrame": 3825
+    },
+    {
+      "text": "德國南邊的瑞士也上演了同樣戲碼。",
+      "startFrame": 3842,
+      "endFrame": 3935
+    },
+    {
+      "text": "國土僅三萬九千多平方公里、人口約波蘭四分之一，",
+      "startFrame": 3935,
+      "endFrame": 4070
+    },
+    {
+      "text": "但靠著高度專精於製藥、銀行與保險等超高附加價值產業，",
+      "startFrame": 4070,
+      "endFrame": 4223
+    },
+    {
+      "text": "瑞士以九千三百九十億歐元硬是壓過波蘭的九千兩百一十億。仔細觀察，",
+      "startFrame": 4223,
+      "endFrame": 4410
+    },
+    {
+      "text": "六千四百二十億的比利時與六千零二十億的愛爾蘭，",
+      "startFrame": 4410,
+      "endFrame": 4545
+    },
+    {
+      "text": "規模也都雙雙超越幅員遼闊的瑞典。",
+      "startFrame": 4545,
+      "endFrame": 4639
+    },
+    {
+      "text": "轉向另一個極端，北歐因大片森林與凍原大幅縮小，",
+      "startFrame": 4655,
+      "endFrame": 4779
+    },
+    {
+      "text": "而土地與產出落差最劇烈的則是烏克蘭。",
+      "startFrame": 4779,
+      "endFrame": 4877
+    },
+    {
+      "text": "它是這張地圖上土地最大的單一國家，",
+      "startFrame": 4877,
+      "endFrame": 4968
+    },
+    {
+      "text": "2025 年 GDP 卻僅一千九百億歐元，",
+      "startFrame": 4968,
+      "endFrame": 5082
+    },
+    {
+      "text": "不到國土僅其百分之七的丹麥一半。這更是戰爭的毀滅性代價，",
+      "startFrame": 5082,
+      "endFrame": 5233
+    },
+    {
+      "text": "2022 年實質 GDP 萎縮近三成，",
+      "startFrame": 5233,
+      "endFrame": 5335
+    },
+    {
+      "text": "未來十年估計需要高達五千億歐元才能完成重建。",
+      "startFrame": 5335,
+      "endFrame": 5454
+    },
+    {
+      "text": "當我們剝除物理國界、用金錢重畫歐洲，結論無比清晰：在二十一世紀，",
+      "startFrame": 5471,
+      "endFrame": 5650
+    },
+    {
+      "text": "平方公里數絕不等於經濟引力。真正讓國家在這張地圖上膨脹的，",
+      "startFrame": 5650,
+      "endFrame": 5813
+    },
+    {
+      "text": "從來不是控制了多少土地，而是貿易門戶、高附加價值製造與金融網絡，",
+      "startFrame": 5813,
+      "endFrame": 5992
+    },
+    {
+      "text": "以及和平穩定的局勢。哪一個國家變形後的樣子最讓你意外？",
+      "startFrame": 5992,
+      "endFrame": 6144
+    },
+    {
+      "text": "歡迎留言告訴我們，訂閱看更多數據解析。",
+      "startFrame": 6144,
+      "endFrame": 6250
+    }
+  ]
+}

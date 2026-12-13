@@ -1,0 +1,32 @@
+請製作一份可直接匯入影片製作程式的紀錄片 JSON，涵蓋研究、完整旁白、依播放順序排列的分鏡，以及每個分鏡的英文生圖提示詞。
+
+影片主題：[填入影片主題]
+片長約 5 分鐘。全片旁白以約 1,050 至 1,100 個中文字為目標，只計算每節的 text 一次。
+標題、研究摘要、章節名稱及旁白均使用繁體中文。旁白採用自然的台灣口語，讓一般觀眾能聽懂。
+全片採用塑膠組裝模型風格（plastic model kit），橫式 16:9。用射出成型的分色零件、細緻接縫與霧面塑膠質地，將主題中的實際人物、物件與環境呈現為等比例微縮場景。每個 image_prompt 都要用英文寫明這項材質與風格，讓每張圖都能獨立生成。
+
+Deliver exactly one valid UTF-8 JSON object following the example below. Replace the example and expand the arrays to cover the entire documentary. Keep the format identifier exactly as shown.
+
+{
+  "format": "documentary-stage1-4-v1",
+  "title": "雨後的街道",
+  "main_question": "雨停之後，街上的積水流到哪裡？",
+  "interesting_facts": ["雨水沿著路面的坡度流向低處。"],
+  "sources": [],
+  "script": [
+    {
+      "name": "雨停之後",
+      "text": "雨停了。路面上的水仍沿著斜坡流動。",
+      "scenes": [
+        {"narration": "雨停了。", "image_prompt": "Wide eye-level view of a Taipei street after rain as an assembled plastic model kit diorama. Color-separated shopfronts and satin pavement reflect the soft overcast daylight, landscape 16:9."},
+        {"narration": "路面上的水仍沿著斜坡流動。", "image_prompt": "Ground-level macro view of the same Taipei street in an assembled plastic model kit diorama. A thin clear-resin stream follows the sloped molded pavement to a finely etched curb drain, soft overcast daylight, landscape 16:9."}
+      ]
+    }
+  ]
+}
+
+Use verified sources for factual claims. List the publisher, title, and URL of each source you actually consulted in sources. If you cannot verify the material, ask for sources before generating the package. The app uses this package directly and skips its research and script fact-check calls.
+
+Write a complete spoken script within the budget. Keep headings in name and spoken words in text. Give each section one or more scenes in playback order. Copy each scene's narration from the next consecutive passage in that section's text, retaining every word, number, and punctuation mark. Split at natural sentence or clause boundaries. Omit stage directions, timecodes, and inline citations from the narration.
+
+For every scene, write one finished English image_prompt depicting what the narration describes. Specify the subject, visible action, setting, composition, light, and chosen visual style. Maintain continuity for recurring people and places. Check each section against its scenes and check that the JSON parses. Return only the JSON, without Markdown fences.

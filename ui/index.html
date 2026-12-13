@@ -195,6 +195,209 @@
     </div>
   </div>
 
+  <!-- TAB: REMOTION STUDIO 控制台 (CUSTOM CREATOR CONTROL CENTER) -->
+  <div id="tab-remotionstudio" class="tab-content">
+    <div class="rc-shell">
+      <!-- Top Command Header -->
+      <div class="rc-topbar">
+        <div>
+          <div class="rc-eyebrow">REMOTION STUDIO 控制台 // GEMINI 4 NEON × TTS × AVATAR × YOUTUBE</div>
+          <h2 class="rc-heading">⚛️ Remotion 數據解說影片控制台</h2>
+        </div>
+        <div class="rc-topbar-actions">
+          <span id="rc-project-id-badge" class="rc-pill-muted">Project: 未註冊</span>
+          <button type="button" id="rc-btn-load-sample" class="btn-sec">📊 載入範例：全球軍費真相</button>
+          <button type="button" id="rc-btn-yt-upload-top" class="btn-primary rc-yt-btn">📺 上傳至 YouTube (Creator Studio)</button>
+        </div>
+      </div>
+
+      <div id="rc-status-banner" class="rc-status-banner">
+        就緒：輸入主題、選擇參考影片風格、設定 TTS 旁白與虛擬講者，即可完全客製化並渲染 1080p Remotion 影片。
+      </div>
+
+      <div class="rc-workspace-grid">
+        <!-- LEFT COLUMN: 5-STEP CONTROL DECK -->
+        <div class="rc-left-col">
+          <!-- STEP 1: TOPIC & GEMINI 4 NEON SCRIPT -->
+          <section class="card rc-section">
+            <div class="rc-section-head">
+              <span class="rc-step-badge">STEP 01</span>
+              <h3>主題與 Gemini 4 Neon 腳本生成</h3>
+              <span class="rc-model-chip">Gemini 4 Neon</span>
+            </div>
+            <div class="rc-form-grid">
+              <label class="rc-span-2">影片主題 / Topic
+                <input id="rc-topic" type="text" placeholder="例如：全球軍費真相：為什麼只看總金額會誤判世界局勢？" />
+              </label>
+              <label class="rc-span-2">影片標題 / Title（可留空自動生成）
+                <input id="rc-title" type="text" placeholder="自訂影片主標題" />
+              </label>
+              <label>目標時長
+                <select id="rc-duration">
+                  <option value="1">約 1 分鐘（精華）</option>
+                  <option value="3">約 3 分鐘（標準）</option>
+                  <option value="5" selected>約 5 分鐘（深度解析）</option>
+                  <option value="8">約 8 分鐘（專題紀錄）</option>
+                </select>
+              </label>
+              <label>旁白語言
+                <select id="rc-language">
+                  <option value="Traditional Chinese" selected>繁體中文（台灣）</option>
+                  <option value="English">English</option>
+                </select>
+              </label>
+              <label class="rc-span-2">補充資料 / 指定數據來源（選填）
+                <textarea id="rc-notes" rows="3" placeholder="貼上你想納入影片的數據、報告出處或論點方向..."></textarea>
+              </label>
+            </div>
+            <button type="button" id="rc-btn-gen-script" class="btn-primary rc-full-btn" style="margin-top:12px;">
+              ✨ 使用 Gemini 4 Neon 生成腳本與視覺分鏡
+            </button>
+          </section>
+
+          <!-- STEP 2: REFERENCE VIDEO STYLE -->
+          <section class="card rc-section">
+            <div class="rc-section-head">
+              <span class="rc-step-badge">STEP 02</span>
+              <h3>參考影片風格 (Reference Style)</h3>
+              <span id="rc-style-label-badge" class="rc-pill-accent">進壘點・暗黑數據戰情室</span>
+            </div>
+            <div class="rc-ref-url-row">
+              <input id="rc-ref-url" type="text" value="https://youtu.be/y3WGs8btCMY?si=tYp01daVBW_YM2AL" placeholder="貼上 YouTube 參考影片網址..." />
+              <button type="button" id="rc-btn-analyze-ref" class="btn-sec">🔍 分析風格</button>
+            </div>
+            <div id="rc-ref-analysis-result" class="rc-ref-analysis" style="display:none;"></div>
+            <div id="rc-style-preset-grid" class="rc-preset-grid"></div>
+            <div class="rc-color-row">
+              <label>畫布底色 <input id="rc-color-bg" type="color" value="#080B10" /></label>
+              <label>主訊號色 <input id="rc-color-primary" type="color" value="#F97316" /></label>
+              <label>輔助對照色 <input id="rc-color-secondary" type="color" value="#3B82F6" /></label>
+              <label>異常警示色 <input id="rc-color-danger" type="color" value="#EF4444" /></label>
+            </div>
+          </section>
+
+          <!-- STEP 3: EXISTING TTS VOICE OVER -->
+          <section class="card rc-section">
+            <div class="rc-section-head">
+              <span class="rc-step-badge">STEP 03</span>
+              <h3>TTS 旁白配音與時間軸</h3>
+            </div>
+            <div class="rc-form-grid">
+              <label class="rc-span-2">選擇聲音形象（現有 VoAI / Edge / 克隆聲音庫）
+                <div style="display:flex;gap:8px;margin-top:5px;">
+                  <select id="rc-voice-select" style="flex:1;"></select>
+                  <button type="button" id="rc-btn-preview-voice" class="btn-sec">🔊 試聽</button>
+                </div>
+              </label>
+              <label>語速 <span id="rc-speech-rate-val" class="rc-mono-val">1.05x</span>
+                <input id="rc-speech-rate" type="range" min="0.85" max="1.25" step="0.01" value="1.05" />
+              </label>
+              <label>背景配樂音量 <span id="rc-bgm-volume-val" class="rc-mono-val">16%</span>
+                <input id="rc-bgm-volume" type="range" min="0" max="0.4" step="0.02" value="0.16" />
+              </label>
+            </div>
+            <label class="rc-checkbox-row">
+              <input id="rc-include-bgm" type="checkbox" checked />
+              <span>加入暗黑調查氛圍背景配樂（自動閃避人聲）與轉場音效</span>
+            </label>
+            <button type="button" id="rc-btn-gen-voice" class="btn-sec rc-full-btn" style="margin-top:10px;">
+              🎙️ 生成逐幕旁白音軌與同步字幕時間軸
+            </button>
+            <audio id="rc-audio-preview" controls style="width:100%;margin-top:10px;display:none;"></audio>
+          </section>
+
+          <!-- STEP 4: AVATAR PRESENTER -->
+          <section class="card rc-section">
+            <div class="rc-section-head">
+              <span class="rc-step-badge">STEP 04</span>
+              <h3>虛擬講者 (Avatar Presenter)</h3>
+              <label class="rc-toggle-inline">
+                <input id="rc-avatar-enabled" type="checkbox" />
+                <span>啟用講者出鏡</span>
+              </label>
+            </div>
+            <div id="rc-avatar-grid" class="rc-avatar-grid"></div>
+            <div class="rc-form-grid" style="margin-top:12px;">
+              <label>出鏡位置與時機（口型同步）
+                <select id="rc-avatar-placement">
+                  <option value="fullscreen_to_pip" selected>開場全螢幕 → 縮小畫中畫搭配地圖（推薦）</option>
+                  <option value="bottom_right">右下角畫中畫</option>
+                  <option value="bottom_left">左下角畫中畫</option>
+                  <option value="intro_outro">僅開場與結尾畫中畫</option>
+                </select>
+              </label>
+              <label>PiP 視窗外型
+                <select id="rc-avatar-shape">
+                  <option value="circle" selected>圓形主播頭像</option>
+                  <option value="rounded">圓角戰情視窗</option>
+                </select>
+              </label>
+              <label>開場全螢幕秒數 <span id="rc-avatar-fs-val" class="rc-mono-val">6s</span>
+                <input id="rc-avatar-fullscreen-sec" type="range" min="3" max="12" step="1" value="6" />
+              </label>
+              <label>縮為 PiP 同框地圖秒數 <span id="rc-avatar-pip-val" class="rc-mono-val">8s</span>
+                <input id="rc-avatar-pip-sec" type="range" min="3" max="15" step="1" value="8" />
+              </label>
+              <label class="rc-span-2">PiP 畫面佔比 <span id="rc-avatar-size-val" class="rc-mono-val">22%</span>
+                <input id="rc-avatar-size" type="range" min="14" max="28" step="1" value="22" />
+              </label>
+            </div>
+          </section>
+
+          <!-- STEP 5: RENDER & YOUTUBE UPLOAD -->
+          <section class="card rc-section rc-render-card">
+            <div class="rc-section-head">
+              <span class="rc-step-badge">STEP 05</span>
+              <h3>渲染 1080p 影片與 YouTube 發佈</h3>
+            </div>
+            <button type="button" id="rc-btn-render" class="btn-primary rc-full-btn rc-render-btn">
+              🎬 開始渲染 Remotion 影片 (1080p 30fps)
+            </button>
+            <div class="rc-progress-wrap">
+              <div class="rc-progress-track">
+                <div id="rc-render-progress-fill" class="rc-progress-fill" style="width:0%"></div>
+              </div>
+              <div id="rc-render-progress-text" class="rc-progress-text">待命中</div>
+            </div>
+            <button type="button" id="rc-btn-yt-upload" class="btn-sec rc-full-btn" style="margin-top:10px;border-color:#ef4444;color:#fca5a5;">
+              📺 使用 Creator Studio 流程上傳至 YouTube
+            </button>
+          </section>
+        </div>
+
+        <!-- RIGHT COLUMN: MONITOR + INTERACTIVE STORYBOARD EDITOR -->
+        <div class="rc-right-col">
+          <section class="card rc-section">
+            <div class="rc-section-head">
+              <h3>🖥️ 影片預覽監視器 (1080p Monitor)</h3>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <select id="rc-render-history-select" style="background:#090d14;border:1px solid #263348;border-radius:7px;color:#e2e8f0;padding:4px 8px;font-size:12px;max-width:240px;">
+                  <option value="">選擇已渲染影片...</option>
+                </select>
+                <span class="rc-pill-muted">H.264 / 30fps</span>
+              </div>
+            </div>
+            <div class="rc-monitor-frame">
+              <div id="rc-video-empty" class="rc-video-empty">尚未渲染影片，點擊「載入範例」或「開始渲染」即可於此即時預覽。</div>
+              <video id="rc-video-preview" controls style="width:100%;height:100%;display:none;background:#000;"></video>
+            </div>
+          </section>
+
+          <section class="card rc-section">
+            <div class="rc-section-head">
+              <h3>🧩 分鏡與數據內容編輯器</h3>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="rc-scene-count" class="rc-pill-accent">0 個分鏡</span>
+                <button type="button" id="rc-btn-add-scene" class="btn-sec">+ 新增分鏡</button>
+              </div>
+            </div>
+            <div id="rc-scenes-list" class="rc-scenes-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TAB: DOCUMENTARY CREATOR -->
   <div id="tab-creator" class="tab-content active">
     <div class="card">
@@ -466,6 +669,7 @@
               <span id="creator-research-count-pill" style="display: none; font-size: 11px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); padding: 2px 7px; border-radius: 999px;">
                 0 字
               </span>
+              <button type="button" class="btn-sec" onclick="event.stopPropagation(); copyStage14Prompt()" title="約 5 分鐘・繁體中文・塑膠組裝模型風格">複製 Stage 1–4 JSON 指令</button>
               <button type="button" id="btn-toggle-creator-research" class="btn-sec" style="font-size: 11px; padding: 3px 9px; cursor: pointer;">
                 ▼ 展開編輯
               </button>
@@ -516,6 +720,10 @@
             </div>
 
             <!-- Upload Status Indicator -->
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:8px 0">
+              <label><input id="creator-import-stage14" type="checkbox"> 匯入完整 Stage 1–4 JSON，從 Stage 5 開始</label>
+              <a href="/stage1-4-prompt.txt" download>下載指令</a>
+            </div>
             <div id="creator-research-upload-status" style="display: none; font-size: 11.5px; color: #38bdf8; margin-bottom: 6px; padding: 4px 8px; background: rgba(56, 189, 248, 0.1); border-radius: 4px;"></div>
 
             <!-- Textarea -->
@@ -796,6 +1004,7 @@
               </label>
               <select id="model-stage-voice" data-ui-change="static_070">
                 <option value="bluemagpie" selected>Local: BlueMagpie Voice Clone</option>
+                <option value="moss_tts">Local: MOSS-TTS (OpenMOSS Voice Clone)</option>
                 <option value="cosyvoice">Local: CosyVoice 2 Voice Clone</option>
                 <option value="http_clone">Local: F5-TTS (HTTP Voice Clone)</option>
                 <option value="voai">Cloud API: VoAI 絕好聲創 (Taiwan Mandarin)</option>
@@ -1490,6 +1699,7 @@
           <label>Provider</label>
           <select id="v-prov" data-ui-change="static_119">
             <option value="bluemagpie" selected>BlueMagpie-TTS (Taiwan Mandarin / English Clone)</option>
+            <option value="moss_tts">MOSS-TTS (OpenMOSS Local Voice Clone — upload your voice)</option>
             <option value="cosyvoice">CosyVoice 2 (Local Zero-Shot Clone — upload your voice)</option>
             <option value="ming_tts">Ming-3.0 TTS (Local Multilingual / Voice Clone)</option>
             <option value="voai">VoAI 絕好聲創 (Taiwan Mandarin Cloud TTS — Sota+ / Neo / Classic)</option>
@@ -1570,6 +1780,59 @@
           <div style="margin-top:6px; font-size:11px; color:#7dd3fc;">
             官方專案說明：<a href="https://huggingface.co/spaces/voidful/BlueMagpie-TTS-Demo" target="_blank" style="color:#38bdf8; text-decoration:underline; font-weight:600;">https://huggingface.co/spaces/voidful/BlueMagpie-TTS-Demo</a>
           </div>
+        </div>
+      </div>
+
+      <!-- MOSS-TTS (OpenMOSS Multilingual & Zero-Shot Voice Cloning) SPECIFIC SETTINGS -->
+      <div id="v-moss-container" style="display:none; background:#071521; border:1px solid #059669; border-radius:8px; padding:16px; margin:16px 0;">
+        <div style="font-weight:700; color:#34d399; font-size:13px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>🌿 OpenMOSS MOSS-TTS Configuration (Multilingual &amp; Zero-Shot Voice Cloning)</span>
+            <span id="v-moss-badge" style="font-size: 11px; padding:2px 8px; border-radius:4px; font-weight:600; background:#334155; color:#cbd5e1;">Checking server...</span>
+          </div>
+          <a href="https://github.com/OpenMOSS/MOSS-TTS" target="_blank" style="font-size:11px; color:#6ee7b7; text-decoration:underline;">github.com/OpenMOSS/MOSS-TTS</a>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>MOSS-TTS Model Checkpoint</label>
+            <select id="v-moss-model">
+              <option value="OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5" selected>MOSS-TTS-Local-Transformer-v1.5 (4B · 48kHz Stereo · Recommended)</option>
+              <option value="OpenMOSS-Team/MOSS-TTS-v1.5">MOSS-TTS-v1.5 (8B · Flagship Delay · Long-form &amp; Cloning)</option>
+              <option value="OpenMOSS-Team/MOSS-TTS-Local-Transformer">MOSS-TTS-Local-Transformer (1.7B · Lightweight)</option>
+              <option value="OpenMOSS-Team/MOSS-TTS">MOSS-TTS 1.0 (8B · Delay)</option>
+            </select>
+            <div style="font-size: 11px; color:var(--text-muted); margin-top:3px;">
+              v1.5 models support 31 languages, stable zero-shot voice cloning, and inline <code>[pause X.Ys]</code> tags.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Language Tag (語言標籤)</label>
+            <select id="v-moss-lang">
+              <option value="auto" selected>Auto-detect (自動偵測)</option>
+              <option value="Chinese">Chinese (中文)</option>
+              <option value="English">English (英文)</option>
+              <option value="Cantonese">Cantonese (粵語)</option>
+              <option value="Japanese">Japanese (日文)</option>
+              <option value="Korean">Korean (韓文)</option>
+              <option value="French">French (法文)</option>
+              <option value="German">German (德文)</option>
+              <option value="Spanish">Spanish (西班牙文)</option>
+              <option value="Italian">Italian (義大利文)</option>
+              <option value="Portuguese">Portuguese (葡萄牙文)</option>
+              <option value="Vietnamese">Vietnamese (越南文)</option>
+              <option value="Thai">Thai (泰文)</option>
+            </select>
+            <div style="font-size: 11px; color:var(--text-muted); margin-top:3px;">
+              Setting an explicit language tag improves pronunciation stability in MOSS-TTS v1.5.
+            </div>
+          </div>
+        </div>
+
+        <div style="background:rgba(16,185,129,0.10); border:1px solid #059669; border-radius:6px; padding:10px 14px; margin-top:10px; font-size:12px; line-height:1.6; color:#a7f3d0;">
+          • <b>Upload Your Own Voice</b>: Choose a 3–30 second clean speech clip (WAV/MP3/M4A/MP4) above for zero-shot voice cloning. Leave the clip empty to use MOSS-TTS direct synthesis.<br>
+          • <b>Local Setup</b>: Run <code>.\setup_moss_tts.ps1</code> once to install the isolated <code>.venv_moss_tts</code> environment (port 50050, auto-started on demand).
         </div>
       </div>
 
@@ -2326,13 +2589,18 @@
           <div id="set-pixabay-key-status" style="font-size: 12px; margin-top: 3px; color: #94a3b8;"></div>
         </div>
         <div class="form-group">
+          <label>Pinterest Cookie (Optional — works without sign-in; paste if gated)</label>
+          <input type="password" id="set-pinterest-cookie" placeholder="Optional: Cookie header or _pinterest_sess value from pinterest.com">
+          <div id="set-pinterest-cookie-status" style="font-size: 12px; margin-top: 3px; color: #94a3b8;"></div>
+        </div>
+        <div class="form-group">
           <label>TypeSafe AI (Jev) API Key (BGM Screening & Matching)</label>
           <input type="password" id="set-typesafe-key" placeholder="ts_... (console.typesafe.ai/home)">
           <div id="set-typesafe-key-status" style="font-size: 12px; margin-top: 3px; color: #94a3b8;"></div>
         </div>
       </div>
       <div style="font-size: 12px; color: #34d399; margin-bottom: 12px;">
-        💡 <b>Wikimedia Commons</b> requires <i>no API key</i> and works automatically for stock footage and photos!
+        💡 <b>Wikimedia Commons</b> and <b>Pinterest</b> require <i>no API key</i> and work automatically for real photos!
       </div>
       <button data-ui-click="static_165">Save API Keys</button>
     </div>
@@ -3086,11 +3354,15 @@
               <label style="font-size: 12px; color: #4ade80; font-weight: 700;">1. 預設縮圖版型 (Default Template)</label>
               <select id="set-thumb-template" data-ui-change="static_175">
                 <option value="editorial_chill">潮流雜誌大字風 (Editorial Chill Lab)</option>
+                <option value="japanese_editorial">日本風格</option>
                 <option value="cinematic_cast">電影雙側全明星卡司風 (Cinematic Ensemble Cast — 台灣電影同款)</option>
                 <option value="hiphop_mv_3d">嘻哈MV 3D立體字卡風 (Dr. Beauty 3D)</option>
                 <option value="indie_mv_film">獨立樂團電影字卡風 (Indie MV Film — 美秀同款)</option>
                 <option value="cinema_impact">台灣知識型百萬YTR大字風 (Cinema Impact)</option>
                 <option value="minimal_poster">電影海報極簡置中風 (Minimal Poster)</option>
+                <option value="documentary_split">紀錄片雙側衝擊風 (紅刷痕、白黃大標)</option>
+                <option value="premium_product">深色精品產品風 (黑金標題、紅色副標帶)</option>
+                <option value="bottom_bar">全幅底部色塊標題風 (黑紅雙色標題帶)</option>
                 <option value="youtube_editorial">🎥 YouTube 編輯白紅標題風 (YouTube Editorial)</option>
               </select>
             </div>
@@ -3464,7 +3736,7 @@
             <span>🌐 Online Stock Footage & Photography Search</span>
           </h2>
           <div id="stock-modal-subtitle" style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-            Find free real-world stock video clips (B-Roll) and HD photos from Wikimedia Commons, Pexels, and Pixabay to use for this scene.
+            Find real-world stock video clips (B-Roll) and HD photos from Wikimedia Commons, Pexels, Pixabay, and Pinterest to use for this scene.
           </div>
         </div>
         <button class="btn-sec" style="padding:5px 12px;" data-ui-click="static_210">✕ Close</button>
@@ -3489,6 +3761,7 @@
             <option value="wikimedia">🏛️ Wikimedia Commons (100% Free / No Key)</option>
             <option value="pexels">📸 Pexels (HD Clips)</option>
             <option value="pixabay">🎨 Pixabay</option>
+            <option value="pinterest">📌 Pinterest (Photos)</option>
           </select>
         </div>
       </div>
@@ -3571,11 +3844,17 @@
             <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Publish video directly to YouTube Channel (@tsao36)</div>
           </div>
         </div>
-        <button class="btn-sec" style="padding:4px 10px;" data-ui-click="static_221">✕ Close</button>
+        <button class="btn-sec" style="padding:4px 10px;" data-ui-click="static_221" title="While uploading, closing this window also cancels the upload.">✕ Close</button>
       </div>
 
       <!-- Modal Body -->
       <div id="yt-modal-body" style="padding:20px; overflow-y:auto; flex:1;">
+
+        <!-- View 0: Fast Loading State -->
+        <div id="yt-modal-loading-view" style="display:none; text-align:center; padding:36px 10px;">
+          <div style="font-size:28px; margin-bottom:10px;">⏳</div>
+          <div style="font-size:13px; font-weight:600; color:#e2e8f0;">Loading YouTube upload details...</div>
+        </div>
         
         <!-- View 1: Not Authenticated / Needs Setup -->
         <div id="yt-modal-unauth-view" style="display:none;">
@@ -3677,8 +3956,11 @@
 
           <!-- Video Title -->
           <div class="form-group" style="margin-bottom:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <label style="font-weight:600; font-size:12px;">Video Title (max 100 chars)</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-weight:600; font-size:12px;">Video Title (max 100 chars)</label>
+                <span id="yt-title-ai-status" style="font-size:11px; color:#93c5fd;"></span>
+              </div>
               <span id="yt-title-counter" style="font-size: 12px; color:var(--text-muted);">0 / 100</span>
             </div>
             <input type="text" id="yt-modal-title" maxlength="100" style="width:100%; box-sizing:border-box; font-size:13px; font-weight:600;" data-ui-input="static_227">
@@ -3769,6 +4051,7 @@
           </div>
           <div id="yt-upload-bytes-info" style="font-size:12px; color:#94a3b8; margin-bottom:8px;">0 MB / 0 MB</div>
           <div style="font-size: 12px; color:#64748b;">Please keep this browser window open while uploading.</div>
+          <button id="btn-yt-upload-cancel" class="btn-sec" data-ui-click="static_306" style="margin-top:18px; padding:8px 18px; border-color:#ef4444; color:#fca5a5;">⏹ Cancel upload</button>
         </div>
 
         <!-- View 4: Upload Complete Success View -->
@@ -3799,7 +4082,7 @@
         <!-- View 5: Error View -->
         <div id="yt-modal-error-view" style="display:none; text-align:center; padding:30px 10px;">
           <div style="font-size:42px; margin-bottom:12px;">⚠️</div>
-          <h3 style="font-size:16px; font-weight:700; color:#f87171; margin-bottom:6px;">Upload Failed</h3>
+          <h3 id="yt-modal-error-title" style="font-size:16px; font-weight:700; color:#f87171; margin-bottom:6px;">Upload Failed</h3>
           <div id="yt-modal-error-message" style="font-size:12px; color:#cbd5e1; background:#1e1b18; border:1px solid #78350f; border-radius:6px; padding:12px; max-width:540px; margin:0 auto 18px auto; word-break:break-word; text-align:left;">
             An error occurred during upload.
           </div>
@@ -3812,7 +4095,7 @@
 
       <!-- Modal Footer -->
       <div id="yt-modal-footer" style="padding:12px 20px; border-top:1px solid var(--card-border); display:flex; justify-content:space-between; align-items:center; background:#080d16;">
-        <button class="btn-sec" data-ui-click="static_233">Close</button>
+        <button class="btn-sec" data-ui-click="static_233" title="While uploading, closing this window also cancels the upload.">Close</button>
         <div id="yt-modal-footer-actions">
           <button id="btn-modal-do-upload" class="btn-primary" data-ui-click="static_234" style="display:flex; align-items:center; gap:6px; background: linear-gradient(135deg, #dc2626, #b91c1c); border-color: #b91c1c; font-weight:700; padding:9px 20px;">
             <span>🚀 Upload to @tsao36 Now</span>
@@ -3955,6 +4238,7 @@
               <label style="font-size:11px; font-weight:600; color:#cbd5e1; display:block; margin-bottom:4px;">縮圖版型 (Template)</label>
               <select id="ts-template" data-ui-change="static_250" style="width:100%; font-size:12px; padding:7px 8px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:6px;">
                 <option value="editorial_chill">潮流雜誌大字風 (Editorial Chill Lab — 範例同款)</option>
+                <option value="japanese_editorial">日本風格</option>
                 <option value="cinematic_cast">電影雙側全明星卡司風 (Cinematic Ensemble Cast — 台灣電影同款)</option>
                 <option value="hiphop_mv_3d">嘻哈MV 3D立體字卡風 (Dr. Beauty 3D 範例同款)</option>
                 <option value="indie_mv_film">獨立樂團電影字卡風 (Indie MV Film — 美秀集團同款)</option>
@@ -3981,10 +4265,23 @@
                   <option value="magazine_white">⚪ 極簡雜誌白 (#FFFFFF)</option>
                 </select>
                 <input type="color" id="ts-primary-color" value="#00E626" data-ui-change="static_252" style="width:36px; height:32px; padding:0; border:1px solid #334155; border-radius:6px; background:transparent; cursor:pointer;" title="自訂主標題顏色">
+                <label for="ts-secondary-color" style="font-size:11px; color:#cbd5e1; white-space:nowrap;">副標</label>
+                <input type="color" id="ts-secondary-color" value="#FFFFFF" data-ui-change="static_252" style="width:36px; height:32px; padding:0; border:1px solid #334155; border-radius:6px; background:transparent; cursor:pointer;" title="自訂副標文字顏色">
                 <button type="button" class="btn-sec" data-ui-click="static_253" id="btn-ts-random-color" style="padding:6px 10px; font-size:12px; font-weight:700; border-color:#00e626; color:#4ade80; white-space:nowrap; display:flex; align-items:center; gap:4px;" title="重新隨機抽選高對比配色 (Randomize Color)">
                   🎲 換個配色
                 </button>
               </div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px;">
+            <div>
+              <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">主標底色 (<span id="ts-title-backdrop-val">30%</span>)</label>
+              <input type="range" id="ts-title-backdrop" min="0" max="100" step="5" value="30" data-ui-input="static_302" data-ui-change="static_303" style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">副標底色 (<span id="ts-subtext-backdrop-val">30%</span>)</label>
+              <input type="range" id="ts-subtext-backdrop" min="0" max="100" step="5" value="30" data-ui-input="static_304" data-ui-change="static_305" style="width:100%;">
             </div>
           </div>
 
@@ -4533,6 +4830,7 @@
               <option value="voai">Cloud: VoAI 絕好聲創 (Taiwan Mandarin)</option>
               <option value="elevenlabs">Cloud: ElevenLabs Multilingual Studio</option>
               <option value="bluemagpie">Local: BlueMagpie Voice Clone</option>
+              <option value="moss_tts">Local: MOSS-TTS (OpenMOSS Voice Clone)</option>
               <option value="cosyvoice">Local: CosyVoice 2 Voice Clone</option>
               <option value="http_clone">Local: F5-TTS (HTTP Voice Clone)</option>
               <option value="edge">Cloud: Microsoft Edge TTS (Free)</option>
@@ -4851,6 +5149,7 @@
   <script src="/api.js"></script>
   <script src="/events.js?v=20261202_cheaper_image_v1"></script>
   <script src="/app.js?v=20261202_cheaper_image_v1"></script>
+  <script src="/remotion_console.js?v=20261211_v7"></script>
 
   <!-- Formula Manager Modal -->
   <div id="formula-manager-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">

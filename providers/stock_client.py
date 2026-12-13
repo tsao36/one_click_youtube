@@ -1,6 +1,7 @@
-"""Stock photo and video clips client supporting Wikimedia Commons, Pexels, Pixabay, and Web Search."""
+"""Stock photo and video clips client supporting Wikimedia Commons, Pexels, Pixabay, and Pinterest."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -98,6 +99,7 @@ def search_wikimedia(query: str, media_type: str = "all", limit: int = 15) -> li
         "generator": "search",
         "gsrsearch": search_term,
         "gsrnamespace": 6,
+        "iiurlwidth": 960,
         "gsrlimit": min(limit * 2, 40),
         "prop": "imageinfo",
         "iiprop": "url|size|mime|extmetadata",
@@ -189,6 +191,7 @@ def search_wikimedia(query: str, media_type: str = "all", limit: int = 15) -> li
 
             item = {
                 "id": f"wikimedia_{pid}",
+                "source_url": info.get("descriptionurl") or f"https://commons.wikimedia.org/?curid={pid}",
                 "title": title[:60],
                 "type": "video" if is_vid else "image",
                 "source": "wikimedia",
@@ -339,6 +342,154 @@ def search_pixabay(query: str, media_type: str = "all", limit: int = 15) -> list
     return results[:limit]
 
 
+# ---------------- Pinterest Public Pin Search (Optional Cookie for Signed-in Session) ----------------
+_PINTEREST_BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+_PINTEREST_DEFAULT_APP_VERSION = "49a8d45"
+
+
+def _normalize_pinterest_cookie(raw_cookie: str) -> str:
+    """Accept either a full Cookie header string or a bare _pinterest_sess token."""
+    cleaned = raw_cookie.strip()
+    if cleaned.lower().startswith("cookie:"):
+        cleaned = cleaned.split(":", 1)[1].strip()
+    if cleaned and "=" not in cleaned:
+        cleaned = f"_pinterest_sess={cleaned}"
+    return cleaned
+
+
+def search_pinterest(query: str, media_type: str = "all", limit: int = 15) -> list[dict[str, Any]]:
+    """Search Pinterest pins for photos.
+
+    Works without sign-in via Pinterest's public search resource endpoint.
+    If ``PINTEREST_COOKIE`` is configured in settings/.env, attaches it so the
+    request runs under the user's signed-in session (useful if unauthenticated
+    requests are ever rate-limited or gated).
+    """
+    if media_type == "video":
+        return []
+
+    cleaned_query = query.strip()
+    if not cleaned_query:
+        return []
+
+    encoded_query = urllib.parse.quote(cleaned_query)
+    search_page_url = f"https://www.pinterest.com/search/pins/?q={encoded_query}"
+
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": _PINTEREST_BROWSER_UA,
+        "Accept-Language": "en-US,en;q=0.9",
+    })
+
+    cookie_header = _normalize_pinterest_cookie(get_secret("PINTEREST_COOKIE") or "")
+    if cookie_header:
+        session.headers["Cookie"] = cookie_header
+
+    app_version = _PINTEREST_DEFAULT_APP_VERSION
+    try:
+        # Prime guest/session cookies & extract current appVersion from search page HTML
+        r_init = session.get(search_page_url, timeout=12)
+        if r_init.status_code == 200:
+            m = re.search(r'"appVersion"\s*:\s*"([^"]+)"', r_init.text)
+            if m:
+                app_version = m.group(1)
+    except Exception as e:
+        log.debug("Pinterest session prime warning for '%s': %s", cleaned_query, e)
+
+    page_size = min(max(limit * 2, 15), 50)
+    params = {
+        "source_url": f"/search/pins/?q={encoded_query}",
+        "data": json.dumps(
+            {"options": {"query": cleaned_query, "scope": "pins", "page_size": page_size}, "context": {}},
+            ensure_ascii=False,
+        ),
+    }
+    api_headers = {
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "X-Requested-With": "XMLHttpRequest",
+        "X-APP-VERSION": app_version,
+        "X-Pinterest-AppState": "active",
+        "X-Pinterest-PWS-Handler": "www/search/[scope].js",
+        "Referer": search_page_url,
+    }
+
+    results: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    try:
+        r = session.get(
+            "https://www.pinterest.com/resource/BaseSearchResource/get/",
+            params=params,
+            headers=api_headers,
+            timeout=15,
+        )
+        if r.status_code != 200:
+            log.warning("Pinterest search returned HTTP %d for '%s'", r.status_code, cleaned_query)
+            return []
+
+        payload = r.json()
+        raw_items = (
+            payload.get("resource_response", {})
+            .get("data", {})
+            .get("results", [])
+        )
+        if not isinstance(raw_items, list):
+            return []
+
+        for pin in raw_items:
+            if not isinstance(pin, dict) or pin.get("is_promoted"):
+                continue
+            images = pin.get("images")
+            if not isinstance(images, dict) or not images:
+                continue
+
+            orig = images.get("orig") or images.get("736x") or images.get("564x") or images.get("474x")
+            if not isinstance(orig, dict) or not orig.get("url"):
+                continue
+            media_url = str(orig["url"])
+            if media_url in seen_urls:
+                continue
+
+            width = int(orig.get("width") or 0)
+            height = int(orig.get("height") or 0)
+            if width > 0 and height > 0 and (width < 320 or height < 240):
+                continue
+
+            thumb_obj = images.get("474x") or images.get("736x") or images.get("236x") or orig
+            thumb_url = str(thumb_obj.get("url") or media_url) if isinstance(thumb_obj, dict) else media_url
+
+            raw_title = pin.get("grid_title") or pin.get("title") or pin.get("description") or ""
+            title = raw_title.strip() if isinstance(raw_title, str) and raw_title.strip() else f"Pinterest: {cleaned_query}"
+            title = re.sub(r"\s+", " ", title)[:60]
+
+            pinner = pin.get("pinner") if isinstance(pin.get("pinner"), dict) else {}
+            author = str(pinner.get("full_name") or pinner.get("username") or "Pinterest").strip()[:40]
+
+            pid = str(pin.get("id") or len(results))
+            seen_urls.add(media_url)
+            results.append({
+                "id": f"pinterest_{pid}",
+                "title": title,
+                "type": "image",
+                "source": "pinterest",
+                "thumbnail_url": thumb_url,
+                "media_url": media_url,
+                "width": width or 1080,
+                "height": height or 1080,
+                "duration": None,
+                "author": author or "Pinterest",
+                "license": "Pinterest (Verify Rights)",
+            })
+            if len(results) >= limit:
+                break
+    except Exception as e:
+        log.warning("Pinterest search failed for '%s': %s", cleaned_query, e)
+
+    return results
+
+
 # ---------------- Keyword Extraction & Fallback Helpers ----------------
 def extract_stock_search_keywords(text: str) -> list[str]:
     """
@@ -410,7 +561,7 @@ def extract_stock_search_keywords(text: str) -> list[str]:
 def search_stock_media(query: str, media_type: str = "all", source: str = "auto", limit: int = 20) -> list[dict[str, Any]]:
     """
     Search online stock imagery & video clips across available sources.
-    Source options: 'auto' | 'wikimedia' | 'pexels' | 'pixabay'
+    Source options: 'auto' | 'wikimedia' | 'pexels' | 'pixabay' | 'pinterest'
     Media types: 'all' | 'image' | 'video'
     """
     cleaned_query = query.strip()
@@ -418,7 +569,7 @@ def search_stock_media(query: str, media_type: str = "all", source: str = "auto"
         return []
 
     # Retrieval must use the supplied language.  In particular, never
-    # translate Chinese into English before querying Wikimedia/Pexels/Pixabay.
+    # translate Chinese into English before querying Wikimedia/Pexels/Pixabay/Pinterest.
 
     def _execute_search(q: str) -> list[dict[str, Any]]:
         if source == "pexels":
@@ -427,6 +578,8 @@ def search_stock_media(query: str, media_type: str = "all", source: str = "auto"
             return search_pixabay(q, media_type, limit)
         elif source == "wikimedia":
             return search_wikimedia(q, media_type, limit)
+        elif source == "pinterest":
+            return search_pinterest(q, media_type, limit)
 
         # AUTO MODE: Check Pexels & Pixabay (if keys configured), then combine with Wikimedia Commons
         pexels_res = search_pexels(q, media_type, limit=limit // 2)

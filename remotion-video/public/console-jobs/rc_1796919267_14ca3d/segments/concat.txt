@@ -1,0 +1,8 @@
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/00_lead.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/00_pad.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/01_pad.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/02_pad.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/03_pad.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/04_pad.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/05_pad.wav'
+file 'C:/AI Project/Youtube_video/remotion-video/public/console-jobs/rc_1796919267_14ca3d/segments/06_pad.wav'

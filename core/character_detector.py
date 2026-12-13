@@ -654,6 +654,8 @@ def scan_and_populate_project_characters(project: Project, force: bool = False) 
     res_data = project.read_json("research/research.json", {})
     if not res_data:
         return []
+    if not force and res_data.get("mode") == "documentary-stage1-4-v1":
+        return []
 
     characters = identify_characters_from_research(res_data, project.data.topic)
     scenes = project.scenes or []

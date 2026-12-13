@@ -94,6 +94,12 @@ tts:
     type: ming_tts       # InclusionAI Ming-3.0 local multilingual TTS
     model: inclusionAI/Ming-3.0-tts-0.5B
     timeout_seconds: 600
+  moss_tts:
+    type: moss_tts       # OpenMOSS MOSS-TTS (https://github.com/OpenMOSS/MOSS-TTS); installed by setup_moss_tts.ps1
+    endpoint: http://127.0.0.1:50050/tts
+    model: OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5
+    timeout_seconds: 600
+    startup_wait_seconds: 300
   cozyvoice:
     type: cosyvoice
     endpoint: http://127.0.0.1:50000/tts

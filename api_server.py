@@ -63,6 +63,7 @@ from api_routes.media import (
     serve_voice_file_from,
 )
 from api_routes.remotion import router as remotion_router
+from api_routes.remotion_console import router as remotion_console_router
 from api_routes.remotion_projects import router as remotion_projects_router
 from api_routes.rendering import router as rendering_router
 from api_routes.system import router as system_router
@@ -73,8 +74,11 @@ from core.youtube_uploader import (
     submit_auth_code,
     disconnect_youtube,
     generate_youtube_metadata,
+    ensure_luring_youtube_title,
+    ensure_project_youtube_thumbnail,
     start_video_upload,
     get_upload_status,
+    cancel_video_upload,
 )
 from agents.trend_researcher import discover_trending_topic, load_topic_queue, save_topic_queue
 from agents.history_researcher import discover_dynasty_topic
@@ -94,6 +98,7 @@ app.add_middleware(
 app.include_router(system_router)
 app.include_router(media_router)
 app.include_router(remotion_router)
+app.include_router(remotion_console_router)
 app.include_router(remotion_projects_router)
 app.include_router(rendering_router)
 
@@ -152,6 +157,7 @@ class CreateProjectRequest(BaseModel):
     presenter_placement: Optional[str] = "none"
     default_avatar: Optional[str] = None
     user_research: Optional[str] = None
+    import_stage14: bool = False
     research_mode: Optional[str] = "auto"
     pause_after_research: bool = False
     pause_after_scenes: bool = False
@@ -359,7 +365,7 @@ def list_projects():
 
 
 KNOWN_VOICE_PROVIDERS = (
-    "bluemagpie", "cosyvoice", "cozyvoice", "http_clone", "elevenlabs",
+    "bluemagpie", "cosyvoice", "cozyvoice", "moss_tts", "ming_tts", "http_clone", "elevenlabs",
     "voai", "edge", "sapi", "openai_tts",
 )
 REMOTE_IMAGE_MODELS = {
@@ -653,13 +659,25 @@ def create_project(req: CreateProjectRequest, background_tasks: BackgroundTasks)
         raise HTTPException(status_code=400, detail="Topic cannot be blank. Please enter a video topic.")
     req.topic = req.topic.strip()
 
-    if req.project_mode in (None, "documentary") and req.user_research:
+    package = None
+    if req.import_stage14 and req.project_mode not in (None, "documentary"):
+        raise HTTPException(422, "Stage 1–4 import requires documentary mode.")
+    if req.project_mode in (None, "documentary") and (req.user_research or req.import_stage14):
         from core.documentary_pipeline import _creator_json_dossier
-        imported = _creator_json_dossier(req.user_research)
+        raw = req.user_research or ""
+        speech_rate = float(load_settings().get("script", {}).get("speech_rate_wpm", 150))
+        if req.import_stage14:
+            from core.stage14_import import parse_stage14, save_stage14
+            try:
+                package, scenes = parse_stage14(raw, req.language, speech_rate)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        elif '"documentary-stage1-4-v1"' in raw:
+            raise HTTPException(422, "Select Stage 1–4 JSON import and supply the JSON package by itself.")
+        imported = _creator_json_dossier(raw, preserve_narration=req.import_stage14)
         if imported:
             imported_script = imported[1]
             script_units = int(imported_script.get("word_count") or 0)
-            speech_rate = float(load_settings().get("script", {}).get("speech_rate_wpm", 150))
             from agents.script_writer import target_words
             allowed_duration_minutes = (
                 req.duration_minutes + 1.0 if req.duration_minutes >= 5.0 else req.duration_minutes
@@ -695,9 +713,13 @@ def create_project(req: CreateProjectRequest, background_tasks: BackgroundTasks)
         except Exception:
             pass
     settings = build_project_settings(req, profiles, resolved_voice_profile)
+    if package is not None:
+        settings.update(pause_after_research=False, pause_after_scenes=False, pause_after_stage3=False)
     p = Project.create(topic=req.topic, overrides=settings)
     p.data.title = (req.title or req.topic).strip()
     persist_project_inputs(p, req)
+    if package is not None:
+        save_stage14(p, package, scenes, *imported)
     p.save()
 
     if req.start_now:
@@ -861,6 +883,7 @@ def get_stage_models_catalogue():
             ],
             "voice": [
                 {"id": "bluemagpie", "name": "BlueMagpie-TTS (Local Voice Clone)", "type": "local", "available": True, "desc": "Zero-shot local voice cloning"},
+                {"id": "moss_tts", "name": "MOSS-TTS (OpenMOSS Local Voice Clone)", "type": "local", "available": (ROOT / ".venv_moss_tts" / "Scripts" / "python.exe").exists(), "desc": "OpenMOSS MOSS-TTS multilingual zero-shot cloning & long-form narration (https://github.com/OpenMOSS/MOSS-TTS)"},
                 {"id": "cosyvoice", "name": "CosyVoice 2 (Local Voice Clone)", "type": "local", "available": (ROOT / ".venv_cosyvoice" / "Scripts" / "python.exe").exists(), "desc": "FunAudioLLM CosyVoice2-0.5B zero-shot cloning from your uploaded clip (AMD GPU via ROCm)"},
                 {"id": "voai", "name": "VoAI 絕好聲創 (Taiwan Mandarin Cloud TTS)", "type": "cloud", "available": has_voai, "desc": "Natural Taiwanese Mandarin voices (Sota+ / Neo / Classic)"},
                 {"id": "elevenlabs", "name": "ElevenLabs (Cloud API)", "type": "cloud", "available": has_elevenlabs, "desc": "Expressive multilingual studio voice models"},
@@ -913,7 +936,7 @@ def update_project_stage_models(project_id: str, req: UpdateStageModelsRequest):
                 p.data.settings.setdefault("images", {})["provider"] = model_val
         if "voice" in req.stage_models:
             v_val = req.stage_models["voice"]
-            if v_val not in ("bluemagpie", "cosyvoice", "elevenlabs", "voai", "edge", "sapi", "openai_tts", "http_clone"):
+            if v_val not in ("bluemagpie", "cosyvoice", "moss_tts", "ming_tts", "elevenlabs", "voai", "edge", "sapi", "openai_tts", "http_clone"):
                 p.data.settings["voice_profile"] = v_val
                 p.data.settings.setdefault("voice", {})["profile"] = v_val
                 try:
@@ -1759,6 +1782,20 @@ def get_bluemagpie_status(auto_start: bool = True):
         except Exception:
             pass
     return {"online": False, "device": "offline", "gpu_name": None}
+
+
+@app.get("/api/tts/moss_status")
+def get_moss_status(auto_start: bool = False):
+    from providers.tts import _moss_tts_health, ensure_moss_tts_server
+    installed = (ROOT / ".venv_moss_tts" / "Scripts" / "python.exe").exists()
+    d = _moss_tts_health("http://127.0.0.1:50050", timeout=2.0)
+    if d:
+        return {"online": True, "installed": installed, **d}
+    if auto_start and installed:
+        d = ensure_moss_tts_server("http://127.0.0.1:50050", wait_seconds=4.0)
+        if d:
+            return {"online": True, "installed": installed, **d}
+    return {"online": False, "installed": installed, "device": "offline", "gpu_name": None}
 
 
 @app.post("/api/projects/{project_id}/music")
@@ -4146,6 +4183,18 @@ def save_visual_plan(project_id: str, payload: dict[str, Any]):
         scene.meta = dict(scene.meta or {})
         previous_plan = dict(scene.meta.get("visual_plan") or {})
         recommendation = recommendations[scene_id]
+        requested_source_id = item.get("reuse_scene_id")
+        if selected == "reuse" and requested_source_id is not None:
+            try:
+                requested_source_id = int(requested_source_id)
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="A reuse selection needs a valid previous scene id.")
+            scene_order = {entry.scene_id: index for index, entry in enumerate(p.scenes)}
+            if (requested_source_id not in scenes_by_id
+                    or scene_order.get(requested_source_id, -10) != scene_order.get(scene_id, 0) - 1):
+                raise HTTPException(status_code=400, detail=f"Scene {scene_id} can only share the image from its immediately previous scene.")
+            recommendation = {**recommendation, "reuse_scene_id": requested_source_id,
+                              "reason": f"User selected the same image as Scene #{requested_source_id}."}
         if previous_plan.get("applied") and selected != "reuse":
             scene.ai_video = bool(previous_plan.get("previous_ai_video", scene.ai_video))
             own_image = p.path("images", f"{scene.tag}.png")
@@ -5059,7 +5108,7 @@ def regenerate_scene_voice(project_id: str, scene_id: int, req_body: Optional[Re
 
     prof_prov = profile.get("provider")
     stage_voice_prov = p.data.settings.get("stage_models", {}).get("voice") or cfg.get("stage_models", {}).get("voice")
-    prov_override = prof_prov if prof_prov in ("bluemagpie", "cosyvoice", "elevenlabs", "voai", "edge", "sapi", "http_clone") else (stage_voice_prov or prof_prov)
+    prov_override = prof_prov if prof_prov in ("bluemagpie", "cosyvoice", "moss_tts", "ming_tts", "elevenlabs", "voai", "edge", "sapi", "http_clone") else (stage_voice_prov or prof_prov)
 
     meta = synthesize(s.narration, profile, audio_path, cfg, provider_override=prov_override)
     merged_audio_meta = dict(existing_audio_meta)
@@ -5741,7 +5790,7 @@ def run_batch_quick_stock_job(project_id: str, scope: str = "all", source: str =
             # 2. If not downloaded yet, search Wikimedia / Pexels / Pixabay
             if not downloaded:
                 try:
-                    stock_src = source if source in ("wikimedia", "pexels", "pixabay") else "auto"
+                    stock_src = source if source in ("wikimedia", "pexels", "pixabay", "pinterest") else "auto"
                     cache_key = f"stock:{stock_src}:{target_kw}"
                     results = query_cache.get(cache_key)
                     if results is None:
@@ -6040,6 +6089,8 @@ async def create_voice(
     chunk_sentences: Optional[bool] = Form(True),
     gender: Optional[str] = Form(None),
     age: Optional[str] = Form(None),
+    moss_model: Optional[str] = Form(None),
+    moss_language: Optional[str] = Form(None),
 ):
     ref_bytes = await reference_file.read() if reference_file else None
     data = {
@@ -6070,6 +6121,11 @@ async def create_voice(
         data["cfg_value"] = float(cfg_value) if cfg_value is not None else 2.8
         data["inference_timesteps"] = int(inference_timesteps) if inference_timesteps is not None else 18
         data["chunk_sentences"] = bool(chunk_sentences) if chunk_sentences is not None else True
+    if provider == "moss_tts":
+        chosen_moss_model = (moss_model or "").strip() or (model_id if model_id and "MOSS" in model_id else "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5")
+        data["moss_model"] = chosen_moss_model
+        data["model_id"] = chosen_moss_model
+        data["moss_language"] = (moss_language or "").strip() or "auto"
     if provider == "voai":
         data["speaker"] = voice_id or voice or "佑希"
         data["version"] = model_id or "Sota+"
@@ -6163,6 +6219,8 @@ class VoiceProfileUpdate(BaseModel):
     gender: Optional[str] = None
     gender_label: Optional[str] = None
     age: Optional[Union[int, float, str]] = None
+    moss_model: Optional[str] = None
+    moss_language: Optional[str] = None
 
 
 @app.post("/api/voices/test")
@@ -6255,7 +6313,7 @@ def update_voice_profile(name: str, req: VoiceProfileUpdate):
             raise HTTPException(status_code=404, detail=f"Voice profile '{name}' not found")
     changes = {k: v for k, v in req.model_dump().items() if v is not None}
     prof = save_profile(name, changes)
-    if {"reference_text", "speech_rate", "provider", "cosyvoice_mode", "cfg_value", "inference_timesteps"} & changes.keys():
+    if {"reference_text", "speech_rate", "provider", "cosyvoice_mode", "cfg_value", "inference_timesteps", "moss_model", "moss_language"} & changes.keys():
         (DATA_DIR / "voices" / name / "test_sample.wav").unlink(missing_ok=True)
     return prof
 
@@ -6379,6 +6437,7 @@ def get_all_settings():
             "VOAI_API_KEY": bool(get_secret("VOAI_API_KEY") or get_secret("VOAI_KEY")),
             "PEXELS_API_KEY": bool(get_secret("PEXELS_API_KEY")),
             "PIXABAY_API_KEY": bool(get_secret("PIXABAY_API_KEY")),
+            "PINTEREST_COOKIE": bool(get_secret("PINTEREST_COOKIE")),
             "HEDRA_API_KEY": bool(get_secret("HEDRA_API_KEY") or get_secret("HEDRA_KEY")),
             "MINIMAX_API_KEY": bool(get_secret("MINIMAX_API_KEY") or get_secret("MINIMAX_KEY")),
             "TYPESAFE_API_KEY": bool(get_secret("TYPESAFE_API_KEY") or get_secret("TYPESAFE_KEY")),
@@ -6472,8 +6531,8 @@ def verify_api_key(req: dict[str, Any]):
 
 # ---------------- YouTube Integration ----------------
 @app.get("/api/youtube/status")
-def youtube_status():
-    return get_youtube_status()
+def youtube_status(refresh: bool = False):
+    return get_youtube_status(force_refresh=refresh)
 
 
 @app.post("/api/youtube/credentials")
@@ -6526,9 +6585,21 @@ def youtube_disconnect():
 
 
 @app.get("/api/projects/{project_id}/youtube_metadata")
-def youtube_metadata(project_id: str):
+def youtube_metadata(project_id: str, fast: bool = False):
     p = get_project(project_id)
-    return generate_youtube_metadata(p)
+    return generate_youtube_metadata(p, defer_slow=fast)
+
+
+@app.post("/api/projects/{project_id}/youtube_metadata/luring_title")
+def youtube_metadata_luring_title(project_id: str, refresh: bool = False):
+    p = get_project(project_id)
+    return ensure_luring_youtube_title(p, force_refresh=refresh)
+
+
+@app.post("/api/projects/{project_id}/youtube_metadata/thumbnail")
+def youtube_metadata_thumbnail(project_id: str, refresh: bool = False):
+    p = get_project(project_id)
+    return ensure_project_youtube_thumbnail(p, force_refresh=refresh)
 
 
 @app.post("/api/projects/{project_id}/youtube_upload")
@@ -6551,6 +6622,12 @@ def youtube_upload_status(project_id: str):
     return get_upload_status(project_id)
 
 
+@app.post("/api/projects/{project_id}/youtube_upload_cancel")
+def youtube_upload_cancel(project_id: str):
+    get_project(project_id)
+    return cancel_video_upload(project_id)
+
+
 # ---------------- YouTube Thumbnail (縮圖) Studio ----------------
 class ThumbnailRenderRequest(BaseModel):
     template: Optional[str] = None
@@ -6569,6 +6646,8 @@ class ThumbnailRenderRequest(BaseModel):
     right_line2: Optional[str] = None
     bg_source: Optional[str] = None
     subject_overlap: Optional[bool] = None
+    title_backdrop_opacity: Optional[int] = None
+    subtext_backdrop_opacity: Optional[int] = None
     overlap_strength: Optional[float] = None
     title_scale: Optional[float] = None
     darken: Optional[float] = None
@@ -6586,6 +6665,7 @@ class ThumbnailRenderRequest(BaseModel):
 
 
 class ThumbnailCandidatesRequest(BaseModel):
+    template: Optional[str] = None
     provider: str = "fal-ai/flux-1/schnell"
     count: int = 3
 
@@ -6670,6 +6750,16 @@ def get_project_thumbnail(project_id: str):
     cfg = dict(get_default_thumbnail_config())
     proj_cfg = p.data.settings.get("thumbnail_config") or {}
     if isinstance(proj_cfg, dict):
+        if proj_cfg.get("backdrop_opacity_version", 0) < 1:
+            migrated_cfg = dict(proj_cfg)
+            for key in ("title_backdrop_opacity", "subtext_backdrop_opacity"):
+                if int(migrated_cfg.get(key, 0) or 0) == 0:
+                    migrated_cfg[key] = 30
+            migrated_cfg["backdrop_opacity_version"] = 1
+            with p.lock:
+                p.data.settings["thumbnail_config"] = migrated_cfg
+                p.save()
+            proj_cfg = migrated_cfg
         cfg.update({k: v for k, v in proj_cfg.items() if v is not None})
     scenes_list = []
     for s in p.scenes:
@@ -6709,7 +6799,13 @@ def generate_project_thumbnail_copy(project_id: str):
 def generate_project_thumbnail_candidates(project_id: str, req: ThumbnailCandidatesRequest):
     from generators.thumbnail_generator import generate_ai_thumbnail_candidates
     p = get_project(project_id)
-    candidates = generate_ai_thumbnail_candidates(p, req.provider, req.count)
+    try:
+        candidates = generate_ai_thumbnail_candidates(p, req.provider, req.count, template=req.template)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        log.error("AI thumbnail candidate generation failed for %s: %s", project_id, exc)
+        raise HTTPException(status_code=500, detail=f"AI 縮圖生成失敗：{exc}")
     return {"status": "ok", "provider": req.provider, "candidates": candidates}
 
 
@@ -7424,6 +7520,9 @@ def extract_characters_from_script(req: ExtractCharactersRequest):
 REMOTION_OUT_DIR = ROOT / "remotion-video" / "out"
 REMOTION_OUT_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/remotion-out", StaticFiles(directory=str(REMOTION_OUT_DIR)), name="remotion_out")
+REMOTION_PUBLIC_DIR = ROOT / "remotion-video" / "public"
+REMOTION_PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/remotion-public", StaticFiles(directory=str(REMOTION_PUBLIC_DIR)), name="remotion_public")
 
 # Serve static web interface
 UI_DIR = ROOT / "ui"

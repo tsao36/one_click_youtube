@@ -1003,12 +1003,210 @@ class VoAITTS(TTSProvider):
         }
 
 
+_MOSS_START_LOCK = threading.Lock()
+_MOSS_PROC: subprocess.Popen | None = None
+
+
+def _moss_tts_health(base_url: str, timeout: float = 2.5) -> dict | None:
+    try:
+        r = requests.get(f"{base_url}/health", timeout=timeout)
+        if r.status_code == 200:
+            return r.json()
+    except Exception:
+        pass
+    return None
+
+
+def ensure_moss_tts_server(
+    base_url: str = "http://127.0.0.1:50050",
+    wait_seconds: float = 240.0,
+    model_id: str | None = None,
+) -> dict | None:
+    """Return the MOSS-TTS server health dict once reachable/loaded; auto-start tools/moss_tts_server.py locally."""
+    global _MOSS_PROC
+    d = _moss_tts_health(base_url)
+    if d and (d.get("loaded") or d.get("status") == "error"):
+        return d
+    if "127.0.0.1" not in base_url and "localhost" not in base_url:
+        return d
+    py_exe = ROOT / ".venv_moss_tts" / "Scripts" / "python.exe"
+    script = ROOT / "tools" / "moss_tts_server.py"
+    if not py_exe.exists() or not script.exists():
+        return None
+    with _MOSS_START_LOCK:
+        if _moss_tts_health(base_url) is None and (_MOSS_PROC is None or _MOSS_PROC.poll() is not None):
+            port = base_url.rsplit(":", 1)[-1].split("/")[0]
+            log.info("Auto-starting local MOSS-TTS server on %s...", base_url)
+            (ROOT / "logs").mkdir(parents=True, exist_ok=True)
+            log_file = open(ROOT / "logs" / "moss_tts_server.log", "a", encoding="utf-8")
+            flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+            cmd = [str(py_exe), str(script), "--port", port]
+            if model_id:
+                cmd.extend(["--model", model_id])
+            _MOSS_PROC = subprocess.Popen(
+                cmd,
+                cwd=str(ROOT),
+                stdout=log_file,
+                stderr=log_file,
+                creationflags=flags,
+            )
+    deadline = time.time() + wait_seconds
+    while time.time() < deadline:
+        d = _moss_tts_health(base_url, timeout=2.0)
+        if d and (d.get("loaded") or d.get("status") == "error"):
+            return d
+        time.sleep(1.5)
+    return _moss_tts_health(base_url)
+
+
+class MossTTS(TTSProvider):
+    """OpenMOSS MOSS-TTS local multilingual TTS & zero-shot voice cloning (https://github.com/OpenMOSS/MOSS-TTS).
+
+    Supports:
+    - Local FastAPI microservice (tools/moss_tts_server.py on port 50050, installed via setup_moss_tts.ps1)
+    - OpenAI-compatible vLLM-Omni / SGLang-Omni /v1/audio/speech endpoints
+    - Custom voice cloning via uploaded reference_wav (+ optional reference_text)
+    """
+    name = "moss_tts"
+    supports_cloning = True
+
+    DEFAULT_MODEL = "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5"
+    MODELS = [
+        {"id": "OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5", "label": "MOSS-TTS-Local-Transformer-v1.5 (4B · 48kHz Stereo · Recommended)"},
+        {"id": "OpenMOSS-Team/MOSS-TTS-v1.5", "label": "MOSS-TTS-v1.5 (8B · Flagship Delay · Long-form & Cloning)"},
+        {"id": "OpenMOSS-Team/MOSS-TTS-Local-Transformer", "label": "MOSS-TTS-Local-Transformer (1.7B · Lightweight)"},
+        {"id": "OpenMOSS-Team/MOSS-TTS", "label": "MOSS-TTS 1.0 (8B · Delay)"},
+    ]
+
+    def _endpoint(self) -> str:
+        return self.cfg.get("endpoint", "http://127.0.0.1:50050/tts")
+
+    def _base(self) -> str:
+        ep = self._endpoint()
+        return "/".join(ep.split("/")[:3])
+
+    def _is_openai_compat(self) -> bool:
+        return self._endpoint().rstrip("/").endswith("/audio/speech")
+
+    def available(self) -> tuple[bool, str]:
+        ep = self._endpoint()
+        base = self._base()
+        if self._is_openai_compat():
+            try:
+                requests.get(base, timeout=2.5)
+                return True, f"MOSS-TTS OpenAI-compatible server ({ep})"
+            except Exception:
+                return False, f"MOSS-TTS server not reachable at {ep}"
+        local = "127.0.0.1" in base or "localhost" in base
+        py_exe = ROOT / ".venv_moss_tts" / "Scripts" / "python.exe"
+        script = ROOT / "tools" / "moss_tts_server.py"
+        d = _moss_tts_health(base, timeout=2.0)
+        if d and d.get("loaded"):
+            return True, f"MOSS-TTS ({d.get('model') or self.DEFAULT_MODEL} on {d.get('gpu_name') or d.get('device') or 'CPU'})"
+        if d and d.get("status") == "error":
+            return False, f"MOSS-TTS failed to load: {d.get('error')}"
+        if local and not (py_exe.exists() and script.exists()):
+            return False, "MOSS-TTS not installed. Run ./setup_moss_tts.ps1 (https://github.com/OpenMOSS/MOSS-TTS)"
+        d = ensure_moss_tts_server(base, wait_seconds=4.0, model_id=self.cfg.get("model", self.DEFAULT_MODEL))
+        if d and d.get("loaded"):
+            return True, f"MOSS-TTS ({d.get('model') or self.DEFAULT_MODEL} on {d.get('gpu_name') or d.get('device') or 'CPU'})"
+        if d and d.get("status") == "error":
+            return False, f"MOSS-TTS failed to load: {d.get('error')}"
+        return True, "MOSS-TTS (starting; model loads on first use)"
+
+    def generate_speech(self, text: str, profile: dict, output_file: Path) -> dict:
+        ep = self._endpoint()
+        base = self._base()
+        model_id = (
+            profile.get("moss_model")
+            or (profile.get("model_id") if profile.get("provider") == "moss_tts" else None)
+            or self.cfg.get("model")
+            or self.DEFAULT_MODEL
+        )
+        ref = profile.get("reference_wav") or ""
+        ref_abs = str((ROOT / ref).resolve()) if ref and not os.path.isabs(ref) else ref
+        ref_text = (profile.get("reference_text") or "").strip()
+        moss_lang = (profile.get("moss_language") or "").strip()
+        if not moss_lang or moss_lang.lower() == "auto":
+            raw_lang = (profile.get("language") or "").lower()
+            if "chinese" in raw_lang or "中文" in raw_lang or any("\u4e00" <= ch <= "\u9fff" for ch in text):
+                moss_lang = "Chinese"
+            elif "english" in raw_lang:
+                moss_lang = "English"
+            elif "japanese" in raw_lang:
+                moss_lang = "Japanese"
+            elif "korean" in raw_lang:
+                moss_lang = "Korean"
+            elif "cantonese" in raw_lang:
+                moss_lang = "Cantonese"
+            else:
+                moss_lang = ""
+
+        timeout_s = int(self.cfg.get("timeout_seconds", 600))
+
+        if self._is_openai_compat():
+            payload: dict = {
+                "model": model_id,
+                "voice": profile.get("voice") or "default",
+                "input": text,
+                "response_format": "wav",
+            }
+            if ref_abs:
+                payload["ref_audio"] = ref_abs
+            if ref_text:
+                payload["ref_text"] = ref_text
+            if moss_lang:
+                payload["language"] = moss_lang
+            try:
+                r = requests.post(ep, json=payload, timeout=timeout_s)
+            except requests.RequestException as e:
+                raise TTSError(f"MOSS-TTS request failed: {e.__class__.__name__}") from e
+        else:
+            d = ensure_moss_tts_server(
+                base,
+                wait_seconds=float(self.cfg.get("startup_wait_seconds", 300)),
+                model_id=model_id,
+            )
+            if not d or (not d.get("loaded") and d.get("status") == "error"):
+                err = (d or {}).get("error") or "server did not become ready (see logs/moss_tts_server.log)"
+                raise TTSError(f"MOSS-TTS unavailable: {err}")
+
+            form_data = {
+                "text": text,
+                "model": model_id,
+                "reference_wav": ref_abs,
+                "reference_text": ref_text,
+                "language": moss_lang,
+                "max_new_tokens": str(int(profile.get("max_new_tokens") or self.cfg.get("max_new_tokens", 4096))),
+            }
+            try:
+                r = requests.post(ep, data=form_data, timeout=timeout_s)
+            except requests.RequestException as e:
+                raise TTSError(f"MOSS-TTS request failed: {e.__class__.__name__}") from e
+
+        if r.status_code != 200:
+            raise TTSError(f"MOSS-TTS HTTP {r.status_code}: {r.text[:300]}")
+
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        output_file.write_bytes(r.content)
+        return {
+            "provider": "moss_tts",
+            "model": model_id,
+            "voice": profile.get("display_name") or ("reference" if ref_abs else "default"),
+            "reference": ref,
+            "language": moss_lang or "auto",
+            "infer_seconds": r.headers.get("X-Infer-Seconds"),
+        }
+
+
 TYPES = {
     "sapi": SapiTTS,
     "edge": EdgeTTS,
     "http_clone": HttpCloneTTS,
     "openai_tts": OpenAITTS,
     "ming_tts": MingTTS,
+    "moss_tts": MossTTS,
+    "moss": MossTTS,
     "bluemagpie": BlueMagpieTTS,
     "cosyvoice": CosyVoiceTTS,
     "cozyvoice": CosyVoiceTTS,

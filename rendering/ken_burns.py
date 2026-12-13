@@ -30,10 +30,11 @@ def choose_motions(n: int, seed: int = 0, hints: list[str | None] | None = None)
     return out
 
 
-def zoompan_expr(motion: str, frames: int, zoom: float) -> tuple[str, str, str]:
+def zoompan_expr(motion: str, frames: int, zoom: float, frame_offset: int = 0,
+                 total_frames: int | None = None) -> tuple[str, str, str]:
     """Return (z, x, y) zoompan expressions. Motion is eased (smoothstep) and subtle."""
-    n1 = max(1, frames - 1)
-    p = f"(on/{n1})"
+    n1 = max(1, (total_frames or frames) - 1)
+    p = f"(on/{n1})" if total_frames is None else f"min(1,(on+{max(0, frame_offset)})/{n1})"
     s = f"({p}*{p}*(3-2*{p}))"
     zc = "iw/2-(iw/zoom/2)"
     yc = "ih/2-(ih/zoom/2)"
@@ -61,10 +62,11 @@ def zoompan_expr(motion: str, frames: int, zoom: float) -> tuple[str, str, str]:
 
 
 def render_ken_burns(image: Path, output: Path, seconds: float, motion: str, width: int, height: int,
-                     fps: int, zoom: float = 1.08, oversample: int = 2, encoder_args: list[str] | None = None) -> None:
+                     fps: int, zoom: float = 1.08, oversample: int = 2, encoder_args: list[str] | None = None,
+                     frame_offset: int = 0, total_frames: int | None = None) -> None:
     frames = max(2, math.ceil(seconds * fps) + 1)
     ow, oh = width * oversample, height * oversample
-    z, x, y = zoompan_expr(motion, frames, zoom)
+    z, x, y = zoompan_expr(motion, frames, zoom, frame_offset=frame_offset, total_frames=total_frames)
     
     # Detect if image is 9:16 or 16:9 and adjust orientation framing automatically
     is_mismatched = False

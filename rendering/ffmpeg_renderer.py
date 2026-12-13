@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import random
 import threading
@@ -204,8 +205,51 @@ def project_timeline(project: Project) -> tuple[list[Scene], list[Slot]]:
     return expanded_scenes, slots
 
 
+def _shared_image_motion_contexts(scenes: list[Scene], slots: list[Slot], fps: int,
+                                 animation_settings: dict | None = None) -> dict[int, dict]:
+    """Give adjacent reused stills one shared Ken Burns timeline, including xfade overlap."""
+    contexts: dict[int, dict] = {}
+    if len(scenes) != len(slots):
+        return contexts
+    start = 0
+    while start < len(scenes):
+        end = start + 1
+        while end < len(scenes):
+            current = scenes[end]
+            previous = scenes[end - 1]
+            meta = current.image.meta or {}
+            if not (
+                meta.get("provider") == "reused_image"
+                and meta.get("source_scene_id") == previous.scene_id
+                and current.image.path
+                and current.image.path == previous.image.path
+            ):
+                break
+            end += 1
+        if end - start > 1:
+            group_start = slots[start].start
+            group_end = slots[end - 1].start + slots[end - 1].clip_length
+            total_frames = max(2, int(math.ceil(max(0.0, group_end - group_start) * fps)) + 1)
+            seed_scene_id = scenes[start].scene_id
+            animation_settings = animation_settings or {}
+            zoom = random.Random(seed_scene_id * 7919).uniform(
+                float(animation_settings.get("min_motion_zoom", 1.06)),
+                float(animation_settings.get("max_motion_zoom", 1.14)),
+            )
+            for index in range(start, end):
+                contexts[index] = {
+                    "group_start_scene_id": seed_scene_id,
+                    "motion": scenes[start].camera_motion,
+                    "zoom": zoom,
+                    "frame_offset": max(0, int(round((slots[index].start - group_start) * fps))),
+                    "total_frames": total_frames,
+                }
+        start = end
+    return contexts
+
+
 def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
-              settings: dict | None = None, draft: bool = False) -> str:
+              settings: dict | None = None, draft: bool = False, motion_context: dict | None = None) -> str:
     settings = settings if settings is not None else project.settings
     animation = settings.get("animation", {})
     motion_key = json.dumps({"animation": animation, "draft": draft,
@@ -237,6 +281,8 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
     v_type = "image" if (is_manual_img or (not avatar_allowed and not is_drama and sc.visual_type in ("talking_head", "talking_actor"))) else sc.visual_type
     parts = [v_type, sc.camera_motion, f"{slot.clip_length:.3f}", f"lead={lead_s:.3f}", f"{w}x{h}@{fps}", f"av_allowed={avatar_allowed}", f"is_drama={is_drama}", motion_key,
              str((sc.animation.meta or {}).get("provider", ""))]
+    if motion_context:
+        parts.append(f"shared_motion:{json.dumps(motion_context, sort_keys=True)}")
     for asset in (sc.image, sc.animation):
         p = project.abs(asset.path) if asset.status == Status.COMPLETED else None
         parts.append(f"{asset.path}:{p.stat().st_mtime_ns if p and p.exists() else 0}")
@@ -260,11 +306,11 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
 
 
 def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, fps: int, draft: bool,
-                      settings: dict | None = None) -> Path:
+                      settings: dict | None = None, motion_context: dict | None = None) -> Path:
     s = settings if settings is not None else project.settings
     clips_dir = project.path("temp", f"clips_{w}x{h}")
     tag = getattr(sc, "_phase_tag", None) or sc.tag
-    out = clips_dir / f"{tag}_{_clip_key(sc, slot, w, h, fps, project, s, draft)}.mp4"
+    out = clips_dir / f"{tag}_{_clip_key(sc, slot, w, h, fps, project, s, draft, motion_context)}.mp4"
     if out.exists() and out.stat().st_size > 8192:
         return out
     for old in clips_dir.glob(f"{tag}_*.mp4"):
@@ -284,7 +330,8 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
 
         anim = s["animation"]
         rnd = random.Random(sc.scene_id * 7919)
-        zoom = rnd.uniform(float(anim.get("min_motion_zoom", 1.06)), float(anim.get("max_motion_zoom", 1.14)))
+        zoom = motion_context["zoom"] if motion_context else rnd.uniform(float(anim.get("min_motion_zoom", 1.06)), float(anim.get("max_motion_zoom", 1.14)))
+        motion = motion_context["motion"] if motion_context else sc.camera_motion
         oversample = 1 if draft else int(anim.get("oversample", 2))
         img = project.abs(sc.image.path) if sc.image.status == Status.COMPLETED else None
 
@@ -308,6 +355,12 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
             # narration beat; ignore any older scene-specific video animation.
             vid = None
             prov = ""
+        if motion_context:
+            # A shared-image group uses the source still for every clip so each
+            # crossfade shows the same continuous crop instead of a stale AI clip.
+            vid = None
+            prov = ""
+
         if vid and vid.exists():
             is_avatar_clip = is_drama or ("hedra" in prov) or prov in (
                 "fal-ai/latentsync", "fal-ai/sadtalker",
@@ -368,13 +421,19 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
         if (sc.image and sc.image.meta and sc.image.meta.get("provider") == "placeholder") or (img and img.name.endswith("_fallback.png")):
             raise RenderError(f"Cannot render clip: Scene {sc.scene_id} has a placeholder image instead of a real image.")
         try:
-            ken_burns.render_ken_burns(img, tmp_out, seconds, sc.camera_motion, w, h, fps, zoom, oversample, INTERMEDIATE)
+            ken_burns.render_ken_burns(
+                img, tmp_out, seconds, motion, w, h, fps, zoom, oversample, INTERMEDIATE,
+                **({"frame_offset": motion_context["frame_offset"], "total_frames": motion_context["total_frames"]} if motion_context else {}),
+            )
         except FFmpegError as e:
             tmp_out.unlink(missing_ok=True)
             if oversample > 1:
                 log.warning("Ken Burns oversample=%d failed for scene %d (%s); retrying with oversample=1", oversample, sc.scene_id, str(e)[:120])
                 _free_idle_gpu_services()
-                ken_burns.render_ken_burns(img, tmp_out, seconds, sc.camera_motion, w, h, fps, zoom, 1, INTERMEDIATE)
+                ken_burns.render_ken_burns(
+                    img, tmp_out, seconds, motion, w, h, fps, zoom, 1, INTERMEDIATE,
+                    **({"frame_offset": motion_context["frame_offset"], "total_frames": motion_context["total_frames"]} if motion_context else {}),
+                )
             else:
                 raise
         tmp_out.replace(out)
@@ -821,6 +880,7 @@ def render_project(project: Project, draft: bool = False, progress: Callable[[in
     w, h = (int(r.get("draft_width", 854)), int(r.get("draft_height", 480))) if draft else \
         (int(s["video"]["width"]), int(s["video"]["height"]))
     scenes, slots = project_timeline(project)
+    shared_motion_contexts = _shared_image_motion_contexts(scenes, slots, fps, s.get("animation", {}))
 
     # Check that all scenes have a real image before rendering; stop rendering if any scene lacks a real image
     missing_images = [sc.scene_id for sc in scenes if not scene_has_real_image(project, sc)]
@@ -846,7 +906,8 @@ def render_project(project: Project, draft: bool = False, progress: Callable[[in
     def _render_worker(idx: int, sc: Scene, sl: Slot) -> tuple[int, Path]:
         if cancel and cancel():
             raise RenderError("Render cancelled by user")
-        clip_p = render_scene_clip(project, sc, sl, w, h, fps, draft, settings=s)
+        clip_p = render_scene_clip(project, sc, sl, w, h, fps, draft, settings=s,
+                                  motion_context=shared_motion_contexts.get(idx))
         nonlocal done_count
         with prog_lock:
             done_count += 1
@@ -872,7 +933,8 @@ def render_project(project: Project, draft: bool = False, progress: Callable[[in
             if cancel and cancel():
                 raise RenderError("Render cancelled by user")
             say(i, steps, f"Rendering clip {i + 1}/{len(scenes)}")
-            clips[i] = render_scene_clip(project, sc, sl, w, h, fps, draft, settings=s)
+            clips[i] = render_scene_clip(project, sc, sl, w, h, fps, draft, settings=s,
+                                         motion_context=shared_motion_contexts.get(i))
 
     if cancel and cancel():
         raise RenderError("Render cancelled by user")

@@ -114,8 +114,15 @@ def load_profile(name: str) -> dict:
                 p["name"] = d.name
                 return p
 
-    # 3. Provider alias match (e.g. user passed 'cosyvoice', 'cozyvoice', 'http_clone', 'bluemagpie')
-    target_prov = "cosyvoice" if n_lower in ("cosyvoice", "cozyvoice") else ("http_clone" if n_lower in ("f5", "f5_tts", "http_clone") else n_lower)
+    # 3. Provider alias match (e.g. user passed 'cosyvoice', 'cozyvoice', 'moss_tts', 'http_clone', 'bluemagpie')
+    if n_lower in ("cosyvoice", "cozyvoice"):
+        target_prov = "cosyvoice"
+    elif n_lower in ("moss", "moss_tts", "moss-tts", "mosstts"):
+        target_prov = "moss_tts"
+    elif n_lower in ("f5", "f5_tts", "http_clone"):
+        target_prov = "http_clone"
+    else:
+        target_prov = n_lower
     for p in list_profiles():
         prov = (p.get("provider") or "").lower()
         if prov == target_prov:
@@ -395,16 +402,18 @@ def synthesize(text: str, profile: dict, out_wav: Path, settings: dict, provider
         primary_name = profile.get("provider", "bluemagpie" if is_cjk else "sapi")
     if primary_name == "cozyvoice":
         primary_name = "cosyvoice"
+    elif primary_name in ("moss", "moss-tts", "mosstts"):
+        primary_name = "moss_tts"
 
     # Build prioritized candidate list for fallback
     candidates = [primary_name]
     if is_cjk:
-        if primary_name in ("cosyvoice", "cozyvoice", "bluemagpie", "http_clone"):
-            fallback_pool = ["cosyvoice", "bluemagpie", "http_clone", "edge", "voai", "elevenlabs"]
+        if primary_name in ("cosyvoice", "cozyvoice", "bluemagpie", "moss_tts", "http_clone"):
+            fallback_pool = ["moss_tts", "cosyvoice", "bluemagpie", "http_clone", "edge", "voai", "elevenlabs"]
         else:
-            fallback_pool = ["voai", "cosyvoice", "bluemagpie", "http_clone", "edge", "elevenlabs"]
+            fallback_pool = ["voai", "moss_tts", "cosyvoice", "bluemagpie", "http_clone", "edge", "elevenlabs"]
     else:
-        fallback_pool = ["edge", "elevenlabs", "sapi", "cosyvoice", "bluemagpie", "voai"]
+        fallback_pool = ["edge", "elevenlabs", "sapi", "moss_tts", "cosyvoice", "bluemagpie", "voai"]
 
     for fb in fallback_pool:
         if fb not in candidates:
@@ -454,6 +463,15 @@ def synthesize(text: str, profile: dict, out_wav: Path, settings: dict, provider
                     for vp in list_profiles():
                         if vp.get("reference_wav") and (ROOT / vp["reference_wav"]).exists():
                             prof_copy["reference_wav"] = vp["reference_wav"]
+                            break
+            elif prov_name == "moss_tts":
+                ref = prof_copy.get("reference_wav")
+                if not ref or not (ROOT / ref).exists():
+                    for vp in list_profiles():
+                        if vp.get("provider") == "moss_tts" and vp.get("reference_wav") and (ROOT / vp["reference_wav"]).exists():
+                            prof_copy["reference_wav"] = vp["reference_wav"]
+                            if vp.get("reference_text"):
+                                prof_copy["reference_text"] = vp["reference_text"]
                             break
             elif prov_name == "http_clone":
                 ref = prof_copy.get("reference_wav")

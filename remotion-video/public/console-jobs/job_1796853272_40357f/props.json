@@ -1,0 +1,301 @@
+{
+  "title": "全球軍費真相：為什麼只看「總金額」會完全誤判世界局勢？",
+  "style": {
+    "bg": "#080B10",
+    "surface": "#111722",
+    "primaryAccent": "#F97316",
+    "secondaryAccent": "#3B82F6",
+    "dangerAccent": "#EF4444",
+    "emeraldAccent": "#10B981",
+    "referenceLabel": "進壘點・暗黑數據戰情室"
+  },
+  "audio": {
+    "narrationSrc": null,
+    "bgmSrc": "military-spending/bgm.mp3",
+    "bgmVolume": 0.16,
+    "whooshSrc": "military-spending/whoosh.mp3"
+  },
+  "avatar": {
+    "enabled": false,
+    "src": null,
+    "isVideo": false,
+    "name": "",
+    "placement": "bottom_right",
+    "sizePct": 20,
+    "shape": "rounded"
+  },
+  "scenes": [
+    {
+      "id": "scene_1",
+      "chapterLabel": "PROLOGUE // 三個世界第一",
+      "eyebrow": "2025 全球軍費真相（資料：SIPRI 2026-04）",
+      "title": "同一份報告，為什麼跑出三個完全不同的「世界第一」？",
+      "badgeText": "濾鏡切換",
+      "accentColor": "#F97316",
+      "archetype": "world_map",
+      "mapMode": "total",
+      "focusIso": "840",
+      "narration": "如果我問你，全世界最花錢養軍隊的國家是哪一個，你大概會毫不猶豫地回答美國。這沒錯，但如果換個算法，世界第一會瞬間變成烏克蘭；再換一個算法，冠軍又會變成以色列。同一份 2025 年全球軍費報告，為什麼會跑出三個完全不同的霸主？因為你選擇的統計尺規，會徹底改寫你看到的世界地圖。",
+      "kpis": [
+        {
+          "value": "$9,544 億",
+          "label": "#1 美國（總金額）",
+          "sub": "全球近三分之一軍費",
+          "color": "#F97316"
+        },
+        {
+          "value": "39.6%",
+          "label": "#1 烏克蘭（GDP 佔比）",
+          "sub": "極限戰時經濟負擔",
+          "color": "#EF4444"
+        },
+        {
+          "value": "$5,108",
+          "label": "#1 以色列（人均）",
+          "sub": "平均每位國民年度成本",
+          "color": "#06B6D4"
+        }
+      ],
+      "startFrame": 0,
+      "durationInFrames": 685
+    },
+    {
+      "id": "scene_2",
+      "chapterLabel": "01 // 2.887 兆全球總覽",
+      "eyebrow": "SIPRI 2025 全球軍費資料庫（涵蓋 151 國）",
+      "title": "2.887 兆美元創歷史新高，但前五強就吃掉 58%",
+      "badgeText": "全球總覽",
+      "accentColor": "#F97316",
+      "archetype": "kpi_dashboard",
+      "narration": "根據斯德哥爾摩國際和平研究所 SIPRI 公布的 2025 年最新數據，全球軍費總額已經衝上 2.887 兆美元，這不只是有紀錄以來的歷史新高，更是連續第十一年成長，相當於全人類把全球 GDP 的百分之 2.5，都投入了國防。光是最會花錢的前五個國家——美國、中國、俄羅斯、德國和印度，就吃掉了全球百分之 58 的軍費。",
+      "kpis": [
+        {
+          "value": "$2.887 兆",
+          "label": "2025 全球軍費總額",
+          "sub": "SIPRI 有紀錄以來歷史新高",
+          "color": "#F97316"
+        },
+        {
+          "value": "連續 11 年",
+          "label": "全球軍費不間斷成長",
+          "sub": "冷戰結束後最長擴張週期",
+          "color": "#EF4444"
+        },
+        {
+          "value": "2.5%",
+          "label": "佔全球 GDP 總量比例",
+          "sub": "前五強合計 $1.686 兆（58%）",
+          "color": "#3B82F6"
+        }
+      ],
+      "calloutTitle": "前五大軍費國佔全球 58%・北約 32 國合計 $1.581 兆（55%）",
+      "calloutBody": "只盯著總金額排行榜看，往往會漏掉背後最關鍵的地緣真相。",
+      "startFrame": 685,
+      "durationInFrames": 800
+    },
+    {
+      "id": "scene_3",
+      "chapterLabel": "02 // 第一把尺：總金額規模",
+      "eyebrow": "第一把尺｜絕對軍費規模（2025 SIPRI）",
+      "title": "美國 9,544 億美元獨走全球，但只佔其 GDP 的 3.1%",
+      "badgeText": "總金額排行",
+      "accentColor": "#F97316",
+      "archetype": "bar_ranking",
+      "narration": "先看大家最熟悉的總金額榜單。美國依然是無法撼動的絕對霸主，2025 年花費高達 9,544 億美元，一家就佔了全球將近三分之一；排名第二的中國則是 3,355 億美元，不到美國的四成。但錢花得多不代表國家快被拖垮，美國軍費其實只佔 GDP 的百分之 3.1，中國更只佔了百分之 1.7。",
+      "bars": [
+        {
+          "label": "美國",
+          "value": 954.4,
+          "displayValue": "$954.4 億",
+          "note": "僅佔 GDP 3.1%",
+          "highlight": true
+        },
+        {
+          "label": "中國",
+          "value": 335.5,
+          "displayValue": "$335.5 億",
+          "note": "僅佔 GDP 1.7%"
+        },
+        {
+          "label": "俄羅斯",
+          "value": 168,
+          "displayValue": "$168.0 億",
+          "note": "佔 GDP 7.5%"
+        },
+        {
+          "label": "德國",
+          "value": 116,
+          "displayValue": "$116.0 億",
+          "note": "佔 GDP 2.3%"
+        },
+        {
+          "label": "印度",
+          "value": 112.1,
+          "displayValue": "$112.1 億",
+          "note": "佔 GDP 2.3%"
+        }
+      ],
+      "calloutTitle": "官方數字只是冰山一角：POGO 廣義帳本高達 $1.5 兆–$1.8 兆",
+      "calloutBody": "計入退伍軍人照護、核武系統維護與情報國安撥款後，美國實際軍事相關開銷遠高於官方口徑。",
+      "startFrame": 1485,
+      "durationInFrames": 715
+    },
+    {
+      "id": "scene_4",
+      "chapterLabel": "03 // 第二把尺：GDP 佔比斷崖",
+      "eyebrow": "第二把尺｜國防經濟負擔（151 國 GDP 佔比）",
+      "title": "151 國裡的極端斷崖：除烏克蘭外無一國破 10%",
+      "badgeText": "GDP 佔比 (%)",
+      "accentColor": "#EF4444",
+      "archetype": "cliff_distribution",
+      "narration": "現在把濾鏡切換成 GDP 佔比，在 151 個被統計的國家裡，除了烏克蘭之外，沒有任何一個國家的軍費超過 GDP 的百分之 10。但烏克蘭在 2025 年高達驚人的百分之 39.6，比第二名阿爾及利亞的 8.8% 高出四倍以上，反觀英國 2.4%、德國 2.3%、法國 2.0%，戰時與和平時期差距一覽無遺。",
+      "bars": [
+        {
+          "label": "烏克蘭",
+          "value": 39.6,
+          "displayValue": "39.6%",
+          "note": "2026/6 再追加 1.56 兆赫里夫納",
+          "highlight": true
+        },
+        {
+          "label": "阿爾及利亞",
+          "value": 8.8,
+          "displayValue": "8.8%",
+          "note": "全球第 2 名"
+        },
+        {
+          "label": "以色列",
+          "value": 7.8,
+          "displayValue": "7.8%",
+          "note": "全球第 3 名"
+        },
+        {
+          "label": "俄羅斯",
+          "value": 7.5,
+          "displayValue": "7.5%",
+          "note": "全球第 4 名"
+        },
+        {
+          "label": "英國 / 德 / 法",
+          "value": 2.4,
+          "displayValue": "2.0%–2.4%",
+          "note": "歐洲三大傳統經濟體"
+        }
+      ],
+      "calloutTitle": "將近四成全國經濟產出直接投入戰場",
+      "calloutBody": "151 個追蹤國家中，除烏克蘭外其餘 150 國全數低於 10% 警戒線。",
+      "startFrame": 2200,
+      "durationInFrames": 770
+    },
+    {
+      "id": "scene_5",
+      "chapterLabel": "04 // 第三把尺：人均軍費洗牌",
+      "eyebrow": "第三把尺｜人均軍費支出（2025 SIPRI）",
+      "title": "排行榜大洗牌：以色列每人 5,108 美元奪冠，中俄跌出前十",
+      "badgeText": "人均支出 (USD)",
+      "accentColor": "#06B6D4",
+      "archetype": "bar_ranking",
+      "narration": "再切換第三個濾鏡改看人均軍費，排行榜再次大洗牌。高居全球第一的是以色列，平均每人高達 5,108 美元；第二名是能源富裕的挪威 3,040 美元；第三名是新加坡 2,980 美元；美國反而退居第四，每人 2,755 美元。至於中國與俄羅斯，因為人口基數龐大，甚至連前十名都擠不進去。",
+      "bars": [
+        {
+          "label": "以色列",
+          "value": 5108,
+          "displayValue": "$5,108",
+          "note": "全球第 1・高強度區域威脅",
+          "highlight": true
+        },
+        {
+          "label": "挪威",
+          "value": 3040,
+          "displayValue": "$3,040",
+          "note": "全球第 2・能源富裕高所得"
+        },
+        {
+          "label": "新加坡",
+          "value": 2980,
+          "displayValue": "$2,980",
+          "note": "全球第 3・領土狹小高度警戒"
+        },
+        {
+          "label": "美國",
+          "value": 2755,
+          "displayValue": "$2,755",
+          "note": "退居第 4・總額霸主"
+        }
+      ],
+      "calloutTitle": "人口基數稀釋效應：中國與俄羅斯雙雙跌出人均前十名",
+      "calloutBody": "高所得、低人口或面臨高強度區域威脅的小國，人均國防成本遠高於超大型國家。",
+      "startFrame": 2970,
+      "durationInFrames": 705
+    },
+    {
+      "id": "scene_6",
+      "chapterLabel": "05 // 光譜另一端：21 個無軍隊國家",
+      "eyebrow": "光譜另一端｜無常備軍主權國家（康乃爾大學研究）",
+      "title": "全球 21 國完全不設常備軍：安全未必等於軍隊規模",
+      "badgeText": "21 個無軍隊國家",
+      "accentColor": "#10B981",
+      "archetype": "step_architecture",
+      "narration": "在光譜的最另一端，根據康乃爾大學的研究整理，全世界有 21 個主權國家根本沒有常備軍。最經典的例子就是哥斯大黎加，早在 1948 年廢除軍隊並在隔年寫入憲法，把預算轉去投資教育與醫療。這些國家靠的不是運氣，而是地理屏障、完善的國內警政體系，以及雙邊防禦條約與區域同盟。",
+      "steps": [
+        {
+          "step": "STEP 01",
+          "title": "地理屏障",
+          "desc": "島嶼、海洋或天然地形降低外部入侵風險",
+          "color": "#06B6D4"
+        },
+        {
+          "step": "STEP 02",
+          "title": "國內警政體系",
+          "desc": "以專業警察與海巡維持內部秩序與邊境安全",
+          "color": "#3B82F6"
+        },
+        {
+          "step": "STEP 03",
+          "title": "雙邊條約與同盟",
+          "desc": "透過外交協議與區域安全架構獲得外部防禦保障",
+          "color": "#10B981"
+        }
+      ],
+      "calloutTitle": "哥斯大黎加 1948 廢軍 → 1949 入憲：軍費 0% 轉向教育與醫療",
+      "calloutBody": "透過結構化安全設計，超過 75 年維持長期和平與民主穩定。",
+      "startFrame": 3675,
+      "durationInFrames": 670
+    },
+    {
+      "id": "scene_7",
+      "chapterLabel": "06 // 三把尺觀察框架",
+      "eyebrow": "三把尺整合框架｜如何正確解讀全球軍費地圖",
+      "title": "把三把尺疊在一起看，才真正讀懂世界局勢",
+      "badgeText": "結論框架",
+      "accentColor": "#F97316",
+      "archetype": "synthesis_matrix",
+      "narration": "所以看總金額，你看到的是美中的全球投射能力；看 GDP 佔比，你看到的是烏克蘭與俄羅斯的經濟極限消耗；看人均支出，你看到的是以色列、挪威與新加坡的精銳防衛成本。下次看到某國軍費創下新高時，先問三個問題：它佔了多少 GDP、平均每人分攤多少、以及它的安全架構靠自己還是靠盟友？",
+      "steps": [
+        {
+          "step": "尺規 01｜總金額",
+          "title": "全球投射能力",
+          "desc": "美國 $9,544 億・中國 $3,355 億，衡量硬體與跨洲投射規模",
+          "color": "#F97316"
+        },
+        {
+          "step": "尺規 02｜GDP 佔比",
+          "title": "經濟極限消耗",
+          "desc": "烏克蘭 39.6%・俄羅斯 7.5%，衡量備戰對經濟體質的擠壓",
+          "color": "#EF4444"
+        },
+        {
+          "step": "尺規 03｜人均支出",
+          "title": "精銳防衛成本",
+          "desc": "以色列 $5,108・挪威 $3,040・新加坡 $2,980，還原國民負擔",
+          "color": "#06B6D4"
+        }
+      ],
+      "calloutTitle": "資料來源：SIPRI (2026-04) ・ Visual Capitalist (2026-12-07) ・ POGO ・ Cornell University",
+      "calloutBody": "把這三把尺疊在一起看，你才真正讀懂了這張全球軍費地圖。",
+      "startFrame": 4345,
+      "durationInFrames": 685
+    }
+  ],
+  "subtitles": []
+}

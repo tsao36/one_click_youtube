@@ -873,6 +873,9 @@ def direct_scenes(topic: str, raw: list[dict], bible: dict, settings: dict, clie
                   "a person performing an action, or technology in motion, prefer youtube_snippet so the scene can use moving footage. "
                   "For a static portrait, historical document, building, or object, prefer the matching real-photo source. Use ai when "
                   "no specific, searchable real subject is supported by that scene's narration. Keep search_keyword short and factual; "
+                  "when narration names a company, store, brand, product, person, or event, put that named subject first in search_keyword; "
+                  "keep a nearby city, station, or district secondary (for example, a Shinjuku-founded Yodobashi scene should search "
+                  "for Yodobashi Camera in Japan in the 1980s, not Shinjuku West Exit). "
                   "never invent a URL or claim that a source exists. It is expected that several distinct scenes may use YouTube clips "
                   "when their narration supports moving footage. Use phase_turn_text at key section turns to foretell the dramatic direction of the next phase.")
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -126,6 +127,26 @@ TEMPLATES = {
         "name": "YouTube 編輯白紅標題風 (YouTube Editorial)",
         "description": "左下角白紅高對比人物／觀點大標 ＋ 細英文字眉標 ＋ 右下角片長角標",
     },
+    "documentary_split": {
+        "id": "documentary_split",
+        "name": "紀錄片雙側衝擊風 (Documentary Split)",
+        "description": "紅色刷痕主標、白色大標與黃色副標，適合人物分列兩側的背景",
+    },
+    "premium_product": {
+        "id": "premium_product",
+        "name": "深色精品產品風 (Premium Product)",
+        "description": "暗色漸層底、白色品牌眉標、金色產品標題與紅色副標帶",
+    },
+    "japanese_editorial": {
+        "id": "japanese_editorial",
+        "name": "日本風格",
+        "description": "亮黃放射線、網點、圓形主視覺與白邊特粗標題，搭配桃紅字幕帶",
+    },
+    "bottom_bar": {
+        "id": "bottom_bar",
+        "name": "全幅底部色塊標題風 (Bottom Bar)",
+        "description": "保留滿版主視覺，底部黑紅雙色塊呈現粗體標題",
+    },
 }
 
 
@@ -164,6 +185,8 @@ DEFAULT_THUMBNAIL_CONFIG: dict[str, Any] = {
     "color_preset": "random",
     "primary_color": "#00E626",
     "secondary_color": "#FFFFFF",
+    "title_backdrop_opacity": 30,
+    "subtext_backdrop_opacity": 30,
     "kicker_color": "#00E626",
     "font_family": "jf-openhuninn-2.1",
     "font_weight": "bold",
@@ -178,7 +201,7 @@ DEFAULT_THUMBNAIL_CONFIG: dict[str, Any] = {
     "default_top_kicker": "",
 }
 
-def generate_ai_thumbnail_candidates(project, provider_name: str, count: int = 3) -> list[dict[str, Any]]:
+def generate_ai_thumbnail_candidates(project, provider_name: str, count: int = 3, *, template: str | None = None) -> list[dict[str, Any]]:
     """Generate independent 16:9 thumbnail candidates from the video's own content."""
     from providers.images import ImageRequest, get_image_provider
 
@@ -186,11 +209,29 @@ def generate_ai_thumbnail_candidates(project, provider_name: str, count: int = 3
     scenes = project.active_scenes()
     content = "\n".join(f"Scene {s.scene_id}: {(s.narration or s.visual_description or '')[:260]}" for s in scenes[:12])
     if not content:
+        script_file = project.path("script", "script.txt")
+        if script_file.exists():
+            content = script_file.read_text(encoding="utf-8", errors="ignore").strip()[:1600]
+    if not content and topic:
+        content = f"Topic: {topic}"
+    if not content:
         raise ValueError("影片目前沒有可用的場景旁白內容，無法製作內容相關縮圖")
+    if template == "japanese_editorial":
+        composition = (
+            "Create a finished Japanese variety-show thumbnail, landscape 16:9. Use a sunny yellow "
+            "field with orange manga rays, clusters of black halftone dots and a large central photo "
+            "of the video subject inside a heavy ink circle. Break a short Traditional Chinese hook "
+            "into two oversized, slightly tilted black captions outlined in white, overlapping opposite "
+            "edges of the circle. Set a concise supporting phrase on a hot-pink bottom strap."
+        )
+    else:
+        composition = (
+            "Create a compelling cinematic documentary composition, landscape 16:9, clear focal "
+            "subject, strong contrast, and clean space for overlay text."
+        )
     prompt = (
         f"YouTube thumbnail for the video titled「{topic}」. Use ONLY the people, subjects, places, events and ideas "
-        "described in the video content below; do not invent unrelated characters. Create a compelling cinematic "
-        "documentary composition, landscape 16:9, clear focal subject, strong contrast, and clean space for overlay text. "
+        f"described in the video content below; do not invent unrelated characters. {composition} "
         "All visible text must be Traditional Chinese used in Taiwan (繁體中文), based on the video content. "
         "Do not use Simplified Chinese, English filler text, gibberish, watermarks, or logos.\nVideo content:\n" + content
     )
@@ -201,10 +242,11 @@ def generate_ai_thumbnail_candidates(project, provider_name: str, count: int = 3
     out_dir = project.path("output", "thumbnails")
     out_dir.mkdir(parents=True, exist_ok=True)
     candidates = []
+    variation = "vary the crop and caption angles, keeping the yellow and pink palette" if template == "japanese_editorial" else "use a distinct composition and color mood"
     for idx in range(1, max(1, min(count, 3)) + 1):
         output = out_dir / f"ai_thumbnail_{idx}.png"
         req = ImageRequest(
-            prompt=f"{prompt}\nThis is candidate {idx}; use a distinct composition and color mood.",
+            prompt=f"{prompt}\nThis is candidate {idx}; {variation}.",
             negative="simplified Chinese, unrelated people, unrelated subjects, illegible text, English words, watermark, logo, duplicate faces",
             seed=int(time.time() * 1000) + idx, width=1280, height=720, output=output,
             extra={"description": topic},
@@ -636,6 +678,26 @@ def _apply_editorial_film_look(
     return out
 
 
+def _draw_text_backplate(
+    canvas: Image.Image,
+    bounds: tuple[int, int, int, int],
+    opacity: int,
+    padding: tuple[int, int] = (8, 6),
+    radius: int = 8,
+) -> None:
+    opacity = max(0, min(100, int(opacity)))
+    if opacity <= 0:
+        return
+    pad_x, pad_y = padding
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rounded_rectangle(
+        (bounds[0] - pad_x, bounds[1] - pad_y, bounds[2] + pad_x, bounds[3] + pad_y),
+        radius=radius,
+        fill=(211, 211, 211, int(255 * opacity / 100)),
+    )
+    canvas.alpha_composite(layer)
+
+
 def _draw_tracked_text(
     canvas: Image.Image,
     text: str,
@@ -650,6 +712,7 @@ def _draw_tracked_text(
     shadow_alpha: int = 160,
     shadow_offset: tuple[int, int] = (0, 4),
     fit_full_width: bool = False,
+    backdrop_opacity: int = 0,
 ) -> None:
     """Draw Traditional Chinese / mixed text with custom tracking, crisp stroke, and soft shadow."""
     text = (text or "").strip()
@@ -681,6 +744,10 @@ def _draw_tracked_text(
         start_x = x_right - total_w
     else:
         start_x = x_left
+
+    if backdrop_opacity > 0:
+        probe = dummy_draw.textbbox((0, 0), "測試Ay", font=font, stroke_width=stroke_width)
+        _draw_text_backplate(canvas, (start_x, y + probe[1], start_x + total_w, y + probe[3]), backdrop_opacity, padding=(10, 6))
 
     # Render soft ambient drop shadow + crisp dark outline for readability over any photo
     if shadow_alpha > 0:
@@ -786,6 +853,7 @@ def _render_editorial_chill(
             stroke_width=0,
             shadow_alpha=210,
             shadow_offset=(0, 2),
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
 
     # 2. Giant Upper-Third Headline (replaces "CHILL RAP")
@@ -826,6 +894,7 @@ def _render_editorial_chill(
             shadow_alpha=200,
             shadow_offset=(0, 5),
             fit_full_width=(n_chars >= 3),
+            backdrop_opacity=int(config.get("title_backdrop_opacity", 0)),
         )
 
     # 3. Optional Subject Foreground Depth Overlap (person/subject slightly overlaps bottom of giant title)
@@ -848,6 +917,7 @@ def _render_editorial_chill(
             stroke_width=0,
             shadow_alpha=215,
             shadow_offset=(0, 3),
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
     if left_line2:
         _draw_tracked_text(
@@ -863,6 +933,7 @@ def _render_editorial_chill(
             stroke_width=0,
             shadow_alpha=215,
             shadow_offset=(0, 3),
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
 
     # 5. Mid-Right Two-Line Callouts (replaces "JAPANESE HIPHOP" / "MELANCHOLY VIBE")
@@ -880,6 +951,7 @@ def _render_editorial_chill(
             stroke_width=0,
             shadow_alpha=215,
             shadow_offset=(0, 3),
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
     if right_line2:
         _draw_tracked_text(
@@ -895,6 +967,7 @@ def _render_editorial_chill(
             stroke_width=0,
             shadow_alpha=215,
             shadow_offset=(0, 3),
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
 
     # 6. Optional bottom-right duration badge (e.g. "♪ 04:12")
@@ -927,18 +1000,21 @@ def _render_youtube_editorial(canvas: Image.Image, bg_processed: Image.Image, co
     canvas.alpha_composite(wash)
     if kicker:
         _draw_tracked_text(canvas, kicker, y=24, font=_find_zh_bold_font(14, font_family=font_family), fill_rgba=secondary,
-                           align="left", x_left=52, x_right=760, tracking=4, stroke_width=0, shadow_alpha=180, shadow_offset=(0, 2))
+                           align="left", x_left=52, x_right=760, tracking=4, stroke_width=0, shadow_alpha=180, shadow_offset=(0, 2), backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)))
     draw = ImageDraw.Draw(canvas)
     title_font = _find_zh_bold_font(102, font_family=font_family)
     split = max(1, min(len(title) - 1, len(title) // 2))
     x, y = 48, 440
     for part, color in ((title[:split], secondary), (title[split:], primary)):
+        if int(config.get("title_backdrop_opacity", 0)) > 0:
+            bbox = draw.textbbox((x, y), part, font=title_font, stroke_width=1)
+            _draw_text_backplate(canvas, bbox, int(config.get("title_backdrop_opacity", 0)))
         draw.text((x + 3, y + 5), part, font=title_font, fill=(0, 0, 0, 210), stroke_width=2, stroke_fill=(0, 0, 0, 180))
         draw.text((x, y), part, font=title_font, fill=color, stroke_width=1, stroke_fill=(0, 0, 0, 220))
         x = draw.textbbox((x, y), part, font=title_font)[2]
     if subtitle:
-        _draw_tracked_text(canvas, subtitle, y=570, font=_find_zh_bold_font(30, font_family=font_family), fill_rgba=primary,
-                           align="left", x_left=52, x_right=850, tracking=1, stroke_width=0, shadow_alpha=220, shadow_offset=(0, 2))
+        _draw_tracked_text(canvas, subtitle, y=570, font=_find_zh_bold_font(30, font_family=font_family), fill_rgba=secondary,
+                           align="left", x_left=52, x_right=850, tracking=1, stroke_width=0, shadow_alpha=220, shadow_offset=(0, 2), backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)))
     badge_text = (config.get("duration_badge") or "").strip()
     if badge_text:
         b_font = _find_zh_bold_font(34)
@@ -949,6 +1025,144 @@ def _render_youtube_editorial(canvas: Image.Image, bg_processed: Image.Image, co
         draw.text((bx + 18, by + 8), badge_text, font=b_font, fill=(255, 255, 255, 255))
 
 
+def _render_japanese_editorial(canvas: Image.Image, config: dict[str, Any]) -> None:
+    ink, paper, yellow = "#131014", "#fffaf3", "#ffcf12"
+    diameter = 570
+    photo = ImageOps.fit(canvas.convert("RGB"), (diameter, diameter))
+    photo = ImageEnhance.Color(ImageOps.autocontrast(photo, cutoff=1)).enhance(1.12)
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((0, 0, THUMB_W, THUMB_H), fill=yellow)
+    cx, cy = 650, 300
+    for angle in range(0, 360, 18):
+        points = []
+        for radius, offset in ((270, 0), (900, -1.5), (900, 2)):
+            theta = math.radians(angle + offset)
+            points.append((cx + radius * math.cos(theta), cy + radius * math.sin(theta)))
+        draw.polygon(points, fill="#ffab14")
+    for y in range(0, 610, 22):
+        for x in range((y // 22 % 2) * 11, THUMB_W, 22):
+            distance = math.hypot(x - cx, y - cy)
+            r = round(6 - abs(distance - 298) / 17)
+            if r > 0:
+                draw.ellipse((x-r, y-r, x+r, y+r), fill=ink)
+
+    mask = Image.new("L", (diameter, diameter))
+    ImageDraw.Draw(mask).ellipse((0, 0, diameter-1, diameter-1), fill=255)
+    x, y = cx - diameter // 2, cy - diameter // 2
+    draw.ellipse((x-9, y-9, x+diameter+8, y+diameter+8), fill=ink)
+    canvas.paste(photo, (x, y), mask)
+
+    def caption(text, area, angle=0, outlined=True):
+        if not text:
+            return
+        # Render at display weight first, then fit the finished lettering including its outline.
+        font = _find_zh_font(144, config.get("font_weight", "bold"), config.get("font_family"))
+        border = 8 if outlined else 1
+        l, t, r, b = font.getbbox(text, stroke_width=border)
+        layer = Image.new("RGBA", (r-l+4, b-t+4))
+        lettering = ImageDraw.Draw(layer)
+        origin = (2-l, 2-t)
+        lettering.text(origin, text, font=font, fill=ink, stroke_width=border, stroke_fill=paper)
+        lettering.text(origin, text, font=font, fill=ink)
+        layer = layer.rotate(angle, Image.Resampling.BICUBIC, expand=True)
+        left, top, width, height = area
+        scale = min(width / layer.width, height / layer.height)
+        layer = layer.resize((max(1, round(layer.width * scale)), max(1, round(layer.height * scale))),
+                             Image.Resampling.LANCZOS)
+        canvas.alpha_composite(layer, (left + (width-layer.width)//2, top + (height-layer.height)//2))
+
+    title = (config.get("main_title") or "").strip()
+    midpoint = (len(title)+1)//2
+    if len(title) > 3:
+        spaces = [i for i, ch in enumerate(title) if ch.isspace()]
+        if spaces:
+            midpoint = min(spaces, key=lambda i: abs(i-midpoint))
+    else:
+        midpoint = len(title)
+    height = max(60, min(259, round(213 * float(config.get("title_scale", 1)))))
+    caption(title[:midpoint].strip(), (14, 104, 590, height), -6)
+    caption(title[midpoint:].strip(), (700, 346, 567, height), 7)
+    kicker = (config.get("top_kicker") or "").strip()
+    if kicker:
+        w = min(450, 52 + len(kicker)*41)
+        draw.polygon([(18, 19), (w+16, 19), (w+4, 88), (6, 88)], fill=paper, outline=ink, width=5)
+        caption(kicker, (24, 25, w-22, 54), outlined=False)
+
+    subs = ["　".join(config[k] for k in (f"left_line{i}", f"right_line{i}") if config.get(k))
+            for i in (1, 2)]
+    strap = "　／　".join(filter(None, subs))
+    badge = (config.get("duration_badge") or "").strip()
+    if strap:
+        draw.rectangle((0, 595, THUMB_W, THUMB_H), fill=ink)
+        draw.rectangle((0, 604, THUMB_W, 706), fill="#f02a91")
+        caption(strap, (20, 608, 1080 if badge else 1240, 92))
+    if badge:
+        draw.rounded_rectangle((1110, 642, 1266, 704), radius=7, fill=paper, outline=ink, width=4)
+        caption(badge, (1118, 649, 140, 47), outlined=False)
+
+
+def _render_reference_cover(canvas: Image.Image, bg_processed: Image.Image, config: dict[str, Any], style: str) -> None:
+    """Render the three reference inspired documentary, product, and bottom-bar covers."""
+    draw = ImageDraw.Draw(canvas)
+    family = config.get("font_family")
+    kicker = (config.get("top_kicker") or "").strip()
+    title = (config.get("main_title") or "").strip()
+    subtitle = " ".join(x for x in [config.get("left_line1"), config.get("right_line1")] if x).strip()
+    if not subtitle:
+        subtitle = (config.get("left_line2") or config.get("right_line2") or "").strip()
+    if style == "documentary_split":
+        # Keep the red paint stripe behind the headline and leave edges clear for faces.
+        draw.polygon([(260, 32), (1050, 20), (1010, 155), (235, 164), (285, 119)], fill=(190, 18, 29, 245))
+        if kicker:
+            _draw_tracked_text(canvas, kicker, y=22, font=_find_zh_bold_font(25, family), fill_rgba=(255,255,255,255), align="left", x_left=30, x_right=260, tracking=1, stroke_width=1, shadow_alpha=220, shadow_offset=(0,2), backdrop_opacity=0)
+        size = 92 if len(title) < 9 else 76
+        font = _find_zh_bold_font(size, family)
+        draw.text((255, 35), title, font=font, fill=(255,255,255,255), stroke_width=4, stroke_fill=(12,12,12,255))
+        sub_font = _find_zh_bold_font(76 if len(subtitle) < 10 else 60, family)
+        draw.text((155, 205), subtitle, font=sub_font, fill=(255,225,0,255), stroke_width=5, stroke_fill=(10,10,10,255))
+    elif style == "premium_product":
+        shade = Image.new("RGBA", canvas.size, (0,0,0,0))
+        sd = ImageDraw.Draw(shade)
+        for x in range(0, 790, 8):
+            sd.rectangle([x, 0, x + 8, THUMB_H], fill=(2,7,15,int(215 * (1-x/790))))
+        canvas.alpha_composite(shade)
+        kicker_font = _find_zh_bold_font(64, family)
+        title_font = _find_zh_bold_font(106 if len(title) < 7 else 84, family)
+        draw = ImageDraw.Draw(canvas)
+        if kicker:
+            draw.text((38, 100), kicker, font=kicker_font, fill=(255,255,255,255), stroke_width=2, stroke_fill=(0,0,0,200))
+        draw.text((32, 205), title, font=title_font, fill=(255,210,105,255), stroke_width=4, stroke_fill=(55,35,12,255))
+        if subtitle:
+            draw.polygon([(24, 365), (760, 365), (725, 465), (0, 465)], fill=(165,20,25,245))
+            draw.text((38, 369), subtitle, font=_find_zh_bold_font(54 if len(subtitle)<13 else 42, family), fill=(255,255,255,255), stroke_width=2, stroke_fill=(30,0,0,255))
+    else:
+        band_y = 548
+        draw = ImageDraw.Draw(canvas)
+        # Use a black first segment and red second segment, sized to the title text.
+        first = (config.get("left_line1") or "").strip()
+        second = (config.get("right_line1") or title).strip()
+        if not first:
+            first, second = "", title
+        font_size = 76 if len(first + second) < 14 else 60
+        font = _find_zh_bold_font(font_size, family)
+        first_w = draw.textbbox((0,0), first, font=font)[2] if first else 0
+        split_x = min(THUMB_W-260, max(0, first_w+52))
+        draw.rectangle([0, band_y, split_x, THUMB_H], fill=(7,8,10,248))
+        draw.rectangle([split_x, band_y, THUMB_W, THUMB_H], fill=(199,42,45,248))
+        if first:
+            draw.text((24, band_y+36), first, font=font, fill=(255,255,255,255), stroke_width=2, stroke_fill=(0,0,0,255))
+        if second:
+            draw.text((split_x+16, band_y+36), second, font=font, fill=(255,255,255,255), stroke_width=2, stroke_fill=(0,0,0,255))
+    badge = (config.get("duration_badge") or "").strip()
+    if badge:
+        draw = ImageDraw.Draw(canvas)
+        font = _find_zh_bold_font(30, family)
+        box = draw.textbbox((0,0), badge, font=font)
+        x, y = THUMB_W-(box[2]-box[0])-28, THUMB_H-(box[3]-box[1])-24
+        draw.rounded_rectangle([x-12,y-8,THUMB_W-12,THUMB_H-8], radius=8, fill=(8,10,14,230))
+        draw.text((x,y), badge, font=font, fill=(255,255,255,255))
+
+
 def _render_cinema_impact(
     canvas: Image.Image,
     bg_processed: Image.Image,
@@ -956,6 +1170,7 @@ def _render_cinema_impact(
 ) -> None:
     """Render Template 2: 'cinema_impact' (台灣知識型百萬YTR大字風)."""
     primary_rgba = _hex_to_rgba(config.get("primary_color", "#FFE600"), 255)
+    secondary_rgba = _hex_to_rgba(config.get("secondary_color", "#FFFFFF"), 255)
     font_family = config.get("font_family")
     font_weight = config.get("font_weight", "bold")
     title_scale = float(config.get("title_scale", 1.0))
@@ -1133,7 +1348,7 @@ def _render_cinema_impact(
             s_line,
             y=sy,
             font=sub_font,
-            fill_rgba=(255, 255, 255, alpha),
+            fill_rgba=(*secondary_rgba[:3], alpha),
             align="left",
             x_left=margin_x,
             x_right=margin_x + avail_w,
@@ -1141,6 +1356,7 @@ def _render_cinema_impact(
             stroke_width=0,
             shadow_alpha=220,
             shadow_offset=(0, 3),
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
 
     # 6. Draw Giant Bottom Headline
@@ -1161,6 +1377,7 @@ def _render_cinema_impact(
                 stroke_width=stroke_w,
                 shadow_alpha=230,
                 shadow_offset=(0, 6),
+                backdrop_opacity=int(config.get("title_backdrop_opacity", 0)),
             )
             cur_ty += line_heights[i] + line_spacing
 
@@ -1191,6 +1408,7 @@ def _render_minimal_poster(
 ) -> None:
     """Render Template 3: 'minimal_poster' (電影海報極簡置中風)."""
     primary_rgba = _hex_to_rgba(config.get("primary_color", "#00E626"), 255)
+    secondary_rgba = _hex_to_rgba(config.get("secondary_color", "#FFFFFF"), 255)
     top_kicker = (config.get("top_kicker") if config.get("top_kicker") is not None else "特別企劃").strip()
     main_title = (config.get("main_title") if config.get("main_title") is not None else "核心解密").strip()
     left_line1 = (config.get("left_line1") or "").strip()
@@ -1213,6 +1431,7 @@ def _render_minimal_poster(
             tracking=12,
             stroke_width=0,
             shadow_alpha=200,
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
 
     if main_title:
@@ -1235,6 +1454,7 @@ def _render_minimal_poster(
             stroke_width=stroke_w,
             shadow_alpha=210,
             shadow_offset=(0, 6),
+            backdrop_opacity=int(config.get("title_backdrop_opacity", 0)),
         )
 
     # Bottom subtitle lines (Supports 3A/4A Line 1 and 3B/4B Line 2)
@@ -1247,26 +1467,28 @@ def _render_minimal_poster(
             b_line1,
             y=480,
             font=b_font,
-            fill_rgba=(255, 255, 255, 245),
+            fill_rgba=(*secondary_rgba[:3], 245),
             align="center",
             x_left=60,
             x_right=THUMB_W - 60,
             tracking=6,
             stroke_width=0,
             shadow_alpha=200,
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
         _draw_tracked_text(
             canvas,
             b_line2,
             y=538,
             font=b_font,
-            fill_rgba=(255, 255, 255, 230),
+            fill_rgba=(*secondary_rgba[:3], 230),
             align="center",
             x_left=60,
             x_right=THUMB_W - 60,
             tracking=6,
             stroke_width=0,
             shadow_alpha=200,
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
     elif b_line1 or b_line2:
         b_font = _find_zh_font(42, weight="regular")
@@ -1275,13 +1497,14 @@ def _render_minimal_poster(
             b_line1 or b_line2,
             y=505,
             font=b_font,
-            fill_rgba=(255, 255, 255, 245),
+            fill_rgba=(*secondary_rgba[:3], 245),
             align="center",
             x_left=60,
             x_right=THUMB_W - 60,
             tracking=6,
             stroke_width=0,
             shadow_alpha=200,
+            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
         )
 
 
@@ -1293,6 +1516,7 @@ def _render_indie_mv_film(
 ) -> None:
     """Render Template 5: 'indie_mv_film' (獨立樂團電影字卡風 — 美秀集團《做夢的人》同款)."""
     primary_rgba = _hex_to_rgba(config.get("primary_color", "#FED631"), 255)
+    secondary_rgba = _hex_to_rgba(config.get("secondary_color", "#FFFFFF"), 255)
     font_family = config.get("font_family") or "genyo_min"
 
     main_title = (config.get("main_title") if config.get("main_title") is not None else "做夢的人").strip()
@@ -1341,6 +1565,7 @@ def _render_indie_mv_film(
 
         title_y = 28
         cur_x = margin_x
+        _draw_text_backplate(canvas, (margin_x, title_y, THUMB_W - margin_x, title_y + int(title_sz * scale_y)), int(config.get("title_backdrop_opacity", 0)), padding=(12, 8))
 
         for i, c in enumerate(main_title):
             cw, ch, ox, oy = char_boxes[i]
@@ -1360,7 +1585,7 @@ def _render_indie_mv_film(
         en_sz = int(round(50 * title_scale))
         en_font = _find_zh_font(en_sz, weight="regular", font_family=font_family)
         en_y = int(round(title_y + (title_sz * scale_y) + 16))
-        _draw_tracked_text(canvas, en_title.upper(), en_y, en_font, primary_rgba, align="center", tracking=12, shadow_alpha=180)
+        _draw_tracked_text(canvas, en_title.upper(), en_y, en_font, primary_rgba, align="center", tracking=12, shadow_alpha=180, backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)))
 
     # 3. Symmetrical 3-Column Film / MV Credits
     c_role_font = _find_zh_font(21, weight="regular", font_family=font_family)
@@ -1396,14 +1621,16 @@ def _render_indie_mv_film(
             bb = c_draw.textbbox((0, 0), role, font=c_role_font)
             rw = bb[2] - bb[0]
             rx = cx - rw // 2
+            _draw_text_backplate(canvas, (rx, base_cy + 2, rx + rw, base_cy + 2 + (bb[3] - bb[1])), int(config.get("subtext_backdrop_opacity", 0)), padding=(5, 3), radius=5)
             c_draw.text((rx, base_cy + 2), role, font=c_role_font, fill=(0, 0, 0, 190))
-            c_draw.text((rx, base_cy), role, font=c_role_font, fill=primary_rgba)
+            c_draw.text((rx, base_cy), role, font=c_role_font, fill=secondary_rgba)
         if name:
             bb = c_draw.textbbox((0, 0), name, font=c_name_font)
             nw = bb[2] - bb[0]
             nx = cx - nw // 2
+            _draw_text_backplate(canvas, (nx, base_cy + 27, nx + nw, base_cy + 27 + (bb[3] - bb[1])), int(config.get("subtext_backdrop_opacity", 0)), padding=(5, 3), radius=5)
             c_draw.text((nx, base_cy + 29), name, font=c_name_font, fill=(0, 0, 0, 190))
-            c_draw.text((nx, base_cy + 27), name, font=c_name_font, fill=primary_rgba)
+            c_draw.text((nx, base_cy + 27), name, font=c_name_font, fill=secondary_rgba)
 
     # Optional subject depth overlap
     if config.get("subject_overlap", True):
@@ -1489,6 +1716,7 @@ def _render_hiphop_mv_3d(
         kw = k_bbox[2] - k_bbox[0]
         kx = start_x + max(40, int((tw - kw) * 0.55))
         ky = title_y - int(title_sz * 0.30)
+        _draw_text_backplate(t_layer, (kx + k_bbox[0], ky + k_bbox[1], kx + k_bbox[2], ky + k_bbox[3]), int(config.get("subtext_backdrop_opacity", 0)))
         for kd in range(10, 0, -1):
             ox = kx - int(kd * 0.8)
             oy = ky + int(kd * 0.8)
@@ -1525,6 +1753,7 @@ def _render_hiphop_mv_3d(
     t_draw = ImageDraw.Draw(t_layer)
 
     # Front Face of Main Title
+    _draw_text_backplate(t_layer, t_draw.textbbox((start_x, title_y), main_title, font=title_font, stroke_width=3), int(config.get("title_backdrop_opacity", 0)), padding=(12, 8))
     t_draw.text((start_x, title_y), main_title, font=title_font, fill=primary_color, stroke_width=3, stroke_fill=(30, 15, 0, 255))
 
     # Subtitle cluster underneath
@@ -1532,6 +1761,7 @@ def _render_hiphop_mv_3d(
 
     # Left hook / artist
     if left_1:
+        _draw_text_backplate(t_layer, t_draw.textbbox((start_x + 60, sub_y + 8), left_1, font=sub_lg_font, stroke_width=2), int(config.get("subtext_backdrop_opacity", 0)))
         lg_glow = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
         lg_draw = ImageDraw.Draw(lg_glow)
         lg_draw.text((start_x + 60, sub_y + 8), left_1, font=sub_lg_font, fill=(255, 150, 0, 200), stroke_width=8, stroke_fill=(255, 130, 0, 180))
@@ -1545,7 +1775,7 @@ def _render_hiphop_mv_3d(
             ox = start_x + 60 - int(round(d * 0.8))
             oy = sub_y + 8 + int(round(d * 1.0))
             t_draw.text((ox, oy), left_1, font=sub_lg_font, fill=(r, g, 0, 250), stroke_width=2, stroke_fill=(20, 10, 0, 250))
-        t_draw.text((start_x + 60, sub_y + 8), left_1, font=sub_lg_font, fill=primary_color, stroke_width=2, stroke_fill=(30, 15, 0, 255))
+        t_draw.text((start_x + 60, sub_y + 8), left_1, font=sub_lg_font, fill=secondary_color, stroke_width=2, stroke_fill=(30, 15, 0, 255))
 
     # Right feat/credit stack
     l1_bbox = t_draw.textbbox((0, 0), left_1, font=sub_lg_font, stroke_width=2) if left_1 else (0, 0, 0, 0)
@@ -1557,8 +1787,9 @@ def _render_hiphop_mv_3d(
     line_spacing = int(round(title_sz * 0.22))
     for line in stack_lines:
         if line:
+            _draw_text_backplate(t_layer, t_draw.textbbox((stack_x, sy), line, font=sub_sm_font, stroke_width=1), int(config.get("subtext_backdrop_opacity", 0)))
             t_draw.text((stack_x + 2, sy + 2), line, font=sub_sm_font, fill=(15, 8, 0, 240), stroke_width=1)
-            t_draw.text((stack_x, sy), line, font=sub_sm_font, fill=primary_color, stroke_width=1, stroke_fill=(32, 16, 0, 255))
+            t_draw.text((stack_x, sy), line, font=sub_sm_font, fill=secondary_color, stroke_width=1, stroke_fill=(32, 16, 0, 255))
             sy += line_spacing
 
     rotated_text = t_layer.rotate(SLANT_ANGLE, resample=Image.Resampling.BICUBIC, expand=True)
@@ -1597,8 +1828,9 @@ def _render_hiphop_mv_3d(
         bbox = c_draw.textbbox((0, 0), line, font=billing_font)
         lw = bbox[2] - bbox[0]
         lx = (THUMB_W - lw) // 2 - 25
+        _draw_text_backplate(canvas, (lx, by + bbox[1], lx + lw, by + bbox[3]), int(config.get("subtext_backdrop_opacity", 0)), padding=(5, 2), radius=4)
         c_draw.text((lx + 1, by + 1), line, font=billing_font, fill=(0, 0, 0, 200))
-        c_draw.text((lx, by), line, font=billing_font, fill=primary_color, stroke_width=0)
+        c_draw.text((lx, by), line, font=billing_font, fill=secondary_color, stroke_width=0)
         by += 15
 
     # Square credit stamp box
@@ -1686,6 +1918,7 @@ def _render_cinematic_cast(
     - Optional duration badge (e.g. "1:37" in bottom right corner)
     """
     primary_rgba = _hex_to_rgba(config.get("primary_color", "#FF4215"), 255)
+    secondary_rgba = _hex_to_rgba(config.get("secondary_color", "#FFFFFF"), 255)
     shadow_color = (0, 0, 0, 205)
     font_family = config.get("font_family") or "genyo_min"
     font_weight = config.get("font_weight", "bold")
@@ -1790,22 +2023,24 @@ def _render_cinematic_cast(
         n = len(chars)
         if n == 0:
             return
+        font_bbox = draw.textbbox((base_x, y), "測", font=font)
+        _draw_text_backplate(canvas, (base_x, font_bbox[1], base_x + target_w, font_bbox[3]), int(config.get("subtext_backdrop_opacity", 0)), padding=(6, 4), radius=6)
         if n == 1:
             bb = draw.textbbox((0, 0), chars[0], font=font)
             cw = bb[2] - bb[0]
             cx = base_x + (target_w - cw) // 2
             draw.text((cx, y + 2), chars[0], font=font, fill=shadow_color)
-            draw.text((cx, y), chars[0], font=font, fill=primary_rgba)
+            draw.text((cx, y), chars[0], font=font, fill=secondary_rgba)
         elif n == 2:
             bb0 = draw.textbbox((0, 0), chars[0], font=font)
             cw0 = bb0[2] - bb0[0]
             bb1 = draw.textbbox((0, 0), chars[1], font=font)
             cw1 = bb1[2] - bb1[0]
             draw.text((base_x, y + 2), chars[0], font=font, fill=shadow_color)
-            draw.text((base_x, y), chars[0], font=font, fill=primary_rgba)
+            draw.text((base_x, y), chars[0], font=font, fill=secondary_rgba)
             x1 = base_x + target_w - cw1
             draw.text((x1, y + 2), chars[1], font=font, fill=shadow_color)
-            draw.text((x1, y), chars[1], font=font, fill=primary_rgba)
+            draw.text((x1, y), chars[1], font=font, fill=secondary_rgba)
         elif n == 3:
             boxes = [draw.textbbox((0, 0), c, font=font) for c in chars]
             widths = [b[2] - b[0] for b in boxes]
@@ -1814,7 +2049,7 @@ def _render_cinematic_cast(
             cur_x = float(base_x)
             for i, c in enumerate(chars):
                 draw.text((int(round(cur_x)), y + 2), c, font=font, fill=shadow_color)
-                draw.text((int(round(cur_x)), y), c, font=font, fill=primary_rgba)
+                draw.text((int(round(cur_x)), y), c, font=font, fill=secondary_rgba)
                 cur_x += widths[i] + gap
         else:
             # Scale down font for 4+ chars to fit column nicely
@@ -1829,7 +2064,7 @@ def _render_cinematic_cast(
             sy = y + (font_sz - sub_sz) // 2
             for i, c in enumerate(chars):
                 draw.text((int(round(cur_x)), sy + 2), c, font=sub_font, fill=shadow_color)
-                draw.text((int(round(cur_x)), sy), c, font=sub_font, fill=primary_rgba)
+                draw.text((int(round(cur_x)), sy), c, font=sub_font, fill=secondary_rgba)
                 cur_x += widths[i] + gap
 
     # Render left column
@@ -2150,7 +2385,8 @@ def render_project_thumbnail(
     if need_random_color:
         rnd = select_random_high_contrast_colors(processed_bg, template_id=template_id, min_contrast=4.5)
         opts["primary_color"] = rnd["primary_color"]
-        opts["secondary_color"] = rnd["secondary_color"]
+        if not opts.get("secondary_color"):
+            opts["secondary_color"] = rnd["secondary_color"]
         opts["kicker_color"] = rnd["kicker_color"]
         opts["color_preset"] = "random"
         opts["random_color"] = True
@@ -2170,7 +2406,8 @@ def render_project_thumbnail(
         if preset_key in COLOR_PRESETS and preset_key != "custom":
             preset = COLOR_PRESETS[preset_key]
             opts["primary_color"] = preset["primary"]
-            opts["secondary_color"] = preset["secondary"]
+            if not opts.get("secondary_color"):
+                opts["secondary_color"] = preset["secondary"]
             opts["kicker_color"] = preset["kicker"]
             palette_name = preset.get("label", preset_key)
         else:
@@ -2197,7 +2434,11 @@ def render_project_thumbnail(
     canvas = processed_bg.convert("RGBA")
 
     if not is_clear_text:
-        if template_id == "youtube_editorial":
+        if template_id == "japanese_editorial":
+            _render_japanese_editorial(canvas, opts)
+        elif template_id in ("documentary_split", "premium_product", "bottom_bar"):
+            _render_reference_cover(canvas, processed_bg, opts, template_id)
+        elif template_id == "youtube_editorial":
             _render_youtube_editorial(canvas, processed_bg, opts)
         elif template_id == "cinema_impact":
             _render_cinema_impact(canvas, processed_bg, opts)
@@ -2317,7 +2558,8 @@ def render_sample_thumbnail(
         if preset_key in COLOR_PRESETS and preset_key != "custom":
             preset = COLOR_PRESETS[preset_key]
             opts["primary_color"] = preset["primary"]
-            opts["secondary_color"] = preset["secondary"]
+            if not opts.get("secondary_color"):
+                opts["secondary_color"] = preset["secondary"]
             opts["kicker_color"] = preset["kicker"]
             palette_name = preset.get("label", preset_key)
         else:
@@ -2335,7 +2577,11 @@ def render_sample_thumbnail(
         opts["contrast_palette_name"] = palette_name
 
     canvas = processed_bg.convert("RGBA")
-    if template_id == "youtube_editorial":
+    if template_id == "japanese_editorial":
+        _render_japanese_editorial(canvas, opts)
+    elif template_id in ("documentary_split", "premium_product", "bottom_bar"):
+        _render_reference_cover(canvas, processed_bg, opts, template_id)
+    elif template_id == "youtube_editorial":
         _render_youtube_editorial(canvas, processed_bg, opts)
     elif template_id == "cinema_impact":
         _render_cinema_impact(canvas, processed_bg, opts)

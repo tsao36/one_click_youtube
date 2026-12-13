@@ -289,6 +289,7 @@
             if (v.provider === 'elevenlabs') tag = 'ElevenLabs';
             else if (v.provider === 'voai') tag = 'VoAI';
             else if (v.provider === 'bluemagpie') tag = 'BlueMagpie';
+            else if (v.provider === 'moss_tts') tag = 'MOSS-TTS';
             else if (v.provider === 'cosyvoice') tag = 'CosyVoice';
             const isProjVoice = (v.name === currentProjVoice);
             voiceOpts += `<option value="${v.name}">${escapeHtml(v.display_name || v.name)} (${v.name}) — 🎙️ ${tag}${isProjVoice ? ' [Current Project Voice]' : ''}</option>`;
@@ -1246,15 +1247,18 @@
         const group = foundTab.closest('.nav-group');
         if (group) group.open = true;
       }
-      // Both Stage Studios share one workspace DOM; each mode has its own tab, header and project list.
-      const isStudioTab = (name === 'studio' || name === 'dramastudio' || name === 'remotionstudio');
+      // Documentary & Drama Stage Studios share one workspace DOM; Remotion Studio uses its own dedicated Console tab.
+      const isStudioTab = (name === 'studio' || name === 'dramastudio');
       const targetContent = document.getElementById('tab-' + (isStudioTab ? 'studio' : name));
       if (targetContent) targetContent.classList.add('active');
 
       if (isStudioTab) {
-        studioMode = name === 'dramastudio' ? 'short_drama' : (name === 'remotionstudio' ? 'remotion' : 'documentary');
+        studioMode = name === 'dramastudio' ? 'short_drama' : 'documentary';
         applyStudioModeChrome();
         loadStageStudio();
+      }
+      if (name === 'remotionstudio' && typeof window.initRemotionConsole === 'function') {
+        window.initRemotionConsole();
       }
             if (name === 'voices') { loadVoiceProfiles(); loadElevenLabsVoices(); }
       if (name === 'music') loadMusicTracks();
@@ -1365,6 +1369,7 @@
 
     function getVoiceProviderLabel(provider) {
       if (provider === 'bluemagpie') return 'Local: BlueMagpie Clone';
+      if (provider === 'moss_tts') return 'Local: MOSS-TTS Clone';
       if (provider === 'cosyvoice') return 'Local: CosyVoice 2 Clone';
       if (provider === 'http_clone' || provider === 'f5') return 'Local: F5-TTS Clone';
       if (provider === 'elevenlabs') return 'Cloud: ElevenLabs';
@@ -2539,6 +2544,7 @@
         case 'voice':
           return [
             { val: 'bluemagpie', label: 'Local: BlueMagpie Voice' },
+            { val: 'moss_tts', label: 'Local: MOSS-TTS Voice Clone' },
             { val: 'cosyvoice', label: 'Local: CosyVoice 2 Voice' },
             { val: 'http_clone', label: 'Local: F5-TTS (HTTP Clone)' },
             { val: 'voai', label: 'Cloud: VoAI 絕好聲創 (TW)' },
@@ -3019,10 +3025,40 @@
       showToast('📋 已將熱門話題佐證數據匯入為研究資料！');
     }
 
+    async function copyStage14Prompt() {
+      try {
+        const response = await fetch('/stage1-4-prompt.txt');
+        if (!response.ok) throw new Error();
+        const template = await response.text();
+        const topic = document.getElementById('topic')?.value.trim();
+        await navigator.clipboard.writeText(topic ? template.replace('[填入影片主題]', () => topic) : template);
+        showToast('已複製 Stage 1–4 指令，可貼到 Grok 或 Gemini');
+      } catch {
+        showToast('無法複製，請點選「下載指令」');
+      }
+    }
+
     async function handleCreatorResearchFileUpload(event) {
       const input = event.target;
       if (!input.files || input.files.length === 0) return;
       const file = input.files[0];
+      if (document.getElementById('creator-import-stage14').checked) {
+        const ta = document.getElementById('creator-user-research');
+        try {
+          const raw = await file.text();
+          JSON.parse(raw);
+          if (!ta.value.trim() || confirm('以這份 Stage 1–4 JSON 取代目前內容？')) {
+            ta.value = raw;
+            onCreatorResearchInput();
+            showToast('已載入 Stage 1–4 JSON');
+          }
+        } catch (err) {
+          alert('無法載入 Stage 1–4 JSON：' + err.message);
+        } finally {
+          input.value = '';
+        }
+        return;
+      }
       const statusEl = document.getElementById('creator-research-upload-status');
       toggleCreatorResearchCard(true);
 
@@ -4780,6 +4816,7 @@
 
       const pauseStage1Row = document.getElementById('confirm-modal-pause-stage1-row');
       if (pauseStage1Row) pauseStage1Row.style.display = 'none';
+      document.getElementById('confirm-modal-pause-stage3-row').style.display = 'block';
       syncPauseAfterStage3Checkboxes(Boolean(document.getElementById('drama-pause-after-stage3')?.checked));
 
       const modal = document.getElementById('create-video-confirm-modal');
@@ -4816,7 +4853,6 @@
             drama_script: scriptText,
             callout_style: (document.getElementById('confirm-modal-callout-style')?.value || document.getElementById('creator-callout-style')?.value || 'corner_metric'),
             pause_after_scenes: pauseAfterStage3,
-            reduce_image_generation: document.getElementById('creator-reuse-adjacent-images')?.checked || false,
             stage_models: {
               animation: animEngine,
               research: 'ollama',
@@ -4967,7 +5003,9 @@
       pendingCreationAction = () => executeCreation();
 
       const pauseStage1Row = document.getElementById('confirm-modal-pause-stage1-row');
-      if (pauseStage1Row) pauseStage1Row.style.display = 'block';
+      const importingPlan = document.getElementById('creator-import-stage14').checked;
+      if (pauseStage1Row) pauseStage1Row.style.display = importingPlan ? 'none' : 'block';
+      document.getElementById('confirm-modal-pause-stage3-row').style.display = importingPlan ? 'none' : 'block';
       syncPauseAfterResearchCheckboxes(isPauseAfterResearchChecked());
       syncPauseAfterStage3Checkboxes(isPauseAfterStage3Checked());
 
@@ -5024,6 +5062,7 @@
       // Creator Custom Research Dossier payload
       const userResearchEl = document.getElementById('creator-user-research');
       const userResearch = userResearchEl ? userResearchEl.value.trim() : null;
+      const importStage14 = document.getElementById('creator-import-stage14').checked;
       const researchModeEl = document.querySelector('input[name="creator-research-mode"]:checked');
       const researchMode = researchModeEl ? researchModeEl.value : 'auto';
       const pauseAfterResearch = isPauseAfterResearchChecked();
@@ -5079,9 +5118,11 @@
               density: 'full'
             } : null)),
             user_research: userResearch || null,
+            import_stage14: importStage14,
             research_mode: researchMode,
             pause_after_research: pauseAfterResearch,
             pause_after_scenes: pauseAfterStage3,
+            reduce_image_generation: document.getElementById('creator-reuse-adjacent-images')?.checked || false,
             author_conclusion: (document.getElementById('creator-author-conclusion')?.value || '').trim() || null,
             include_author_take: document.getElementById('creator-include-author-take') ? document.getElementById('creator-include-author-take').checked : true,
             pause_for_conclusion: document.getElementById('creator-pause-for-conclusion') ? document.getElementById('creator-pause-for-conclusion').checked : false,
@@ -5098,7 +5139,7 @@
 
 
         projectStartTime = Date.now();
-        showToast(pauseAfterStage3
+        showToast(importStage14 ? 'Stage 1–4 已匯入，從 Stage 5 開始產生圖片' : pauseAfterStage3
           ? `⏸️ Project created: ${data.project_id} — will pause after Stage 3 scripts for review.`
           : `🚀 Project created: ${data.project_id}`);
         await loadProjectsList();
@@ -5106,6 +5147,7 @@
 
         // Automatically clear the loaded research JSON file / dossier so the next video generation starts clean
         clearCreatorResearch(true);
+        document.getElementById('creator-import-stage14').checked = false;
 
         // Reset topic input field for the next video
         const topicEl = document.getElementById('topic');
@@ -6426,6 +6468,7 @@
     }
 
     async function regenImage(sid) {
+      if (!confirmImageRegeneration({ sceneId: sid, useCurrentImage: Boolean(window.sceneImageEditFromCurrent?.has(sid)) })) return;
       await apiRequest(`/api/projects/${currentProjectId}/scenes/${sid}/regenerate_image`, { method: 'POST' });
       loadScenesForEditor();
     }
@@ -6824,28 +6867,29 @@
               <div id="v-rename-status-${v.name}" style="font-size:11px; margin-top:6px; min-height:14px;"></div>
             </div>
 
-            ${['bluemagpie', 'cosyvoice', 'http_clone'].includes(v.provider) ? `
+            ${['bluemagpie', 'cosyvoice', 'moss_tts', 'http_clone'].includes(v.provider) ? `
             <details style="background:#060b14; border:1px solid #1e293b; border-radius:6px; padding:8px 12px;" ${v.provider === 'cosyvoice' && !v.reference_text ? 'open' : ''}>
               <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#93c5fd;">🎤 Customize this voice — upload your own clip / transcript / engine</summary>
               <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-top:10px;">
                 <div>
                   <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Current clip ${v.reference_seconds ? `(${v.reference_seconds}s)` : ''}</div>
                   ${v.reference_wav ? `<audio controls src="/media/voices/${v.name}/reference.wav?t=${buster}" style="width:100%; height:32px;"></audio>` : '<div style="font-size:12px; color:#f59e0b;">No clip uploaded yet</div>'}
-                  <div style="font-size:11px; color:var(--text-muted); margin:8px 0 4px;">Replace with a new clip of your voice (3–15 s, quiet room, no music):</div>
+                  <div style="font-size:11px; color:var(--text-muted); margin:8px 0 4px;">Replace with a new clip of your voice (3–30 s, quiet room, no music):</div>
                   <input type="file" id="v-replace-file-${v.name}" accept="audio/*,video/*" style="width:100%; font-size:12px;" onchange="previewVoiceUpload(this, 'v-replace-prev-${v.name}', 'v-replace-info-${v.name}')">
                   <audio id="v-replace-prev-${v.name}" controls style="display:none; width:100%; height:30px; margin-top:4px;"></audio>
                   <div id="v-replace-info-${v.name}" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
                   <button class="btn-sec" style="margin-top:6px; padding:5px 12px; font-size:12px; background:#1e3a8a; border-color:#3b82f6; color:#fff;" onclick="replaceVoiceClip('${v.name}')">⬆️ Upload new clip</button>
                 </div>
                 <div>
-                  <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">What is said in the clip (enables CosyVoice 2 zero-shot mode):</div>
-                  <textarea id="v-reftext-${v.name}" rows="3" style="width:100%; font-size:12px;" placeholder="（空白 = 跨語言模式）">${escapeHtml(v.reference_text || '')}</textarea>
+                  <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">What is said in the clip (optional transcript for zero-shot / prefix mode):</div>
+                  <textarea id="v-reftext-${v.name}" rows="3" style="width:100%; font-size:12px;" placeholder="（空白 = 跨語言 / 直接聲學參考模式）">${escapeHtml(v.reference_text || '')}</textarea>
                   <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; align-items:center;">
                     <button class="btn-sec" style="padding:5px 10px; font-size:12px;" onclick="saveVoiceTranscript('${v.name}')">💾 Save transcript</button>
                     <button class="btn-sec" style="padding:5px 10px; font-size:12px;" onclick="autoTranscribeVoice('${v.name}')" id="btn-transcribe-${v.name}">📝 Auto-transcribe</button>
                     <label style="font-size:11px; color:var(--text-muted); margin-left:auto;">Engine:
                       <select onchange="switchVoiceEngine('${v.name}', this.value)" style="font-size:12px; padding:3px 6px;">
                         <option value="bluemagpie" ${v.provider === 'bluemagpie' ? 'selected' : ''}>BlueMagpie</option>
+                        <option value="moss_tts" ${v.provider === 'moss_tts' ? 'selected' : ''}>MOSS-TTS (OpenMOSS)</option>
                         <option value="cosyvoice" ${v.provider === 'cosyvoice' ? 'selected' : ''}>CosyVoice 2</option>
                         ${v.provider === 'http_clone' ? '<option value="http_clone" selected>HTTP clone</option>' : ''}
                       </select>
@@ -6853,6 +6897,42 @@
                   </div>
                   <div id="v-cust-status-${v.name}" style="font-size:11px; margin-top:4px; color:var(--text-muted);"></div>
                 </div>
+                ${v.provider === 'moss_tts' ? `
+                <div style="grid-column: 1 / -1; background:#04110c; border:1px solid #059669; border-radius:6px; padding:10px 14px; margin-top:6px;">
+                  <div style="font-size:12px; font-weight:700; color:#34d399; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                    <span>🌿 OpenMOSS MOSS-TTS Model &amp; Language Settings</span>
+                  </div>
+                  <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;">
+                    <div style="flex:1.4; min-width:220px;">
+                      <label style="font-size:11px; color:#94a3b8; display:block; margin-bottom:4px; font-weight:600;">Checkpoint Model:</label>
+                      <select id="v-moss-model-${v.name}" style="width:100%; font-size:12px; padding:5px 8px; background:#0b1120; border:1px solid #334155; border-radius:4px; color:#fff;">
+                        <option value="OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5" ${(v.moss_model || v.model_id || 'OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5') === 'OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5' ? 'selected' : ''}>MOSS-TTS-Local-Transformer-v1.5 (4B · 48kHz Stereo)</option>
+                        <option value="OpenMOSS-Team/MOSS-TTS-v1.5" ${(v.moss_model || v.model_id) === 'OpenMOSS-Team/MOSS-TTS-v1.5' ? 'selected' : ''}>MOSS-TTS-v1.5 (8B · Flagship Delay)</option>
+                        <option value="OpenMOSS-Team/MOSS-TTS-Local-Transformer" ${(v.moss_model || v.model_id) === 'OpenMOSS-Team/MOSS-TTS-Local-Transformer' ? 'selected' : ''}>MOSS-TTS-Local-Transformer (1.7B · Lightweight)</option>
+                        <option value="OpenMOSS-Team/MOSS-TTS" ${(v.moss_model || v.model_id) === 'OpenMOSS-Team/MOSS-TTS' ? 'selected' : ''}>MOSS-TTS 1.0 (8B · Delay)</option>
+                      </select>
+                    </div>
+                    <div style="flex:0.9; min-width:150px;">
+                      <label style="font-size:11px; color:#94a3b8; display:block; margin-bottom:4px; font-weight:600;">Language Tag:</label>
+                      <select id="v-moss-lang-${v.name}" style="width:100%; font-size:12px; padding:5px 8px; background:#0b1120; border:1px solid #334155; border-radius:4px; color:#fff;">
+                        <option value="auto" ${(!v.moss_language || v.moss_language === 'auto') ? 'selected' : ''}>Auto-detect</option>
+                        <option value="Chinese" ${v.moss_language === 'Chinese' ? 'selected' : ''}>Chinese</option>
+                        <option value="English" ${v.moss_language === 'English' ? 'selected' : ''}>English</option>
+                        <option value="Cantonese" ${v.moss_language === 'Cantonese' ? 'selected' : ''}>Cantonese</option>
+                        <option value="Japanese" ${v.moss_language === 'Japanese' ? 'selected' : ''}>Japanese</option>
+                        <option value="Korean" ${v.moss_language === 'Korean' ? 'selected' : ''}>Korean</option>
+                        <option value="French" ${v.moss_language === 'French' ? 'selected' : ''}>French</option>
+                        <option value="German" ${v.moss_language === 'German' ? 'selected' : ''}>German</option>
+                        <option value="Spanish" ${v.moss_language === 'Spanish' ? 'selected' : ''}>Spanish</option>
+                      </select>
+                    </div>
+                    <div>
+                      <button type="button" class="btn-sec" style="padding:6px 14px; font-size:12px; background:#065f46; border-color:#10b981; color:#fff; font-weight:600;" onclick="saveMossTtsSettings('${v.name}')">💾 Save MOSS-TTS Settings</button>
+                    </div>
+                  </div>
+                  <div id="v-moss-status-${v.name}" style="font-size:11px; margin-top:6px; min-height:14px;"></div>
+                </div>
+                ` : ''}
                 ${v.provider === 'bluemagpie' ? `
                 <div style="grid-column: 1 / -1; background:#040914; border:1px solid #1e3a8a; border-radius:6px; padding:10px 14px; margin-top:6px;">
                   <div style="font-size:12px; font-weight:700; color:#38bdf8; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
@@ -7080,6 +7160,57 @@
           statusEl.textContent = "❌ " + e.message;
           statusEl.style.color = "#f87171";
         }
+      }
+    }
+
+    async function saveMossTtsSettings(vName) {
+      const modelEl = document.getElementById(`v-moss-model-${vName}`);
+      const langEl = document.getElementById(`v-moss-lang-${vName}`);
+      const statusEl = document.getElementById(`v-moss-status-${vName}`);
+      const mossModel = modelEl ? modelEl.value : 'OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5';
+      const mossLang = langEl ? langEl.value : 'auto';
+      if (statusEl) { statusEl.textContent = 'Saving...'; statusEl.style.color = '#38bdf8'; }
+      try {
+        await patchVoiceProfile(vName, {
+          moss_model: mossModel,
+          moss_language: mossLang,
+        });
+        if (statusEl) {
+          statusEl.textContent = `✓ MOSS-TTS settings saved (${mossModel.split('/').pop()} · ${mossLang})`;
+          statusEl.style.color = '#34d399';
+          setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 3500);
+        }
+      } catch (e) {
+        if (statusEl) {
+          statusEl.textContent = '❌ ' + e.message;
+          statusEl.style.color = '#f87171';
+        }
+      }
+    }
+
+    async function checkMossTtsStatus() {
+      const badge = document.getElementById('v-moss-badge');
+      if (!badge) return;
+      try {
+        const data = await apiJson('/api/tts/moss_status?auto_start=false');
+        if (data.online && data.loaded) {
+          badge.style.background = 'rgba(5,150,105,0.25)';
+          badge.style.color = '#34d399';
+          badge.style.border = '1px solid #059669';
+          badge.textContent = `✓ Online (${data.gpu_name || data.device || 'ready'})`;
+        } else if (data.installed) {
+          badge.style.background = 'rgba(2,132,199,0.20)';
+          badge.style.color = '#7dd3fc';
+          badge.style.border = '1px solid #0284c7';
+          badge.textContent = '✓ Installed (auto-starts on demand)';
+        } else {
+          badge.style.background = 'rgba(245,158,11,0.15)';
+          badge.style.color = '#fbbf24';
+          badge.style.border = '1px solid #d97706';
+          badge.textContent = '⚠️ Run ./setup_moss_tts.ps1 to install';
+        }
+      } catch (e) {
+        badge.textContent = 'Status unavailable';
       }
     }
 
@@ -7416,12 +7547,14 @@
     async function handleVoiceProviderChange() {
       const prov = document.getElementById('v-prov').value;
       const bmBox = document.getElementById('v-bluemagpie-container');
+      const mossBox = document.getElementById('v-moss-container');
       const elevenBox = document.getElementById('v-elevenlabs-container');
       const voaiBox = document.getElementById('v-voai-container');
       const edgeBox = document.getElementById('v-edge-container');
       const refBox = document.getElementById('v-ref-audio-group');
       const hintBox = document.getElementById('v-ref-hint');
       if (edgeBox) edgeBox.style.display = (prov === 'edge') ? 'block' : 'none';
+      if (mossBox) mossBox.style.display = (prov === 'moss_tts') ? 'block' : 'none';
 
       if (prov === 'bluemagpie') {
         if (bmBox) bmBox.style.display = 'block';
@@ -7429,6 +7562,13 @@
         if (voaiBox) voaiBox.style.display = 'none';
         if (refBox) refBox.style.display = 'block';
         if (hintBox) hintBox.style.display = 'block';
+      } else if (prov === 'moss_tts') {
+        if (bmBox) bmBox.style.display = 'none';
+        if (elevenBox) elevenBox.style.display = 'none';
+        if (voaiBox) voaiBox.style.display = 'none';
+        if (refBox) refBox.style.display = 'block';
+        if (hintBox) hintBox.style.display = 'block';
+        checkMossTtsStatus();
       } else if (prov === 'elevenlabs') {
         if (bmBox) bmBox.style.display = 'none';
         if (elevenBox) elevenBox.style.display = 'block';
@@ -7459,7 +7599,7 @@
         if (hintBox) hintBox.style.display = 'block';
       }
       const refTextBox = document.getElementById('v-ref-text-group');
-      if (refTextBox) refTextBox.style.display = ['cosyvoice', 'bluemagpie', 'ming_tts', 'http_clone'].includes(prov) ? 'block' : 'none';
+      if (refTextBox) refTextBox.style.display = ['cosyvoice', 'bluemagpie', 'moss_tts', 'ming_tts', 'http_clone'].includes(prov) ? 'block' : 'none';
     }
 
     async function loadElevenLabsVoices() {
@@ -7547,6 +7687,9 @@
       } else if (prov === 'ming_tts') {
         if (!name) name = `ming_tts_${Date.now().toString().slice(-4)}`;
         if (!disp) disp = 'Ming-3.0 TTS (Local)';
+      } else if (prov === 'moss_tts') {
+        if (!name) name = `moss_tts_${Date.now().toString().slice(-4)}`;
+        if (!disp) disp = 'MOSS-TTS Custom Voice';
       }
 
       if (!name || !disp) {
@@ -7600,6 +7743,12 @@
         fd.append('cfg_value', bmCfg);
         fd.append('inference_timesteps', bmSteps);
         fd.append('chunk_sentences', true);
+      } else if (prov === 'moss_tts') {
+        const mossModel = document.getElementById('v-moss-model')?.value || 'OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5';
+        const mossLang = document.getElementById('v-moss-lang')?.value || 'auto';
+        fd.append('moss_model', mossModel);
+        fd.append('model_id', mossModel);
+        fd.append('moss_language', mossLang);
       }
 
       if (fileInput && fileInput.files.length > 0) {
@@ -9224,6 +9373,7 @@
       'MINIMAX_API_KEY': 'set-minimax-key',
       'PEXELS_API_KEY': 'set-pexels-key',
       'PIXABAY_API_KEY': 'set-pixabay-key',
+      'PINTEREST_COOKIE': 'set-pinterest-cookie',
       'TYPESAFE_API_KEY': 'set-typesafe-key'
     };
 
@@ -9240,6 +9390,7 @@
       const minimax = document.getElementById('set-minimax-key') ? document.getElementById('set-minimax-key').value.trim() : '';
       const pexels = document.getElementById('set-pexels-key') ? document.getElementById('set-pexels-key').value.trim() : '';
       const pixabay = document.getElementById('set-pixabay-key') ? document.getElementById('set-pixabay-key').value.trim() : '';
+      const pinterest = document.getElementById('set-pinterest-cookie') ? document.getElementById('set-pinterest-cookie').value.trim() : '';
       const typesafe = document.getElementById('set-typesafe-key') ? document.getElementById('set-typesafe-key').value.trim() : '';
       if (gemini) secrets.GEMINI_API_KEY = gemini;
       if (openai) secrets.OPENAI_API_KEY = openai;
@@ -9252,6 +9403,7 @@
       if (minimax) secrets.MINIMAX_API_KEY = minimax;
       if (pexels) secrets.PEXELS_API_KEY = pexels;
       if (pixabay) secrets.PIXABAY_API_KEY = pixabay;
+      if (pinterest) secrets.PINTEREST_COOKIE = pinterest;
       if (typesafe) secrets.TYPESAFE_API_KEY = typesafe;
 
       if (Object.keys(secrets).length === 0) {
@@ -9370,6 +9522,7 @@
         setField('set-minimax-key', 'MINIMAX_API_KEY');
         setField('set-pexels-key', 'PEXELS_API_KEY');
         setField('set-pixabay-key', 'PIXABAY_API_KEY');
+        setField('set-pinterest-cookie', 'PINTEREST_COOKIE');
         setField('set-typesafe-key', 'TYPESAFE_API_KEY');
 
         if (data.settings && data.settings.subtitles) {
@@ -10797,8 +10950,9 @@
     }
     window.checkScenePromptAlignment = checkScenePromptAlignment;
 
-    async function runSingleStage(stName) {
+    async function runSingleStage(stName, confirmedImageRegeneration = false) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (stName === 'images' && !confirmedImageRegeneration && !confirmImageRegeneration({ allScenes: true })) return;
       if (stName === 'presenter') {
         openRerenderAvatarModal();
         return;
@@ -13488,22 +13642,24 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     }
 
     async function saveAndRunFullImages(forceStock = false) {
+      if (!confirmImageRegeneration({ allScenes: true })) return;
       if (forceStock) {
         const modelEl = document.getElementById('insp-img-model');
         if (modelEl) modelEl.value = 'stock';
       }
       await saveImageSettings(false);
       closeStageInspector();
-      runSingleStage('images');
+      runSingleStage('images', true);
     }
 
     async function quickStockPhotoForScene(sceneId, isInspector = false) {
+      if (!confirmImageRegeneration({ sceneId })) return;
       const modelEl = document.getElementById(isInspector ? `scene-model-${sceneId}` : `studio-scene-model-${sceneId}`);
       if (modelEl) modelEl.value = 'stock';
       if (isInspector) {
-        await regenImageWithCustomSettings(sceneId);
+        await regenImageWithCustomSettings(sceneId, true);
       } else {
-        await regenStudioImage(sceneId);
+        await regenStudioImage(sceneId, true);
       }
     }
 
@@ -13661,6 +13817,15 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (styleEl) onInspSceneStyleChange(sceneId, styleEl.value);
     }
 
+    function confirmImageRegeneration({ sceneId = null, allScenes = false, useCurrentImage = false } = {}) {
+      const scope = allScenes ? 'all scenes in this project' : `Scene #${sceneId}`;
+      const action = allScenes
+        ? 'This will run the full Images stage and generate new image takes for project scenes. Newly generated images may become active.'
+        : `This will generate a new image take for ${scope}. Other scenes will not be regenerated.`;
+      const reference = useCurrentImage ? '\nThe current image will be used as the edit reference.' : '';
+      return confirm(`⚠️ Confirm image regeneration\n\n${action}${reference}\n\nExisting takes are retained. The selected image provider may incur API charges. Continue?`);
+    }
+
     function continueEditingSceneImage(sceneId, modelSelectId) {
       const stageData = studioStageData || inspectedStageData;
       const scene = stageData?.scenes?.find(sc => sc.scene_id === sceneId);
@@ -13694,8 +13859,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       showToast('Current image set as the edit reference. Adjust the prompt, then regenerate.');
     }
 
-    async function regenImageWithCustomSettings(sceneId) {
+    async function regenImageWithCustomSettings(sceneId, confirmed = false) {
       if (!currentProjectId) return;
+      const useCurrentImage = Boolean(window.sceneImageEditFromCurrent?.has(sceneId));
+      if (!confirmed && !confirmImageRegeneration({ sceneId, useCurrentImage })) return;
       const promptEl = document.getElementById(`scene-prompt-${sceneId}`);
       const modelEl = document.getElementById(`scene-model-${sceneId}`);
       const styleEl = document.getElementById(`scene-style-${sceneId}`);
@@ -13760,7 +13927,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         visual_style: styleEl ? styleEl.value : null,
         steps: stepsEl ? parseInt(stepsEl.value) : 25,
         cfg: cfgEl ? parseFloat(cfgEl.value) : 6.5,
-        use_current_image: Boolean(window.sceneImageEditFromCurrent?.has(sceneId))
+        use_current_image: useCurrentImage
       };
 
       try {
@@ -13791,6 +13958,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     }
 
     async function regenImageAndRefresh(sceneId) {
+      if (!confirmImageRegeneration({ sceneId, useCurrentImage: Boolean(window.sceneImageEditFromCurrent?.has(sceneId)) })) return;
       await apiRequest(`/api/projects/${currentProjectId}/scenes/${sceneId}/regenerate_image`, { method: 'POST' });
       openStageInspector('images');
     }
@@ -14689,6 +14857,33 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
+    async function loadStage3SceneSnippet(img) {
+      if (!img || img.dataset.loadingSnippet === 'true') return;
+      img.dataset.loadingSnippet = 'true';
+      const addCandidate = url => {
+        if (url && !img.dataset.snippetCandidates.split('|').includes(url)) {
+          img.dataset.snippetCandidates += `${img.dataset.snippetCandidates ? '|' : ''}${url}`;
+        }
+      };
+      img.dataset.snippetCandidates ||= '';
+
+      const thumbnail = img.dataset.sceneThumbnail;
+      addCandidate(thumbnail);
+      const videoId = img.dataset.sceneVideoId;
+      if (videoId) addCandidate(`https://img.youtube.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`);
+
+      const candidates = img.dataset.snippetCandidates.split('|').filter(Boolean);
+      const nextIndex = Number(img.dataset.snippetIndex || 0);
+      if (nextIndex < candidates.length) {
+        img.dataset.snippetIndex = String(nextIndex + 1);
+        img.style.display = 'block';
+        img.src = candidates[nextIndex];
+      } else {
+        img.style.display = 'none';
+      }
+      img.dataset.loadingSnippet = 'false';
+    }
+
     function renderStudioWorkspace(stKey, data, project) {
       const wsEl = document.getElementById('studio-stage-workspace');
       if (!wsEl) return;
@@ -15187,7 +15382,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           const origRes = s.original_resolution || enhMeta.original_size || (s.image && s.image.meta && (s.image.meta.original_width ? [s.image.meta.original_width, s.image.meta.original_height] : (s.image.meta.width ? [s.image.meta.width, s.image.meta.height] : null)));
           const origResText = Array.isArray(origRes) ? `${origRes[0]}×${origRes[1]}` : (origRes || '480p');
           const enhEngine = s.enhanced_engine || enhMeta.engine || 'Real-ESRGAN (4× Super-Resolution)';
-          const imgPreviewUrl = s.image_url || (s.image && s.image.path ? `/media/${currentProjectId}/${s.image.path}` : (s.media_source && s.media_source !== 'ai' ? `/media/${currentProjectId}/images/scene_${String(s.scene_id).padStart(3, '0')}.png` : null));
+          const imageMeta = (s.image && s.image.meta) || s.meta || {};
+          const imgPreviewUrl = s.image_url || (s.image && s.image.path ? `/media/${currentProjectId}/${s.image.path}` : null);
           const realMediaLabels = {
             stock_portrait: '真實肖像 / 劇照',
             authentic_portrait: '真實肖像 / 劇照',
@@ -15200,7 +15396,14 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             upload: '上傳素材'
           };
           const mediaSource = s.media_source || 'ai';
-          const realMediaLabel = realMediaLabels[mediaSource];
+          const onlineProvider = String(imageMeta.provider || imageMeta.source_provider || '').toLowerCase();
+          const hasFetchedOnlineImage = Boolean(imageMeta.is_stock || imageMeta.source_url || ['youtube', 'stock', 'real_asset', 'wikimedia', 'wikipedia', 'pexels', 'pixabay', 'openverse'].some(source => onlineProvider.includes(source)));
+          const realMediaLabel = realMediaLabels[mediaSource] || (hasFetchedOnlineImage ? '線上照片 / 影片截圖' : '');
+          const hasSourceSnippet = Boolean(imgPreviewUrl || imageMeta.thumbnail_url || imageMeta.video_id);
+          const mediaAssignmentLabel = realMediaLabel
+            ? `${hasSourceSnippet ? '✓ 已指派：' : '◷ 預計來源：'}${realMediaLabel}`
+            : '尚未指派真實照片；將使用 AI 生成';
+          const mediaSnippetTitle = s.search_keyword || imageMeta.title || imageMeta.source_title || imageMeta.filename || '已套用線上素材';
 
           bodyHtml += `
             <div class="stage3-scene-card ${hasDiff ? 'has-stage3-diff' : ''}" style="background: #080d16; border: ${hasDiff ? '1.5px solid #f59e0b' : (isAvatarOverlap ? '1.5px solid #8b5cf6' : (isEnhanced ? '1.5px solid #10b981' : '1px solid var(--card-border)'))}; ${hasDiff ? 'box-shadow: 0 0 16px rgba(245, 158, 11, 0.15);' : (isAvatarOverlap ? 'box-shadow: 0 0 14px rgba(139, 92, 246, 0.12);' : (isEnhanced ? 'box-shadow: 0 0 12px rgba(16, 185, 129, 0.12);' : ''))} border-radius: 8px; padding: 14px;">
@@ -15234,10 +15437,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 ` : ''}
               </div>
               <div style="display:flex;align-items:center;gap:10px;background:${realMediaLabel ? 'rgba(16,185,129,.08)' : 'rgba(15,23,42,.45)'};border:1px solid ${realMediaLabel ? 'rgba(16,185,129,.35)' : '#1e293b'};border-radius:6px;padding:9px 10px;margin-bottom:10px;">
-                ${realMediaLabel && imgPreviewUrl ? `<img src="${escapeHtml(imgPreviewUrl)}" alt="Scene ${s.scene_id} assigned real media" style="width:112px;height:64px;object-fit:cover;border-radius:4px;background:#000;flex-shrink:0;" onerror="this.style.display='none';">` : ''}
+                ${realMediaLabel && hasSourceSnippet ? `<img ${imgPreviewUrl ? `src="${escapeHtml(imgPreviewUrl)}"` : ''} data-scene-id="${Number(s.scene_id)}" data-scene-source="${escapeHtml(mediaSource)}" data-scene-video-id="${escapeHtml(imageMeta.video_id || '')}" data-scene-thumbnail="${escapeHtml(imageMeta.thumbnail_url || '')}" alt="Scene ${s.scene_id} source snippet" style="width:112px;height:64px;object-fit:cover;border-radius:4px;background:#000;flex-shrink:0;${imgPreviewUrl ? '' : 'display:none;'}" onerror="loadStage3SceneSnippet(this)">` : ''}
                 <div style="min-width:0;">
-                  <div style="font-size:11px;font-weight:700;color:${realMediaLabel ? '#6ee7b7' : '#94a3b8'};">${realMediaLabel ? `✓ 已指派：${realMediaLabel}` : '尚未指派真實照片；將使用 AI 生成'}</div>
-                  ${realMediaLabel ? `<div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(s.search_keyword || s.image?.meta?.filename || '已套用素材')}</div>${imgPreviewUrl ? `<a href="${escapeHtml(imgPreviewUrl)}" target="_blank" style="font-size:10px;color:#38bdf8;">開啟場景素材 ↗</a>` : '<div style="font-size:10px;color:#fbbf24;margin-top:3px;">素材預覽尚未就緒</div>'}` : ''}
+                  <div style="font-size:11px;font-weight:700;color:${realMediaLabel ? (hasSourceSnippet ? '#6ee7b7' : '#fbbf24') : '#94a3b8'};">${escapeHtml(mediaAssignmentLabel)}</div>
+                  ${realMediaLabel ? `<div style="font-size:11px;color:#cbd5e1;margin-top:3px;">${escapeHtml(mediaSnippetTitle)}</div>${imgPreviewUrl ? `<a href="${escapeHtml(imgPreviewUrl)}" target="_blank" style="font-size:10px;color:#38bdf8;">開啟場景素材 ↗</a>` : (hasSourceSnippet ? '<div style="font-size:10px;color:#fbbf24;margin-top:3px;">素材預覽尚未就緒</div>' : '')}` : ''}
                 </div>
               </div>
               ${isEnhanced ? `
@@ -15442,13 +15645,15 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         `;
 
         const buster = Date.now();
-        scenes.forEach(s => {
+        scenes.forEach((s, sceneIndex) => {
           const isAvatarOverlap = isSceneAvatarOverlapping(s, project || data, scenes);
+          const previousScene = sceneIndex > 0 ? scenes[sceneIndex - 1] : null;
           const imgUrl = s.image && s.image.path ? `/media/${currentProjectId}/${s.image.path}` : '';
           const imgUrlBusted = imgUrl ? `${imgUrl}?t=${buster}` : '';
           const renderedModel = (s.image && s.image.meta && s.image.meta.model) ? s.image.meta.model : curModel;
           const renderedStyle = s.visual_style || (s.image && s.image.meta && (s.image.meta.visual_style || s.image.meta.style)) || curStyle || 'cinematic_documentary';
           const imgMeta = (s.image && s.image.meta) || {};
+          const isSharedImage = imgMeta.provider === 'reused_image';
           const isImgPortrait = Boolean(
             isDrama ||
             imgMeta.orientation === 'portrait' ||
@@ -15574,6 +15779,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                       </div>
                     `)}
                   </div>
+                  ${!isDrama && previousScene && !isAvatarOverlap && !isSceneAvatarOverlapping(previousScene, project || data, scenes) && !['diagram', 'title', 'phase_turn_card', 'talking_head', 'talking_actor', 'generated_video'].includes(s.visual_type) && !['diagram', 'title', 'phase_turn_card', 'talking_head', 'talking_actor', 'generated_video'].includes(previousScene.visual_type) && previousScene.image && previousScene.image.path ? `
+                    <button id="studio-reuse-btn-${s.scene_id}" class="btn-sec" style="width:100%;font-size:11px;padding:6px 8px;${isSharedImage ? 'background:rgba(5,150,105,.2);border-color:#10b981;color:#a7f3d0;' : ''}" onclick="setStage5SceneImageReuse(${s.scene_id}, ${previousScene.scene_id}, ${isSharedImage})" title="Share Scene #${previousScene.scene_id}'s still and continue its Ken Burns movement smoothly through this scene">
+                      ${isSharedImage ? `✓ Shared with Scene #${previousScene.scene_id} · Use separate image` : `↔️ Share Scene #${previousScene.scene_id}'s image · Smooth continuous Ken Burns`}
+                    </button>
+                  ` : ''}
 
                   <!-- Quick Takes Navigator Row under image -->
                   <div style="display: flex; justify-content: space-between; align-items: center; background: #04070e; border: 1px solid #1e293b; border-radius: 5px; padding: 4px 8px;">
@@ -16716,6 +16926,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       `;
 
       wsEl.innerHTML = headerHtml + versionBarHtml + liveBannerHtml + bodyHtml + footerHtml;
+      if (stKey === 'scenes') {
+        wsEl.querySelectorAll('img[data-scene-id]:not([src])').forEach(img => loadStage3SceneSnippet(img));
+      }
       if (stKey === 'subtitles') {
         initCalloutStyleWidget('studio-callout-style', 'studio-callout-preview-container');
       }
@@ -17897,8 +18110,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const q = (input ? input.value : '').trim();
       if (!q) return alert("Please enter search keywords");
 
-      const type = typeSel ? typeSel.value : 'all';
+      let type = typeSel ? typeSel.value : 'all';
       const source = srcSel ? srcSel.value : 'auto';
+      if (source === 'pinterest' && type === 'video') {
+        type = 'image';
+        if (typeSel) typeSel.value = 'image';
+      }
 
       if (btn) btn.disabled = true;
       body.innerHTML = `
@@ -18716,8 +18933,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
-    async function runStudioStageOnly(stKey) {
+    async function runStudioStageOnly(stKey, confirmedImageRegeneration = false) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (stKey === 'images' && !confirmedImageRegeneration && !confirmImageRegeneration({ allScenes: true })) return;
       try {
         const d = await apiJson(`/api/projects/${currentProjectId}/run_stage/${stKey}`, { method: 'POST' });
 
@@ -19000,6 +19218,32 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (status) status.textContent = 'Unsaved visual plan changes.';
     }
 
+    async function setStage5SceneImageReuse(sceneId, previousSceneId, isCurrentlyShared) {
+      const button = document.getElementById(`studio-reuse-btn-${sceneId}`);
+      if (!currentProjectId || !studioStageData?.scenes) return;
+      if (!confirmImageRegeneration({ allScenes: true })) return;
+      const selected = isCurrentlyShared ? 'generated' : 'reuse';
+      if (button) {
+        button.disabled = true;
+        button.textContent = isCurrentlyShared ? '⏳ Separating image…' : '⏳ Sharing image…';
+      }
+      try {
+        await apiJson(`/api/projects/${currentProjectId}/visual-plan`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenes: [{ scene_id: sceneId, selected, reuse_scene_id: previousSceneId }] }),
+        });
+        if (selected === 'reuse') {
+          await apiJson(`/api/projects/${currentProjectId}/visual-plan/apply`, { method: 'POST' });
+        }
+        await runStudioStageOnly('images', true);
+        if (!studioStageRunning && button) button.disabled = false;
+      } catch (error) {
+        if (button) button.disabled = false;
+        alert(`Could not update the shared image: ${error.message}`);
+      }
+    }
+
     async function saveStudioVisualPlan() {
       const status = document.getElementById('studio-visual-plan-status');
       const planned = (studioStageData?.scenes || []).filter(scene => scene.meta && scene.meta.visual_plan);
@@ -19158,11 +19402,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function runStudioImagesWithSave(forceStock = false) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (!confirmImageRegeneration({ allScenes: true })) return;
       if (forceStock) {
         const modelEl = document.getElementById('studio-img-model');
         if (modelEl) modelEl.value = 'stock';
       }
-      if (await saveStudioImageSettings(false)) runStudioStageOnly('images');
+      if (await saveStudioImageSettings(false)) runStudioStageOnly('images', true);
     }
 
     async function applyStudioStyleFromPromptsTab() {
@@ -19297,8 +19542,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (styleEl) onStudioSceneStyleChange(sceneId, styleEl.value);
     }
 
-    async function regenStudioImage(sceneId) {
+    async function regenStudioImage(sceneId, confirmed = false) {
       if (!currentProjectId) return;
+      const useCurrentImage = Boolean(window.sceneImageEditFromCurrent?.has(sceneId));
+      if (!confirmed && !confirmImageRegeneration({ sceneId, useCurrentImage })) return;
       const promptEl = document.getElementById(`studio-scene-prompt-${sceneId}`);
       const modelEl = document.getElementById(`studio-scene-model-${sceneId}`);
       const styleEl = document.getElementById(`studio-scene-style-${sceneId}`);
@@ -19379,7 +19626,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         visual_style: styleEl ? styleEl.value : null,
         steps: stepsEl ? parseInt(stepsEl.value) : 25,
         cfg: cfgEl ? parseFloat(cfgEl.value) : 6.5,
-        use_current_image: Boolean(window.sceneImageEditFromCurrent?.has(sceneId))
+        use_current_image: useCurrentImage
       };
 
       try {
@@ -19594,8 +19841,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (!currentProjectId) return alert("Please select or create a project first.");
       const isFull = (fromStage === 'script');
       const confirmMsg = isFull
-        ? "⚡ Re-generate Full Video from current Research?\n\nThis will automatically cascade through:\n1. Fresh narration script based on research\n2. Storyboard with World Setting constraints\n3. Historical image prompts & high-res generation\n4. Cloned voiceover audio\n5. Subtitles & 1080p final video render\n\nContinue?"
-        : "🎨 Re-generate Visuals and Render Video?\n\nThis will preserve your existing script and voiceover, and re-generate:\n1. Storyboard with World Setting constraints\n2. Image prompts & high-res generation\n3. Final 1080p video render\n\nContinue?";
+        ? "⚠️ Confirm full video regeneration?\n\nThis will automatically cascade through:\n1. Fresh narration script based on research\n2. Storyboard with World Setting constraints\n3. Historical image prompts & high-res generation\n4. Cloned voiceover audio\n5. Subtitles & 1080p final video render\n\nContinue?"
+        : "⚠️ Confirm visual regeneration and video render?\n\nThis will preserve your existing script and voiceover, and re-generate:\n1. Storyboard with World Setting constraints\n2. Image prompts & high-res generation\n3. Final 1080p video render\n\nContinue?";
       if (!confirm(confirmMsg)) return;
 
       try {
@@ -19619,6 +19866,53 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     let currentYouTubeMetadata = null;
     let ytUploadPollTimer = null;
     let ytAuthPollTimer = null;
+    let ytModalSessionId = 0;
+    let ytModalTitleUserEdited = false;
+    let ytModalDescUserEdited = false;
+    let ytModalInputListenersBound = false;
+
+    function _bindYouTubeModalInputListeners() {
+      if (ytModalInputListenersBound) return;
+      ytModalInputListenersBound = true;
+      const titleInput = document.getElementById('yt-modal-title');
+      if (titleInput) {
+        titleInput.addEventListener('input', () => {
+          ytModalTitleUserEdited = true;
+        });
+      }
+      const descInput = document.getElementById('yt-modal-description');
+      if (descInput) {
+        descInput.addEventListener('input', () => {
+          ytModalDescUserEdited = true;
+        });
+      }
+    }
+
+    function _renderYouTubeThumbCopySummary(tc, pending = false) {
+      const thumbCopySummary = document.getElementById('yt-modal-thumb-copy-summary');
+      if (!thumbCopySummary) return;
+      if (pending) {
+        thumbCopySummary.innerHTML = `
+          <div style="color:#93c5fd; font-weight:600;">🎨 正在背景合成專屬 1280×720 縮圖...</div>
+          <div style="color:#94a3b8; font-size:11px; margin-top:3px;">您現在就可以直接編輯標題與說明，縮圖合成完成會自動更新預覽。</div>
+        `;
+        return;
+      }
+      const cfg = tc || {};
+      if (cfg.clear_text) {
+        thumbCopySummary.innerHTML = `
+          <div><b style="color:#4ade80;">純底圖無文字縮圖</b> (已清空文字疊加，保留純底圖設計)</div>
+        `;
+      } else {
+        thumbCopySummary.innerHTML = `
+          <div><b style="color:#4ade80;">主標題：</b>${cfg.main_title || '（自動生成繁中大標）'} &nbsp;|&nbsp; <b style="color:#93c5fd;">頂部小標：</b>${cfg.top_kicker || '深度解析實驗室'}</div>
+          <div style="color:#94a3b8; font-size:11px; margin-top:3px;">
+            左側：${cfg.left_line1 || ''} / ${cfg.left_line2 || ''}<br>
+            右側：${cfg.right_line1 || ''} / ${cfg.right_line2 || ''}
+          </div>
+        `;
+      }
+    }
 
     async function loadYouTubeStatus() {
       try {
@@ -19703,6 +19997,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     }
 
     async function openYouTubeUploadModal(targetPid) {
+      _bindYouTubeModalInputListeners();
       let pid = targetPid;
       if (!pid) {
         const previewTab = document.getElementById('tab-preview');
@@ -19717,22 +20012,46 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         selectProject(pid);
       }
 
+      const sessionId = ++ytModalSessionId;
+      ytModalTitleUserEdited = false;
+      ytModalDescUserEdited = false;
+
       const modal = document.getElementById('youtube-upload-modal');
       if (modal) modal.style.display = 'flex';
 
-      // Reset views
+      // Reset views and show brief loading state
+      const loadingView = document.getElementById('yt-modal-loading-view');
+      if (loadingView) loadingView.style.display = 'block';
       document.getElementById('yt-modal-unauth-view').style.display = 'none';
       document.getElementById('yt-modal-ready-view').style.display = 'none';
       document.getElementById('yt-modal-uploading-view').style.display = 'none';
       document.getElementById('yt-modal-complete-view').style.display = 'none';
       document.getElementById('yt-modal-error-view').style.display = 'none';
+      const uploadBtn = document.getElementById('btn-modal-do-upload');
+      if (uploadBtn) uploadBtn.style.display = 'none';
+      const errorTitle = document.getElementById('yt-modal-error-title');
+      if (errorTitle) errorTitle.textContent = 'Upload Failed';
+      const titleAiStatus = document.getElementById('yt-title-ai-status');
+      if (titleAiStatus) titleAiStatus.textContent = '';
 
-      const status = await loadYouTubeStatus();
+      // Fire metadata (fast non-blocking mode) immediately in parallel with status.
+      // If we already have a warm authenticated status in memory, don't block on /api/youtube/status at all.
+      const metaPromise = apiJson(`/api/projects/${pid}/youtube_metadata?fast=1`).catch(err => ({ __error: err }));
+      let status;
+      if (currentYouTubeStatus && currentYouTubeStatus.is_authenticated) {
+        status = currentYouTubeStatus;
+        // Refresh status silently in the background
+        loadYouTubeStatus().catch(() => {});
+      } else {
+        status = await loadYouTubeStatus();
+      }
+      if (sessionId !== ytModalSessionId) return;
 
       // Check if authenticated
       if (!status || !status.is_authenticated) {
+        if (loadingView) loadingView.style.display = 'none';
         document.getElementById('yt-modal-unauth-view').style.display = 'block';
-        document.getElementById('btn-modal-do-upload').style.display = 'none';
+        if (uploadBtn) uploadBtn.style.display = 'none';
         const secStatus = document.getElementById('yt-modal-secrets-status');
         if (secStatus) {
           secStatus.innerHTML = status && status.is_configured
@@ -19754,10 +20073,13 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         if (modalApiWarn) modalApiWarn.style.display = 'none';
       }
 
-      // Fetch metadata
+      // Await fast metadata (already in flight)
       try {
-        const meta = await apiJson(`/api/projects/${currentProjectId}/youtube_metadata`);
+        const meta = await metaPromise;
+        if (sessionId !== ytModalSessionId) return;
+        if (meta && meta.__error) throw meta.__error;
 
+        if (loadingView) loadingView.style.display = 'none';
         currentYouTubeMetadata = meta;
 
         // Fill Channel Info
@@ -19770,7 +20092,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
         // Fill Metadata
         const titleInput = document.getElementById('yt-modal-title');
-        titleInput.value = meta.title || '';
+        const initialTitle = meta.title || '';
+        titleInput.value = initialTitle;
         updateTitleCounter();
 
         document.getElementById('yt-modal-description').value = meta.description || '';
@@ -19780,32 +20103,86 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
         // Summary
         document.getElementById('yt-modal-video-meta-summary').textContent =
-          `Source Video: ${currentProjectId}.mp4 (${meta.file_size_mb || 0} MB, ${meta.total_duration_seconds || 0}s, ${meta.chapters_count || 0} chapters)`;
+          `Source Video: ${pid}.mp4 (${meta.file_size_mb || 0} MB, ${meta.total_duration_seconds || 0}s, ${meta.chapters_count || 0} chapters)`;
 
         // Thumbnail Preview (Styled 1280x720 Traditional Mandarin YouTube Thumbnail)
         const thumbPrev = document.getElementById('yt-modal-thumb-preview');
-        const thumbCopySummary = document.getElementById('yt-modal-thumb-copy-summary');
         if (meta.thumbnail_path && meta.thumbnail_path.length > 0) {
           thumbPrev.style.display = 'block';
           const relPath = meta.thumbnail_rel || 'output/thumbnail.png';
-          thumbPrev.src = `/media/${currentProjectId}/${relPath}?t=${Date.now()}`;
-          const tc = meta.thumbnail_config || {};
-          if (thumbCopySummary) {
-            thumbCopySummary.innerHTML = `
-              <div><b style="color:#4ade80;">主標題：</b>${tc.main_title || '（自動生成繁中大標）'} &nbsp;|&nbsp; <b style="color:#93c5fd;">頂部小標：</b>${tc.top_kicker || '深度解析實驗室'}</div>
-              <div style="color:#94a3b8; font-size:11px; margin-top:3px;">
-                左側：${tc.left_line1 || ''} / ${tc.left_line2 || ''}<br>
-                右側：${tc.right_line1 || ''} / ${tc.right_line2 || ''}
-              </div>
-            `;
-          }
+          thumbPrev.src = `/media/${pid}/${relPath}?t=${Date.now()}`;
+          _renderYouTubeThumbCopySummary(meta.thumbnail_config, Boolean(meta.thumbnail_pending));
         } else {
           thumbPrev.style.display = 'none';
+          _renderYouTubeThumbCopySummary(meta.thumbnail_config, Boolean(meta.thumbnail_pending));
         }
 
         document.getElementById('yt-modal-ready-view').style.display = 'block';
-        document.getElementById('btn-modal-do-upload').style.display = 'flex';
+        if (uploadBtn) uploadBtn.style.display = 'flex';
+
+        // Progressive enrichment #1: AI high-CTR title (non-blocking)
+        if (meta.title_pending) {
+          if (titleAiStatus) titleAiStatus.textContent = '✨ AI 優化爆款標題中...';
+          apiJson(`/api/projects/${pid}/youtube_metadata/luring_title`, { method: 'POST' })
+            .then((res) => {
+              if (sessionId !== ytModalSessionId) return;
+              if (res && res.title) {
+                if (currentYouTubeMetadata) {
+                  currentYouTubeMetadata.title = res.title;
+                  currentYouTubeMetadata.title_candidates = res.title_candidates || [];
+                }
+                if (!ytModalTitleUserEdited) {
+                  const tEl = document.getElementById('yt-modal-title');
+                  if (tEl) {
+                    tEl.value = res.title;
+                    updateTitleCounter();
+                  }
+                  const dEl = document.getElementById('yt-modal-description');
+                  if (dEl && !ytModalDescUserEdited && initialTitle && dEl.value.startsWith(initialTitle)) {
+                    dEl.value = res.title + dEl.value.slice(initialTitle.length);
+                  }
+                  if (titleAiStatus) titleAiStatus.textContent = '✨ 已套用 AI 爆款標題';
+                } else if (titleAiStatus) {
+                  titleAiStatus.textContent = '';
+                }
+              } else if (titleAiStatus) {
+                titleAiStatus.textContent = '';
+              }
+            })
+            .catch(() => {
+              if (sessionId === ytModalSessionId && titleAiStatus) {
+                titleAiStatus.textContent = '';
+              }
+            });
+        }
+
+        // Progressive enrichment #2: Styled 1280x720 thumbnail render (non-blocking)
+        if (meta.thumbnail_pending) {
+          apiJson(`/api/projects/${pid}/youtube_metadata/thumbnail`, { method: 'POST' })
+            .then((res) => {
+              if (sessionId !== ytModalSessionId) return;
+              if (res && res.thumbnail_path) {
+                if (currentYouTubeMetadata) {
+                  currentYouTubeMetadata.thumbnail_path = res.thumbnail_path;
+                  currentYouTubeMetadata.thumbnail_rel = res.thumbnail_rel;
+                  currentYouTubeMetadata.thumbnail_config = res.thumbnail_config || {};
+                }
+                const tp = document.getElementById('yt-modal-thumb-preview');
+                if (tp) {
+                  tp.style.display = 'block';
+                  tp.src = `/media/${pid}/${res.thumbnail_rel || 'output/thumbnail.png'}?t=${Date.now()}`;
+                }
+                _renderYouTubeThumbCopySummary(res.thumbnail_config, false);
+              }
+            })
+            .catch(() => {
+              if (sessionId === ytModalSessionId) {
+                _renderYouTubeThumbCopySummary(meta.thumbnail_config, false);
+              }
+            });
+        }
       } catch (e) {
+        if (loadingView) loadingView.style.display = 'none';
         alert("Failed to load video metadata for YouTube: " + e.message);
       }
     }
@@ -19824,6 +20201,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     const THUMB_TEMPLATE_LABELS = {
       editorial_chill: '潮流雜誌大字風 (Editorial Chill)',
+      japanese_editorial: '日本風格',
       cinematic_cast: '電影雙側全明星卡司風 (Cinematic Ensemble Cast)',
       hiphop_mv_3d: '嘻哈MV 3D立體字卡風 (Dr. Beauty 3D)',
       indie_mv_film: '獨立樂團電影字卡風 (Indie MV Film)',
@@ -20036,6 +20414,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         color_preset: 'random',
         primary_color: '#00E626',
         secondary_color: '#FFFFFF',
+        title_backdrop_opacity: 30,
+        subtext_backdrop_opacity: 30,
         kicker_color: '#00E626',
         font_family: 'jf-openhuninn-2.1',
         font_weight: 'bold',
@@ -20063,6 +20443,14 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         if (document.getElementById('ts-primary-color') && cfg.primary_color && cfg.primary_color !== 'random') {
           document.getElementById('ts-primary-color').value = cfg.primary_color;
         }
+        if (document.getElementById('ts-secondary-color') && cfg.secondary_color) document.getElementById('ts-secondary-color').value = cfg.secondary_color;
+        ['title', 'subtext'].forEach(kind => {
+          const value = cfg[`${kind}_backdrop_opacity`] ?? 0;
+          const input = document.getElementById(`ts-${kind}-backdrop`);
+          const label = document.getElementById(`ts-${kind}-backdrop-val`);
+          if (input) input.value = value;
+          if (label) label.textContent = `${value}%`;
+        });
         if (document.getElementById('ts-font-family')) document.getElementById('ts-font-family').value = cfg.font_family || 'jf-openhuninn-2.1';
         if (document.getElementById('ts-font-weight')) document.getElementById('ts-font-weight').value = cfg.font_weight || 'bold';
         if (document.getElementById('ts-bg-source') && cfg.bg_source) document.getElementById('ts-bg-source').value = cfg.bg_source;
@@ -20091,7 +20479,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           template: document.getElementById('ts-template').value,
           color_preset: presetVal || 'random',
           primary_color: THUMB_COLOR_MAP[presetVal] || primaryColorVal,
-          secondary_color: presetVal === 'custom' ? primaryColorVal : '#FFFFFF',
+          secondary_color: document.getElementById('ts-secondary-color')?.value || '#FFFFFF',
+          title_backdrop_opacity: parseInt(document.getElementById('ts-title-backdrop')?.value || '0', 10),
+          subtext_backdrop_opacity: parseInt(document.getElementById('ts-subtext-backdrop')?.value || '0', 10),
           kicker_color: THUMB_COLOR_MAP[presetVal] || primaryColorVal,
           font_family: document.getElementById('ts-font-family') ? document.getElementById('ts-font-family').value : 'jf-openhuninn-2.1',
           font_weight: document.getElementById('ts-font-weight') ? document.getElementById('ts-font-weight').value : 'bold',
@@ -20211,6 +20601,14 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         if (cfg.primary_color) {
           document.getElementById('ts-primary-color').value = cfg.primary_color;
         }
+        if (cfg.secondary_color && document.getElementById('ts-secondary-color')) document.getElementById('ts-secondary-color').value = cfg.secondary_color;
+        [['title', 'title_backdrop_opacity'], ['subtext', 'subtext_backdrop_opacity']].forEach(([kind, key]) => {
+          const value = cfg[key] ?? 0;
+          const input = document.getElementById(`ts-${kind}-backdrop`);
+          const label = document.getElementById(`ts-${kind}-backdrop-val`);
+          if (input) input.value = value;
+          if (label) label.textContent = `${value}%`;
+        });
         if (cfg.contrast_ratio !== undefined) {
           updateContrastBadge(cfg.contrast_ratio, cfg.contrast_is_enough, cfg.contrast_rating, cfg.contrast_palette_name);
         }
@@ -20319,7 +20717,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       try {
         const data = await apiJson(`/api/projects/${currentProjectId}/thumbnail/ai-candidates`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ provider, count: 3 }),
+          body: JSON.stringify({ provider, count: 3, template: document.getElementById('ts-template').value }),
         });
         grid.innerHTML = (data.candidates || []).map(c => `
           <div style="border:1px solid #334155;border-radius:6px;padding:5px;background:#080d16;">
@@ -20487,7 +20885,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           template: document.getElementById('ts-template').value,
           color_preset: isRandom ? 'random' : (presetVal || 'custom'),
           primary_color: isRandom ? null : primaryColorVal,
-          secondary_color: isRandom ? null : (THUMB_COLOR_MAP[presetVal] ? null : primaryColorVal),
+          secondary_color: document.getElementById('ts-secondary-color')?.value || '#FFFFFF',
+          title_backdrop_opacity: parseInt(document.getElementById('ts-title-backdrop')?.value || '0', 10),
+          subtext_backdrop_opacity: parseInt(document.getElementById('ts-subtext-backdrop')?.value || '0', 10),
           kicker_color: isRandom ? null : (THUMB_COLOR_MAP[presetVal] ? null : primaryColorVal),
           random_color: isRandom,
           font_family: document.getElementById('ts-font-family') ? document.getElementById('ts-font-family').value : 'jf-openhuninn-2.1',
@@ -20526,6 +20926,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         if (tc.primary_color) {
           document.getElementById('ts-primary-color').value = tc.primary_color;
         }
+        if (tc.secondary_color && document.getElementById('ts-secondary-color')) document.getElementById('ts-secondary-color').value = tc.secondary_color;
         if (tc.font_weight && document.getElementById('ts-font-weight')) {
           document.getElementById('ts-font-weight').value = tc.font_weight;
         }
@@ -20570,6 +20971,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     function closeYouTubeUploadModal() {
       const modal = document.getElementById('youtube-upload-modal');
+      const uploadingView = document.getElementById('yt-modal-uploading-view');
+      if (uploadingView && getComputedStyle(uploadingView).display !== 'none') {
+        cancelYouTubeUpload(true);
+        return;
+      }
+      ytModalSessionId += 1;
       if (modal) modal.style.display = 'none';
       if (ytUploadPollTimer) {
         clearInterval(ytUploadPollTimer);
@@ -20584,6 +20991,50 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
+    async function cancelYouTubeUpload(closeAfterRequest = false) {
+      const btn = document.getElementById('btn-yt-upload-cancel');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Stopping upload...';
+      }
+      try {
+        const data = await apiJson(`/api/projects/${currentProjectId}/youtube_upload_cancel`, { method: 'POST' });
+        if (data.status === 'cancelling') {
+          const status = document.getElementById('yt-upload-status-subtext');
+          if (status) status.textContent = 'Cancellation requested. The current transfer chunk will finish before stopping.';
+        } else if (data.status === 'cancelled') {
+          showYouTubeUploadCancelled();
+        } else if (data.status === 'completed') {
+          // The final chunk reached YouTube before cancellation could take effect.
+          if (ytUploadPollTimer) pollYouTubeUpload(currentProjectId);
+        } else if (data.status === 'failed') {
+          throw new Error(data.error || 'The upload could not be cancelled.');
+        }
+        if (closeAfterRequest) {
+          const modal = document.getElementById('youtube-upload-modal');
+          if (modal) modal.style.display = 'none';
+        }
+      } catch (e) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '⏹ Cancel upload';
+        }
+        alert('Could not cancel YouTube upload: ' + e.message);
+      }
+    }
+
+    function showYouTubeUploadCancelled() {
+      if (ytUploadPollTimer) {
+        clearInterval(ytUploadPollTimer);
+        ytUploadPollTimer = null;
+      }
+      document.getElementById('yt-modal-uploading-view').style.display = 'none';
+      document.getElementById('yt-modal-error-view').style.display = 'block';
+      const title = document.getElementById('yt-modal-error-title');
+      if (title) title.textContent = 'Upload Cancelled';
+      document.getElementById('yt-modal-error-message').textContent = 'The YouTube upload was cancelled. The video file on your computer is unchanged.';
+    }
+
     function updateTitleCounter() {
       const titleInput = document.getElementById('yt-modal-title');
       const counter = document.getElementById('yt-title-counter');
@@ -20595,7 +21046,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     async function rebuildYouTubeMetadata() {
       if (!currentProjectId) return;
       try {
-        const meta = await apiJson(`/api/projects/${currentProjectId}/youtube_metadata`);
+        const meta = await apiJson(`/api/projects/${currentProjectId}/youtube_metadata?fast=1`);
 
         currentYouTubeMetadata = meta;
         document.getElementById('yt-modal-description').value = meta.description || '';
@@ -20850,6 +21301,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       document.getElementById('yt-modal-ready-view').style.display = 'none';
       document.getElementById('yt-modal-uploading-view').style.display = 'block';
       document.getElementById('btn-modal-do-upload').style.display = 'none';
+      const cancelBtn = document.getElementById('btn-yt-upload-cancel');
+      if (cancelBtn) {
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = '⏹ Cancel upload';
+      }
 
       // Reset progress bar
       document.getElementById('yt-upload-progress-bar').style.width = '0%';
@@ -20887,17 +21343,22 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function pollYouTubeUpload(pid) {
       if (ytUploadPollTimer) clearInterval(ytUploadPollTimer);
+      let consecutiveIdleResponses = 0;
 
       ytUploadPollTimer = setInterval(async () => {
         try {
           const d = await apiJson(`/api/projects/${pid}/youtube_upload_status`);
 
 
-          if (d.status === 'uploading') {
+          if (d.status === 'starting') {
+            consecutiveIdleResponses = 0;
+            document.getElementById('yt-upload-bytes-info').textContent = 'Connecting to YouTube...';
+          } else if (d.status === 'uploading') {
+            consecutiveIdleResponses = 0;
             const pct = d.progress_percent || 0;
             document.getElementById('yt-upload-progress-bar').style.width = `${pct}%`;
             document.getElementById('yt-upload-progress-pct').textContent = `${pct}%`;
-            if (d.total_bytes && d.bytes_uploaded) {
+            if (d.total_bytes && Number.isFinite(d.bytes_uploaded)) {
               const upMB = (d.bytes_uploaded / (1024 * 1024)).toFixed(1);
               const totMB = (d.total_bytes / (1024 * 1024)).toFixed(1);
               document.getElementById('yt-upload-bytes-info').textContent =
@@ -20928,6 +21389,21 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             document.getElementById('yt-modal-uploading-view').style.display = 'none';
             document.getElementById('yt-modal-error-view').style.display = 'block';
             document.getElementById('yt-modal-error-message').textContent = d.error || 'Upload failed.';
+          } else if (d.status === 'cancelling') {
+            const status = document.getElementById('yt-upload-status-subtext');
+            if (status) status.textContent = 'Cancellation requested. The current transfer chunk will finish before stopping.';
+          } else if (d.status === 'cancelled') {
+            showYouTubeUploadCancelled();
+          } else if (d.status === 'idle') {
+            consecutiveIdleResponses += 1;
+            if (consecutiveIdleResponses >= 5) {
+              clearInterval(ytUploadPollTimer);
+              ytUploadPollTimer = null;
+              document.getElementById('yt-modal-uploading-view').style.display = 'none';
+              document.getElementById('yt-modal-error-view').style.display = 'block';
+              document.getElementById('yt-modal-error-message').textContent =
+                'Upload is not active in the app. Check YouTube Studio before retrying.';
+            }
           }
         } catch (e) {
           console.error("Poll upload error:", e);
@@ -20939,6 +21415,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       document.getElementById('yt-modal-error-view').style.display = 'none';
       document.getElementById('yt-modal-ready-view').style.display = 'block';
       document.getElementById('btn-modal-do-upload').style.display = 'flex';
+      const errorTitle = document.getElementById('yt-modal-error-title');
+      if (errorTitle) errorTitle.textContent = 'Upload Failed';
     }
 
     function copyYouTubeUrl() {
