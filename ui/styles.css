@@ -526,6 +526,18 @@ body.ui-original-look .nav-tab {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+}
+.form-group > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.form-group > select,
+.form-group > textarea,
+.form-group input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.form-group input[type="file"] {
+  overflow: hidden;
 }
 label {
   font-size: 12px;

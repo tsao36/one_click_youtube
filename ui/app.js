@@ -1318,7 +1318,7 @@
       if (name === 'remotionstudio' && typeof window.initRemotionConsole === 'function') {
         window.initRemotionConsole();
       }
-            if (name === 'voices') { loadVoiceProfiles(); loadElevenLabsVoices(); }
+      if (name === 'voices') { handleVoiceProviderChange(); loadVoiceProfiles(); loadElevenLabsVoices(); }
       if (name === 'music') loadMusicTracks();
         if (name === 'avatars') loadAvatars();
       if (name === 'drama') {
@@ -6600,6 +6600,7 @@
 
         showToast(`✅ 成功同步 ${data.count} 位 VoAI 聲優庫！`);
         loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
         await loadVoiceProfiles();
       } catch (err) {
         alert(`同步 VoAI 聲優失敗: ${err.message}`);
@@ -6611,8 +6612,47 @@
     let cachedVoiceProfilesList = [];
     let currentVoiceSort = 'default';
     let currentVoiceGenderFilter = 'all';
+    let currentVoiceProviderFilter = 'all';
     let currentVoiceAgeFilter = 'all';
     let currentVoiceSearch = '';
+
+    function toggleAddVoiceCard() {
+      const body = document.getElementById('voice-add-card-body');
+      const btn = document.getElementById('btn-toggle-add-voice');
+      if (!body) return;
+      const isHidden = body.style.display === 'none';
+      body.style.display = isHidden ? 'block' : 'none';
+      if (btn) btn.textContent = isHidden ? '▲ Hide Form' : '➕ Add Custom Voice';
+    }
+    window.toggleAddVoiceCard = toggleAddVoiceCard;
+
+    function setVoiceProviderFilter(val) {
+      currentVoiceProviderFilter = val || 'all';
+      const pills = document.querySelectorAll('.voice-provider-pill');
+      const colorMap = {
+        all: '#93c5fd',
+        custom: '#6ee7b7',
+        voai: '#38bdf8',
+        elevenlabs: '#60a5fa',
+        other: '#cbd5e1',
+      };
+      pills.forEach(p => {
+        const prov = p.getAttribute('data-provider');
+        if (prov === currentVoiceProviderFilter) {
+          p.style.background = '#1e3a8a';
+          p.style.borderColor = '#3b82f6';
+          p.style.color = '#93c5fd';
+          p.style.fontWeight = '700';
+        } else {
+          p.style.background = '#0b1324';
+          p.style.borderColor = '#334155';
+          p.style.color = colorMap[prov] || '#cbd5e1';
+          p.style.fontWeight = '600';
+        }
+      });
+      renderVoiceProfilesList();
+    }
+    window.setVoiceProviderFilter = setVoiceProviderFilter;
 
     function setVoiceSortMode(mode) {
       currentVoiceSort = mode;
@@ -6681,9 +6721,20 @@
     }
 
     async function loadVoiceProfiles() {
-      const voices = await apiJson('/api/voices');
-      cachedVoiceProfilesList = voices || [];
-      renderVoiceProfilesList();
+      const listEl = document.getElementById('voice-profiles-list');
+      try {
+        const voices = await apiJson('/api/voices');
+        cachedVoiceProfilesList = Array.isArray(voices) ? voices : [];
+        renderVoiceProfilesList();
+      } catch (err) {
+        console.error('Failed to load voice profiles:', err);
+        if (listEl) {
+          listEl.innerHTML = `<div style="color:#fca5a5; background:rgba(239,68,68,0.12); border:1px solid #ef4444; border-radius:8px; padding:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span>⚠️ Failed to load voice profiles: ${escapeHtml(err?.message || 'Unknown error')}</span>
+            <button type="button" class="btn-sec" onclick="loadVoiceProfiles()">🔄 Retry</button>
+          </div>`;
+        }
+      }
     }
 
     function renderVoiceProfilesList() {
@@ -6700,6 +6751,20 @@
 
       // 1. Filter
       let list = cachedVoiceProfilesList.slice();
+
+      // Provider filter
+      if (currentVoiceProviderFilter && currentVoiceProviderFilter !== 'all') {
+        list = list.filter(v => {
+          const p = String(v.provider || '').toLowerCase();
+          if (currentVoiceProviderFilter === 'custom') {
+            return ['bluemagpie', 'moss_tts', 'cosyvoice', 'ming_tts', 'http_clone'].includes(p);
+          }
+          if (currentVoiceProviderFilter === 'voai') return p === 'voai';
+          if (currentVoiceProviderFilter === 'elevenlabs') return p === 'elevenlabs';
+          if (currentVoiceProviderFilter === 'other') return ['edge', 'sapi', 'openai_tts'].includes(p);
+          return true;
+        });
+      }
 
       // Gender filter
       if (currentVoiceGenderFilter && currentVoiceGenderFilter !== 'all') {
@@ -6830,12 +6895,19 @@
       }
 
       const buster = Date.now();
+      const cardsHtml = [];
       list.forEach(v => {
         const hasSample = !!v.has_test_sample;
         const sampleUrl = `/media/voices/${v.name}/test_sample.wav?t=${buster}`;
         const isEleven = v.provider === 'elevenlabs';
         const isVoai = v.provider === 'voai';
         const isEdge = v.provider === 'edge';
+        const provUpper = escapeHtml(String(v.provider || 'local').toUpperCase());
+        const dispText = escapeHtml(v.display_name || v.name || '');
+        const nameText = escapeHtml(v.name || '');
+        const voiceIdText = escapeHtml(v.voice_id || v.voice || 'Rachel');
+        const speakerText = escapeHtml(v.speaker || v.voice_id || v.voice || '佑希');
+        const personaText = v.persona ? escapeHtml(v.persona) : '';
         const g = getVoiceGender(v);
         const age = getVoiceAge(v);
 
@@ -6849,13 +6921,13 @@
           ? `<span style="background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#34d399; font-size:11px; font-weight:700; padding:1px 7px; border-radius:4px; display:inline-flex; align-items:center; gap:3px;">🎂 ${age} 歲</span>`
           : '';
 
-        listEl.innerHTML += `
+        cardsHtml.push(`
           <div style="background:#080d16; border:1px solid var(--card-border); padding:14px; border-radius:var(--radius); margin-bottom:12px; display:flex; flex-direction:column; gap:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div>
                 <div style="font-weight:600; font-size:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span>${v.display_name}</span>
-                  <span style="font-size: 12px; color:var(--text-muted);">(${v.name})</span>
+                  <span>${dispText}</span>
+                  <span style="font-size: 12px; color:var(--text-muted);">(${nameText})</span>
                   ${genderBadge}
                   ${ageBadge}
                   ${isEleven ? '<span style="background:rgba(37,99,235,0.25); border:1px solid #2563eb; color:#60a5fa; font-size: 12px; font-weight:700; padding:1px 6px; border-radius:4px;">⚡ ElevenLabs</span>' : ''}
@@ -6865,13 +6937,13 @@
                 </div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">
                   ${isEleven ? `
-                    Provider: <b style="color:#60a5fa;">ElevenLabs Cloud</b> | Model: <b style="color:#93c5fd;">${v.model_id || 'eleven_multilingual_v2'}</b> | Voice ID: <b>${v.voice_id || v.voice || 'Rachel'}</b>
+                    Provider: <b style="color:#60a5fa;">ElevenLabs Cloud</b> | Model: <b style="color:#93c5fd;">${escapeHtml(v.model_id || 'eleven_multilingual_v2')}</b> | Voice ID: <b>${voiceIdText}</b>
                   ` : (isVoai ? `
-                    Provider: <b style="color:#38bdf8;">VoAI 絕好聲創 Cloud</b> | Version: <b style="color:#7dd3fc;">${v.version || v.model_id || 'Sota+'}</b> | Speaker: <b>${v.speaker || v.voice_id || v.voice || '佑希'}</b> | Style: <b>${v.voai_style || '預設'}</b>
+                    Provider: <b style="color:#38bdf8;">VoAI 絕好聲創 Cloud</b> | Version: <b style="color:#7dd3fc;">${escapeHtml(v.version || v.model_id || 'Sota+')}</b> | Speaker: <b>${speakerText}</b> | Style: <b>${escapeHtml(v.voai_style || '預設')}</b>
                   ` : (isEdge ? `
-                    Provider: <b style="color:#34d399;">Edge-TTS (Free Cloud)</b> | Neural Voice: <b style="color:#a7f3d0;">${v.voice || 'zh-TW-HsiaoChenNeural'}</b> | Rate: <b>${v.speech_rate || 1.0}x</b> | Pitch: <b>${v.pitch || '+0Hz'}</b>${v.persona ? ` | <span style="color:#cbd5e1;">${v.persona}</span>` : ''}
+                    Provider: <b style="color:#34d399;">Edge-TTS (Free Cloud)</b> | Neural Voice: <b style="color:#a7f3d0;">${escapeHtml(v.voice || 'zh-TW-HsiaoChenNeural')}</b> | Rate: <b>${v.speech_rate || 1.0}x</b> | Pitch: <b>${escapeHtml(v.pitch || '+0Hz')}</b>${personaText ? ` | <span style="color:#cbd5e1;">${personaText}</span>` : ''}
                   ` : `
-                    Provider: <b>${v.provider.toUpperCase()}</b> | Language: <b>${v.language || 'Auto'}</b> | Cloned Ref: <b>${v.reference_wav ? 'Uploaded ✓' : 'None'}</b>
+                    Provider: <b>${provUpper}</b> | Language: <b>${escapeHtml(v.language || 'Auto')}</b> | Cloned Ref: <b>${v.reference_wav ? 'Uploaded ✓' : 'None'}</b>
                   `))}
                 </div>
               </div>
@@ -6931,7 +7003,7 @@
               <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-top:10px;">
                 <div>
                   <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Current clip ${v.reference_seconds ? `(${v.reference_seconds}s)` : ''}</div>
-                  ${v.reference_wav ? `<audio controls src="/media/voices/${v.name}/reference.wav?t=${buster}" style="width:100%; height:32px;"></audio>` : '<div style="font-size:12px; color:#f59e0b;">No clip uploaded yet</div>'}
+                  ${v.reference_wav ? `<audio controls preload="none" src="/media/voices/${v.name}/reference.wav?t=${buster}" style="width:100%; height:32px;"></audio>` : '<div style="font-size:12px; color:#f59e0b;">No clip uploaded yet</div>'}
                   <div style="font-size:11px; color:var(--text-muted); margin:8px 0 4px;">Replace with a new clip of your voice (3–30 s, quiet room, no music):</div>
                   <input type="file" id="v-replace-file-${v.name}" accept="audio/*,video/*" style="width:100%; font-size:12px;" onchange="previewVoiceUpload(this, 'v-replace-prev-${v.name}', 'v-replace-info-${v.name}')">
                   <audio id="v-replace-prev-${v.name}" controls style="display:none; width:100%; height:30px; margin-top:4px;"></audio>
@@ -7036,13 +7108,14 @@
                 <div id="v-prog-bar-${v.name}" style="width:5%; height:100%; background:linear-gradient(90deg, #2563eb, #38bdf8); transition: opacity 0.2s ease;"></div>
               </div>
               <div style="font-size: 12px; color:#94a3b8; display:flex; justify-content:space-between;">
-                <span>Engine: <b style="color:#cbd5e1;">${isEleven ? 'ElevenLabs API' : (isVoai ? 'VoAI 絕好聲創 API' : v.provider.toUpperCase())}</b></span>
+                <span>Engine: <b style="color:#cbd5e1;">${isEleven ? 'ElevenLabs API' : (isVoai ? 'VoAI 絕好聲創 API' : provUpper)}</b></span>
                 <span id="v-prog-status-${v.name}" style="color:#38bdf8;">Connecting to TTS engine...</span>
               </div>
             </div>
           </div>
-        `;
+        `);
       });
+      listEl.innerHTML = cardsHtml.join('');
     }
 
     window.setVoiceSortMode = setVoiceSortMode;
@@ -7106,6 +7179,7 @@
 
         showToast(`✓ 聲音音色已成功更新: ${newDisp || newId} (${newId})`);
         loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
         await loadVoiceProfiles();
         if (typeof loadAvatars === 'function') loadAvatars();
       } catch (err) {
@@ -7153,6 +7227,7 @@
 
         await loadVoiceProfiles();
         loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
         if (data.transcribe_error) {
           setVoiceCustStatus(vName, `✓ Clip saved (${data.reference_seconds}s). Auto-transcribe failed: ${data.transcribe_error} — type the transcript manually.`, '#fbbf24');
         } else {
@@ -7296,6 +7371,7 @@
         showToast(`🎙️ ${vName} now uses ${getVoiceProviderLabel(prov)} (same voice clip).`);
         await loadVoiceProfiles();
         loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
       } catch (e) { setVoiceCustStatus(vName, '❌ ' + e.message, '#f87171'); }
     }
 
@@ -7539,12 +7615,14 @@
         });
       }
 
-      if (chosenSpk && (!dispEl.value || dispEl.value.startsWith('VoAI - '))) {
-        dispEl.value = `VoAI - ${chosenSpk} (${chosenVer})`;
-      }
-      if (chosenSpk && (!nameEl.value || nameEl.value.startsWith('voai_'))) {
-        const slugVer = chosenVer.toLowerCase().replace(/[^a-z0-9]/g, '');
-        nameEl.value = `voai_${slugVer}_${chosenSpk}`;
+      if (document.getElementById('v-prov')?.value === 'voai') {
+        if (chosenSpk && dispEl && (!dispEl.value || dispEl.value.startsWith('VoAI - '))) {
+          dispEl.value = `VoAI - ${chosenSpk} (${chosenVer})`;
+        }
+        if (chosenSpk && nameEl && (!nameEl.value || nameEl.value.startsWith('voai_'))) {
+          const slugVer = chosenVer.toLowerCase().replace(/[^a-z0-9]/g, '');
+          nameEl.value = `voai_${slugVer}_${chosenSpk}`;
+        }
       }
     }
 
@@ -7595,7 +7673,9 @@
           customOpt.textContent = '✨ Custom Speaker Name (手動輸入配音員名稱)';
           if (curVal === '__custom__') customOpt.selected = true;
           spkSel.appendChild(customOpt);
-          onVoAIVersionOrSpeakerChange();
+          if (document.getElementById('v-prov')?.value === 'voai') {
+            onVoAIVersionOrSpeakerChange();
+          }
         }
       } catch (e) {
         console.warn("Could not fetch VoAI speakers:", e);
@@ -7603,7 +7683,9 @@
     }
 
     async function handleVoiceProviderChange() {
-      const prov = document.getElementById('v-prov').value;
+      const provEl = document.getElementById('v-prov');
+      if (!provEl) return;
+      const prov = provEl.value;
       const bmBox = document.getElementById('v-bluemagpie-container');
       const mossBox = document.getElementById('v-moss-container');
       const elevenBox = document.getElementById('v-elevenlabs-container');
@@ -7611,53 +7693,60 @@
       const edgeBox = document.getElementById('v-edge-container');
       const refBox = document.getElementById('v-ref-audio-group');
       const hintBox = document.getElementById('v-ref-hint');
-      if (edgeBox) edgeBox.style.display = (prov === 'edge') ? 'block' : 'none';
-      if (mossBox) mossBox.style.display = (prov === 'moss_tts') ? 'block' : 'none';
+      const nameEl = document.getElementById('v-name');
+      const dispEl = document.getElementById('v-disp');
 
-      if (prov === 'bluemagpie') {
-        if (bmBox) bmBox.style.display = 'block';
-        if (elevenBox) elevenBox.style.display = 'none';
-        if (voaiBox) voaiBox.style.display = 'none';
-        if (refBox) refBox.style.display = 'block';
-        if (hintBox) hintBox.style.display = 'block';
-      } else if (prov === 'moss_tts') {
-        if (bmBox) bmBox.style.display = 'none';
-        if (elevenBox) elevenBox.style.display = 'none';
-        if (voaiBox) voaiBox.style.display = 'none';
-        if (refBox) refBox.style.display = 'block';
-        if (hintBox) hintBox.style.display = 'block';
+      const cloneProviders = ['bluemagpie', 'moss_tts', 'cosyvoice', 'ming_tts', 'http_clone'];
+      const needsClip = cloneProviders.includes(prov);
+
+      // Clear stale auto-filled names/placeholders when switching away from VoAI or ElevenLabs
+      if (prov !== 'voai') {
+        if (nameEl && nameEl.value.startsWith('voai_')) nameEl.value = '';
+        if (dispEl && dispEl.value.startsWith('VoAI - ')) dispEl.value = '';
+      }
+      if (prov !== 'elevenlabs') {
+        if (nameEl && nameEl.value.startsWith('eleven_')) nameEl.value = '';
+        if (dispEl && (dispEl.value.startsWith('ElevenLabs - ') || dispEl.value.startsWith('My Custom ElevenLabs Voice'))) dispEl.value = '';
+        if (nameEl) nameEl.placeholder = 'e.g. my_cloned_voice';
+        if (dispEl) dispEl.placeholder = 'e.g. My Studio Voice';
+      }
+
+      if (bmBox) bmBox.style.display = (prov === 'bluemagpie') ? 'block' : 'none';
+      if (mossBox) mossBox.style.display = (prov === 'moss_tts') ? 'block' : 'none';
+      if (elevenBox) elevenBox.style.display = (prov === 'elevenlabs') ? 'block' : 'none';
+      if (voaiBox) voaiBox.style.display = (prov === 'voai') ? 'block' : 'none';
+      if (edgeBox) edgeBox.style.display = (prov === 'edge') ? 'block' : 'none';
+      if (refBox) refBox.style.display = needsClip ? 'block' : 'none';
+
+      const hintMessages = {
+        bluemagpie: '* For BlueMagpie-TTS cloning: upload 3–15 seconds of clear speech (no background noise or music).',
+        moss_tts: '* For MOSS-TTS cloning: upload 3–30 seconds of clear speech (WAV/MP3/M4A/MP4), or leave empty for direct synthesis.',
+        cosyvoice: '* For CosyVoice 2 zero-shot cloning: upload 3–15 seconds of clear speech (required).',
+        ming_tts: '* For Ming-3.0 TTS cloning: optionally upload 3–15 seconds of clear speech.',
+        http_clone: '* For Local Voice Clone Server (F5 / XTTS / GPT-SoVITS): upload 3–15 seconds of clear speech.',
+        sapi: '* Uses built-in Windows SAPI local speech synthesis (no audio clip upload required).'
+      };
+      if (hintBox) {
+        if (hintMessages[prov]) {
+          hintBox.textContent = hintMessages[prov];
+          hintBox.style.display = 'block';
+        } else {
+          hintBox.style.display = 'none';
+        }
+      }
+
+      const refTextBox = document.getElementById('v-ref-text-group');
+      if (refTextBox) refTextBox.style.display = needsClip ? 'block' : 'none';
+
+      if (prov === 'moss_tts') {
         checkMossTtsStatus();
       } else if (prov === 'elevenlabs') {
-        if (bmBox) bmBox.style.display = 'none';
-        if (elevenBox) elevenBox.style.display = 'block';
-        if (voaiBox) voaiBox.style.display = 'none';
-        if (refBox) refBox.style.display = 'none';
-        if (hintBox) hintBox.style.display = 'none';
         await loadElevenLabsVoices();
-        handleElevenVoiceSelect();
+        if (provEl.value === 'elevenlabs') handleElevenVoiceSelect();
       } else if (prov === 'voai') {
-        if (bmBox) bmBox.style.display = 'none';
-        if (elevenBox) elevenBox.style.display = 'none';
-        if (voaiBox) voaiBox.style.display = 'block';
-        if (refBox) refBox.style.display = 'none';
-        if (hintBox) hintBox.style.display = 'none';
         await loadVoAISpeakers();
-        onVoAIVersionOrSpeakerChange();
-      } else if (prov === 'edge') {
-        if (bmBox) bmBox.style.display = 'none';
-        if (elevenBox) elevenBox.style.display = 'none';
-        if (voaiBox) voaiBox.style.display = 'none';
-        if (refBox) refBox.style.display = 'none';
-        if (hintBox) hintBox.style.display = 'none';
-      } else {
-        if (bmBox) bmBox.style.display = 'none';
-        if (elevenBox) elevenBox.style.display = 'none';
-        if (voaiBox) voaiBox.style.display = 'none';
-        if (refBox) refBox.style.display = 'block';
-        if (hintBox) hintBox.style.display = 'block';
+        if (provEl.value === 'voai') onVoAIVersionOrSpeakerChange();
       }
-      const refTextBox = document.getElementById('v-ref-text-group');
-      if (refTextBox) refTextBox.style.display = ['cosyvoice', 'bluemagpie', 'moss_tts', 'ming_tts', 'http_clone'].includes(prov) ? 'block' : 'none';
     }
 
     async function loadElevenLabsVoices() {
@@ -7702,7 +7791,9 @@
             } else {
               sel.value = '__custom__';
             }
-            handleElevenVoiceSelect();
+            if (document.getElementById('v-prov')?.value === 'elevenlabs') {
+              handleElevenVoiceSelect();
+            }
           }
         }
       } catch (e) {
@@ -7843,6 +7934,7 @@
         const infoEl = document.getElementById('v-file-info');
         if (infoEl) infoEl.textContent = '';
         loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
         await loadVoiceProfiles();
         if (prov === 'cosyvoice' && !refText && created && created.name) {
           showToast(`✓ Profile "${created.name}" created. Auto-transcribing your clip…`);
@@ -7940,6 +8032,7 @@
       if (!confirm("Are you sure you want to delete profile " + vName + "?")) return;
       await apiRequest('/api/voices/' + vName, { method: 'DELETE' });
       loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
       loadVoiceProfiles();
     }
 
@@ -21954,6 +22047,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       loadApiCredits();
       loadStatus();
       loadVoices();
+      if (document.getElementById('v-prov')) handleVoiceProviderChange();
       loadMusicTracks();
       loadAvatars();
       loadImageModels();

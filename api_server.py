@@ -7537,29 +7537,37 @@ app.mount("/remotion-public", StaticFiles(directory=str(REMOTION_PUBLIC_DIR)), n
 # Serve static web interface
 UI_DIR = ROOT / "ui"
 if UI_DIR.exists():
+    _NO_CACHE_HEADERS = {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0",
+    }
+
+    def _no_cache_ui_file(filename: str, media_type: str) -> FileResponse:
+        return FileResponse(str(UI_DIR / filename), media_type=media_type, headers=_NO_CACHE_HEADERS)
+
     @app.get("/")
     def serve_index_page():
-        index_file = UI_DIR / "index.html"
-        return FileResponse(
-            str(index_file),
-            media_type="text/html",
-            headers={
-                "Cache-Control": "no-cache, no-store, must-revalidate",
-                "Pragma": "no-cache",
-                "Expires": "0",
-            }
-        )
+        return _no_cache_ui_file("index.html", "text/html")
 
     @app.get("/app.js")
     def serve_app_js():
-        return FileResponse(
-            str(UI_DIR / "app.js"),
-            media_type="application/javascript",
-            headers={
-                "Cache-Control": "no-cache, no-store, must-revalidate",
-                "Pragma": "no-cache",
-                "Expires": "0",
-            }
-        )
+        return _no_cache_ui_file("app.js", "application/javascript")
+
+    @app.get("/events.js")
+    def serve_events_js():
+        return _no_cache_ui_file("events.js", "application/javascript")
+
+    @app.get("/api.js")
+    def serve_api_js():
+        return _no_cache_ui_file("api.js", "application/javascript")
+
+    @app.get("/remotion_console.js")
+    def serve_remotion_console_js():
+        return _no_cache_ui_file("remotion_console.js", "application/javascript")
+
+    @app.get("/styles.css")
+    def serve_styles_css():
+        return _no_cache_ui_file("styles.css", "text/css")
 
     app.mount("/", StaticFiles(directory=str(UI_DIR), html=True), name="ui")

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Local-First AI Video Creator</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=20261214_voices_v1">
 </head>
 <body>
   <header>
@@ -1830,85 +1830,12 @@
 
   <!-- TAB: VOICES -->
   <div id="tab-voices" class="tab-content">
-    <div class="card">
+    <div class="card" id="voice-add-card">
       <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <span>Voice Profiles (Voice Cloning & TTS)</span>
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <button type="button" class="btn-sec" data-ui-click="static_117" id="btn-batch-samples" style="background: rgba(2, 132, 199, 0.15); border: 1px solid #0284c7; color: #38bdf8; font-size: 12px; font-weight: 700; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;" title="批次生成全部尚未具備試聽檔的 VoAI 聲優樣本音訊">
-            🎵 批次生成全部試聽樣本 (Batch Generate Samples)
-          </button>
-          <button type="button" class="btn-primary" data-ui-click="static_118" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; font-size: 12px; font-weight: 700; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;" title="從 https://app.voai.ai/actors 同步全部 75 位台灣聲優角色庫">
-            ⚡ 同步 VoAI 全部 75 位聲優庫 (Sync All VoAI Actors)
-          </button>
-        </div>
+        <span>➕ Add New / Custom Voice Profile</span>
+        <button type="button" class="btn-sec" id="btn-toggle-add-voice" onclick="toggleAddVoiceCard()" style="font-size:12px; padding:5px 10px;">▲ Hide Form</button>
       </div>
-
-      <!-- Voice Sort & Filter Toolbar -->
-      <div id="voice-profiles-toolbar" style="background:#070d18; border:1px solid #1e293b; border-radius:var(--radius); padding:12px 16px; margin:14px 0 16px; display:flex; flex-direction:column; gap:12px;">
-        <!-- Row 1: Sort Controls & Quick Sort Buttons -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <!-- Left: Sort By selector + Quick Sort Pills -->
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span style="font-size:12px; font-weight:700; color:#38bdf8; display:flex; align-items:center; gap:4px;">
-                <span>🔃 排序 (Sort):</span>
-              </span>
-              <select id="voice-sort-by" onchange="onVoiceSortFilterChange()" style="padding:6px 12px; font-size:12px; font-weight:600; background:#0b1324; border:1px solid #0284c7; border-radius:6px; color:#38bdf8; cursor:pointer;">
-                <option value="default" selected>預設排序 (Default)</option>
-                <option value="age_asc">年齡：由幼至長 👶 ➔ 👴 (Age: Youngest → Oldest)</option>
-                <option value="age_desc">年齡：由長至幼 👴 ➔ 👶 (Age: Oldest → Youngest)</option>
-                <option value="gender_female">性別：女性優先 ♀ (Gender: Female first)</option>
-                <option value="gender_male">性別：男性優先 ♂ (Gender: Male first)</option>
-                <option value="gender_female_age">性別(女聲優先) + 年齡由幼至長 (Female + Youngest)</option>
-                <option value="gender_male_age">性別(男聲優先) + 年齡由幼至長 (Male + Youngest)</option>
-                <option value="name_asc">名稱：A 到 Z (Name: A → Z)</option>
-              </select>
-            </div>
-
-            <!-- Quick Sort Quick-Click Pills -->
-            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('age_asc')" id="btn-sort-age-asc" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#cbd5e1;" title="以年齡由幼至長排序">👶 年齡 ↑</button>
-              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('age_desc')" id="btn-sort-age-desc" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#cbd5e1;" title="以年齡由長至幼排序">👴 年齡 ↓</button>
-              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('gender_female')" id="btn-sort-gender-female" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#f472b6;" title="女聲優先排列">♀ 女聲優先</button>
-              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('gender_male')" id="btn-sort-gender-male" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#60a5fa;" title="男聲優先排列">♂ 男聲優先</button>
-              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('default')" id="btn-sort-default" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#94a3b8;" title="恢復預設排序">預設</button>
-            </div>
-          </div>
-
-          <!-- Right: Search Box & Voice Count Badge -->
-          <div style="display:flex; align-items:center; gap:10px; flex:1; justify-content:flex-end; min-width:240px;">
-            <input type="text" id="voice-search-input" oninput="onVoiceSortFilterChange()" placeholder="🔍 搜尋聲優、音色名稱或風格..." style="padding:6px 12px; font-size:12px; background:#040914; border:1px solid #334155; border-radius:6px; color:#fff; width:100%; max-width:260px;">
-            <span id="voice-count-badge" style="font-size:12px; color:#38bdf8; font-weight:700; background:rgba(2,132,199,0.15); border:1px solid #0284c7; padding:4px 10px; border-radius:14px; white-space:nowrap;">87 位音色</span>
-          </div>
-        </div>
-
-        <!-- Row 2: Filter by Gender & Filter by Age Group -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:11px; font-weight:700; color:#94a3b8;">性別篩選 (Gender Filter):</span>
-            <div id="voice-gender-filter-pills" style="display:flex; gap:5px;">
-              <button type="button" class="btn-sec voice-gender-pill" onclick="setVoiceGenderFilter('all')" data-gender="all" style="padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px; background:#1e3a8a; border:1px solid #3b82f6; color:#93c5fd;">全部</button>
-              <button type="button" class="btn-sec voice-gender-pill" onclick="setVoiceGenderFilter('female')" data-gender="female" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#f472b6;">♀ 女聲</button>
-              <button type="button" class="btn-sec voice-gender-pill" onclick="setVoiceGenderFilter('male')" data-gender="male" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#60a5fa;">♂ 男聲</button>
-            </div>
-          </div>
-
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:11px; font-weight:700; color:#94a3b8;">年齡層篩選 (Age Group):</span>
-            <select id="voice-age-group-filter" onchange="onVoiceSortFilterChange()" style="padding:4px 8px; font-size:11px; background:#040914; border:1px solid #334155; border-radius:6px; color:#cbd5e1; cursor:pointer;">
-              <option value="all" selected>全部年齡 (All Ages)</option>
-              <option value="child">👶 兒童少年 (&lt; 18歲)</option>
-              <option value="young">🧑 青年 (18–35歲)</option>
-              <option value="middle">👩‍💼 中年 (36–55歲)</option>
-              <option value="senior">🧓 熟齡長者 (&gt; 55歲)</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div id="voice-profiles-list"></div>
-      <hr style="border: 0; border-top: 1px solid var(--card-border); margin: 20px 0;">
-      <div class="card-title">Add New Voice Profile</div>
+      <div id="voice-add-card-body">
       <div class="form-grid">
         <div class="form-group">
           <label>Profile Name (folder id)</label>
@@ -1952,7 +1879,7 @@
         </div>
       </div>
 
-      <div class="form-group" id="v-ref-text-group" style="display:none;">
+      <div class="form-group" id="v-ref-text-group" style="display:block;">
         <label style="display:flex; justify-content:space-between; align-items:center;">
           <span>What you say in the clip (transcript)</span>
           <span style="font-size:11px; color:var(--text-muted);">Optional — leave empty to auto-transcribe after upload</span>
@@ -2245,7 +2172,98 @@
       <div id="v-ref-hint" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
         * For BlueMagpie-TTS cloning: upload 3-10 seconds of clear speech (no background noise or music).
       </div>
-      <button data-ui-click="static_136">Upload & Create Voice Profile</button>
+      <button type="button" id="btn-create-voice" class="btn-primary" data-ui-click="static_136">⬆️ Upload &amp; Create Voice Profile</button>
+      </div>
+    </div>
+
+    <div class="card" id="voice-library-card">
+      <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <span>Voice Profiles (Voice Cloning & TTS)</span>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button type="button" class="btn-sec" data-ui-click="static_117" id="btn-batch-samples" style="background: rgba(2, 132, 199, 0.15); border: 1px solid #0284c7; color: #38bdf8; font-size: 12px; font-weight: 700; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;" title="批次生成全部尚未具備試聽檔的 VoAI 聲優樣本音訊">
+            🎵 批次生成全部試聽樣本 (Batch Generate Samples)
+          </button>
+          <button type="button" class="btn-primary" data-ui-click="static_118" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; font-size: 12px; font-weight: 700; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;" title="從 https://app.voai.ai/actors 同步全部 75 位台灣聲優角色庫">
+            ⚡ 同步 VoAI 全部 75 位聲優庫 (Sync All VoAI Actors)
+          </button>
+        </div>
+      </div>
+
+      <!-- Voice Sort & Filter Toolbar -->
+      <div id="voice-profiles-toolbar" style="background:#070d18; border:1px solid #1e293b; border-radius:var(--radius); padding:12px 16px; margin:14px 0 16px; display:flex; flex-direction:column; gap:12px;">
+        <!-- Row 1: Sort Controls & Quick Sort Buttons -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <!-- Left: Sort By selector + Quick Sort Pills -->
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:12px; font-weight:700; color:#38bdf8; display:flex; align-items:center; gap:4px;">
+                <span>🔃 排序 (Sort):</span>
+              </span>
+              <select id="voice-sort-by" onchange="onVoiceSortFilterChange()" style="padding:6px 12px; font-size:12px; font-weight:600; background:#0b1324; border:1px solid #0284c7; border-radius:6px; color:#38bdf8; cursor:pointer;">
+                <option value="default" selected>預設排序 (Default)</option>
+                <option value="age_asc">年齡：由幼至長 👶 ➔ 👴 (Age: Youngest → Oldest)</option>
+                <option value="age_desc">年齡：由長至幼 👴 ➔ 👶 (Age: Oldest → Youngest)</option>
+                <option value="gender_female">性別：女性優先 ♀ (Gender: Female first)</option>
+                <option value="gender_male">性別：男性優先 ♂ (Gender: Male first)</option>
+                <option value="gender_female_age">性別(女聲優先) + 年齡由幼至長 (Female + Youngest)</option>
+                <option value="gender_male_age">性別(男聲優先) + 年齡由幼至長 (Male + Youngest)</option>
+                <option value="name_asc">名稱：A 到 Z (Name: A → Z)</option>
+              </select>
+            </div>
+
+            <!-- Quick Sort Quick-Click Pills -->
+            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('age_asc')" id="btn-sort-age-asc" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#cbd5e1;" title="以年齡由幼至長排序">👶 年齡 ↑</button>
+              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('age_desc')" id="btn-sort-age-desc" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#cbd5e1;" title="以年齡由長至幼排序">👴 年齡 ↓</button>
+              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('gender_female')" id="btn-sort-gender-female" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#f472b6;" title="女聲優先排列">♀ 女聲優先</button>
+              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('gender_male')" id="btn-sort-gender-male" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#60a5fa;" title="男聲優先排列">♂ 男聲優先</button>
+              <button type="button" class="btn-sec voice-sort-quick-btn" onclick="setVoiceSortMode('default')" id="btn-sort-default" style="padding:4px 9px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#94a3b8;" title="恢復預設排序">預設</button>
+            </div>
+          </div>
+
+          <!-- Right: Search Box & Voice Count Badge -->
+          <div style="display:flex; align-items:center; gap:10px; flex:1; justify-content:flex-end; min-width:240px;">
+            <input type="text" id="voice-search-input" oninput="onVoiceSortFilterChange()" placeholder="🔍 搜尋聲優、音色名稱或風格..." style="padding:6px 12px; font-size:12px; background:#040914; border:1px solid #334155; border-radius:6px; color:#fff; width:100%; max-width:260px;">
+            <span id="voice-count-badge" style="font-size:12px; color:#38bdf8; font-weight:700; background:rgba(2,132,199,0.15); border:1px solid #0284c7; padding:4px 10px; border-radius:14px; white-space:nowrap;">87 位音色</span>
+          </div>
+        </div>
+
+        <!-- Row 2: Filter by Gender, Provider & Age Group -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:700; color:#94a3b8;">性別篩選 (Gender Filter):</span>
+            <div id="voice-gender-filter-pills" style="display:flex; gap:5px;">
+              <button type="button" class="btn-sec voice-gender-pill" onclick="setVoiceGenderFilter('all')" data-gender="all" style="padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px; background:#1e3a8a; border:1px solid #3b82f6; color:#93c5fd;">全部</button>
+              <button type="button" class="btn-sec voice-gender-pill" onclick="setVoiceGenderFilter('female')" data-gender="female" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#f472b6;">♀ 女聲</button>
+              <button type="button" class="btn-sec voice-gender-pill" onclick="setVoiceGenderFilter('male')" data-gender="male" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#60a5fa;">♂ 男聲</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:700; color:#94a3b8;">來源篩選 (Provider):</span>
+            <div id="voice-provider-filter-pills" style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-sec voice-provider-pill" onclick="setVoiceProviderFilter('all')" data-provider="all" style="padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px; background:#1e3a8a; border:1px solid #3b82f6; color:#93c5fd;">全部 (All)</button>
+              <button type="button" class="btn-sec voice-provider-pill" onclick="setVoiceProviderFilter('custom')" data-provider="custom" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#6ee7b7;">🎤 Custom / Local Clones</button>
+              <button type="button" class="btn-sec voice-provider-pill" onclick="setVoiceProviderFilter('voai')" data-provider="voai" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#38bdf8;">🇹🇼 VoAI</button>
+              <button type="button" class="btn-sec voice-provider-pill" onclick="setVoiceProviderFilter('elevenlabs')" data-provider="elevenlabs" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#60a5fa;">⚡ ElevenLabs</button>
+              <button type="button" class="btn-sec voice-provider-pill" onclick="setVoiceProviderFilter('other')" data-provider="other" style="padding:3px 10px; font-size:11px; font-weight:600; border-radius:12px; background:#0b1324; border:1px solid #334155; color:#cbd5e1;">Edge / SAPI</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:700; color:#94a3b8;">年齡層篩選 (Age Group):</span>
+            <select id="voice-age-group-filter" onchange="onVoiceSortFilterChange()" style="padding:4px 8px; font-size:11px; background:#040914; border:1px solid #334155; border-radius:6px; color:#cbd5e1; cursor:pointer;">
+              <option value="all" selected>全部年齡 (All Ages)</option>
+              <option value="child">👶 兒童少年 (&lt; 18歲)</option>
+              <option value="young">🧑 青年 (18–35歲)</option>
+              <option value="middle">👩‍💼 中年 (36–55歲)</option>
+              <option value="senior">🧓 熟齡長者 (&gt; 55歲)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="voice-profiles-list"></div>
     </div>
   </div>
 
@@ -5399,9 +5417,9 @@
     </div>
   </div>
 
-  <script src="/api.js"></script>
-  <script src="/events.js?v=20261202_cheaper_image_v1"></script>
-  <script src="/app.js?v=20261202_cheaper_image_v1"></script>
+  <script src="/api.js?v=20261214_voices_v1"></script>
+  <script src="/events.js?v=20261214_voices_v1"></script>
+  <script src="/app.js?v=20261214_voices_v1"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
 
   <!-- Formula Manager Modal -->
