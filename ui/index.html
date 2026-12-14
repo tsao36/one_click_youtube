@@ -202,113 +202,299 @@
       <!-- Top Command Header -->
       <div class="rc-topbar">
         <div>
-          <div class="rc-eyebrow">REMOTION STUDIO 控制台 // GEMINI 4 NEON × TTS × AVATAR × YOUTUBE</div>
-          <h2 class="rc-heading">⚛️ Remotion 數據解說影片控制台</h2>
+          <div class="rc-eyebrow">REMOTION STAGE STUDIO 控制台 // GEMINI 4 NEON × TTS × LIP-SYNC × AMBIENT MUSIC</div>
+          <h2 class="rc-heading">⚛️ Remotion Stage Studio 影片控制台</h2>
+          <div class="rc-mode-pills">
+            <button type="button" id="rc-mode-data" class="rc-mode-pill active">📊 數據解說模式 (Data Journalism)</button>
+            <button type="button" id="rc-mode-dual" class="rc-mode-pill">🎤 雙人原片導覽模式 (Dual-Host MV)</button>
+          </div>
         </div>
         <div class="rc-topbar-actions">
           <span id="rc-project-id-badge" class="rc-pill-muted">Project: 未註冊</span>
           <button type="button" id="rc-btn-load-sample" class="btn-sec">📊 載入範例：全球軍費真相</button>
+          <button type="button" id="rc-btn-load-k21" class="btn-sec rc-k21-btn">🎵 載入範例：顏社 K21 Cypher</button>
           <button type="button" id="rc-btn-yt-upload-top" class="btn-primary rc-yt-btn">📺 上傳至 YouTube (Creator Studio)</button>
         </div>
       </div>
 
       <div id="rc-status-banner" class="rc-status-banner">
-        就緒：輸入主題、選擇參考影片風格、設定 TTS 旁白與虛擬講者，即可完全客製化並渲染 1080p Remotion 影片。
+        就緒：支援「數據解說」與「雙人原片導覽（K21 Cypher 同款）」雙模式，並整合工作區環境配樂庫與所有微調旋鈕。
       </div>
 
       <div class="rc-workspace-grid">
-        <!-- LEFT COLUMN: 5-STEP CONTROL DECK -->
+        <!-- LEFT COLUMN: CONTROL DECK -->
         <div class="rc-left-col">
-          <!-- STEP 1: TOPIC & GEMINI 4 NEON SCRIPT -->
+          <!-- DATA JOURNALISM STEPS 1 & 2 -->
+          <div id="rc-data-left-steps">
+            <!-- STEP 1: TOPIC & GEMINI 4 NEON SCRIPT -->
+            <section class="card rc-section">
+              <div class="rc-section-head">
+                <span class="rc-step-badge">STEP 01</span>
+                <h3>主題與 Gemini 4 Neon 腳本生成</h3>
+                <span class="rc-model-chip">Gemini 4 Neon</span>
+              </div>
+              <div class="rc-form-grid">
+                <label class="rc-span-2">影片主題 / Topic
+                  <input id="rc-topic" type="text" placeholder="例如：全球軍費真相：為什麼只看總金額會誤判世界局勢？" />
+                </label>
+                <label class="rc-span-2">影片標題 / Title（可留空自動生成）
+                  <input id="rc-title" type="text" placeholder="自訂影片主標題" />
+                </label>
+                <label>目標時長
+                  <select id="rc-duration">
+                    <option value="1">約 1 分鐘（精華）</option>
+                    <option value="3">約 3 分鐘（標準）</option>
+                    <option value="5" selected>約 5 分鐘（深度解析）</option>
+                    <option value="8">約 8 分鐘（專題紀錄）</option>
+                  </select>
+                </label>
+                <label>旁白語言
+                  <select id="rc-language">
+                    <option value="Traditional Chinese" selected>繁體中文（台灣）</option>
+                    <option value="English">English</option>
+                  </select>
+                </label>
+                <label class="rc-span-2">補充資料 / 指定數據來源（選填）
+                  <textarea id="rc-notes" rows="3" placeholder="貼上你想納入影片的數據、報告出處或論點方向..."></textarea>
+                </label>
+              </div>
+              <button type="button" id="rc-btn-gen-script" class="btn-primary rc-full-btn" style="margin-top:12px;">
+                ✨ 使用 Gemini 4 Neon 生成腳本與視覺分鏡
+              </button>
+            </section>
+
+            <!-- STEP 2: REFERENCE VIDEO STYLE -->
+            <section class="card rc-section">
+              <div class="rc-section-head">
+                <span class="rc-step-badge">STEP 02</span>
+                <h3>參考影片風格 (Reference Style)</h3>
+                <span id="rc-style-label-badge" class="rc-pill-accent">進壘點・暗黑數據戰情室</span>
+              </div>
+              <div class="rc-ref-url-row">
+                <input id="rc-ref-url" type="text" value="https://youtu.be/y3WGs8btCMY?si=tYp01daVBW_YM2AL" placeholder="貼上 YouTube 參考影片網址..." />
+                <button type="button" id="rc-btn-analyze-ref" class="btn-sec">🔍 分析風格</button>
+              </div>
+              <div id="rc-ref-analysis-result" class="rc-ref-analysis" style="display:none;"></div>
+              <div id="rc-style-preset-grid" class="rc-preset-grid"></div>
+              <div class="rc-color-row">
+                <label>畫布底色 <input id="rc-color-bg" type="color" value="#080B10" /></label>
+                <label>主訊號色 <input id="rc-color-primary" type="color" value="#F97316" /></label>
+                <label>輔助對照色 <input id="rc-color-secondary" type="color" value="#3B82F6" /></label>
+                <label>異常警示色 <input id="rc-color-danger" type="color" value="#EF4444" /></label>
+              </div>
+            </section>
+          </div>
+
+          <!-- DUAL-HOST STEPS 1 & 2 (SOURCE + BOTH HOSTS) -->
+          <div id="rc-dual-left-steps" style="display:none;">
+            <section class="card rc-section">
+              <div class="rc-section-head">
+                <span class="rc-step-badge">DUAL 01</span>
+                <h3>原片來源與主題文案</h3>
+                <span class="rc-pill-accent">K21 同款雙人導覽</span>
+              </div>
+              <div class="rc-form-grid">
+                <label class="rc-span-2">原片 YouTube 網址 (Source Video URL)
+                  <input id="rc-dual-source-url" type="text" value="https://www.youtube.com/watch?v=jFrJtmakn-M" placeholder="https://www.youtube.com/watch?v=..." />
+                </label>
+                <label class="rc-span-2">影片主標題 (Title)
+                  <input id="rc-dual-title" type="text" value="顏社《K21 Cypher：饒舌歌》全陣容導覽" />
+                </label>
+                <label class="rc-span-2">副標題 (Subtitle)
+                  <input id="rc-dual-subtitle" type="text" value="嘻哈小曹 × Kelly 帶你看懂 12 位饒舌歌手一鏡到底接力" />
+                </label>
+                <label>結尾 CTA 主標
+                  <input id="rc-dual-cta-headline" type="text" value="這 12 段裡面，哪一位最讓你驚豔？" />
+                </label>
+                <label>結尾 CTA 副標
+                  <input id="rc-dual-cta-subline" type="text" value="歡迎在留言區告訴嘻哈小曹和 Kelly！" />
+                </label>
+              </div>
+            </section>
+
+            <section class="card rc-section">
+              <div class="rc-section-head">
+                <span class="rc-step-badge">DUAL 02</span>
+                <h3>雙主持角色、頭像定格與配音聲線</h3>
+              </div>
+              <div class="rc-dual-hosts-grid">
+                <!-- Host A -->
+                <div class="rc-host-box" style="border-color:rgba(245,158,11,0.45);">
+                  <div class="rc-host-box-title" style="color:#FBBF24;">🎙️ 主持 A（導遊擔當）</div>
+                  <div class="rc-form-grid">
+                    <label>顯示名稱 <input id="rc-ha-name" type="text" value="嘻哈小曹" /></label>
+                    <label>代表色 <input id="rc-ha-accent" type="color" value="#F59E0B" /></label>
+                    <label class="rc-span-2">副標頭銜 <input id="rc-ha-subtitle" type="text" value="資深嘻哈聽眾 · 廠牌導遊" /></label>
+                    <label>虛擬人像 (Avatar)
+                      <select id="rc-ha-avatar"></select>
+                    </label>
+                    <label>靜態擷取秒數（留空用預設圖）
+                      <input id="rc-ha-still-sec" type="number" step="0.1" min="0" placeholder="預設 portrait.png" />
+                    </label>
+                    <label class="rc-span-2">TTS 聲線
+                      <div style="display:flex;gap:6px;margin-top:4px;">
+                        <select id="rc-ha-voice" style="flex:1;"></select>
+                        <button type="button" id="rc-ha-preview-voice" class="btn-sec">🔊</button>
+                      </div>
+                    </label>
+                    <label class="rc-span-2">語速 <span id="rc-ha-rate-val" class="rc-mono-val">1.08x</span>
+                      <input id="rc-ha-rate" type="range" min="0.85" max="1.30" step="0.01" value="1.08" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Host B -->
+                <div class="rc-host-box" style="border-color:rgba(251,113,133,0.45);">
+                  <div class="rc-host-box-title" style="color:#FB7185;">💬 主持 B（反應吐槽）</div>
+                  <div class="rc-form-grid">
+                    <label>顯示名稱 <input id="rc-hb-name" type="text" value="Kelly" /></label>
+                    <label>代表色 <input id="rc-hb-accent" type="color" value="#FB7185" /></label>
+                    <label class="rc-span-2">副標頭銜 <input id="rc-hb-subtitle" type="text" value="流行樂聽眾 · 好奇提問擔當" /></label>
+                    <label>虛擬人像 (Avatar)
+                      <select id="rc-hb-avatar"></select>
+                    </label>
+                    <label>靜態擷取秒數（例：3.5s 張眼笑）
+                      <input id="rc-hb-still-sec" type="number" step="0.1" min="0" value="3.5" placeholder="例：3.5" />
+                    </label>
+                    <label class="rc-span-2">TTS 聲線
+                      <div style="display:flex;gap:6px;margin-top:4px;">
+                        <select id="rc-hb-voice" style="flex:1;"></select>
+                        <button type="button" id="rc-hb-preview-voice" class="btn-sec">🔊</button>
+                      </div>
+                    </label>
+                    <label class="rc-span-2">語速 <span id="rc-hb-rate-val" class="rc-mono-val">1.08x</span>
+                      <input id="rc-hb-rate" type="range" min="0.85" max="1.30" step="0.01" value="1.08" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card rc-section">
+              <div class="rc-section-head">
+                <span class="rc-step-badge">DUAL 03</span>
+                <h3>AI 口型同步與快剪轉場旋鈕</h3>
+              </div>
+              <div class="rc-form-grid">
+                <label>口型同步範圍 (Lip-Sync Scope)
+                  <select id="rc-dual-lipsync-scope">
+                    <option value="intro_outro" selected>開場 + 結尾對談（推薦，節省額度）</option>
+                    <option value="intro_only">僅開場對談</option>
+                    <option value="all">全部 30 句對話</option>
+                    <option value="none">關閉口型（全程靜態照）</option>
+                  </select>
+                </label>
+                <label>口型引擎 (Lip-Sync Engine)
+                  <select id="rc-dual-lipsync-engine">
+                    <option value="kling_pro" selected>Kling AI Avatar Pro（最高畫質）</option>
+                    <option value="kling_std">Kling AI Avatar Standard</option>
+                    <option value="latentsync">LatentSync（底片驅動）</option>
+                    <option value="hedra">Hedra Character-2</option>
+                  </select>
+                </label>
+                <label>未說話／未口型時畫面
+                  <select id="rc-dual-idle-mode">
+                    <option value="still_photo" selected>純靜態照片 Still Photo（推薦）</option>
+                    <option value="base_video_loop">基礎影片微動態循環</option>
+                  </select>
+                </label>
+                <label>原片切入／切出模式
+                  <select id="rc-dual-cut-mode">
+                    <option value="razor_hard" selected>零延遲硬切 Razor Hard Cut（推薦）</option>
+                    <option value="smooth_fade">8 幀淡入淡出</option>
+                  </select>
+                </label>
+                <label>跳過原片片頭淡入（幀）
+                  <input id="rc-dual-head-trim" type="number" min="0" max="30" value="7" />
+                </label>
+                <label>裁除原片片尾淡出（幀）
+                  <input id="rc-dual-tail-trim" type="number" min="0" max="30" value="9" />
+                </label>
+                <label>切換回講解搶拍延遲（幀）
+                  <input id="rc-dual-comm-lead" type="number" min="0" max="20" value="0" />
+                </label>
+                <label>雙人接話間隔（幀）
+                  <input id="rc-dual-turn-gap" type="number" min="0" max="20" value="3" />
+                </label>
+                <label class="rc-span-2">原片片段音量 <span id="rc-dual-mv-vol-val" class="rc-mono-val">95%</span>
+                  <input id="rc-dual-mv-vol" type="range" min="0.2" max="1.1" step="0.05" value="0.95" />
+                </label>
+              </div>
+              <label class="rc-checkbox-row">
+                <input id="rc-dual-whoosh" type="checkbox" />
+                <span>原片切換時加入 Whoosh 轉場音效（硬切建議關閉）</span>
+              </label>
+            </section>
+          </div>
+
+          <!-- SHARED STEP 3: AMBIENT MUSIC SOUNDTRACK & VOICE -->
           <section class="card rc-section">
             <div class="rc-section-head">
-              <span class="rc-step-badge">STEP 01</span>
-              <h3>主題與 Gemini 4 Neon 腳本生成</h3>
-              <span class="rc-model-chip">Gemini 4 Neon</span>
+              <span class="rc-step-badge">AUDIO</span>
+              <h3>環境配樂音軌 (Ambient Music) 與混音平衡</h3>
+              <span class="rc-pill-muted">雙模式共用</span>
             </div>
             <div class="rc-form-grid">
-              <label class="rc-span-2">影片主題 / Topic
-                <input id="rc-topic" type="text" placeholder="例如：全球軍費真相：為什麼只看總金額會誤判世界局勢？" />
-              </label>
-              <label class="rc-span-2">影片標題 / Title（可留空自動生成）
-                <input id="rc-title" type="text" placeholder="自訂影片主標題" />
-              </label>
-              <label>目標時長
-                <select id="rc-duration">
-                  <option value="1">約 1 分鐘（精華）</option>
-                  <option value="3">約 3 分鐘（標準）</option>
-                  <option value="5" selected>約 5 分鐘（深度解析）</option>
-                  <option value="8">約 8 分鐘（專題紀錄）</option>
+              <label>配樂來源模式
+                <select id="rc-bgm-mode">
+                  <option value="ambient_library" selected>工作區環境配樂庫 (data/music)</option>
+                  <option value="mv_instrumental">擷取原片純音樂片段 (Dual-Host)</option>
+                  <option value="none">不使用背景配樂</option>
                 </select>
               </label>
-              <label>旁白語言
-                <select id="rc-language">
-                  <option value="Traditional Chinese" selected>繁體中文（台灣）</option>
-                  <option value="English">English</option>
+              <label>低通柔化濾波 (Vocals Clarity)
+                <select id="rc-bgm-lowpass">
+                  <option value="2200" selected>2200 Hz（溫暖人聲優先）</option>
+                  <option value="1600">1600 Hz（極度柔和底噪）</option>
+                  <option value="0">關閉濾波（原音色）</option>
                 </select>
               </label>
-              <label class="rc-span-2">補充資料 / 指定數據來源（選填）
-                <textarea id="rc-notes" rows="3" placeholder="貼上你想納入影片的數據、報告出處或論點方向..."></textarea>
-              </label>
-            </div>
-            <button type="button" id="rc-btn-gen-script" class="btn-primary rc-full-btn" style="margin-top:12px;">
-              ✨ 使用 Gemini 4 Neon 生成腳本與視覺分鏡
-            </button>
-          </section>
-
-          <!-- STEP 2: REFERENCE VIDEO STYLE -->
-          <section class="card rc-section">
-            <div class="rc-section-head">
-              <span class="rc-step-badge">STEP 02</span>
-              <h3>參考影片風格 (Reference Style)</h3>
-              <span id="rc-style-label-badge" class="rc-pill-accent">進壘點・暗黑數據戰情室</span>
-            </div>
-            <div class="rc-ref-url-row">
-              <input id="rc-ref-url" type="text" value="https://youtu.be/y3WGs8btCMY?si=tYp01daVBW_YM2AL" placeholder="貼上 YouTube 參考影片網址..." />
-              <button type="button" id="rc-btn-analyze-ref" class="btn-sec">🔍 分析風格</button>
-            </div>
-            <div id="rc-ref-analysis-result" class="rc-ref-analysis" style="display:none;"></div>
-            <div id="rc-style-preset-grid" class="rc-preset-grid"></div>
-            <div class="rc-color-row">
-              <label>畫布底色 <input id="rc-color-bg" type="color" value="#080B10" /></label>
-              <label>主訊號色 <input id="rc-color-primary" type="color" value="#F97316" /></label>
-              <label>輔助對照色 <input id="rc-color-secondary" type="color" value="#3B82F6" /></label>
-              <label>異常警示色 <input id="rc-color-danger" type="color" value="#EF4444" /></label>
-            </div>
-          </section>
-
-          <!-- STEP 3: EXISTING TTS VOICE OVER -->
-          <section class="card rc-section">
-            <div class="rc-section-head">
-              <span class="rc-step-badge">STEP 03</span>
-              <h3>TTS 旁白配音與時間軸</h3>
-            </div>
-            <div class="rc-form-grid">
-              <label class="rc-span-2">選擇聲音形象（現有 VoAI / Edge / 克隆聲音庫）
+              <label class="rc-span-2">選擇工作區配樂曲目 (Ambient Track)
                 <div style="display:flex;gap:8px;margin-top:5px;">
-                  <select id="rc-voice-select" style="flex:1;"></select>
-                  <button type="button" id="rc-btn-preview-voice" class="btn-sec">🔊 試聽</button>
+                  <select id="rc-bgm-track" style="flex:1;"></select>
+                  <button type="button" id="rc-btn-preview-bgm" class="btn-sec" title="試聽配樂">🔊 試聽</button>
+                  <button type="button" id="rc-btn-gen-ambient" class="btn-sec" title="使用 tools/generate_ambient_music.py 生成 5 首免費環境音軌">🎹 生成本地 Ambient</button>
                 </div>
               </label>
-              <label>語速 <span id="rc-speech-rate-val" class="rc-mono-val">1.05x</span>
-                <input id="rc-speech-rate" type="range" min="0.85" max="1.25" step="0.01" value="1.05" />
+              <div id="rc-mv-bgm-row" class="rc-form-grid rc-span-2" style="display:none;">
+                <label>原片配樂起點 (秒) <input id="rc-mv-bgm-start" type="number" step="0.5" min="0" value="22.0" /></label>
+                <label>原片配樂長度 (秒) <input id="rc-mv-bgm-dur" type="number" step="0.5" min="4" max="60" value="18.0" /></label>
+              </div>
+              <label>背景配樂音量 <span id="rc-bgm-volume-val" class="rc-mono-val">14%</span>
+                <input id="rc-bgm-volume" type="range" min="0" max="0.4" step="0.01" value="0.14" />
               </label>
-              <label>背景配樂音量 <span id="rc-bgm-volume-val" class="rc-mono-val">16%</span>
-                <input id="rc-bgm-volume" type="range" min="0" max="0.4" step="0.02" value="0.16" />
+              <label>配樂閃避漸變 (幀)
+                <input id="rc-bgm-duck-ramp" type="number" min="0" max="20" value="2" />
               </label>
             </div>
-            <label class="rc-checkbox-row">
-              <input id="rc-include-bgm" type="checkbox" checked />
-              <span>加入暗黑調查氛圍背景配樂（自動閃避人聲）與轉場音效</span>
-            </label>
-            <button type="button" id="rc-btn-gen-voice" class="btn-sec rc-full-btn" style="margin-top:10px;">
-              🎙️ 生成逐幕旁白音軌與同步字幕時間軸
-            </button>
+            <audio id="rc-bgm-audio-preview" controls style="width:100%;margin-top:10px;display:none;"></audio>
+
+            <!-- Data Journalism single-voice block -->
+            <div id="rc-data-voice-controls" style="margin-top:12px;border-top:1px solid #1e293b;padding-top:12px;">
+              <div class="rc-form-grid">
+                <label class="rc-span-2">單人旁白聲音（現有 VoAI / Edge / 克隆聲音庫）
+                  <div style="display:flex;gap:8px;margin-top:5px;">
+                    <select id="rc-voice-select" style="flex:1;"></select>
+                    <button type="button" id="rc-btn-preview-voice" class="btn-sec">🔊 試聽</button>
+                  </div>
+                </label>
+                <label class="rc-span-2">語速 <span id="rc-speech-rate-val" class="rc-mono-val">1.05x</span>
+                  <input id="rc-speech-rate" type="range" min="0.85" max="1.25" step="0.01" value="1.05" />
+                </label>
+              </div>
+              <label class="rc-checkbox-row">
+                <input id="rc-include-bgm" type="checkbox" checked />
+                <span>加入環境背景配樂（自動閃避人聲）與轉場音效</span>
+              </label>
+              <button type="button" id="rc-btn-gen-voice" class="btn-sec rc-full-btn" style="margin-top:10px;">
+                🎙️ 生成逐幕旁白音軌與同步字幕時間軸
+              </button>
+            </div>
             <audio id="rc-audio-preview" controls style="width:100%;margin-top:10px;display:none;"></audio>
           </section>
 
-          <!-- STEP 4: AVATAR PRESENTER -->
-          <section class="card rc-section">
+          <!-- STEP 4: DATA JOURNALISM AVATAR PRESENTER -->
+          <section id="rc-data-avatar-card" class="card rc-section">
             <div class="rc-section-head">
               <span class="rc-step-badge">STEP 04</span>
               <h3>虛擬講者 (Avatar Presenter)</h3>
@@ -348,11 +534,17 @@
           <!-- STEP 5: RENDER & YOUTUBE UPLOAD -->
           <section class="card rc-section rc-render-card">
             <div class="rc-section-head">
-              <span class="rc-step-badge">STEP 05</span>
-              <h3>渲染 1080p 影片與 YouTube 發佈</h3>
+              <span class="rc-step-badge">RENDER</span>
+              <h3>渲染 1080p 影片、縮圖與 YouTube 發佈</h3>
             </div>
             <button type="button" id="rc-btn-render" class="btn-primary rc-full-btn rc-render-btn">
               🎬 開始渲染 Remotion 影片 (1080p 30fps)
+            </button>
+            <button type="button" id="rc-btn-dual-render" class="btn-primary rc-full-btn rc-render-btn" style="display:none;">
+              🎬 開始渲染雙人原片導覽影片 (1080p 30fps)
+            </button>
+            <button type="button" id="rc-btn-dual-thumb" class="btn-sec rc-full-btn" style="display:none;margin-top:8px;border-color:#f59e0b;color:#fcd34d;">
+              🎨 生成 YouTube 嘻哈縮圖與章節文案
             </button>
             <div class="rc-progress-wrap">
               <div class="rc-progress-track">
@@ -384,7 +576,25 @@
             </div>
           </section>
 
-          <section class="card rc-section">
+          <!-- DUAL-HOST THUMBNAIL & YOUTUBE METADATA CARD -->
+          <section id="rc-dual-thumb-card" class="card rc-section" style="display:none;">
+            <div class="rc-section-head">
+              <h3>🎨 YouTube 嘻哈縮圖與文案</h3>
+              <a id="rc-dual-thumb-dl" href="#" download="k21_thumbnail.jpg" class="btn-sec" style="font-size:12px;padding:4px 10px;text-decoration:none;">⬇️ 下載 JPG</a>
+            </div>
+            <div class="rc-thumb-preview-wrap">
+              <img id="rc-dual-thumb-img" alt="YouTube Thumbnail" />
+              <div class="rc-thumb-meta-fields">
+                <label>建議標題 <input id="rc-dual-yt-title" type="text" readonly /></label>
+                <label>完整說明欄（含原片出處與章節）
+                  <textarea id="rc-dual-yt-desc" rows="6" readonly></textarea>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- DATA JOURNALISM STORYBOARD -->
+          <section id="rc-data-storyboard-card" class="card rc-section">
             <div class="rc-section-head">
               <h3>🧩 分鏡與數據內容編輯器</h3>
               <div style="display:flex;align-items:center;gap:10px;">
@@ -393,6 +603,18 @@
               </div>
             </div>
             <div id="rc-scenes-list" class="rc-scenes-list"></div>
+          </section>
+
+          <!-- DUAL-HOST MV + DIALOGUE STORYBOARD -->
+          <section id="rc-dual-storyboard-card" class="card rc-section" style="display:none;">
+            <div class="rc-section-head">
+              <h3>🎬 雙人原片片段與逐句腳本編輯器</h3>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="rc-dual-section-count" class="rc-pill-accent">0 個段落</span>
+                <button type="button" id="rc-btn-add-dual-section" class="btn-sec">+ 新增段落</button>
+              </div>
+            </div>
+            <div id="rc-dual-sections-list" class="rc-scenes-list"></div>
           </section>
         </div>
       </div>

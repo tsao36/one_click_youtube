@@ -1,11 +1,14 @@
-/* Remotion Studio 控制台 (Creator Control Center) */
+/* Remotion Stage Studio 控制台 (Data Journalism + Dual-Host MV Commentary + Ambient Music) */
 (function () {
   const state = {
     initialized: false,
+    mode: "data", // "data" | "dual"
     presets: [],
     sampleProject: null,
     voices: [],
     avatars: [],
+    musicTracks: [],
+    musicCategories: {},
     selectedPresetId: "jinleidian_dark",
     style: {
       bg: "#080B10",
@@ -22,7 +25,11 @@
       narrationSrc: "",
       narrationUrl: "",
       bgmSrc: "military-spending/bgm.mp3",
-      bgmVolume: 0.16,
+      bgmMode: "ambient_library",
+      bgmTrack: "",
+      bgmVolume: 0.14,
+      bgmLowpassHz: 2200,
+      duckRampFrames: 2,
       whooshSrc: "military-spending/whoosh.mp3",
       totalDurationSec: 0,
     },
@@ -35,6 +42,14 @@
       shape: "circle",
       fullscreenSec: 6,
       pipSec: 8,
+    },
+    dualHost: {
+      source_url: "https://www.youtube.com/watch?v=jFrJtmakn-M",
+      title: "顏社《K21 Cypher：饒舌歌》全陣容導覽",
+      subtitle: "嘻哈小曹 × Kelly 帶你看懂 12 位饒舌歌手一鏡到底接力",
+      cta_headline: "這 12 段裡面，哪一位最讓你驚豔？",
+      cta_subline: "歡迎在留言區告訴嘻哈小曹和 Kelly！",
+      sections: [],
     },
     currentProjectId: null,
     currentJobId: null,
@@ -88,6 +103,26 @@
     return data;
   }
 
+  function setStudioMode(mode) {
+    state.mode = mode === "dual" ? "dual" : "data";
+    const isDual = state.mode === "dual";
+
+    $("rc-mode-data")?.classList.toggle("active", !isDual);
+    $("rc-mode-dual")?.classList.toggle("active", isDual);
+
+    if ($("rc-data-left-steps")) $("rc-data-left-steps").style.display = isDual ? "none" : "block";
+    if ($("rc-data-voice-controls")) $("rc-data-voice-controls").style.display = isDual ? "none" : "block";
+    if ($("rc-data-avatar-card")) $("rc-data-avatar-card").style.display = isDual ? "none" : "block";
+    if ($("rc-data-storyboard-card")) $("rc-data-storyboard-card").style.display = isDual ? "none" : "block";
+
+    if ($("rc-dual-left-steps")) $("rc-dual-left-steps").style.display = isDual ? "block" : "none";
+    if ($("rc-dual-storyboard-card")) $("rc-dual-storyboard-card").style.display = isDual ? "block" : "none";
+
+    if ($("rc-btn-render")) $("rc-btn-render").style.display = isDual ? "none" : "block";
+    if ($("rc-btn-dual-render")) $("rc-btn-dual-render").style.display = isDual ? "block" : "none";
+    if ($("rc-btn-dual-thumb")) $("rc-btn-dual-thumb").style.display = isDual ? "block" : "none";
+  }
+
   function syncStyleInputs() {
     if ($("rc-color-bg")) $("rc-color-bg").value = state.style.bg || "#080B10";
     if ($("rc-color-primary")) $("rc-color-primary").value = state.style.primaryAccent || "#F97316";
@@ -138,23 +173,82 @@
   }
 
   function renderVoicesSelect() {
-    const sel = $("rc-voice-select");
+    const buildOpts = (defaultName) => {
+      if (!state.voices.length) {
+        return `<option value="${escapeHtml(defaultName)}">${escapeHtml(defaultName)} (預設)</option>`;
+      }
+      return state.voices
+        .map((v) => {
+          const name = v.name || v.voice || "";
+          const label = v.display_name || name;
+          const selected = name === defaultName ? "selected" : "";
+          return `<option value="${escapeHtml(name)}" ${selected}>${escapeHtml(label)}</option>`;
+        })
+        .join("");
+    };
+
+    if ($("rc-voice-select")) $("rc-voice-select").innerHTML = buildOpts("voai_于廷");
+    if ($("rc-ha-voice")) $("rc-ha-voice").innerHTML = buildOpts("voai_明達");
+    if ($("rc-hb-voice")) $("rc-hb-voice").innerHTML = buildOpts("voai_若帆");
+  }
+
+  function renderMusicTrackSelect(preferredTrack = "") {
+    const sel = $("rc-bgm-track");
     if (!sel) return;
-    if (!state.voices.length) {
-      sel.innerHTML = `<option value="voai_于廷">VoAI - 于廷 (預設)</option>`;
+    if (!state.musicTracks.length) {
+      sel.innerHTML = `<option value="">尚未找到環境配樂（點擊右側「生成本地 Ambient」）</option>`;
       return;
     }
-    sel.innerHTML = state.voices
-      .map((v) => {
-        const name = v.name || v.voice || "";
-        const label = v.display_name || name;
-        const selected = name === "voai_于廷" ? "selected" : "";
-        return `<option value="${escapeHtml(name)}" ${selected}>${escapeHtml(label)}</option>`;
-      })
-      .join("");
+    const grouped = {};
+    state.musicTracks.forEach((t) => {
+      const cat = t.category || "custom";
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(t);
+    });
+    const prev = preferredTrack || sel.value || state.audio.bgmTrack;
+    let html = `<option value="">-- 使用系統預設配樂 --</option>`;
+    Object.keys(grouped)
+      .sort()
+      .forEach((cat) => {
+        const catLabel = state.musicCategories?.[cat]?.label || cat.toUpperCase();
+        html += `<optgroup label="${escapeHtml(catLabel)}">`;
+        grouped[cat].forEach((t) => {
+          const val = t.filename || t.id;
+          const selAttr = val === prev ? "selected" : "";
+          html += `<option value="${escapeHtml(val)}" ${selAttr}>${escapeHtml(t.name || val)} (${t.size_mb || "?"} MB)</option>`;
+        });
+        html += `</optgroup>`;
+      });
+    sel.innerHTML = html;
+    if (prev) sel.value = prev;
+  }
+
+  function syncBgmModeUi() {
+    const mode = $("rc-bgm-mode")?.value || "ambient_library";
+    state.audio.bgmMode = mode;
+    if ($("rc-mv-bgm-row")) {
+      $("rc-mv-bgm-row").style.display = mode === "mv_instrumental" ? "grid" : "none";
+    }
+  }
+
+  function renderDualHostAvatarSelects() {
+    const buildAvOpts = (defaultName) => {
+      if (!state.avatars.length) {
+        return `<option value="${escapeHtml(defaultName)}">${escapeHtml(defaultName)}</option>`;
+      }
+      return state.avatars
+        .map((a) => {
+          const sel = a.name === defaultName ? "selected" : "";
+          return `<option value="${escapeHtml(a.name)}" ${sel}>${escapeHtml(a.display_name || a.name)} (${escapeHtml(a.name)})</option>`;
+        })
+        .join("");
+    };
+    if ($("rc-ha-avatar")) $("rc-ha-avatar").innerHTML = buildAvOpts("nerd_tsao");
+    if ($("rc-hb-avatar")) $("rc-hb-avatar").innerHTML = buildAvOpts("colllege_girl");
   }
 
   function renderAvatarsPicker() {
+    renderDualHostAvatarSelects();
     const grid = $("rc-avatar-grid");
     if (!grid) return;
     if (!state.avatars.length) {
@@ -206,10 +300,7 @@
         sel.value = match.value;
         state.voiceDirty = true;
       }
-      setStatus(
-        `已自動連動虛擬講者「${avatarObj.display_name || avatarObj.name}」的綁定聲音：${match.textContent}`,
-        "ok"
-      );
+      setStatus(`已自動連動虛擬講者「${avatarObj.display_name || avatarObj.name}」的綁定聲音：${match.textContent}`, "ok");
     }
   }
 
@@ -224,7 +315,7 @@
         <div class="rc-empty-scenes">
           <div style="font-size:28px;margin-bottom:8px;">🎬</div>
           <div style="font-weight:700;color:#e2e8f0;margin-bottom:4px;">尚未建立分鏡腳本</div>
-          <div style="font-size:13px;color:#94a3b8;">在左側輸入主題並點擊「✨ 使用 Gemini Neon 生成腳本」，或點擊上方「📊 載入範例：全球軍費真相」。</div>
+          <div style="font-size:13px;color:#94a3b8;">在左側輸入主題並點擊「✨ 使用 Gemini 4 Neon 生成腳本」，或點擊上方「📊 載入範例：全球軍費真相」。</div>
         </div>
       `;
       return;
@@ -309,12 +400,8 @@
             }
           } else {
             state.scenes[idx][field] = input.value;
-            if (field === "narration") {
-              state.voiceDirty = true;
-            }
-            if (field === "accentColor") {
-              card.style.borderLeftColor = input.value;
-            }
+            if (field === "narration") state.voiceDirty = true;
+            if (field === "accentColor") card.style.borderLeftColor = input.value;
           }
         });
       });
@@ -323,18 +410,176 @@
         btn.addEventListener("click", () => {
           const act = btn.getAttribute("data-action");
           if (act === "up" && idx > 0) {
-            const tmp = state.scenes[idx - 1];
-            state.scenes[idx - 1] = state.scenes[idx];
-            state.scenes[idx] = tmp;
+            [state.scenes[idx - 1], state.scenes[idx]] = [state.scenes[idx], state.scenes[idx - 1]];
             renderScenesEditor();
           } else if (act === "down" && idx < state.scenes.length - 1) {
-            const tmp = state.scenes[idx + 1];
-            state.scenes[idx + 1] = state.scenes[idx];
-            state.scenes[idx] = tmp;
+            [state.scenes[idx + 1], state.scenes[idx]] = [state.scenes[idx], state.scenes[idx + 1]];
             renderScenesEditor();
           } else if (act === "delete") {
             state.scenes.splice(idx, 1);
             renderScenesEditor();
+          }
+        });
+      });
+    });
+  }
+
+  function renderDualSectionsEditor() {
+    const container = $("rc-dual-sections-list");
+    const countBadge = $("rc-dual-section-count");
+    const secs = state.dualHost.sections || [];
+    if (countBadge) countBadge.textContent = `${secs.length} 個段落`;
+    if (!container) return;
+
+    if (!secs.length) {
+      container.innerHTML = `
+        <div class="rc-empty-scenes">
+          <div style="font-size:28px;margin-bottom:8px;">🎤</div>
+          <div style="font-weight:700;color:#e2e8f0;margin-bottom:4px;">尚未載入雙人導覽段落</div>
+          <div style="font-size:13px;color:#94a3b8;">點擊上方「🎵 載入範例：顏社 K21 Cypher」載入完整 14 段原片時間軸與 30 句對談腳本。</div>
+        </div>
+      `;
+      return;
+    }
+
+    const hostAName = $("rc-ha-name")?.value || "嘻哈小曹";
+    const hostBName = $("rc-hb-name")?.value || "Kelly";
+
+    container.innerHTML = secs
+      .map((sec, sIdx) => {
+        const isMv = sec.kind === "mv_and_commentary";
+        const accent = sec.artist?.accent || "#F59E0B";
+        const mvTimingHtml = isMv
+          ? `
+            <div class="rc-scene-meta-row">
+              <label>原片起點 (秒)
+                <input type="number" step="0.1" min="0" data-sfield="clip_start_sec" value="${sec.clip_start_sec ?? 0}" />
+              </label>
+              <label>原片長度 (秒)
+                <input type="number" step="0.1" min="1" data-sfield="clip_dur_sec" value="${sec.clip_dur_sec ?? 6}" />
+              </label>
+              <label>人物定格秒數 (Photo)
+                <input type="number" step="0.1" min="0" data-sfield="photo_sec" value="${sec.photo_sec ?? ""}" placeholder="無" />
+              </label>
+              <label>卡片色調
+                <input type="color" data-afield="accent" value="${escapeHtml(accent)}" />
+              </label>
+            </div>
+            ${
+              sec.artist
+                ? `<div class="rc-scene-callout-grid" style="margin-bottom:8px;">
+                    <label>歌手名稱 <input type="text" data-afield="nameZh" value="${escapeHtml(sec.artist.nameZh || "")}" /></label>
+                    <label>英文 / 稱號 <input type="text" data-afield="nameEn" value="${escapeHtml(sec.artist.nameEn || "")}" /></label>
+                    <label>角色亮點標籤 <input type="text" data-afield="role" value="${escapeHtml(sec.artist.role || "")}" /></label>
+                    <label>標籤 Badges (逗號分隔) <input type="text" data-afield="badges" value="${escapeHtml((sec.artist.badges || []).join(", "))}" /></label>
+                  </div>`
+                : ""
+            }
+          `
+          : "";
+
+        const turnsHtml = (sec.turns || [])
+          .map(
+            (t, tIdx) => `
+              <div class="rc-turn-row" data-tidx="${tIdx}">
+                <select data-tfield="speaker">
+                  <option value="tsao" ${t.speaker === "tsao" ? "selected" : ""}>${escapeHtml(hostAName)}</option>
+                  <option value="girl" ${t.speaker === "girl" ? "selected" : ""}>${escapeHtml(hostBName)}</option>
+                </select>
+                <textarea rows="2" data-tfield="text">${escapeHtml(t.text || "")}</textarea>
+                <button type="button" class="btn-sec rc-mini-btn btn-danger" data-taction="del-turn" title="刪除此句">✕</button>
+              </div>
+            `
+          )
+          .join("");
+
+        return `
+          <div class="rc-scene-card" data-dsec-idx="${sIdx}" style="border-left:4px solid ${escapeHtml(accent)}">
+            <div class="rc-scene-head">
+              <div class="rc-scene-head-left">
+                <span class="rc-scene-num">#${sIdx + 1}</span>
+                <input type="text" class="rc-scene-title-input" data-sfield="label" value="${escapeHtml(sec.label || sec.id)}" />
+              </div>
+              <div class="rc-scene-actions">
+                <button type="button" class="btn-sec rc-mini-btn" data-saction="add-turn" title="新增對話">+ 對話</button>
+                <button type="button" class="btn-sec rc-mini-btn" data-saction="up">↑</button>
+                <button type="button" class="btn-sec rc-mini-btn" data-saction="down">↓</button>
+                <button type="button" class="btn-sec rc-mini-btn btn-danger" data-saction="delete">✕</button>
+              </div>
+            </div>
+            ${mvTimingHtml}
+            ${turnsHtml}
+          </div>
+        `;
+      })
+      .join("");
+
+    container.querySelectorAll(".rc-scene-card").forEach((card) => {
+      const sIdx = Number(card.getAttribute("data-dsec-idx"));
+      const sec = state.dualHost.sections[sIdx];
+      if (!sec) return;
+
+      card.querySelectorAll("[data-sfield]").forEach((el) => {
+        el.addEventListener("input", () => {
+          const f = el.getAttribute("data-sfield");
+          if (f === "label") sec.label = el.value;
+          else if (f === "photo_sec") sec.photo_sec = el.value === "" ? null : Number(el.value);
+          else sec[f] = Number(el.value);
+        });
+      });
+
+      card.querySelectorAll("[data-afield]").forEach((el) => {
+        el.addEventListener("input", () => {
+          if (!sec.artist) return;
+          const f = el.getAttribute("data-afield");
+          if (f === "badges") {
+            sec.artist.badges = el.value.split(",").map((x) => x.trim()).filter(Boolean);
+          } else {
+            sec.artist[f] = el.value;
+            if (f === "accent") card.style.borderLeftColor = el.value;
+          }
+        });
+      });
+
+      card.querySelectorAll(".rc-turn-row").forEach((row) => {
+        const tIdx = Number(row.getAttribute("data-tidx"));
+        row.querySelectorAll("[data-tfield]").forEach((el) => {
+          el.addEventListener("input", () => {
+            sec.turns[tIdx][el.getAttribute("data-tfield")] = el.value;
+          });
+        });
+        row.querySelector('[data-taction="del-turn"]')?.addEventListener("click", () => {
+          sec.turns.splice(tIdx, 1);
+          renderDualSectionsEditor();
+        });
+      });
+
+      card.querySelectorAll("[data-saction]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.getAttribute("data-saction");
+          if (act === "add-turn") {
+            sec.turns = sec.turns || [];
+            sec.turns.push({
+              lineId: `custom_${Date.now()}`,
+              speaker: sec.turns.length % 2 === 0 ? "girl" : "tsao",
+              text: "新加入的對白內容...",
+            });
+            renderDualSectionsEditor();
+          } else if (act === "up" && sIdx > 0) {
+            [state.dualHost.sections[sIdx - 1], state.dualHost.sections[sIdx]] = [
+              state.dualHost.sections[sIdx],
+              state.dualHost.sections[sIdx - 1],
+            ];
+            renderDualSectionsEditor();
+          } else if (act === "down" && sIdx < state.dualHost.sections.length - 1) {
+            [state.dualHost.sections[sIdx + 1], state.dualHost.sections[sIdx]] = [
+              state.dualHost.sections[sIdx],
+              state.dualHost.sections[sIdx + 1],
+            ];
+            renderDualSectionsEditor();
+          } else if (act === "delete") {
+            state.dualHost.sections.splice(sIdx, 1);
+            renderDualSectionsEditor();
           }
         });
       });
@@ -363,9 +608,9 @@
     try {
       const data = await fetchJson("/api/remotion-console/renders");
       const list = Array.isArray(data?.renders) ? data.renders : [];
-      sel.innerHTML = `<option value="">選擇已渲染影片 (${list.length})</option>` + list
-        .map((r) => `<option value="${escapeHtml(r.url)}">${escapeHtml(r.filename)} (${r.size_mb} MB)</option>`)
-        .join("");
+      sel.innerHTML =
+        `<option value="">選擇已渲染影片 (${list.length})</option>` +
+        list.map((r) => `<option value="${escapeHtml(r.url)}">${escapeHtml(r.filename)} (${r.size_mb} MB)</option>`).join("");
       if (selectLatest && list.length > 0) {
         sel.value = list[0].url;
         updateVideoPreview(list[0].url, state.currentProjectId);
@@ -376,6 +621,7 @@
   }
 
   async function loadSampleMilitaryProject() {
+    setStudioMode("data");
     if (!state.sampleProject) return;
     const sp = state.sampleProject;
     if ($("rc-topic")) $("rc-topic").value = sp.topic;
@@ -392,7 +638,112 @@
     if (sp.sample_video_url) {
       updateVideoPreview(sp.sample_video_url, state.currentProjectId);
     }
-    setStatus("已載入「全球軍費真相」完整範例與已渲染影片，可直接編輯分鏡、重新配音渲染，或一鍵上傳 YouTube。", "ok");
+    setStatus("已載入「全球軍費真相」數據範例，可直接調整環境配樂、分鏡並渲染。", "ok");
+  }
+
+  async function loadSampleK21Project() {
+    setStudioMode("dual");
+    setStatus("正在載入「顏社 K21 Cypher」雙人導覽完整設定與所有旋鈕...", "info");
+    try {
+      const cfg = await fetchJson("/api/remotion-console/dual-host/sample-k21");
+      state.dualHost = {
+        source_url: cfg.source_url || "",
+        title: cfg.title || "",
+        subtitle: cfg.subtitle || "",
+        cta_headline: cfg.cta_headline || "",
+        cta_subline: cfg.cta_subline || "",
+        sections: cfg.sections || [],
+      };
+      if ($("rc-dual-source-url")) $("rc-dual-source-url").value = state.dualHost.source_url;
+      if ($("rc-dual-title")) $("rc-dual-title").value = state.dualHost.title;
+      if ($("rc-dual-subtitle")) $("rc-dual-subtitle").value = state.dualHost.subtitle;
+      if ($("rc-dual-cta-headline")) $("rc-dual-cta-headline").value = state.dualHost.cta_headline;
+      if ($("rc-dual-cta-subline")) $("rc-dual-cta-subline").value = state.dualHost.cta_subline;
+
+      const ha = cfg.host_a || {};
+      const hb = cfg.host_b || {};
+      if ($("rc-ha-name")) $("rc-ha-name").value = ha.name || "嘻哈小曹";
+      if ($("rc-ha-subtitle")) $("rc-ha-subtitle").value = ha.subtitle || "";
+      if ($("rc-ha-accent")) $("rc-ha-accent").value = ha.accent || "#F59E0B";
+      if ($("rc-ha-avatar")) $("rc-ha-avatar").value = ha.avatar_name || "nerd_tsao";
+      if ($("rc-ha-still-sec")) $("rc-ha-still-sec").value = ha.still_sec ?? "";
+      if ($("rc-ha-voice")) $("rc-ha-voice").value = ha.voice_profile || "voai_明達";
+      if ($("rc-ha-rate")) $("rc-ha-rate").value = String(ha.speech_rate || 1.08);
+      if ($("rc-ha-rate-val")) $("rc-ha-rate-val").textContent = `${Number(ha.speech_rate || 1.08).toFixed(2)}x`;
+
+      if ($("rc-hb-name")) $("rc-hb-name").value = hb.name || "Kelly";
+      if ($("rc-hb-subtitle")) $("rc-hb-subtitle").value = hb.subtitle || "";
+      if ($("rc-hb-accent")) $("rc-hb-accent").value = hb.accent || "#FB7185";
+      if ($("rc-hb-avatar")) $("rc-hb-avatar").value = hb.avatar_name || "colllege_girl";
+      if ($("rc-hb-still-sec")) $("rc-hb-still-sec").value = hb.still_sec ?? 3.5;
+      if ($("rc-hb-voice")) $("rc-hb-voice").value = hb.voice_profile || "voai_若帆";
+      if ($("rc-hb-rate")) $("rc-hb-rate").value = String(hb.speech_rate || 1.08);
+      if ($("rc-hb-rate-val")) $("rc-hb-rate-val").textContent = `${Number(hb.speech_rate || 1.08).toFixed(2)}x`;
+
+      const ls = cfg.lipsync || {};
+      if ($("rc-dual-lipsync-scope")) $("rc-dual-lipsync-scope").value = ls.scope || "intro_outro";
+      if ($("rc-dual-lipsync-engine")) $("rc-dual-lipsync-engine").value = ls.engine || "kling_pro";
+      if ($("rc-dual-idle-mode")) $("rc-dual-idle-mode").value = ls.idle_mode || "still_photo";
+
+      const ct = cfg.cuts || {};
+      if ($("rc-dual-cut-mode")) $("rc-dual-cut-mode").value = ct.mode || "razor_hard";
+      if ($("rc-dual-head-trim")) $("rc-dual-head-trim").value = String(ct.mv_head_trim_frames ?? 7);
+      if ($("rc-dual-tail-trim")) $("rc-dual-tail-trim").value = String(ct.mv_tail_trim_frames ?? 9);
+      if ($("rc-dual-comm-lead")) $("rc-dual-comm-lead").value = String(ct.commentary_lead_frames ?? 0);
+      if ($("rc-dual-turn-gap")) $("rc-dual-turn-gap").value = String(ct.inter_turn_gap_frames ?? 3);
+      if ($("rc-dual-mv-vol")) $("rc-dual-mv-vol").value = String(ct.mv_volume ?? 0.95);
+      if ($("rc-dual-mv-vol-val")) $("rc-dual-mv-vol-val").textContent = `${Math.round((ct.mv_volume ?? 0.95) * 100)}%`;
+      if ($("rc-dual-whoosh")) $("rc-dual-whoosh").checked = Boolean(ct.include_whoosh);
+
+      const st = cfg.soundtrack || {};
+      if ($("rc-bgm-mode")) $("rc-bgm-mode").value = st.bgm_mode || "ambient_library";
+      if ($("rc-bgm-lowpass")) $("rc-bgm-lowpass").value = String(st.bgm_lowpass_hz ?? 2200);
+      if ($("rc-bgm-volume")) $("rc-bgm-volume").value = String(st.bgm_volume ?? 0.14);
+      if ($("rc-bgm-volume-val")) $("rc-bgm-volume-val").textContent = `${Math.round((st.bgm_volume ?? 0.14) * 100)}%`;
+      if ($("rc-bgm-duck-ramp")) $("rc-bgm-duck-ramp").value = String(st.duck_ramp_frames ?? 2);
+      if ($("rc-mv-bgm-start")) $("rc-mv-bgm-start").value = String(st.mv_bgm_start_sec ?? 22.0);
+      if ($("rc-mv-bgm-dur")) $("rc-mv-bgm-dur").value = String(st.mv_bgm_dur_sec ?? 18.0);
+      state.audio.bgmTrack = st.bgm_track || "";
+      renderMusicTrackSelect(state.audio.bgmTrack);
+      syncBgmModeUi();
+
+      renderDualSectionsEditor();
+      if (cfg.sample_video_url) {
+        updateVideoPreview(cfg.sample_video_url, state.currentProjectId);
+      }
+      setStatus("已載入「顏社 K21 Cypher」雙人導覽完整範本！所有配樂、靜態定格、口型與硬切旋鈕皆可微調。", "ok");
+    } catch (e) {
+      setStatus(`載入 K21 範例失敗：${e.message}`, "err");
+    }
+  }
+
+  async function previewSelectedMusicTrack() {
+    const track = $("rc-bgm-track")?.value;
+    const audio = $("rc-bgm-audio-preview");
+    if (!track) return setStatus("請先選擇一首環境配樂曲目", "warn");
+    if (!audio) return;
+    audio.src = `/api/music/audio/${encodeURI(track)}?t=${Date.now()}`;
+    audio.style.display = "block";
+    audio.play().catch(() => {});
+    setStatus(`正在試聽環境配樂：${track}`, "info");
+  }
+
+  async function generateLocalAmbientTracks() {
+    const btn = $("rc-btn-gen-ambient");
+    if (btn) btn.disabled = true;
+    setStatus("正在使用 tools/generate_ambient_music.py 合成 5 首免費環境音軌...", "info");
+    try {
+      const data = await fetchJson("/api/remotion-console/generate-ambient", { method: "POST" });
+      state.musicTracks = data.tracks || [];
+      state.musicCategories = data.categories || state.musicCategories;
+      const preferred = data.generated?.[0] || "ambient/Calm_Ambient_Pad.mp3";
+      renderMusicTrackSelect(preferred);
+      setStatus(`本地 Ambient 音軌已就緒（共 ${state.musicTracks.length} 首曲目可選）！`, "ok");
+    } catch (e) {
+      setStatus(`生成環境音軌失敗：${e.message}`, "err");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   async function analyzeReferenceUrl() {
@@ -463,8 +814,8 @@
     }
   }
 
-  async function previewSelectedVoice() {
-    const voiceName = $("rc-voice-select")?.value;
+  function previewVoiceBySelect(selectId) {
+    const voiceName = $(selectId)?.value;
     if (!voiceName) return;
     const audio = $("rc-audio-preview");
     if (!audio) return;
@@ -478,8 +829,13 @@
     if (!state.scenes.length) return setStatus("請先生成或載入分鏡，再合成旁白配音", "warn");
     const btn = $("rc-btn-gen-voice");
     if (btn) btn.disabled = true;
-    setStatus("正在使用現有 TTS 引擎合成逐幕旁白並對齊字幕時間軸...", "info");
+    setStatus("正在使用現有 TTS 引擎合成逐幕旁白並對齊環境配樂與字幕...", "info");
     try {
+      const bgmMode = $("rc-bgm-mode")?.value || "ambient_library";
+      const includeBgm = Boolean($("rc-include-bgm")?.checked) && bgmMode !== "none";
+      const bgmTrack = $("rc-bgm-track")?.value || "";
+      const bgmLowpass = Number($("rc-bgm-lowpass")?.value || 0);
+
       const res = await fetchJson("/api/remotion-console/generate-voice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -487,8 +843,10 @@
           scenes: state.scenes,
           voice_profile: $("rc-voice-select")?.value || "voai_于廷",
           speech_rate: Number($("rc-speech-rate")?.value || 1.05),
-          include_bgm: Boolean($("rc-include-bgm")?.checked),
-          bgm_volume: Number($("rc-bgm-volume")?.value || 0.16),
+          include_bgm: includeBgm,
+          bgm_volume: Number($("rc-bgm-volume")?.value || 0.14),
+          bgm_track: bgmTrack || null,
+          bgm_lowpass_hz: bgmLowpass,
         }),
       });
       state.scenes = res.scenes || state.scenes;
@@ -523,7 +881,6 @@
     const txt = $("rc-render-progress-text");
     if (btn) btn.disabled = true;
 
-    // Auto-generate TTS narration & synced subtitles if missing or script changed
     if (state.voiceDirty || !state.audio.narrationSrc || !state.subtitles.length) {
       if (bar) bar.style.width = "2%";
       if (txt) txt.textContent = "步驟 1/2：正在自動合成 TTS 旁白與同步字幕...";
@@ -544,7 +901,12 @@
     state.avatar.sizePct = Number($("rc-avatar-size")?.value || 22);
     state.avatar.fullscreenSec = Number($("rc-avatar-fullscreen-sec")?.value || 6);
     state.avatar.pipSec = Number($("rc-avatar-pip-sec")?.value || 8);
-    state.audio.bgmVolume = Number($("rc-bgm-volume")?.value || 0.16);
+    state.audio.bgmVolume = Number($("rc-bgm-volume")?.value || 0.14);
+
+    const bgmMode = $("rc-bgm-mode")?.value || "ambient_library";
+    const includeBgm = Boolean($("rc-include-bgm")?.checked) && bgmMode !== "none";
+    const bgmTrack = $("rc-bgm-track")?.value || "";
+    const bgmLowpass = Number($("rc-bgm-lowpass")?.value || 0);
 
     setStatus("已送出 1080p Remotion 渲染任務，請稍候...", "info");
     try {
@@ -559,7 +921,9 @@
           subtitles: state.subtitles,
           audio: {
             narrationSrc: state.audio.narrationSrc || null,
-            bgmSrc: $("rc-include-bgm")?.checked ? state.audio.bgmSrc : null,
+            bgmSrc: includeBgm ? state.audio.bgmSrc : null,
+            bgmTrack: includeBgm && bgmTrack ? bgmTrack : null,
+            bgmLowpassHz: bgmLowpass,
             bgmVolume: state.audio.bgmVolume,
             whooshSrc: state.audio.whooshSrc || null,
           },
@@ -570,14 +934,128 @@
       });
       state.currentJobId = res.job_id;
       state.currentProjectId = res.project_id;
-      pollRenderJob(res.job_id);
+      pollRenderJob(res.job_id, "rc-btn-render");
     } catch (e) {
       setStatus(`啟動渲染失敗：${e.message}`, "err");
       if (btn) btn.disabled = false;
     }
   }
 
-  function pollRenderJob(jobId) {
+  function collectDualHostPayload() {
+    const haStillRaw = $("rc-ha-still-sec")?.value;
+    const hbStillRaw = $("rc-hb-still-sec")?.value;
+    return {
+      source_url: ($("rc-dual-source-url")?.value || "").trim(),
+      title: ($("rc-dual-title")?.value || "").trim(),
+      subtitle: ($("rc-dual-subtitle")?.value || "").trim(),
+      cta_headline: ($("rc-dual-cta-headline")?.value || "").trim(),
+      cta_subline: ($("rc-dual-cta-subline")?.value || "").trim(),
+      host_a: {
+        name: ($("rc-ha-name")?.value || "嘻哈小曹").trim(),
+        subtitle: ($("rc-ha-subtitle")?.value || "").trim(),
+        accent: $("rc-ha-accent")?.value || "#F59E0B",
+        avatar_name: $("rc-ha-avatar")?.value || "nerd_tsao",
+        still_sec: haStillRaw !== "" && haStillRaw !== undefined ? Number(haStillRaw) : null,
+        voice_profile: $("rc-ha-voice")?.value || "voai_明達",
+        speech_rate: Number($("rc-ha-rate")?.value || 1.08),
+      },
+      host_b: {
+        name: ($("rc-hb-name")?.value || "Kelly").trim(),
+        subtitle: ($("rc-hb-subtitle")?.value || "").trim(),
+        accent: $("rc-hb-accent")?.value || "#FB7185",
+        avatar_name: $("rc-hb-avatar")?.value || "colllege_girl",
+        still_sec: hbStillRaw !== "" && hbStillRaw !== undefined ? Number(hbStillRaw) : null,
+        voice_profile: $("rc-hb-voice")?.value || "voai_若帆",
+        speech_rate: Number($("rc-hb-rate")?.value || 1.08),
+      },
+      lipsync: {
+        scope: $("rc-dual-lipsync-scope")?.value || "intro_outro",
+        engine: $("rc-dual-lipsync-engine")?.value || "kling_pro",
+        idle_mode: $("rc-dual-idle-mode")?.value || "still_photo",
+      },
+      cuts: {
+        mode: $("rc-dual-cut-mode")?.value || "razor_hard",
+        mv_head_trim_frames: Number($("rc-dual-head-trim")?.value || 7),
+        mv_tail_trim_frames: Number($("rc-dual-tail-trim")?.value || 9),
+        commentary_lead_frames: Number($("rc-dual-comm-lead")?.value || 0),
+        inter_turn_gap_frames: Number($("rc-dual-turn-gap")?.value || 3),
+        mv_volume: Number($("rc-dual-mv-vol")?.value || 0.95),
+        include_whoosh: Boolean($("rc-dual-whoosh")?.checked),
+      },
+      soundtrack: {
+        bgm_mode: $("rc-bgm-mode")?.value || "ambient_library",
+        bgm_track: $("rc-bgm-track")?.value || "",
+        bgm_volume: Number($("rc-bgm-volume")?.value || 0.14),
+        bgm_lowpass_hz: Number($("rc-bgm-lowpass")?.value || 2200),
+        duck_ramp_frames: Number($("rc-bgm-duck-ramp")?.value || 2),
+        mv_bgm_start_sec: Number($("rc-mv-bgm-start")?.value || 22.0),
+        mv_bgm_dur_sec: Number($("rc-mv-bgm-dur")?.value || 18.0),
+      },
+      sections: state.dualHost.sections || [],
+    };
+  }
+
+  async function renderDualHostVideo() {
+    if (!(state.dualHost.sections || []).length) {
+      return setStatus("請先載入或新增雙人導覽分鏡段落", "warn");
+    }
+    const btn = $("rc-btn-dual-render");
+    const bar = $("rc-render-progress-fill");
+    const txt = $("rc-render-progress-text");
+    if (btn) btn.disabled = true;
+    if (bar) bar.style.width = "3%";
+    if (txt) txt.textContent = "正在啟動雙人原片導覽與環境配樂渲染管線...";
+
+    const payload = collectDualHostPayload();
+    setStatus("已送出雙人原片導覽 1080p 渲染任務（含配樂混音、口型與硬切設定）...", "info");
+    try {
+      const res = await fetchJson("/api/remotion-console/dual-host/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      state.currentJobId = res.job_id;
+      pollRenderJob(res.job_id, "rc-btn-dual-render");
+    } catch (e) {
+      setStatus(`啟動雙人導覽渲染失敗：${e.message}`, "err");
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function generateDualHostThumbnail() {
+    const btn = $("rc-btn-dual-thumb");
+    if (btn) btn.disabled = true;
+    setStatus("正在渲染 YouTube 嘻哈風格縮圖並整理原片出處與章節時間軸...", "info");
+    try {
+      const payload = collectDualHostPayload();
+      const res = await fetchJson("/api/remotion-console/dual-host/thumbnail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source_url: payload.source_url,
+          title: payload.title,
+          host_a: payload.host_a,
+          host_b: payload.host_b,
+        }),
+      });
+      if ($("rc-dual-thumb-card")) $("rc-dual-thumb-card").style.display = "block";
+      if ($("rc-dual-thumb-img") && res.thumbnail_png_url) {
+        $("rc-dual-thumb-img").src = `${res.thumbnail_png_url}?t=${Date.now()}`;
+      }
+      if ($("rc-dual-thumb-dl") && res.thumbnail_jpg_url) {
+        $("rc-dual-thumb-dl").href = res.thumbnail_jpg_url;
+      }
+      if ($("rc-dual-yt-title")) $("rc-dual-yt-title").value = res.youtube_title || "";
+      if ($("rc-dual-yt-desc")) $("rc-dual-yt-desc").value = res.youtube_description || "";
+      setStatus("YouTube 縮圖與含原片出處的章節文案已生成完成！", "ok");
+    } catch (e) {
+      setStatus(`縮圖生成失敗：${e.message}`, "err");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function pollRenderJob(jobId, buttonId = "rc-btn-render") {
     if (state.pollTimer) clearInterval(state.pollTimer);
     state.pollTimer = setInterval(async () => {
       try {
@@ -590,30 +1068,26 @@
         if (j.status === "completed") {
           clearInterval(state.pollTimer);
           state.pollTimer = null;
-          if ($("rc-btn-render")) $("rc-btn-render").disabled = false;
+          if ($(buttonId)) $(buttonId).disabled = false;
           const finalUrl = j.mp4_url || j.project_video_url;
           updateVideoPreview(finalUrl, j.project_id);
           refreshRenderHistory(false).then(() => {
             const sel = $("rc-render-history-select");
             if (sel && finalUrl) sel.value = finalUrl;
           });
-          if (typeof window.loadProjects === "function") {
-            window.loadProjects();
-          }
-          if (j.project_id && typeof window.selectProject === "function") {
-            window.selectProject(j.project_id);
-          }
+          if (typeof window.loadProjects === "function") window.loadProjects();
+          if (j.project_id && typeof window.selectProject === "function") window.selectProject(j.project_id);
           setStatus(`1080p Remotion 影片渲染完成（${j.project_id}）！可直接預覽或點擊「上傳至 YouTube」。`, "ok");
         } else if (j.status === "failed") {
           clearInterval(state.pollTimer);
           state.pollTimer = null;
-          if ($("rc-btn-render")) $("rc-btn-render").disabled = false;
+          if ($(buttonId)) $(buttonId).disabled = false;
           setStatus(`渲染失敗：${j.error || j.message}`, "err");
         }
       } catch (e) {
         clearInterval(state.pollTimer);
         state.pollTimer = null;
-        if ($("rc-btn-render")) $("rc-btn-render").disabled = false;
+        if ($(buttonId)) $(buttonId).disabled = false;
         setStatus(`查詢渲染進度失敗：${e.message}`, "err");
       }
     }, 1500);
@@ -662,16 +1136,63 @@
     renderScenesEditor();
   }
 
+  function addBlankDualSection() {
+    const idx = (state.dualHost.sections || []).length + 1;
+    state.dualHost.sections.push({
+      id: `sec_${idx}_${Date.now()}`,
+      kind: "mv_and_commentary",
+      label: `新片段 #${idx}`,
+      clip_start_sec: 0,
+      clip_dur_sec: 6,
+      photo_sec: 2,
+      artist: {
+        indexLabel: `${String(idx).padStart(2, "0")}`,
+        nameZh: `新人物 ${idx}`,
+        nameEn: "Artist",
+        role: "焦點人物介紹",
+        badges: ["重點亮點"],
+        photoSrc: "",
+        accent: "#F59E0B",
+      },
+      turns: [
+        { lineId: `turn_${Date.now()}_a`, speaker: "girl", text: "這一段的畫面跟節奏好特別喔！" },
+        { lineId: `turn_${Date.now()}_b`, speaker: "tsao", text: "沒錯，這裡的編曲跟歌詞細節很有意思。" },
+      ],
+    });
+    renderDualSectionsEditor();
+  }
+
   function bindEvents() {
+    $("rc-mode-data")?.addEventListener("click", () => setStudioMode("data"));
+    $("rc-mode-dual")?.addEventListener("click", () => {
+      setStudioMode("dual");
+      if (!(state.dualHost.sections || []).length) loadSampleK21Project();
+    });
+
     $("rc-btn-load-sample")?.addEventListener("click", loadSampleMilitaryProject);
+    $("rc-btn-load-k21")?.addEventListener("click", loadSampleK21Project);
     $("rc-btn-analyze-ref")?.addEventListener("click", analyzeReferenceUrl);
     $("rc-btn-gen-script")?.addEventListener("click", generateScriptWithGeminiNeon);
-    $("rc-btn-preview-voice")?.addEventListener("click", previewSelectedVoice);
+
+    $("rc-btn-preview-voice")?.addEventListener("click", () => previewVoiceBySelect("rc-voice-select"));
+    $("rc-ha-preview-voice")?.addEventListener("click", () => previewVoiceBySelect("rc-ha-voice"));
+    $("rc-hb-preview-voice")?.addEventListener("click", () => previewVoiceBySelect("rc-hb-voice"));
+
+    $("rc-btn-preview-bgm")?.addEventListener("click", previewSelectedMusicTrack);
+    $("rc-btn-gen-ambient")?.addEventListener("click", generateLocalAmbientTracks);
+    $("rc-bgm-mode")?.addEventListener("change", syncBgmModeUi);
+    $("rc-bgm-track")?.addEventListener("change", (e) => {
+      state.audio.bgmTrack = e.target.value;
+    });
+
     $("rc-btn-gen-voice")?.addEventListener("click", generateVoiceTrack);
     $("rc-btn-render")?.addEventListener("click", renderRemotionVideo);
+    $("rc-btn-dual-render")?.addEventListener("click", renderDualHostVideo);
+    $("rc-btn-dual-thumb")?.addEventListener("click", generateDualHostThumbnail);
     $("rc-btn-yt-upload")?.addEventListener("click", openCreatorYouTubeUpload);
     $("rc-btn-yt-upload-top")?.addEventListener("click", openCreatorYouTubeUpload);
     $("rc-btn-add-scene")?.addEventListener("click", addBlankScene);
+    $("rc-btn-add-dual-section")?.addEventListener("click", addBlankDualSection);
     $("rc-render-history-select")?.addEventListener("change", (e) => {
       if (e.target.value) updateVideoPreview(e.target.value, state.currentProjectId);
     });
@@ -685,6 +1206,15 @@
     $("rc-speech-rate")?.addEventListener("input", (e) => {
       state.voiceDirty = true;
       if ($("rc-speech-rate-val")) $("rc-speech-rate-val").textContent = `${Number(e.target.value).toFixed(2)}x`;
+    });
+    $("rc-ha-rate")?.addEventListener("input", (e) => {
+      if ($("rc-ha-rate-val")) $("rc-ha-rate-val").textContent = `${Number(e.target.value).toFixed(2)}x`;
+    });
+    $("rc-hb-rate")?.addEventListener("input", (e) => {
+      if ($("rc-hb-rate-val")) $("rc-hb-rate-val").textContent = `${Number(e.target.value).toFixed(2)}x`;
+    });
+    $("rc-dual-mv-vol")?.addEventListener("input", (e) => {
+      if ($("rc-dual-mv-vol-val")) $("rc-dual-mv-vol-val").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
     });
     $("rc-bgm-volume")?.addEventListener("input", (e) => {
       if ($("rc-bgm-volume-val")) $("rc-bgm-volume-val").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
@@ -713,24 +1243,29 @@
       bindEvents();
     }
     try {
-      const [presetData, voicesData, avatarsData] = await Promise.all([
+      const [presetData, voicesData, avatarsData, musicData] = await Promise.all([
         fetchJson("/api/remotion-console/presets"),
         fetchJson("/api/voices").catch(() => []),
         fetchJson("/api/avatars").catch(() => []),
+        fetchJson("/api/remotion-console/music-tracks").catch(() => ({ tracks: [], categories: {} })),
       ]);
       state.presets = presetData.style_presets || [];
       state.sampleProject = presetData.sample_project || null;
       state.voices = Array.isArray(voicesData)
         ? voicesData
-        : (Array.isArray(voicesData?.voices) ? voicesData.voices : []);
+        : Array.isArray(voicesData?.voices) ? voicesData.voices : [];
       state.avatars = Array.isArray(avatarsData)
         ? avatarsData
-        : (Array.isArray(avatarsData?.avatars) ? avatarsData.avatars : []);
+        : Array.isArray(avatarsData?.avatars) ? avatarsData.avatars : [];
+      state.musicTracks = musicData.tracks || [];
+      state.musicCategories = musicData.categories || {};
 
       renderStylePresets();
       renderVoicesSelect();
       renderAvatarsPicker();
+      renderMusicTrackSelect();
       syncStyleInputs();
+      syncBgmModeUi();
 
       if (!state.scenes.length && state.sampleProject) {
         await loadSampleMilitaryProject();

@@ -1,0 +1,1070 @@
+{
+  "title": "顏社《K21 Cypher：饒舌歌》全陣容導覽",
+  "subtitle": "嘻哈小曹 × Kelly 帶你看懂 12 位饒舌歌手一鏡到底接力",
+  "fps": 30,
+  "totalFrames": 11584,
+  "totalDurationSec": 386.13,
+  "bgmSrc": "k21/audio/bgm_bed.mp3",
+  "whooshSrc": "k21/audio/whoosh.wav",
+  "avatars": {
+    "tsao": "k21/avatars/tsao.png",
+    "girl": "k21/avatars/girl.png",
+    "tsaoLoop": "k21/avatars/tsao_loop.mp4",
+    "girlLoop": "k21/avatars/girl_loop.mp4",
+    "tsaoLoopFrames": 900,
+    "girlLoopFrames": 600
+  },
+  "roster": [
+    {
+      "indexLabel": "01 / 12",
+      "nameZh": "Leo王",
+      "nameEn": "Leo Wang",
+      "role": "金曲歌王 · 搖滾跨界嘻哈",
+      "badges": [
+        "金曲歌王",
+        "搖滾跨界",
+        "戲劇張力 Flow"
+      ],
+      "photoSrc": "k21/photos/photo_01_leo.jpg",
+      "accent": "#F59E0B"
+    },
+    {
+      "indexLabel": "02 / 12",
+      "nameZh": "春艷",
+      "nameEn": "Chunyan",
+      "role": "金音獎得主 · 夜貓組",
+      "badges": [
+        "夜貓組",
+        "金音獎得主",
+        "滑板敘事詩"
+      ],
+      "photoSrc": "k21/photos/photo_02_chunyan.jpg",
+      "accent": "#F97316"
+    },
+    {
+      "indexLabel": "03 / 12",
+      "nameZh": "李權哲",
+      "nameEn": "Jerry Li",
+      "role": "金曲製作才子 · R&B 奇才",
+      "badges": [
+        "金曲獎得主",
+        "R&B 奇才",
+        "詞曲編全才"
+      ],
+      "photoSrc": "k21/photos/photo_03_jerry.jpg",
+      "accent": "#38BDF8"
+    },
+    {
+      "indexLabel": "04 / 12",
+      "nameZh": "DJ MR.GIN",
+      "nameEn": "DJ MR.GIN",
+      "role": "刷碟大前輩 · 硬派台語饒舌",
+      "badges": [
+        "Scratch 操刀",
+        "嘻哈大前輩",
+        "硬派台語"
+      ],
+      "photoSrc": "k21/photos/photo_04_mrgin.jpg",
+      "accent": "#EF4444"
+    },
+    {
+      "indexLabel": "05 / 12",
+      "nameZh": "PUZZLEMAN",
+      "nameEn": "PUZZLEMAN",
+      "role": "手指鼓製作人 · Lo-fi Boom-bap",
+      "badges": [
+        "MPC 手指鼓",
+        "Lo-fi Boom-bap",
+        "鬆弛台語"
+      ],
+      "photoSrc": "k21/photos/photo_05_puzzleman.jpg",
+      "accent": "#10B981"
+    },
+    {
+      "indexLabel": "06 / 12",
+      "nameZh": "李英宏",
+      "nameEn": "aka DJ Didilong",
+      "role": "金馬獎得主 · 復古台味帥氣",
+      "badges": [
+        "台北直直撞",
+        "金馬最佳原創歌曲",
+        "台味復古"
+      ],
+      "photoSrc": "k21/photos/photo_06_didilong.jpg",
+      "accent": "#EAB308"
+    },
+    {
+      "indexLabel": "07 / 12",
+      "nameZh": "方品融",
+      "nameEn": "Pearl Fang",
+      "role": "顏社新世代 · MV 導演 × 快嘴",
+      "badges": [
+        "政大黑音",
+        "2026 龍虎門亞軍",
+        "MV 導演"
+      ],
+      "photoSrc": "k21/photos/photo_07_pearl.jpg",
+      "accent": "#EC4899"
+    },
+    {
+      "indexLabel": "08 / 12",
+      "nameZh": "趙翊帆",
+      "nameEn": "ZHAOYIFAN",
+      "role": "旋律饒舌新聲 · 夢幻氛圍",
+      "badges": [
+        "政大黑音",
+        "大嘻哈時代 2",
+        "旋律饒舌"
+      ],
+      "photoSrc": "k21/photos/photo_08_zhaoyifan.jpg",
+      "accent": "#A78BFA"
+    },
+    {
+      "indexLabel": "09 / 12",
+      "nameZh": "Miss Ko 葛仲珊",
+      "nameEn": "Miss Ko",
+      "role": "金曲最佳新人 · 華語女饒先鋒",
+      "badges": [
+        "金曲最佳新人",
+        "紐約皇后區能量",
+        "雙語女王"
+      ],
+      "photoSrc": "k21/photos/photo_09_missko.jpg",
+      "accent": "#FB7185"
+    },
+    {
+      "indexLabel": "10 / 12",
+      "nameZh": "陳嫺靜",
+      "nameEn": "Hsien Ching",
+      "role": "另類嘻哈 × Neo-soul 詩意聲線",
+      "badges": [
+        "Neo-soul",
+        "爵士節拍感",
+        "另類嘻哈"
+      ],
+      "photoSrc": "k21/photos/photo_10_hsienching.jpg",
+      "accent": "#60A5FA"
+    },
+    {
+      "indexLabel": "11 / 12",
+      "nameZh": "蛋堡",
+      "nameEn": "Soft Lipa",
+      "role": "金曲歌王 · 顏社靈魂 & 本曲編曲",
+      "badges": [
+        "金曲歌王",
+        "本曲編曲製作",
+        "顏社靈魂"
+      ],
+      "photoSrc": "k21/photos/photo_11_softlipa.jpg",
+      "accent": "#FBBF24"
+    },
+    {
+      "indexLabel": "12 / 12",
+      "nameZh": "國蛋",
+      "nameEn": "GorDoN",
+      "role": "紙博士 · 台南 Boom-bap 壓軸",
+      "badges": [
+        "紙博士",
+        "台南代表",
+        "Boom-bap 壓軸"
+      ],
+      "photoSrc": "k21/photos/photo_12_gordon.jpg",
+      "accent": "#94A3B8"
+    }
+  ],
+  "segments": [
+    {
+      "id": "intro_chat",
+      "kind": "intro_chat",
+      "startFrame": 0,
+      "durationInFrames": 878,
+      "artist": null,
+      "turns": [
+        {
+          "lineId": "001",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "欸，你最近有滑到顏社 21 週年那支 Cypher 嗎？就是十二個人一鏡到底那首。",
+          "audioSrc": "k21/tts/line_001_tsao.mp3",
+          "durationSec": 4.977,
+          "durationFrames": 150,
+          "startOffsetFrames": 2,
+          "lipSyncVideoSrc": "k21/lipsync/turn_001_tsao.mp4"
+        },
+        {
+          "lineId": "002",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "有耶！我一直看到大家在轉發，但我老實講……裡面我只認得兩三個人，而且什麼是 Cypher 啊？",
+          "audioSrc": "k21/tts/line_002_girl.mp3",
+          "durationSec": 7.081,
+          "durationFrames": 213,
+          "startOffsetFrames": 155,
+          "lipSyncVideoSrc": "k21/lipsync/turn_002_girl.mp4"
+        },
+        {
+          "lineId": "003",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "Cypher 簡單講就是大家圍成一圈，用同一個節奏輪流接力饒舌。顏社成立 21 年，這還是他們第一次出全廠牌 Cypher，而且 Beat 是蛋堡做的。來，今天我直接當導遊，邊看邊幫你點名這間屋子裡的每一個人。",
+          "audioSrc": "k21/tts/line_003_tsao.mp3",
+          "durationSec": 16.802,
+          "durationFrames": 505,
+          "startOffsetFrames": 371,
+          "lipSyncVideoSrc": "k21/lipsync/turn_003_tsao.mp4"
+        }
+      ]
+    },
+    {
+      "id": "mv_00_intro",
+      "kind": "mv_clip",
+      "startFrame": 878,
+      "durationInFrames": 254,
+      "clipSrc": "k21/clips/clip_00_intro.mp4",
+      "clipLabel": "INTRO · 民謠吉他取樣 × 顏社 21 週年",
+      "artist": null,
+      "turns": []
+    },
+    {
+      "id": "mv_01_leo",
+      "kind": "mv_clip",
+      "startFrame": 1132,
+      "durationInFrames": 164,
+      "clipSrc": "k21/clips/clip_01_leo.mp4",
+      "clipLabel": "01 / 12 · Leo王 Leo Wang",
+      "artist": {
+        "indexLabel": "01 / 12",
+        "nameZh": "Leo王",
+        "nameEn": "Leo Wang",
+        "role": "金曲歌王 · 搖滾跨界嘻哈",
+        "badges": [
+          "金曲歌王",
+          "搖滾跨界",
+          "戲劇張力 Flow"
+        ],
+        "photoSrc": "k21/photos/photo_01_leo.jpg",
+        "accent": "#F59E0B"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_01_leo",
+      "kind": "commentary",
+      "startFrame": 1296,
+      "durationInFrames": 670,
+      "artist": {
+        "indexLabel": "01 / 12",
+        "nameZh": "Leo王",
+        "nameEn": "Leo Wang",
+        "role": "金曲歌王 · 搖滾跨界嘻哈",
+        "badges": [
+          "金曲歌王",
+          "搖滾跨界",
+          "戲劇張力 Flow"
+        ],
+        "photoSrc": "k21/photos/photo_01_leo.jpg",
+        "accent": "#F59E0B"
+      },
+      "turns": [
+        {
+          "lineId": "004",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "喔！這我知道，金曲歌王 Leo王！但他怎麼拿著遊戲手把在饒舌啊，好隨性喔。",
+          "audioSrc": "k21/tts/line_004_girl.mp3",
+          "durationSec": 6.575,
+          "durationFrames": 198,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "005",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "這就是他的招牌啊。他是從搖滾樂團主唱轉戰饒舌的，最厲害的就是這種帶點戲劇張力、不按牌理出牌的 Flow。他一開場就把氣氛定調成『大家在客廳聊天』的感覺，唱自己一路跌跌撞撞走上舞台的心聲。",
+          "audioSrc": "k21/tts/line_005_tsao.mp3",
+          "durationSec": 15.566,
+          "durationFrames": 467,
+          "startOffsetFrames": 201
+        }
+      ]
+    },
+    {
+      "id": "mv_02_chunyan",
+      "kind": "mv_clip",
+      "startFrame": 1966,
+      "durationInFrames": 164,
+      "clipSrc": "k21/clips/clip_02_chunyan.mp4",
+      "clipLabel": "02 / 12 · 春艷 Chunyan",
+      "artist": {
+        "indexLabel": "02 / 12",
+        "nameZh": "春艷",
+        "nameEn": "Chunyan",
+        "role": "金音獎得主 · 夜貓組",
+        "badges": [
+          "夜貓組",
+          "金音獎得主",
+          "滑板敘事詩"
+        ],
+        "photoSrc": "k21/photos/photo_02_chunyan.jpg",
+        "accent": "#F97316"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_02_chunyan",
+      "kind": "commentary",
+      "startFrame": 2130,
+      "durationInFrames": 548,
+      "artist": {
+        "indexLabel": "02 / 12",
+        "nameZh": "春艷",
+        "nameEn": "Chunyan",
+        "role": "金音獎得主 · 夜貓組",
+        "badges": [
+          "夜貓組",
+          "金音獎得主",
+          "滑板敘事詩"
+        ],
+        "photoSrc": "k21/photos/photo_02_chunyan.jpg",
+        "accent": "#F97316"
+      },
+      "turns": [
+        {
+          "lineId": "006",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "他們兩個互動好自然喔，感情應該很好吧？",
+          "audioSrc": "k21/tts/line_006_girl.mp3",
+          "durationSec": 3.639,
+          "durationFrames": 110,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "007",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "超好，這位是 春艷，跟 Leo王就是傳奇組合『夜貓組』。他拿過金音獎，平常走滑板文化、很會說故事的路線。這段他還特別致敬了他們早年跑場的日子和以前的戰友，聽了會起雞皮疙瘩。",
+          "audioSrc": "k21/tts/line_007_tsao.mp3",
+          "durationSec": 14.41,
+          "durationFrames": 433,
+          "startOffsetFrames": 113
+        }
+      ]
+    },
+    {
+      "id": "mv_03_jerry",
+      "kind": "mv_clip",
+      "startFrame": 2678,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_03_jerry.mp4",
+      "clipLabel": "03 / 12 · 李權哲 Jerry Li",
+      "artist": {
+        "indexLabel": "03 / 12",
+        "nameZh": "李權哲",
+        "nameEn": "Jerry Li",
+        "role": "金曲製作才子 · R&B 奇才",
+        "badges": [
+          "金曲獎得主",
+          "R&B 奇才",
+          "詞曲編全才"
+        ],
+        "photoSrc": "k21/photos/photo_03_jerry.jpg",
+        "accent": "#38BDF8"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_03_jerry",
+      "kind": "commentary",
+      "startFrame": 2857,
+      "durationInFrames": 637,
+      "artist": {
+        "indexLabel": "03 / 12",
+        "nameZh": "李權哲",
+        "nameEn": "Jerry Li",
+        "role": "金曲製作才子 · R&B 奇才",
+        "badges": [
+          "金曲獎得主",
+          "R&B 奇才",
+          "詞曲編全才"
+        ],
+        "photoSrc": "k21/photos/photo_03_jerry.jpg",
+        "accent": "#38BDF8"
+      },
+      "turns": [
+        {
+          "lineId": "008",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "哇，畫風突然一轉，變好 Chill、好好聽喔！他是 R&B 歌手嗎？",
+          "audioSrc": "k21/tts/line_008_girl.mp3",
+          "durationSec": 5.673,
+          "durationFrames": 171,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "009",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "沒錯，李權哲，金曲獎得主，樂器、製作、唱歌樣樣精通的 R&B 奇才。他一開口就把整首歌的律動拉到另一個層次，而且他後面接的詞超可愛，直接致敬他國中時期聽著長大的顏社經典。",
+          "audioSrc": "k21/tts/line_009_tsao.mp3",
+          "durationSec": 15.364,
+          "durationFrames": 461,
+          "startOffsetFrames": 174
+        }
+      ]
+    },
+    {
+      "id": "mv_04_mrgin",
+      "kind": "mv_clip",
+      "startFrame": 3494,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_04_mrgin.mp4",
+      "clipLabel": "04 / 12 · DJ MR.GIN DJ MR.GIN",
+      "artist": {
+        "indexLabel": "04 / 12",
+        "nameZh": "DJ MR.GIN",
+        "nameEn": "DJ MR.GIN",
+        "role": "刷碟大前輩 · 硬派台語饒舌",
+        "badges": [
+          "Scratch 操刀",
+          "嘻哈大前輩",
+          "硬派台語"
+        ],
+        "photoSrc": "k21/photos/photo_04_mrgin.jpg",
+        "accent": "#EF4444"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_04_mrgin",
+      "kind": "commentary",
+      "startFrame": 3673,
+      "durationInFrames": 659,
+      "artist": {
+        "indexLabel": "04 / 12",
+        "nameZh": "DJ MR.GIN",
+        "nameEn": "DJ MR.GIN",
+        "role": "刷碟大前輩 · 硬派台語饒舌",
+        "badges": [
+          "Scratch 操刀",
+          "嘻哈大前輩",
+          "硬派台語"
+        ],
+        "photoSrc": "k21/photos/photo_04_mrgin.jpg",
+        "accent": "#EF4444"
+      },
+      "turns": [
+        {
+          "lineId": "010",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "等一下，他在放歌耶！DJ 也會饒舌喔？而且台語唸起來超狠、超帥的！",
+          "audioSrc": "k21/tts/line_010_girl.mp3",
+          "durationSec": 5.757,
+          "durationFrames": 173,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "011",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "他叫 DJ MR.GIN，是台灣嘻哈跟刷碟文化的大前輩。這首歌的 Scratch 是他操刀的，但他不只會刷碟，拿麥克風一樣猛。這段台語唱的就是他苦熬這麼多年，絕對不妥協、不隨波逐流的骨氣。",
+          "audioSrc": "k21/tts/line_011_tsao.mp3",
+          "durationSec": 16.026,
+          "durationFrames": 481,
+          "startOffsetFrames": 176
+        }
+      ]
+    },
+    {
+      "id": "mv_05_puzzleman",
+      "kind": "mv_clip",
+      "startFrame": 4332,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_05_puzzleman.mp4",
+      "clipLabel": "05 / 12 · PUZZLEMAN PUZZLEMAN",
+      "artist": {
+        "indexLabel": "05 / 12",
+        "nameZh": "PUZZLEMAN",
+        "nameEn": "PUZZLEMAN",
+        "role": "手指鼓製作人 · Lo-fi Boom-bap",
+        "badges": [
+          "MPC 手指鼓",
+          "Lo-fi Boom-bap",
+          "鬆弛台語"
+        ],
+        "photoSrc": "k21/photos/photo_05_puzzleman.jpg",
+        "accent": "#10B981"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_05_puzzleman",
+      "kind": "commentary",
+      "startFrame": 4511,
+      "durationInFrames": 678,
+      "artist": {
+        "indexLabel": "05 / 12",
+        "nameZh": "PUZZLEMAN",
+        "nameEn": "PUZZLEMAN",
+        "role": "手指鼓製作人 · Lo-fi Boom-bap",
+        "badges": [
+          "MPC 手指鼓",
+          "Lo-fi Boom-bap",
+          "鬆弛台語"
+        ],
+        "photoSrc": "k21/photos/photo_05_puzzleman.jpg",
+        "accent": "#10B981"
+      },
+      "turns": [
+        {
+          "lineId": "012",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "哈哈哈哈，這個人也太鬆了吧，直接躺在沙發上饒舌，好像剛吃飽飯。",
+          "audioSrc": "k21/tts/line_012_girl.mp3",
+          "durationSec": 5.827,
+          "durationFrames": 175,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "013",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "他是 PUZZLEMAN，平常其實是躲在 MPC 後面玩手指鼓、做 Lo-fi Boom-bap 的製作人。平常很少聽他開金口，這次難得走到幕前，用一段超鬆弛的台語饒舌，聊聊保持健康、腳踏實地跟感恩，完全符合他的人設。",
+          "audioSrc": "k21/tts/line_013_tsao.mp3",
+          "durationSec": 16.583,
+          "durationFrames": 498,
+          "startOffsetFrames": 178
+        }
+      ]
+    },
+    {
+      "id": "mv_06_didilong",
+      "kind": "mv_clip",
+      "startFrame": 5189,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_06_didilong.mp4",
+      "clipLabel": "06 / 12 · 李英宏 aka DJ Didilong",
+      "artist": {
+        "indexLabel": "06 / 12",
+        "nameZh": "李英宏",
+        "nameEn": "aka DJ Didilong",
+        "role": "金馬獎得主 · 復古台味帥氣",
+        "badges": [
+          "台北直直撞",
+          "金馬最佳原創歌曲",
+          "台味復古"
+        ],
+        "photoSrc": "k21/photos/photo_06_didilong.jpg",
+        "accent": "#EAB308"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_06_didilong",
+      "kind": "commentary",
+      "startFrame": 5368,
+      "durationInFrames": 509,
+      "artist": {
+        "indexLabel": "06 / 12",
+        "nameZh": "李英宏",
+        "nameEn": "aka DJ Didilong",
+        "role": "金馬獎得主 · 復古台味帥氣",
+        "badges": [
+          "台北直直撞",
+          "金馬最佳原創歌曲",
+          "台味復古"
+        ],
+        "photoSrc": "k21/photos/photo_06_didilong.jpg",
+        "accent": "#EAB308"
+      },
+      "turns": [
+        {
+          "lineId": "014",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "喔喔喔！台北直直撞！這個我絕對認識，李英宏！",
+          "audioSrc": "k21/tts/line_014_girl.mp3",
+          "durationSec": 3.323,
+          "durationFrames": 100,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "015",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "對，李英宏 aka DJ Didilong。他除了〈台北直直撞〉紅遍全台，還拿過金馬獎最佳原創電影歌曲。你看他那種復古台味帥氣，配上辨識度超高的台語口氣，走路都有風。",
+          "audioSrc": "k21/tts/line_015_tsao.mp3",
+          "durationSec": 13.466,
+          "durationFrames": 404,
+          "startOffsetFrames": 103
+        }
+      ]
+    },
+    {
+      "id": "mv_07_pearl",
+      "kind": "mv_clip",
+      "startFrame": 5877,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_07_pearl.mp4",
+      "clipLabel": "07 / 12 · 方品融 Pearl Fang",
+      "artist": {
+        "indexLabel": "07 / 12",
+        "nameZh": "方品融",
+        "nameEn": "Pearl Fang",
+        "role": "顏社新世代 · MV 導演 × 快嘴",
+        "badges": [
+          "政大黑音",
+          "2026 龍虎門亞軍",
+          "MV 導演"
+        ],
+        "photoSrc": "k21/photos/photo_07_pearl.jpg",
+        "accent": "#EC4899"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_07_pearl",
+      "kind": "commentary",
+      "startFrame": 6056,
+      "durationInFrames": 627,
+      "artist": {
+        "indexLabel": "07 / 12",
+        "nameZh": "方品融",
+        "nameEn": "Pearl Fang",
+        "role": "顏社新世代 · MV 導演 × 快嘴",
+        "badges": [
+          "政大黑音",
+          "2026 龍虎門亞軍",
+          "MV 導演"
+        ],
+        "photoSrc": "k21/photos/photo_07_pearl.jpg",
+        "accent": "#EC4899"
+      },
+      "turns": [
+        {
+          "lineId": "016",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "哇！這個女生好快、好兇喔！我以前沒看過她，她是顏社新人嗎？",
+          "audioSrc": "k21/tts/line_016_girl.mp3",
+          "durationSec": 5.444,
+          "durationFrames": 164,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "017",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "你眼光很準，她是 方品融，顏社最新世代的代表。出身政大黑音，剛在 2026 年《龍虎門狀元》決賽拿下亞軍。最猛的是她不只會饒舌，本身還是 MV 導演，你看她這段高密度的 Flow，完全沒在怕前輩的。",
+          "audioSrc": "k21/tts/line_017_tsao.mp3",
+          "durationSec": 15.257,
+          "durationFrames": 458,
+          "startOffsetFrames": 167
+        }
+      ]
+    },
+    {
+      "id": "mv_08_zhaoyifan",
+      "kind": "mv_clip",
+      "startFrame": 6683,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_08_zhaoyifan.mp4",
+      "clipLabel": "08 / 12 · 趙翊帆 ZHAOYIFAN",
+      "artist": {
+        "indexLabel": "08 / 12",
+        "nameZh": "趙翊帆",
+        "nameEn": "ZHAOYIFAN",
+        "role": "旋律饒舌新聲 · 夢幻氛圍",
+        "badges": [
+          "政大黑音",
+          "大嘻哈時代 2",
+          "旋律饒舌"
+        ],
+        "photoSrc": "k21/photos/photo_08_zhaoyifan.jpg",
+        "accent": "#A78BFA"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_08_zhaoyifan",
+      "kind": "commentary",
+      "startFrame": 6862,
+      "durationInFrames": 565,
+      "artist": {
+        "indexLabel": "08 / 12",
+        "nameZh": "趙翊帆",
+        "nameEn": "ZHAOYIFAN",
+        "role": "旋律饒舌新聲 · 夢幻氛圍",
+        "badges": [
+          "政大黑音",
+          "大嘻哈時代 2",
+          "旋律饒舌"
+        ],
+        "photoSrc": "k21/photos/photo_08_zhaoyifan.jpg",
+        "accent": "#A78BFA"
+      },
+      "turns": [
+        {
+          "lineId": "018",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "欸這段旋律好好聽喔，整個人突然變得很憂鬱、很有氛圍感耶。",
+          "audioSrc": "k21/tts/line_018_girl.mp3",
+          "durationSec": 5.251,
+          "durationFrames": 158,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "019",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "這是 趙翊帆，一樣出身政大黑音，之前靠〈沙漠中的雪人〉跟《大嘻哈時代 2》圈了一堆粉。他是顏社現在最具代表性的旋律饒舌新聲，很擅長把脆弱的情緒變成夢幻的聽覺畫面。",
+          "audioSrc": "k21/tts/line_019_tsao.mp3",
+          "durationSec": 13.392,
+          "durationFrames": 402,
+          "startOffsetFrames": 161
+        }
+      ]
+    },
+    {
+      "id": "mv_09_missko",
+      "kind": "mv_clip",
+      "startFrame": 7427,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_09_missko.mp4",
+      "clipLabel": "09 / 12 · Miss Ko 葛仲珊 Miss Ko",
+      "artist": {
+        "indexLabel": "09 / 12",
+        "nameZh": "Miss Ko 葛仲珊",
+        "nameEn": "Miss Ko",
+        "role": "金曲最佳新人 · 華語女饒先鋒",
+        "badges": [
+          "金曲最佳新人",
+          "紐約皇后區能量",
+          "雙語女王"
+        ],
+        "photoSrc": "k21/photos/photo_09_missko.jpg",
+        "accent": "#FB7185"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_09_missko",
+      "kind": "commentary",
+      "startFrame": 7606,
+      "durationInFrames": 553,
+      "artist": {
+        "indexLabel": "09 / 12",
+        "nameZh": "Miss Ko 葛仲珊",
+        "nameEn": "Miss Ko",
+        "role": "金曲最佳新人 · 華語女饒先鋒",
+        "badges": [
+          "金曲最佳新人",
+          "紐約皇后區能量",
+          "雙語女王"
+        ],
+        "photoSrc": "k21/photos/photo_09_missko.jpg",
+        "accent": "#FB7185"
+      },
+      "turns": [
+        {
+          "lineId": "020",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "天啊是 Miss Ko！她一走下樓梯，整個畫面的氣場完全不一樣耶！",
+          "audioSrc": "k21/tts/line_020_girl.mp3",
+          "durationSec": 5.15,
+          "durationFrames": 155,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "021",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "Miss Ko 葛仲珊，金曲獎最佳新人，也是華語女饒舌的先鋒。她直接把紐約皇后區的街頭能量帶進客廳，中英文切換超絲滑，氣場強到像在開個人演唱會。",
+          "audioSrc": "k21/tts/line_021_tsao.mp3",
+          "durationSec": 13.098,
+          "durationFrames": 393,
+          "startOffsetFrames": 158
+        }
+      ]
+    },
+    {
+      "id": "mv_10_hsienching",
+      "kind": "mv_clip",
+      "startFrame": 8159,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_10_hsienching.mp4",
+      "clipLabel": "10 / 12 · 陳嫺靜 Hsien Ching",
+      "artist": {
+        "indexLabel": "10 / 12",
+        "nameZh": "陳嫺靜",
+        "nameEn": "Hsien Ching",
+        "role": "另類嘻哈 × Neo-soul 詩意聲線",
+        "badges": [
+          "Neo-soul",
+          "爵士節拍感",
+          "另類嘻哈"
+        ],
+        "photoSrc": "k21/photos/photo_10_hsienching.jpg",
+        "accent": "#60A5FA"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_10_hsienching",
+      "kind": "commentary",
+      "startFrame": 8338,
+      "durationInFrames": 544,
+      "artist": {
+        "indexLabel": "10 / 12",
+        "nameZh": "陳嫺靜",
+        "nameEn": "Hsien Ching",
+        "role": "另類嘻哈 × Neo-soul 詩意聲線",
+        "badges": [
+          "Neo-soul",
+          "爵士節拍感",
+          "另類嘻哈"
+        ],
+        "photoSrc": "k21/photos/photo_10_hsienching.jpg",
+        "accent": "#60A5FA"
+      },
+      "turns": [
+        {
+          "lineId": "022",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "她好特別喔……聽起來有點像在唸詩，又有點像在唱爵士，我整個被吸進去了。",
+          "audioSrc": "k21/tts/line_022_girl.mp3",
+          "durationSec": 6.364,
+          "durationFrames": 191,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "023",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "這就是 陳嫺靜 的魔力。她是當代台灣另類嘻哈跟 Neo-soul 最有辨識度的聲音，把節拍當成爵士樂器在玩。前面很安靜，後面一站起來，整個空間的引力都跟著她走。",
+          "audioSrc": "k21/tts/line_023_tsao.mp3",
+          "durationSec": 11.58,
+          "durationFrames": 348,
+          "startOffsetFrames": 194
+        }
+      ]
+    },
+    {
+      "id": "mv_11_softlipa",
+      "kind": "mv_clip",
+      "startFrame": 8882,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_11_softlipa.mp4",
+      "clipLabel": "11 / 12 · 蛋堡 Soft Lipa",
+      "artist": {
+        "indexLabel": "11 / 12",
+        "nameZh": "蛋堡",
+        "nameEn": "Soft Lipa",
+        "role": "金曲歌王 · 顏社靈魂 & 本曲編曲",
+        "badges": [
+          "金曲歌王",
+          "本曲編曲製作",
+          "顏社靈魂"
+        ],
+        "photoSrc": "k21/photos/photo_11_softlipa.jpg",
+        "accent": "#FBBF24"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_11_softlipa",
+      "kind": "commentary",
+      "startFrame": 9061,
+      "durationInFrames": 526,
+      "artist": {
+        "indexLabel": "11 / 12",
+        "nameZh": "蛋堡",
+        "nameEn": "Soft Lipa",
+        "role": "金曲歌王 · 顏社靈魂 & 本曲編曲",
+        "badges": [
+          "金曲歌王",
+          "本曲編曲製作",
+          "顏社靈魂"
+        ],
+        "photoSrc": "k21/photos/photo_11_softlipa.jpg",
+        "accent": "#FBBF24"
+      },
+      "turns": [
+        {
+          "lineId": "024",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "來了來了！壓軸大佬是不是進門了？",
+          "audioSrc": "k21/tts/line_024_girl.mp3",
+          "durationSec": 2.773,
+          "durationFrames": 84,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "025",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "沒錯，蛋堡。金曲歌王、顏社的靈魂人物，也是這首歌的編曲製作人。他踩著最完美的時機推門進來，親自示範什麼叫真正的饒舌——不用代筆、不唱虛假的東西，光靠一支筆跟信念就能撐起全場。",
+          "audioSrc": "k21/tts/line_025_tsao.mp3",
+          "durationSec": 14.558,
+          "durationFrames": 437,
+          "startOffsetFrames": 87
+        }
+      ]
+    },
+    {
+      "id": "mv_12_gordon",
+      "kind": "mv_clip",
+      "startFrame": 9587,
+      "durationInFrames": 179,
+      "clipSrc": "k21/clips/clip_12_gordon.mp4",
+      "clipLabel": "12 / 12 · 國蛋 GorDoN",
+      "artist": {
+        "indexLabel": "12 / 12",
+        "nameZh": "國蛋",
+        "nameEn": "GorDoN",
+        "role": "紙博士 · 台南 Boom-bap 壓軸",
+        "badges": [
+          "紙博士",
+          "台南代表",
+          "Boom-bap 壓軸"
+        ],
+        "photoSrc": "k21/photos/photo_12_gordon.jpg",
+        "accent": "#94A3B8"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_12_gordon",
+      "kind": "commentary",
+      "startFrame": 9766,
+      "durationInFrames": 538,
+      "artist": {
+        "indexLabel": "12 / 12",
+        "nameZh": "國蛋",
+        "nameEn": "GorDoN",
+        "role": "紙博士 · 台南 Boom-bap 壓軸",
+        "badges": [
+          "紙博士",
+          "台南代表",
+          "Boom-bap 壓軸"
+        ],
+        "photoSrc": "k21/photos/photo_12_gordon.jpg",
+        "accent": "#94A3B8"
+      },
+      "turns": [
+        {
+          "lineId": "026",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "這個人也好帥喔，完全不急不徐的，感覺很有份量。",
+          "audioSrc": "k21/tts/line_026_girl.mp3",
+          "durationSec": 4.192,
+          "durationFrames": 126,
+          "startOffsetFrames": 0
+        },
+        {
+          "lineId": "027",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "最後壓軸收尾的是來自台南的 國蛋，樂迷都叫他『紙博士』。他的 Boom-bap 韻律就是那種鬆鬆的、不疾不徐，但每一個字都很有重量，由他來替這十二段畫下句點，真的再適合不過。",
+          "audioSrc": "k21/tts/line_027_tsao.mp3",
+          "durationSec": 13.552,
+          "durationFrames": 407,
+          "startOffsetFrames": 129
+        }
+      ]
+    },
+    {
+      "id": "mv_13_outro",
+      "kind": "mv_clip",
+      "startFrame": 10304,
+      "durationInFrames": 344,
+      "clipSrc": "k21/clips/clip_13_outro.mp4",
+      "clipLabel": "FOUNDER · 迪拉胖 Dela · 顏社創辦人",
+      "artist": {
+        "indexLabel": "FOUNDER",
+        "nameZh": "迪拉胖",
+        "nameEn": "Dela · 顏社創辦人",
+        "role": "KAO!INC. 21 年掌舵者",
+        "badges": [
+          "顏社創辦人",
+          "21 週年監製",
+          "12 人大集結"
+        ],
+        "photoSrc": "k21/photos/photo_13_dela.jpg",
+        "accent": "#F59E0B"
+      },
+      "turns": []
+    },
+    {
+      "id": "commentary_13_outro",
+      "kind": "commentary",
+      "startFrame": 10648,
+      "durationInFrames": 816,
+      "artist": {
+        "indexLabel": "FOUNDER",
+        "nameZh": "迪拉胖",
+        "nameEn": "Dela · 顏社創辦人",
+        "role": "KAO!INC. 21 年掌舵者",
+        "badges": [
+          "顏社創辦人",
+          "21 週年監製",
+          "12 人大集結"
+        ],
+        "photoSrc": "k21/photos/photo_13_dela.jpg",
+        "accent": "#F59E0B"
+      },
+      "turns": [
+        {
+          "lineId": "028",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "欸等一下，最後走進正中央、雙手抱胸那個大哥是誰啊？他沒唱歌耶！",
+          "audioSrc": "k21/tts/line_028_girl.mp3",
+          "durationSec": 6.182,
+          "durationFrames": 186,
+          "startOffsetFrames": 0,
+          "lipSyncVideoSrc": "k21/lipsync/turn_028_girl.mp4"
+        },
+        {
+          "lineId": "029",
+          "speaker": "tsao",
+          "speakerName": "嘻哈小曹",
+          "text": "哈哈，那是顏社創辦人 迪拉胖（Dela） 啦！沒有他，就沒有這 21 年來的顏社。怎麼樣，全部看完一輪，這十二個人裡面你最喜歡哪一段？",
+          "audioSrc": "k21/tts/line_029_tsao.mp3",
+          "durationSec": 9.473,
+          "durationFrames": 285,
+          "startOffsetFrames": 189,
+          "lipSyncVideoSrc": "k21/lipsync/turn_029_tsao.mp4"
+        },
+        {
+          "lineId": "030",
+          "speaker": "girl",
+          "speakerName": "Kelly",
+          "text": "我本來只認識 Leo王跟李英宏，但今天直接被方品融跟陳嫺靜圈粉耶！那看影片的大家呢？這十二段裡面，哪一位最讓你驚豔？留言告訴我們吧！",
+          "audioSrc": "k21/tts/line_030_girl.mp3",
+          "durationSec": 11.216,
+          "durationFrames": 337,
+          "startOffsetFrames": 477,
+          "lipSyncVideoSrc": "k21/lipsync/turn_030_girl.mp4"
+        }
+      ]
+    },
+    {
+      "id": "outro_cta",
+      "kind": "outro_cta",
+      "startFrame": 11464,
+      "durationInFrames": 120,
+      "artist": null,
+      "turns": []
+    }
+  ],
+  "masterAudioSrc": "k21/audio/master_mix.mp3"
+}

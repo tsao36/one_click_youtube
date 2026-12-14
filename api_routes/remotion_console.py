@@ -292,6 +292,29 @@ class GenerateVoiceRequest(BaseModel):
     speech_rate: float = 1.05
     include_bgm: bool = True
     bgm_volume: float = 0.16
+    bgm_track: Optional[str] = None
+    bgm_lowpass_hz: int = 0
+
+
+class DualHostRenderRequest(BaseModel):
+    source_url: str
+    title: str = "顏社《K21 Cypher：饒舌歌》全陣容導覽"
+    subtitle: str = ""
+    cta_headline: str = "這 12 段裡面，哪一位最讓你驚豔？"
+    cta_subline: str = ""
+    host_a: dict[str, Any] = Field(default_factory=dict)
+    host_b: dict[str, Any] = Field(default_factory=dict)
+    lipsync: dict[str, Any] = Field(default_factory=dict)
+    cuts: dict[str, Any] = Field(default_factory=dict)
+    soundtrack: dict[str, Any] = Field(default_factory=dict)
+    sections: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class DualHostThumbnailRequest(BaseModel):
+    source_url: str = "https://www.youtube.com/watch?v=jFrJtmakn-M"
+    title: str = ""
+    host_a: dict[str, Any] = Field(default_factory=dict)
+    host_b: dict[str, Any] = Field(default_factory=dict)
 
 
 class RenderConsoleRequest(BaseModel):
@@ -584,8 +607,21 @@ def generate_console_voice(req: GenerateVoiceRequest):
     total_dur = _ffprobe_duration(narration_mp3)
     total_frames = timed_scenes[-1]["startFrame"] + timed_scenes[-1]["durationInFrames"]
 
-    # Reuse ambient BGM & whoosh from military-spending public assets if present
+    # Prepare selected ambient music track (or reuse default military-spending BGM) + whoosh SFX
     bgm_rel = "military-spending/bgm.mp3" if (REMOTION_DIR / "public" / "military-spending" / "bgm.mp3").exists() else None
+    if req.include_bgm and req.bgm_track:
+        try:
+            from generators.dual_host_remotion import prepare_bgm_track
+            prepared = prepare_bgm_track(
+                bgm_mode="ambient_library",
+                bgm_track_rel=req.bgm_track,
+                out_mp3=sess_dir / "bgm.mp3",
+                lowpass_hz=int(req.bgm_lowpass_hz or 0),
+            )
+            if prepared and prepared.exists():
+                bgm_rel = f"console-jobs/{session_id}/bgm.mp3"
+        except Exception as bgm_exc:
+            log.warning("Could not prepare ambient track '%s': %s", req.bgm_track, bgm_exc)
     whoosh_rel = "military-spending/whoosh.mp3" if (REMOTION_DIR / "public" / "military-spending" / "whoosh.mp3").exists() else None
 
     return {
@@ -807,6 +843,20 @@ def start_console_render(req: RenderConsoleRequest):
     job_id = f"job_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     job_dir = CONSOLE_PUBLIC_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
+
+    if audio_cfg.get("bgmTrack") and audio_cfg.get("bgmSrc") is not None:
+        try:
+            from generators.dual_host_remotion import prepare_bgm_track
+            prepared_bgm = prepare_bgm_track(
+                bgm_mode="ambient_library",
+                bgm_track_rel=str(audio_cfg.get("bgmTrack")),
+                out_mp3=job_dir / "bgm.mp3",
+                lowpass_hz=int(audio_cfg.get("bgmLowpassHz") or 0),
+            )
+            if prepared_bgm and prepared_bgm.exists():
+                audio_cfg["bgmSrc"] = f"console-jobs/{job_id}/bgm.mp3"
+        except Exception as bgm_exc:
+            log.warning("Failed to prepare DataJournalism ambient track: %s", bgm_exc)
 
     proj = _create_or_update_workspace_project(
         title=req.title,
@@ -1035,3 +1085,82 @@ def get_console_render_job(job_id: str):
     if not job:
         raise HTTPException(status_code=404, detail="找不到渲染任務")
     return job
+
+
+# ---------------- Ambient Music Library & Dual-Host MV Studio ----------------
+
+@router.get("/music-tracks")
+def get_console_music_tracks():
+    from generators.dual_host_remotion import list_ambient_music_tracks
+    return list_ambient_music_tracks()
+
+
+@router.post("/generate-ambient")
+def generate_console_ambient_tracks():
+    from generators.dual_host_remotion import ensure_generated_ambient_tracks
+    return ensure_generated_ambient_tracks(duration_sec=45.0)
+
+
+@router.get("/dual-host/sample-k21")
+def get_dual_host_k21_sample():
+    from generators.dual_host_remotion import load_k21_sample_config
+    return load_k21_sample_config()
+
+
+@router.post("/dual-host/render")
+def start_dual_host_render(req: DualHostRenderRequest):
+    if not req.sections:
+        raise HTTPException(status_code=400, detail="請先載入或建立雙人導覽分鏡段落")
+    if not (req.source_url or "").strip():
+        raise HTTPException(status_code=400, detail="請輸入原片 YouTube 網址")
+
+    job_id = f"dual_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+    with _JOBS_LOCK:
+        _RENDER_JOBS[job_id] = {
+            "job_id": job_id,
+            "project_id": None,
+            "status": "running",
+            "progress": 2,
+            "message": "正在初始化雙人原片導覽與環境配樂管線...",
+            "mp4_url": None,
+            "error": None,
+        }
+
+    def _update_prog(pct: int, msg: str) -> None:
+        with _JOBS_LOCK:
+            if job_id in _RENDER_JOBS:
+                _RENDER_JOBS[job_id]["progress"] = pct
+                _RENDER_JOBS[job_id]["message"] = msg
+
+    req_dict = req.model_dump()
+
+    def _worker() -> None:
+        try:
+            from generators.dual_host_remotion import run_dual_host_render_pipeline
+            res = run_dual_host_render_pipeline(req_dict, job_id, _update_prog)
+            with _JOBS_LOCK:
+                _RENDER_JOBS[job_id].update({
+                    "status": "completed",
+                    "progress": 100,
+                    "message": "雙人原片導覽 1080p 影片渲染完成！",
+                    "project_id": res["project_id"],
+                    "mp4_url": res["mp4_url"],
+                    "project_video_url": res["project_video_url"],
+                })
+        except Exception as exc:
+            log.error("Dual-host Remotion render failed: %s", exc)
+            with _JOBS_LOCK:
+                _RENDER_JOBS[job_id].update({
+                    "status": "failed",
+                    "error": str(exc),
+                    "message": f"雙人導覽渲染失敗：{exc}",
+                })
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return {"status": "started", "job_id": job_id}
+
+
+@router.post("/dual-host/thumbnail")
+def create_dual_host_thumbnail(req: DualHostThumbnailRequest):
+    from generators.dual_host_remotion import render_dual_host_thumbnail_and_metadata
+    return render_dual_host_thumbnail_and_metadata(req.model_dump())

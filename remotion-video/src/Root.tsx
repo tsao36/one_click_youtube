@@ -10,7 +10,7 @@ import {
   createWirelessCoexistenceMasterPreset,
 } from "./wireless/wirelessPresets";
 import React from "react";
-import { Composition, Folder } from "remotion";
+import { Composition, Folder, Still } from "remotion";
 import { BranchPathwayScene } from "./BranchPathwayScene";
 import { LeaderCalloutScene } from "./LeaderCalloutScene";
 import { ScaleCompareScene } from "./ScaleCompareScene";
@@ -95,6 +95,9 @@ import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
 } from "./data-journalism/DataJournalismVideo";
+import { K21CypherVideo } from "./k21-cypher/K21CypherVideo";
+import { K21CypherThumbnail } from "./k21-cypher/K21CypherThumbnail";
+import { K21CypherVideoSchema } from "./k21-cypher/types";
 
 
 const videoDimensions = { fps: 30, width: 1920, height: 1080 };
@@ -107,6 +110,43 @@ export const RemotionRoot: React.FC = () => {
         component={GlobalMilitarySpendingVideo}
         durationInFrames={MILITARY_VIDEO_TOTAL_FRAMES}
         {...videoDimensions}
+      />
+      <Composition
+        id="K21CypherVideo"
+        component={K21CypherVideo}
+        schema={K21CypherVideoSchema}
+        durationInFrames={900}
+        calculateMetadata={({ props }) => {
+          const last = props.segments[props.segments.length - 1];
+          const total = last ? last.startFrame + last.durationInFrames : props.totalFrames || 900;
+          return { durationInFrames: Math.max(90, total) };
+        }}
+        defaultProps={{
+          title: "顏社《K21 Cypher：饒舌歌》全陣容導覽",
+          subtitle: "嘻哈小曹 × Kelly 帶你看懂 12 位饒舌歌手一鏡到底接力",
+          fps: 30,
+          totalFrames: 900,
+          totalDurationSec: 30,
+          bgmSrc: "k21/audio/bgm_bed.mp3",
+          whooshSrc: "k21/audio/whoosh.wav",
+          masterAudioSrc: "k21/audio/master_mix.mp3",
+          mvCutMode: "razor_hard",
+          mvStartFromFrames: 7,
+          idleAvatarMode: "still_photo",
+          avatars: {
+            tsao: "k21/avatars/tsao.png",
+            girl: "k21/avatars/girl.png",
+          },
+          roster: [],
+          segments: [],
+        }}
+        {...videoDimensions}
+      />
+      <Still
+        id="K21CypherThumbnail"
+        component={K21CypherThumbnail}
+        width={1280}
+        height={720}
       />
       <Composition
         id="DataJournalismVideo"
