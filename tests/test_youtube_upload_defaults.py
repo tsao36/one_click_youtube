@@ -115,9 +115,12 @@ def test_upload_video_worker_sets_self_declared_made_for_kids(tmp_path, monkeypa
             def videos(self):
                 return _FakeVideos()
 
+        def _skip_archive(src, dst):
+            raise OSError("skip external archive in test")
+
         monkeypatch.setattr(yu, "get_youtube_service", lambda timeout=90: _FakeService())
         monkeypatch.setattr(yu, "get_channel_info", lambda force_refresh=False: {"title": "tsao36", "handle": "@tsao36"})
-        monkeypatch.setattr(yu.shutil, "copy2", lambda src, dst: None)
+        monkeypatch.setattr(yu.shutil, "copy2", _skip_archive)
         monkeypatch.setattr(yu.os, "unlink", lambda path: None)
 
         yu._upload_video_worker(
