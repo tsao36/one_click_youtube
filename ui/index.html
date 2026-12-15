@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Local-First AI Video Creator</title>
-  <link rel="stylesheet" href="/styles.css?v=20261214_voices_v1">
+  <link rel="stylesheet" href="/styles.css?v=20261214_remove_scene_overlay_v1">
 </head>
 <body>
   <header>
@@ -74,7 +74,8 @@
       <button class="btn-sec" id="hero-btn-global-find-replace" data-ui-click="static_012" style="padding: 5px 11px; font-size: 11.5px; font-weight: 600;" title="跨階段尋找並取代關鍵字">🔍 全階段同步取代 (Find & Replace)</button>
       <button class="btn-sec" id="hero-btn-rerender-voice" data-ui-click="static_013" style="padding: 5px 11px; font-size: 11.5px; font-weight: 600; color: #fde68a; border-color: rgba(193, 157, 73, 0.4);" title="設定專案聲音模型與旁白配音（可僅儲存設定或重新算繪）">🎙️ 聲音設定 (Voice Profile)</button>
       <button class="btn-sec" id="hero-btn-rerender-avatar" data-ui-click="static_014" style="padding: 5px 11px; font-size: 11.5px; font-weight: 600;" title="設定虛擬主播角色與主持分鏡（可僅儲存設定或重新算繪）">🎭 虛擬主持 (Avatar Presenter)</button>
-      <button type="button" class="btn-sec" id="hero-btn-rerender-overlay" onclick="openRerenderOverlayModal()" data-ui-click="hero_rerender_overlay" style="padding: 5px 11px; font-size: 11.5px; font-weight: 600; color: #7dd3fc; border-color: rgba(14, 165, 233, 0.4); cursor: pointer;" title="設定字幕字體、版型與重點字卡風格（可僅儲存設定或重新算繪）">🎨 字卡與字幕 (Overlay Style)</button>
+      <button type="button" class="btn-sec" id="hero-btn-rerender-overlay" onclick="openRerenderOverlayModal()" data-ui-click="hero_rerender_overlay" style="padding: 5px 11px; font-size: 11.5px; font-weight: 600; color: #7dd3fc; border-color: rgba(14, 165, 233, 0.4); cursor: pointer;" title="設定字幕字體與版型（可僅儲存設定或重新算繪）">💬 字幕樣式 (Subtitle Style)</button>
+      <button type="button" class="btn-sec" id="hero-btn-end-message" onclick="openEndMessageModal()" style="padding: 5px 11px; font-size: 11.5px; font-weight: 600; color: #fbcfe8; border-color: rgba(236, 72, 153, 0.45); cursor: pointer;" title="啟用與自訂片尾感謝觀眾與訂閱提醒場景（使用影片同款 TTS 配音）">🎬 片尾訂閱場景 (End Message)</button>
     </div>
 
     <!-- Active Activity & Progress Bar -->
@@ -543,6 +544,9 @@
             <button type="button" id="rc-btn-dual-render" class="btn-primary rc-full-btn rc-render-btn" style="display:none;">
               🎬 開始渲染雙人原片導覽影片 (1080p 30fps)
             </button>
+            <button type="button" id="rc-btn-create-antigravity" class="btn-primary rc-full-btn" style="margin-top:8px; background:linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border:none; box-shadow:0 0 14px rgba(139, 92, 246, 0.35); font-weight:800;">
+              🌌 Create Video in Antigravity
+            </button>
             <button type="button" id="rc-btn-dual-thumb" class="btn-sec rc-full-btn" style="display:none;margin-top:8px;border-color:#f59e0b;color:#fcd34d;">
               🎨 生成 YouTube 嘻哈縮圖與章節文案
             </button>
@@ -668,7 +672,7 @@
         </div>
         <div class="form-group" id="creator-language-group">
           <label>Language / 旁白語言</label>
-          <select id="language">
+          <select id="language" onchange="onCreatorLanguageChangeForEndMessage(this.value)">
             <option value="Traditional Chinese" selected>Traditional Chinese (台灣繁體中文)</option>
             <option value="English">English</option>
             <option value="Spanish">Spanish</option>
@@ -752,6 +756,101 @@
         <textarea id="creator-author-conclusion" rows="2" placeholder="在此輸入您對本專題的獨家觀點、批判性思考或哲學總結（例如：這場審判並非正義的終點，而是地緣政治妥協的開端……）。AI 將在影片結尾以第一人稱深刻演繹，並配搭金句動態圖卡！若留空，AI 將自動提煉具深度的作者觀點。" style="width: 100%; box-sizing: border-box; font-size: 13px; line-height: 1.5; background: rgba(5, 8, 15, 0.85); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: var(--radius); padding: 9px 12px; color: #f8fafc; resize: vertical;"></textarea>
       </div>
 
+      <!-- CLICK-TO-ENABLE END MESSAGE SCENE (THANKS & SUBSCRIBE) -->
+      <div id="creator-end-message-card" style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.10) 0%, rgba(15, 23, 42, 0.72) 100%); border: 1.5px solid rgba(236, 72, 153, 0.4); border-radius: var(--radius-lg); padding: 13px 18px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <label for="creator-end-message-enabled" style="display: inline-flex; align-items: center; gap: 9px; cursor: pointer; margin: 0; font-size: 14px; font-weight: 700; color: #fbcfe8;">
+            <input type="checkbox" id="creator-end-message-enabled" onchange="toggleCreatorEndMessagePanel(this.checked)" style="width: 17px; height: 17px; accent-color: #ec4899; cursor: pointer;">
+            <span>🎬 啟用片尾感謝觀眾與訂閱場景 (Enable End Message Scene)</span>
+          </label>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="badge" style="background: rgba(236, 72, 153, 0.16); color: #f9a8d4; border: 1px solid rgba(236, 72, 153, 0.45); font-size: 11px;">🎙️ 同影片 TTS 配音 (Same Video TTS)</span>
+            <span style="font-size: 11.5px; color: #94a3b8;">自訂字型、字色與背景色，結尾誠摯致謝並呼籲訂閱</span>
+          </div>
+        </div>
+
+        <div id="creator-end-message-body" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(236, 72, 153, 0.3);">
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
+            <span style="font-size: 11.5px; color: #cbd5e1; font-weight: 600;">快速主題 (Presets):</span>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'classic_white')" style="font-size: 11px; padding: 4px 10px; background: #ffffff; color: #111111; border-color: #cbd5e1;">Classic White</button>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'cinema_dark')" style="font-size: 11px; padding: 4px 10px; background: #0B0F19; color: #F8FAFC; border-color: #334155;">Cinema Dark</button>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'warm_cream')" style="font-size: 11px; padding: 4px 10px; background: #FAF7F2; color: #1C1917; border-color: #d6d3d1;">Warm Cream</button>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'midnight_navy')" style="font-size: 11px; padding: 4px 10px; background: #0F172A; color: #E2E8F0; border-color: #38bdf8;">Midnight Navy</button>
+          </div>
+
+          <div class="em-split-grid">
+            <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0;">
+              <div class="em-pair-grid">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label style="font-size: 12px;">字型 (Font)</label>
+                  <select id="creator-end-message-font" onchange="updateEndMessagePreview('creator-end-message')" style="width: 100%; padding: 7px 10px; font-size: 12.5px;">
+                    <option value="jf-openhuninn-2.1" selected>jf open 粉圓 (Open Huninn)</option>
+                    <option value="Iansui">芫荽 (Iansui)</option>
+                    <option value="LXGW WenKai TC">霞鶩文楷 TC (LXGW WenKai TC)</option>
+                    <option value="Xiaolai">小瀨字體 (Xiaolai)</option>
+                    <option value="GenYoMin2 TW">源樣明體 (GenYoMin2 TW)</option>
+                    <option value="Noto Serif TC">思源宋體 (Noto Serif TC)</option>
+                    <option value="Microsoft JhengHei UI">微軟正黑體 (Microsoft JhengHei UI)</option>
+                    <option value="Segoe UI">Segoe UI</option>
+                    <option value="Arial">Arial</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label style="font-size: 12px; display: flex; justify-content: space-between;">
+                    <span>字體大小 (Font Size)</span>
+                    <span id="creator-end-message-font-size-val" style="color: #f9a8d4; font-weight: 700;">54 pt</span>
+                  </label>
+                  <input type="range" id="creator-end-message-font-size" min="28" max="96" step="2" value="54" oninput="updateEndMessagePreview('creator-end-message')" style="width: 100%; accent-color: #ec4899; margin-top: 8px; cursor: pointer;">
+                </div>
+              </div>
+
+              <div class="em-pair-grid">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label style="font-size: 12px;">文字顏色 (Text Color)</label>
+                  <div class="em-color-row">
+                    <input type="color" id="creator-end-message-text-color" class="em-color-picker" value="#111111" oninput="syncEndMessageColor('creator-end-message', 'text-color', this.value)">
+                    <input type="text" id="creator-end-message-text-color-hex" class="em-hex-input" value="#111111" maxlength="7" oninput="syncEndMessageColor('creator-end-message', 'text-color', this.value)">
+                  </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label style="font-size: 12px;">背景顏色 (Background)</label>
+                  <div class="em-color-row">
+                    <input type="color" id="creator-end-message-bg-color" class="em-color-picker" value="#FFFFFF" oninput="syncEndMessageColor('creator-end-message', 'bg-color', this.value)">
+                    <input type="text" id="creator-end-message-bg-color-hex" class="em-hex-input" value="#FFFFFF" maxlength="7" oninput="syncEndMessageColor('creator-end-message', 'bg-color', this.value)">
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <label style="font-size: 12px; margin: 0;">片尾致謝與訂閱台詞 (每行一句，將依序切換並使用影片同款 TTS 朗讀)</label>
+                  <button type="button" class="btn-sec" onclick="resetEndMessageText('creator-end-message')" style="font-size: 11px; padding: 2px 8px;">↺ 還原預設文案</button>
+                </div>
+                <textarea id="creator-end-message-text" rows="5" oninput="updateEndMessagePreview('creator-end-message')" style="width: 100%; box-sizing: border-box; font-size: 12.5px; line-height: 1.5; background: rgba(5, 8, 15, 0.85); border: 1px solid rgba(236, 72, 153, 0.35); border-radius: 6px; padding: 8px 10px; color: #f8fafc; resize: vertical;">感謝您的收看
+如果這支影片對您有所啟發
+歡迎按讚、分享支持
+您的支持是我們持續創作的最大動力
+也請記得訂閱頻道並開啟小鈴鐺
+第一時間獲取後續的精彩更新</textarea>
+              </div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 12px; font-weight: 700; color: #f9a8d4;">👁️ 16:9 即時視覺預覽 (點擊畫面切換下一句)</span>
+                <button type="button" class="btn-sec" onclick="cycleEndMessagePreviewPhrase('creator-end-message')" style="font-size: 11px; padding: 2px 9px;">▶ 預覽下一句</button>
+              </div>
+              <div id="creator-end-message-preview" class="end-message-preview-stage" onclick="cycleEndMessagePreviewPhrase('creator-end-message')" style="background-color: #FFFFFF; color: #111111;" title="點擊切換下一句預覽">
+                <span class="end-message-preview-hint" id="creator-end-message-preview-badge">1 / 6</span>
+                <div class="end-message-preview-text" id="creator-end-message-preview-text" style="font-family: 'jf-openhuninn-2.1', sans-serif; font-size: 20px;">感謝您的收看</div>
+                <div class="end-message-preview-yt-guide end-message-preview-yt-video">推薦影片區 (YT End Screen)</div>
+                <div class="end-message-preview-yt-guide end-message-preview-yt-sub">訂閱按鈕</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 3. Primary Action Row with Collapsible Advanced Settings Toggle -->
       <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 12px; margin-bottom: 4px;">
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -777,9 +876,14 @@
             <span>💸 減少圖片生成費用：共用相鄰場景圖片</span>
           </label>
           </div>
-          <button id="btn-create-video" class="btn-primary" data-ui-click="static_038" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
-            🚀 CREATE VIDEO
-          </button>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button id="btn-create-video" class="btn-primary" data-ui-click="static_038" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
+              🚀 CREATE VIDEO
+            </button>
+            <button type="button" id="btn-create-video-antigravity" onclick="startAntigravityCreation()" class="btn-primary" style="padding: 12px 24px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none; box-shadow: 0 0 14px rgba(139, 92, 246, 0.4);">
+              🌌 Create Video in Antigravity
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1081,41 +1185,6 @@
                 <option value="-24">-24 dB (極度安靜低語)</option>
               </select>
             </div>
-
-            <!-- Motion Graphic & Banner Callout Style -->
-            <div class="form-group" id="creator-callout-style-group" style="grid-column: 1 / -1;">
-              <label style="display: flex; justify-content: space-between; align-items: center;">
-                <span>🎬 場景重點訊息風格 (Scene Message Overlay)</span>
-                <span id="callout-style-hint" style="font-size: 11px; color: #FF5A1F; font-weight: 600;">左上角 · 橘色強調線大數字</span>
-              </label>
-              <select id="creator-callout-style">
-                <option value="neutral_centered">中性置中大字 (Neutral Centered · 緊湊黑底卡片)</option>
-                <option value="modern_pill">極簡深色毛玻璃膠囊橫幅 (Modern Glass Pill · 現代俐落質感)</option>
-                <option value="archival_parchment">歷史檔案古籍牛皮紙印章 (Archival Parchment · 歷史紀錄片推薦)</option>
-                <option value="historical_timeline">歷史紀年文獻卡 (Historical Timeline · 巨型年份/數字 + 硃紅底線)</option>
-                <option value="minimal_clean">極簡無框俐落字體 (Minimal Clean · 清透極簡風格)</option>
-                <option value="broadcast_news">專題電視新聞橫條 (Broadcast News Bar · 新聞專題風格)</option>
-                <option value="corner_metric" selected>🔥 左上數據卡 (Corner Metric · 左上角大數字)</option>
-                <option value="comparison_badge">🔴 比一比徽章 (Comparison Badge · 紅框短標題)</option>
-                <option value="youtube_editorial">🎥 YouTube 編輯標題卡 (YouTube Editorial · 左下角白紅大標題)</option>
-                <option value="none">停用場景訊息 · 純淨圖像 (No Message Overlay · 僅 Ken Burns/AI 圖像)</option>
-              </select>
-              <div id="creator-callout-preview-container" style="margin-top: 10px;"></div>
-            </div>
-          </div>
-          <div style="background: #0c1526; border: 1px solid #1e3a8a; border-radius: 8px; padding: 12px 16px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <b style="color: #38bdf8; font-size: 13px;">場景重點訊息特效 (Centered Message Overlay)</b>
-              <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">
-                根據旁白關鍵詞與核心觀點，在部分場景中央顯示緊湊黑底重點卡片，不再壓暗整個背景
-              </div>
-            </div>
-            <label style="position: relative; display: inline-block; width: 44px; height: 24px; margin: 0; cursor: pointer;">
-              <input type="checkbox" id="creator-motion-callouts" checked data-ui-change="creator_motion_callouts_toggle" style="opacity: 0; width: 0; height: 0;">
-              <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #0284c7; transition: .25s; border-radius: 24px;" id="creator-motion-callouts-slider">
-                <span id="creator-motion-callouts-knob" style="position: absolute; height: 18px; width: 18px; left: 23px; bottom: 3px; background-color: #ffffff; transition: .25s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.4);"></span>
-              </span>
-            </label>
           </div>
         </div>
 
@@ -1397,9 +1466,14 @@
               📺 前往 Player 觀看 ➔
             </button>
           </div>
-          <button id="btn-create-video-bottom" class="btn-primary" data-ui-click="static_082" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
-            🚀 CREATE VIDEO
-          </button>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button id="btn-create-video-bottom" class="btn-primary" data-ui-click="static_082" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
+              🚀 CREATE VIDEO
+            </button>
+            <button type="button" id="btn-create-video-antigravity-bottom" onclick="startAntigravityCreation()" class="btn-primary" style="padding: 12px 24px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none; box-shadow: 0 0 14px rgba(139, 92, 246, 0.4);">
+              🌌 Create Video in Antigravity
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1781,8 +1855,11 @@
             <button class="btn-sec" data-ui-click="static_112" style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(139, 92, 246, 0.18); border-color: #8b5cf6; color: #c4b5fd; font-weight: 700;" title="設定虛擬主播角色與主持分鏡（可僅儲存設定或立即重新算繪影片）">
               🎭 虛擬主持 (Avatar Presenter)
             </button>
-            <button type="button" class="btn-sec" id="btn-rerender-overlay" onclick="openRerenderOverlayModal()" data-ui-click="open_rerender_overlay_modal" style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(14, 165, 233, 0.18); border-color: #0ea5e9; color: #7dd3fc; font-weight: 700; cursor: pointer;" title="設定字幕字體、版型與重點字卡風格（可僅儲存設定或立即重新算繪影片）">
-              🎨 字卡與字幕 (Overlay Style)
+            <button type="button" class="btn-sec" id="btn-rerender-overlay" onclick="openRerenderOverlayModal()" data-ui-click="open_rerender_overlay_modal" style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(14, 165, 233, 0.18); border-color: #0ea5e9; color: #7dd3fc; font-weight: 700; cursor: pointer;" title="設定字幕字體與版型（可僅儲存設定或立即重新算繪影片）">
+              💬 字幕樣式 (Subtitle Style)
+            </button>
+            <button type="button" class="btn-sec" id="btn-end-message-scene" onclick="openEndMessageModal()" style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(236, 72, 153, 0.16); border-color: #ec4899; color: #fbcfe8; font-weight: 700; cursor: pointer;" title="啟用或編輯片尾感謝與訂閱場景（使用同影片 TTS 配音，可自訂字型、字色與背景色）">
+              🎬 片尾訂閱場景 (End Message)
             </button>
             <button class="btn-primary" data-ui-click="static_113" style="display: flex; align-items: center; gap: 6px; padding: 10px 18px; background: linear-gradient(135deg, #2563eb, #1d4ed8); border: 1px solid #3b82f6; color: #fff; font-weight: 700;" title="一鍵將已變更的聲音、虛擬主持、字幕與畫面重新算繪成完整 1080p 影片（其餘未修改的分鏡自動命中快取）">
               ⚡ 重新算繪影片 (套用所有變更 / Fast Re-render)
@@ -2850,10 +2927,10 @@
     <div class="card" style="margin-top: 20px;">
       <div class="card-title" style="display: flex; align-items: center; gap: 8px;">
         <span>✨</span>
-        <span>Subtitles & Kinetic Motion Graphics (fOx Hsiao Style)</span>
+        <span>Subtitles & Phase Turn Cards</span>
       </div>
       <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
-        Configure default typography, drop shadow, and transcript-grounded kinetic text cards for all generated videos.
+        Configure default subtitle typography, preset style, and phase turn card duration for generated videos.
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -2887,215 +2964,8 @@
             黑底轉折字卡停留時間（預設 3.0 秒，確保觀眾有充足時間完整閱讀）
           </div>
         </div>
-        <div class="form-group">
-          <label>🎬 場景重點訊息風格 (Scene Message Overlay Style)</label>
-          <select id="set-callout-banner-style">
-            <option value="neutral_centered">中性置中大字 (Neutral Centered · 緊湊黑底卡片)</option>
-            <option value="modern_pill">極簡深色毛玻璃膠囊橫幅 (Modern Glass Pill · 現代俐落質感)</option>
-            <option value="archival_parchment">歷史檔案古籍牛皮紙印章 (Archival Parchment · 歷史紀錄片推薦)</option>
-            <option value="historical_timeline">歷史紀年文獻卡 (Historical Timeline · 巨型年份/數字 + 硃紅底線)</option>
-            <option value="minimal_clean">極簡無框俐落字體 (Minimal Clean · 清透極簡風格)</option>
-            <option value="broadcast_news">專題電視新聞橫條 (Broadcast News Bar · 新聞專題風格)</option>
-            <option value="corner_metric" selected>🔥 左上數據卡 (Corner Metric · 左上角大數字)</option>
-            <option value="comparison_badge">🔴 比一比徽章 (Comparison Badge · 紅框短標題)</option>
-            <option value="youtube_editorial">🎥 YouTube 編輯標題卡 (YouTube Editorial · 左下角白紅大標題)</option>
-            <option value="none">停用場景訊息 · 純淨圖像 (No Message Overlay · 僅 Ken Burns/AI 圖像)</option>
-          </select>
-          <div style="font-size: 11px; color: #94a3b8; margin-top: 3px;">
-            於畫面中央以緊湊、不透明黑底卡片顯示大型白色重點訊息；亦可切換其他題材樣式或完全停用。
-          </div>
-          <div id="settings-callout-preview-container" style="margin-top: 10px;"></div>
-
-          <!-- OVERLAY STYLE FINE-TUNING PANEL (TEXT SIZE, COLOR & MOTION CONFIGURATION) -->
-          <div id="overlay-style-customizer-card" style="margin-top: 14px; background: linear-gradient(180deg, #070d18 0%, #050912 100%); border: 1px solid #1e3a8a; border-radius: 8px; padding: 14px 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 15px;">🎨</span>
-                <span style="font-size: 13px; font-weight: 800; color: #38bdf8;">覆疊字卡細部自訂 (Overlay Style, Text Size, Color & Motion Editor)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" class="btn-sec" onclick="resetOverlayCustomizerToDefaults()" style="font-size: 11px; padding: 4px 10px; cursor: pointer;" title="回復為當前樣式之官方預設數值">
-                  🔄 重設為樣式預設值
-                </button>
-                <button type="button" id="btn-test-overlay-motion" onclick="triggerOverlayMotionPreviewAnimation()" class="btn-primary" style="font-size: 11px; padding: 5px 13px; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border-color: #38bdf8; display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                  <span>▶ 播放動態效果 (Test Motion)</span>
-                </button>
-              </div>
-            </div>
-            
-            <div style="font-size: 11.5px; color: #94a3b8; margin-bottom: 14px; line-height: 1.5;">
-              自訂場景訊息覆疊卡（Message Overlay）之標題大小、副標題大小、主要字色、強調色、背景底框顏色、壓暗透明度，以及進場動態（Fade, Slide, Scale Punch）與停留時長。上方 16:9 畫面將即時反映調整效果。
-            </div>
-
-            <!-- Three Columns: Typography / Color / Motion -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
-              
-              <!-- 1. Text Size Configuration -->
-              <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid #1e293b; border-radius: 6px; padding: 12px;">
-                <div style="font-size: 12px; font-weight: 700; color: #f1f5f9; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                  <span>🔤</span>
-                  <span>文字大小設定 (Text Typography)</span>
-                </div>
-
-                <!-- Title Font Size -->
-                <div style="margin-bottom: 12px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 11.5px; color: #cbd5e1; margin: 0;">主標題 / 數據大小 (Title Size)</label>
-                    <span id="set-overlay-title-size-val" style="font-size: 11px; font-weight: 700; color: #38bdf8;">72 pt</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="range" id="set-overlay-title-size-slider" min="32" max="130" step="2" value="72" oninput="onOverlaySliderInput('title-size', this.value)" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
-                    <input type="number" id="set-overlay-title-size" min="32" max="130" step="2" value="72" oninput="onOverlayNumberInput('title-size', this.value)" style="width: 58px; padding: 4px 6px; font-size: 11.5px; font-weight: 700; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 4px; text-align: center;">
-                  </div>
-                </div>
-
-                <!-- Subtitle Font Size -->
-                <div style="margin-bottom: 12px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 11.5px; color: #cbd5e1; margin: 0;">副標題 / 標籤大小 (Subtitle Size)</label>
-                    <span id="set-overlay-sub-size-val" style="font-size: 11px; font-weight: 700; color: #38bdf8;">28 pt</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="range" id="set-overlay-sub-size-slider" min="16" max="56" step="2" value="28" oninput="onOverlaySliderInput('sub-size', this.value)" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
-                    <input type="number" id="set-overlay-sub-size" min="16" max="56" step="2" value="28" oninput="onOverlayNumberInput('sub-size', this.value)" style="width: 58px; padding: 4px 6px; font-size: 11.5px; font-weight: 700; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 4px; text-align: center;">
-                  </div>
-                </div>
-
-                <!-- Quick Size Buttons -->
-                <div>
-                  <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 5px;">快速比例縮放 (Quick Presets):</label>
-                  <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                    <button type="button" class="btn-sec" onclick="applyOverlaySizePreset(0.8)" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;">精巧 80%</button>
-                    <button type="button" class="btn-sec" onclick="applyOverlaySizePreset(1.0)" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;">標準 100%</button>
-                    <button type="button" class="btn-sec" onclick="applyOverlaySizePreset(1.25)" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;">放大 125%</button>
-                    <button type="button" class="btn-sec" onclick="applyOverlaySizePreset(1.5)" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;">特大 150%</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 2. Color & Backdrop Configuration -->
-              <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid #1e293b; border-radius: 6px; padding: 12px;">
-                <div style="font-size: 12px; font-weight: 700; color: #f1f5f9; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                  <span>🎨</span>
-                  <span>色彩與背景遮罩 (Colors & Backdrop)</span>
-                </div>
-
-                <!-- Text Color -->
-                <div style="margin-bottom: 12px;">
-                  <label style="font-size: 11.5px; color: #cbd5e1; display: block; margin-bottom: 4px;">主要文字顏色 (Text Color)</label>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="color" id="set-overlay-text-color-picker" value="#FFFFFF" oninput="onOverlayColorPickerInput('text', this.value)" style="width: 32px; height: 30px; border: none; border-radius: 4px; cursor: pointer; background: transparent; padding: 0;">
-                    <input type="text" id="set-overlay-text-color" value="#FFFFFF" oninput="onOverlayHexInput('text', this.value)" style="flex: 1; padding: 5px 8px; font-size: 11.5px; font-weight: 700; background: #060b16; border: 1px solid #1e293b; color: #f8fafc; border-radius: 4px; text-transform: uppercase;">
-                  </div>
-                </div>
-
-                <!-- Accent Color -->
-                <div style="margin-bottom: 12px;">
-                  <label style="font-size: 11.5px; color: #cbd5e1; display: block; margin-bottom: 4px;">重點強調色 (Accent / Highlight Color)</label>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="color" id="set-overlay-accent-color-picker" value="#FF5A1F" oninput="onOverlayColorPickerInput('accent', this.value)" style="width: 32px; height: 30px; border: none; border-radius: 4px; cursor: pointer; background: transparent; padding: 0;">
-                    <input type="text" id="set-overlay-accent-color" value="#FF5A1F" oninput="onOverlayHexInput('accent', this.value)" style="flex: 1; padding: 5px 8px; font-size: 11.5px; font-weight: 700; background: #060b16; border: 1px solid #1e293b; color: #FF5A1F; border-radius: 4px; text-transform: uppercase;">
-                  </div>
-                  <!-- Quick Accent Color Swatches -->
-                  <div style="display: flex; gap: 6px; margin-top: 6px; align-items: center;">
-                    <button type="button" onclick="setOverlayAccentColor('#FF5A1F')" style="width: 18px; height: 18px; border-radius: 50%; background: #FF5A1F; border: 1px solid #fff; cursor: pointer;" title="活力橘 #FF5A1F"></button>
-                    <button type="button" onclick="setOverlayAccentColor('#38BDF8')" style="width: 18px; height: 18px; border-radius: 50%; background: #38BDF8; border: 1px solid #fff; cursor: pointer;" title="霓虹青 #38BDF8"></button>
-                    <button type="button" onclick="setOverlayAccentColor('#A855F7')" style="width: 18px; height: 18px; border-radius: 50%; background: #A855F7; border: 1px solid #fff; cursor: pointer;" title="賽博紫 #A855F7"></button>
-                    <button type="button" onclick="setOverlayAccentColor('#10B981')" style="width: 18px; height: 18px; border-radius: 50%; background: #10B981; border: 1px solid #fff; cursor: pointer;" title="翡翠綠 #10B981"></button>
-                    <button type="button" onclick="setOverlayAccentColor('#F59E0B')" style="width: 18px; height: 18px; border-radius: 50%; background: #F59E0B; border: 1px solid #fff; cursor: pointer;" title="琥珀金 #F59E0B"></button>
-                    <button type="button" onclick="setOverlayAccentColor('#F43F5E')" style="width: 18px; height: 18px; border-radius: 50%; background: #F43F5E; border: 1px solid #fff; cursor: pointer;" title="玫瑰紅 #F43F5E"></button>
-                  </div>
-                </div>
-
-                <!-- Backdrop Tint Color & Opacity -->
-                <div>
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 11.5px; color: #cbd5e1; margin: 0;">字卡背景色與不透明度 (Backdrop)</label>
-                    <span id="set-overlay-bg-opacity-val" style="font-size: 11px; font-weight: 700; color: #38bdf8;">85%</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="color" id="set-overlay-bg-color-picker" value="#03080E" oninput="onOverlayColorPickerInput('bg', this.value)" style="width: 32px; height: 30px; border: none; border-radius: 4px; cursor: pointer; background: transparent; padding: 0;">
-                    <input type="range" id="set-overlay-bg-opacity-slider" min="0" max="100" step="5" value="85" oninput="onOverlayBgOpacityInput(this.value)" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
-                    <input type="hidden" id="set-overlay-bg-color" value="#03080E">
-                  </div>
-                </div>
-              </div>
-
-              <!-- 3. Motion Configuration -->
-              <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid #1e293b; border-radius: 6px; padding: 12px;">
-                <div style="font-size: 12px; font-weight: 700; color: #f1f5f9; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                  <span>⚡</span>
-                  <span>動態特效與進場動畫 (Motion Configuration)</span>
-                </div>
-
-                <!-- Motion Entrance Effect -->
-                <div style="margin-bottom: 12px;">
-                  <label style="font-size: 11.5px; color: #cbd5e1; display: block; margin-bottom: 4px;">進場動態效果 (Entrance Motion Effect)</label>
-                  <select id="set-overlay-motion-effect" onchange="onOverlayMotionEffectChange(this.value)" style="width: 100%; padding: 6px 9px; font-size: 12px; font-weight: 600; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 4px; cursor: pointer;">
-                    <option value="fade_drift" selected>柔和浮現與微幅位移 (Fade & Drift · 經典標準)</option>
-                    <option value="slide_up">底部滑入與彈跳 (Bottom-Up Slide & Spring · 動感吸睛)</option>
-                    <option value="scale_punch">縮放衝擊震撼彈入 (Pop-in & Scale Punch · 數據張力)</option>
-                    <option value="slide_horizontal">橫向俐落切入 (Kinetic Slide Left-to-Right · 科技感)</option>
-                    <option value="subtle_fade">極簡淡入淡出 (Gentle Dissolve · 典雅文藝)</option>
-                  </select>
-                </div>
-
-                <!-- Entrance Animation Duration -->
-                <div style="margin-bottom: 12px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 11.5px; color: #cbd5e1; margin: 0;">進場動畫時長 (Entrance Duration)</label>
-                    <span id="set-overlay-entrance-duration-val" style="font-size: 11px; font-weight: 700; color: #38bdf8;">320 ms</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="range" id="set-overlay-entrance-duration-slider" min="150" max="800" step="25" value="320" oninput="onOverlaySliderInput('entrance-duration', this.value)" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
-                    <input type="number" id="set-overlay-entrance-duration" min="150" max="800" step="25" value="320" oninput="onOverlayNumberInput('entrance-duration', this.value)" style="width: 62px; padding: 4px 6px; font-size: 11.5px; font-weight: 700; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 4px; text-align: center;">
-                  </div>
-                </div>
-
-                <!-- Display Duration -->
-                <div style="margin-bottom: 12px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 11.5px; color: #cbd5e1; margin: 0;">字卡停留秒數 (Display Duration)</label>
-                    <span id="set-overlay-display-duration-val" style="font-size: 11px; font-weight: 700; color: #38bdf8;">3.0 秒</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="range" id="set-overlay-display-duration-slider" min="1.5" max="6.0" step="0.5" value="3.0" oninput="onOverlaySliderInput('display-duration', this.value)" style="flex: 1; accent-color: #0284c7; cursor: pointer;">
-                    <input type="number" id="set-overlay-display-duration" min="1.5" max="6.0" step="0.5" value="3.0" oninput="onOverlayNumberInput('display-duration', this.value)" style="width: 62px; padding: 4px 6px; font-size: 11.5px; font-weight: 700; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 4px; text-align: center;">
-                  </div>
-                </div>
-
-                <!-- Motion Zoom Scale / Intensity -->
-                <div>
-                  <label style="font-size: 11.5px; color: #cbd5e1; display: block; margin-bottom: 4px;">動態衝擊/縮放比例 (Motion Zoom Intensity)</label>
-                  <select id="set-overlay-motion-scale" onchange="onOverlayMotionScaleChange(this.value)" style="width: 100%; padding: 6px 9px; font-size: 12px; font-weight: 600; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 4px; cursor: pointer;">
-                    <option value="1.00">1.00x · 無縮放 (Static Flat)</option>
-                    <option value="1.04">1.04x · 微幅呼吸感 (Subtle Breathe)</option>
-                    <option value="1.08" selected>1.08x · 標準電影衝擊 (Standard Punch)</option>
-                    <option value="1.14">1.14x · 強烈能量張力 (High Energy)</option>
-                  </select>
-                </div>
-
-              </div>
-
-            </div>
-          </div>
-        </div>
       </div>
-      <div style="background: #0c1526; border: 1px solid #1e3a8a; border-radius: 8px; padding: 12px 16px; margin: 12px 0; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <b style="color: #38bdf8; font-size: 13px;">場景重點訊息特效 (Centered Message Overlay)</b>
-          <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">
-            根據旁白關鍵詞與核心觀點，在部分場景中央顯示緊湊、不透明黑底重點卡片，不再壓暗整個背景
-          </div>
-        </div>
-        <label style="position: relative; display: inline-block; width: 44px; height: 24px; margin: 0; cursor: pointer;">
-          <input type="checkbox" id="set-motion-callouts" checked data-ui-change="static_166" style="opacity: 0; width: 0; height: 0;">
-          <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #0284c7; transition: .25s; border-radius: 24px;" id="set-motion-callouts-slider">
-            <span id="set-motion-callouts-knob" style="position: absolute; height: 18px; width: 18px; left: 23px; bottom: 3px; background-color: #ffffff; transition: .25s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.4);"></span>
-          </span>
-        </label>
-      </div>
-      <button data-ui-click="static_167" class="btn-sec" style="font-size: 13px;">Save Subtitle & Motion Graphic Defaults</button>
+      <button data-ui-click="static_167" class="btn-sec" style="font-size: 13px;">Save Subtitle Defaults</button>
     </div>
 
     <!-- YOUTUBE RETENTION HOOK MODULE SETTINGS CARD -->
@@ -3152,6 +3022,111 @@
           💾 儲存 Hook 模組預設設定 (Save Hook Settings)
         </button>
         <span id="save-hook-status" style="font-size: 12px; color: #34d399;"></span>
+      </div>
+    </div>
+
+    <!-- END MESSAGE SCENE DEFAULTS CARD -->
+    <div id="settings-end-message-card" class="card" style="margin-top: 20px;">
+      <div class="card-title" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>🎬</span>
+          <span>片尾感謝與訂閱場景預設設定 (End Message Scene Defaults)</span>
+        </div>
+        <span class="badge" style="background: rgba(236, 72, 153, 0.16); color: #f9a8d4; border: 1px solid rgba(236, 72, 153, 0.45); font-size: 11px;">同影片 TTS · 自訂字型 / 字色 / 背景色</span>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5;">
+        設定新建影片專案時的片尾致謝與訂閱呼籲場景預設值（參考 YouTube 簡潔白底 / 深色高對比片尾形式，依語音節奏逐句切換畫面）。
+      </div>
+
+      <div style="background: rgba(236, 72, 153, 0.08); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <label for="set-em-enabled" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-size: 13px; font-weight: 700; color: #fbcfe8;">
+          <input type="checkbox" id="set-em-enabled" style="width: 16px; height: 16px; accent-color: #ec4899; cursor: pointer;">
+          <span>預設為新專案啟用片尾感謝與訂閱場景 (Enable by Default)</span>
+        </label>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'classic_white')" style="font-size: 11px; padding: 3px 9px; background: #ffffff; color: #111111; border-color: #cbd5e1;">Classic White</button>
+          <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'cinema_dark')" style="font-size: 11px; padding: 3px 9px; background: #0B0F19; color: #F8FAFC; border-color: #334155;">Cinema Dark</button>
+          <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'warm_cream')" style="font-size: 11px; padding: 3px 9px; background: #FAF7F2; color: #1C1917; border-color: #d6d3d1;">Warm Cream</button>
+          <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'midnight_navy')" style="font-size: 11px; padding: 3px 9px; background: #0F172A; color: #E2E8F0; border-color: #38bdf8;">Midnight Navy</button>
+        </div>
+      </div>
+
+      <div class="em-split-grid">
+        <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0;">
+          <div class="em-pair-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>預設字型 (Font)</label>
+              <select id="set-em-font" onchange="updateEndMessagePreview('set-em')">
+                <option value="jf-openhuninn-2.1" selected>jf open 粉圓 (Open Huninn)</option>
+                <option value="Iansui">芫荽 (Iansui)</option>
+                <option value="LXGW WenKai TC">霞鶩文楷 TC (LXGW WenKai TC)</option>
+                <option value="Xiaolai">小瀨字體 (Xiaolai)</option>
+                <option value="GenYoMin2 TW">源樣明體 (GenYoMin2 TW)</option>
+                <option value="Noto Serif TC">思源宋體 (Noto Serif TC)</option>
+                <option value="Microsoft JhengHei UI">微軟正黑體 (Microsoft JhengHei UI)</option>
+                <option value="Segoe UI">Segoe UI</option>
+                <option value="Arial">Arial</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; justify-content: space-between;">
+                <span>字體大小 (Font Size)</span>
+                <span id="set-em-font-size-val" style="color: #f9a8d4; font-weight: 700;">54 pt</span>
+              </label>
+              <input type="range" id="set-em-font-size" min="28" max="96" step="2" value="54" oninput="updateEndMessagePreview('set-em')" style="width: 100%; accent-color: #ec4899; margin-top: 8px; cursor: pointer;">
+            </div>
+          </div>
+
+          <div class="em-pair-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>文字顏色 (Text Color)</label>
+              <div class="em-color-row">
+                <input type="color" id="set-em-text-color" class="em-color-picker" value="#111111" oninput="syncEndMessageColor('set-em', 'text-color', this.value)">
+                <input type="text" id="set-em-text-color-hex" class="em-hex-input" value="#111111" maxlength="7" oninput="syncEndMessageColor('set-em', 'text-color', this.value)">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>背景顏色 (Background Color)</label>
+              <div class="em-color-row">
+                <input type="color" id="set-em-bg-color" class="em-color-picker" value="#FFFFFF" oninput="syncEndMessageColor('set-em', 'bg-color', this.value)">
+                <input type="text" id="set-em-bg-color-hex" class="em-hex-input" value="#FFFFFF" maxlength="7" oninput="syncEndMessageColor('set-em', 'bg-color', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label style="margin: 0;">預設致謝與訂閱文案 (Default End Message Text)</label>
+              <button type="button" class="btn-sec" onclick="resetEndMessageText('set-em')" style="font-size: 11px; padding: 2px 8px;">↺ 還原預設文案</button>
+            </div>
+            <textarea id="set-em-text" rows="5" oninput="updateEndMessagePreview('set-em')" style="width: 100%; box-sizing: border-box; font-size: 12.5px; line-height: 1.5; background: #060b16; border: 1px solid #1e293b; border-radius: 6px; padding: 8px 10px; color: #f8fafc; resize: vertical;">感謝您的收看
+如果這支影片對您有所啟發
+歡迎按讚、分享支持
+您的支持是我們持續創作的最大動力
+也請記得訂閱頻道並開啟小鈴鐺
+第一時間獲取後續的精彩更新</textarea>
+          </div>
+        </div>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 12px; font-weight: 700; color: #f9a8d4;">👁️ 16:9 即時預覽</span>
+            <button type="button" class="btn-sec" onclick="cycleEndMessagePreviewPhrase('set-em')" style="font-size: 11px; padding: 2px 9px;">▶ 預覽下一句</button>
+          </div>
+          <div id="set-em-preview" class="end-message-preview-stage" onclick="cycleEndMessagePreviewPhrase('set-em')" style="background-color: #FFFFFF; color: #111111;">
+            <span class="end-message-preview-hint" id="set-em-preview-badge">1 / 6</span>
+            <div class="end-message-preview-text" id="set-em-preview-text" style="font-family: 'jf-openhuninn-2.1', sans-serif; font-size: 20px;">感謝您的收看</div>
+            <div class="end-message-preview-yt-guide end-message-preview-yt-video">推薦影片區 (YT End Screen)</div>
+            <div class="end-message-preview-yt-guide end-message-preview-yt-sub">訂閱按鈕</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center; margin-top: 14px;">
+        <button type="button" id="btn-save-end-message-settings" onclick="saveEndMessageGlobalSettings()" class="btn-primary" style="font-size: 13px; font-weight: 700; padding: 9px 20px; background: linear-gradient(135deg, #db2777 0%, #be185d 100%); border-color: #ec4899;">
+          💾 儲存片尾場景預設設定 (Save End Message Defaults)
+        </button>
+        <span id="save-end-message-status" style="font-size: 12px; color: #34d399;"></span>
       </div>
     </div>
 
@@ -5299,10 +5274,10 @@
       <div style="padding:16px 20px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg, rgba(14, 116, 144, 0.45) 0%, #080d16 100%);">
         <div>
           <div style="font-size:16px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px;">
-            <span>🎨 Change Scene Message Overlay Style & Update Video</span>
+            <span>💬 Change Subtitle Style & Update Video</span>
           </div>
           <div id="ro-project-subtitle" style="font-size:12px; color:#7dd3fc; margin-top:2px;">
-            Configure message overlay styling, callouts & subtitles, and re-render the final 1080p video preserving all voice audio, avatar clips, and AI footage.
+            Configure subtitle style & font, and re-render the final 1080p video preserving all voice audio, avatar clips, and AI footage.
           </div>
         </div>
         <button type="button" class="btn-sec" onclick="closeRerenderOverlayModal()" data-ui-click="close_rerender_overlay_modal" style="padding:4px 10px; font-size:13px; cursor:pointer;">✕</button>
@@ -5312,52 +5287,13 @@
       <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
         <!-- Current Project Diagnosis Box -->
         <div id="ro-diagnosis-box" style="background:#070d18; border:1px solid #0369a1; border-radius:8px; padding:12px 14px; font-size:12px; color:#cbd5e1;">
-          Loading project overlay status & scene callouts...
+          Loading project subtitle configuration...
         </div>
 
-        <!-- 1. Overlay Style Selector -->
-        <div>
-          <label style="font-size:13px; font-weight:700; color:#e2e8f0; display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span>🎬 1. Select Message Overlay Style:</span>
-            <span id="ro-callout-style-badge" style="font-size:11px; color:#FF5A1F; font-weight:600;">左上角 · 橘色強調線大數字</span>
-          </label>
-          <select id="ro-callout-style" onchange="onRoCalloutStyleChange()" data-ui-change="on_ro_callout_style_change" style="width:100%; padding:9px 12px; font-size:13px; font-weight:600; background:#070d18; border:1px solid #0284c7; color:#fff; border-radius:6px; cursor:pointer;">
-            <option value="neutral_centered">中性置中大字 (Neutral Centered · 緊湊黑底卡片)</option>
-            <option value="modern_pill">極簡深色毛玻璃膠囊橫幅 (Modern Glass Pill · 現代俐落霓虹)</option>
-            <option value="archival_parchment">歷史檔案古籍牛皮紙印章 (Archival Parchment · 歷史紀錄片推薦)</option>
-            <option value="historical_timeline">歷史紀年文獻卡 (Historical Timeline · 巨型年份/數字 + 硃紅底線)</option>
-            <option value="minimal_clean">極簡無框俐落字體 (Minimal Clean · 清透極簡風格)</option>
-            <option value="broadcast_news">專題電視新聞橫條 (Broadcast News Bar · 新聞專題風格)</option>
-            <option value="corner_metric" selected>🔥 左上數據卡 (Corner Metric · 左上角大數字)</option>
-          <option value="comparison_badge">🔴 比一比徽章 (Comparison Badge · 紅框短標題)</option>
-          <option value="youtube_editorial">🎥 YouTube 編輯標題卡 (YouTube Editorial · 左下角白紅大標題)</option>
-            <option value="none">停用場景訊息 · 純淨圖像 (No Message Overlay · 僅 Ken Burns/AI 圖像)</option>
-          </select>
-          <div id="ro-callout-preview-container" style="margin-top:10px;"></div>
-        </div>
-
-        <!-- 2. Motion Graphics Callout Toggle -->
-        <div style="background:rgba(14, 165, 233, 0.06); border:1px solid rgba(14, 165, 233, 0.25); border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-size:13px; font-weight:700; color:#38bdf8;">
-              場景重點訊息特效 (Scene Message Overlay Callouts)
-            </div>
-            <div style="font-size:11px; color:#94a3b8; margin-top:2px;">
-              根據分鏡台詞核心觀點，在精彩場景中央浮現緊湊黑底重點卡片，不會壓暗整個背景。
-            </div>
-          </div>
-          <label style="position:relative; display:inline-block; width:44px; height:24px; margin:0; cursor:pointer; flex-shrink:0;">
-            <input type="checkbox" id="ro-motion-callouts" checked onchange="onRoMotionCalloutsChange()" data-ui-change="on_ro_motion_callouts_change" style="opacity:0; width:0; height:0;">
-            <span style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background-color:#0284c7; transition:.25s; border-radius:24px;" id="ro-motion-callouts-slider">
-              <span id="ro-motion-callouts-knob" style="position:absolute; height:18px; width:18px; left:23px; bottom:3px; background-color:#ffffff; transition:.25s; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,0.4);"></span>
-            </span>
-          </label>
-        </div>
-
-        <!-- 3. Subtitle Appearance Settings -->
+        <!-- Subtitle Appearance Settings -->
         <div class="form-grid" style="grid-template-columns:1fr 1fr; gap:14px; margin-bottom:0;">
           <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; font-weight:700; color:#cbd5e1;">3. 字幕版型風格 (Subtitle Style)</label>
+            <label style="font-size:12px; font-weight:700; color:#cbd5e1;">1. 字幕版型風格 (Subtitle Style)</label>
             <select id="ro-sub-style" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
               <option value="youtube_standard" selected>YouTube Standard (經典黃白黑邊)</option>
               <option value="cinematic">Cinematic (沉浸電影黑條微光)</option>
@@ -5366,7 +5302,7 @@
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; font-weight:700; color:#cbd5e1;">4. 字幕字體 (Subtitle Font)</label>
+            <label style="font-size:12px; font-weight:700; color:#cbd5e1;">2. 字幕字體 (Subtitle Font)</label>
             <select id="ro-sub-font" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
               <option value="Microsoft JhengHei UI" selected>微軟正黑體 (Microsoft JhengHei UI)</option>
               <option value="Noto Sans TC">思源黑體 (Noto Sans TC)</option>
@@ -5376,7 +5312,7 @@
           </div>
         </div>
 
-        <!-- 4. Remotion Canvas Theme (Shown if remotion is enabled) -->
+        <!-- Remotion Canvas Theme (Shown if remotion is enabled) -->
         <div id="ro-remotion-theme-row" style="display:none;">
           <label style="font-size:12px; font-weight:700; color:#cbd5e1; display:block; margin-bottom:4px;">
             ⚛️ Remotion 畫布主題 (Remotion Canvas Theme):
@@ -5395,8 +5331,8 @@
         <!-- Info Card -->
         <div style="background:rgba(14, 165, 233, 0.08); border:1px solid rgba(14, 165, 233, 0.3); border-radius:8px; padding:10px 14px; font-size:12px; color:#bae6fd; line-height:1.5;">
           <b>What happens when you click Save & Re-render:</b><br>
-          1. The new overlay style and subtitle settings are saved to project configuration.<br>
-          2. Subtitles (<code>.srt</code> / <code>.ass</code>) & motion callout cards are regenerated with the new design.<br>
+          1. The new subtitle settings are saved to project configuration.<br>
+          2. Subtitles (<code>.srt</code> / <code>.ass</code>) are regenerated with the new design.<br>
           3. Final 1080p MP4 video is re-rendered with all audio, avatar, and b-roll clips safely preserved.<br>
           4. The player automatically reloads with the updated video once rendering completes.
         </div>
@@ -5406,11 +5342,135 @@
       <div style="padding:14px 20px; border-top:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:#080d16; gap:10px; flex-wrap:wrap;">
         <button type="button" class="btn-sec" onclick="closeRerenderOverlayModal()" data-ui-click="close_rerender_overlay_modal" style="cursor:pointer;">Cancel</button>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="btn-save-overlay-config" onclick="saveOverlayConfigOnly()" class="btn-sec" style="background:rgba(14,165,233,0.18); border-color:#0ea5e9; color:#7dd3fc; font-weight:700; padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;" title="Save overlay style & subtitle settings to project configuration without re-rendering now">
+          <button type="button" id="btn-save-overlay-config" onclick="saveOverlayConfigOnly()" class="btn-sec" style="background:rgba(14,165,233,0.18); border-color:#0ea5e9; color:#7dd3fc; font-weight:700; padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;" title="Save subtitle settings to project configuration without re-rendering now">
             <span>💾 僅儲存設定 (Save Config Only)</span>
           </button>
           <button type="button" id="btn-execute-rerender-overlay" onclick="executeRerenderOverlayAndVideo()" class="btn-primary" data-ui-click="execute_rerender_overlay" style="background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border-color:#38bdf8; font-weight:700; padding:10px 22px; font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <span>🚀 儲存並重新算繪 (Save Overlay & Re-render)</span>
+            <span>🚀 儲存並重新算繪 (Save Subtitles & Re-render)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- END MESSAGE SCENE (THANKS & SUBSCRIBE) MODAL -->
+  <div id="end-message-modal" onclick="if(event.target===this)closeEndMessageModal()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:10055; justify-content:center; align-items:center; padding:20px;">
+    <div style="background:#0b1322; border:1px solid #ec4899; border-radius:12px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(236, 72, 153, 0.28);">
+      <!-- Header -->
+      <div style="padding:16px 20px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg, rgba(190, 24, 93, 0.35) 0%, #080d16 100%);">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>🎬 片尾感謝觀眾與訂閱場景 (End Message Scene)</span>
+            <span id="em-tts-badge" style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#6ee7b7; font-weight:700;">🎙️ 同影片 TTS</span>
+          </div>
+          <div id="em-project-subtitle" style="font-size:12px; color:#f9a8d4; margin-top:2px;">
+            載入專案片尾場景設定中...
+          </div>
+        </div>
+        <button type="button" class="btn-sec" onclick="closeEndMessageModal()" style="padding:4px 10px; font-size:13px; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Body -->
+      <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+        <div style="background:rgba(236, 72, 153, 0.08); border:1px solid rgba(236, 72, 153, 0.3); border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <label for="em-enabled" style="display:inline-flex; align-items:center; gap:9px; cursor:pointer; margin:0; font-size:13.5px; font-weight:700; color:#fbcfe8;">
+              <input type="checkbox" id="em-enabled" style="width:17px; height:17px; accent-color:#ec4899; cursor:pointer;">
+              <span>啟用片尾感謝與訂閱場景 (Enable End Message Scene)</span>
+            </label>
+            <div style="font-size:11.5px; color:#94a3b8; margin-top:3px;">
+              會在影片最後接上純淨底色片尾場景，以影片同一 TTS 語音朗讀並逐句顯示致謝與訂閱邀請。
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'classic_white')" style="font-size:11px; padding:3px 9px; background:#ffffff; color:#111111; border-color:#cbd5e1;">Classic White</button>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'cinema_dark')" style="font-size:11px; padding:3px 9px; background:#0B0F19; color:#F8FAFC; border-color:#334155;">Cinema Dark</button>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'warm_cream')" style="font-size:11px; padding:3px 9px; background:#FAF7F2; color:#1C1917; border-color:#d6d3d1;">Warm Cream</button>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'midnight_navy')" style="font-size:11px; padding:3px 9px; background:#0F172A; color:#E2E8F0; border-color:#38bdf8;">Midnight Navy</button>
+          </div>
+        </div>
+
+        <div class="em-split-grid">
+          <div style="display:flex; flex-direction:column; gap:10px; min-width:0;">
+            <div class="em-pair-grid">
+              <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:12px; font-weight:700; color:#cbd5e1;">字型 (Font)</label>
+                <select id="em-font" onchange="updateEndMessagePreview('em')" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+                  <option value="jf-openhuninn-2.1" selected>jf open 粉圓 (Open Huninn)</option>
+                  <option value="Iansui">芫荽 (Iansui)</option>
+                  <option value="LXGW WenKai TC">霞鶩文楷 TC (LXGW WenKai TC)</option>
+                  <option value="Xiaolai">小瀨字體 (Xiaolai)</option>
+                  <option value="GenYoMin2 TW">源樣明體 (GenYoMin2 TW)</option>
+                  <option value="Noto Serif TC">思源宋體 (Noto Serif TC)</option>
+                  <option value="Microsoft JhengHei UI">微軟正黑體 (Microsoft JhengHei UI)</option>
+                  <option value="Segoe UI">Segoe UI</option>
+                  <option value="Arial">Arial</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:12px; font-weight:700; color:#cbd5e1; display:flex; justify-content:space-between;">
+                  <span>字體大小 (Font Size)</span>
+                  <span id="em-font-size-val" style="color:#f9a8d4; font-weight:700;">54 pt</span>
+                </label>
+                <input type="range" id="em-font-size" min="28" max="96" step="2" value="54" oninput="updateEndMessagePreview('em')" style="width:100%; accent-color:#ec4899; margin-top:10px; cursor:pointer;">
+              </div>
+            </div>
+
+            <div class="em-pair-grid">
+              <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:12px; font-weight:700; color:#cbd5e1;">文字顏色 (Text Color)</label>
+                <div class="em-color-row">
+                  <input type="color" id="em-text-color" class="em-color-picker" value="#111111" oninput="syncEndMessageColor('em', 'text-color', this.value)">
+                  <input type="text" id="em-text-color-hex" class="em-hex-input" value="#111111" maxlength="7" oninput="syncEndMessageColor('em', 'text-color', this.value)" style="background:#040811; border:1px solid #334155; color:#fff; border-radius:6px;">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label style="font-size:12px; font-weight:700; color:#cbd5e1;">背景顏色 (Background Color)</label>
+                <div class="em-color-row">
+                  <input type="color" id="em-bg-color" class="em-color-picker" value="#FFFFFF" oninput="syncEndMessageColor('em', 'bg-color', this.value)">
+                  <input type="text" id="em-bg-color-hex" class="em-hex-input" value="#FFFFFF" maxlength="7" oninput="syncEndMessageColor('em', 'bg-color', this.value)" style="background:#040811; border:1px solid #334155; color:#fff; border-radius:6px;">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <label style="font-size:12px; font-weight:700; color:#cbd5e1; margin:0;">片尾致謝與訂閱台詞 (每行一句，以相同 TTS 朗讀)</label>
+                <button type="button" class="btn-sec" onclick="resetEndMessageText('em')" style="font-size:11px; padding:2px 8px;">↺ 還原預設文案</button>
+              </div>
+              <textarea id="em-text" rows="5" oninput="updateEndMessagePreview('em')" style="width:100%; box-sizing:border-box; font-size:12.5px; line-height:1.5; background:#040811; border:1px solid #334155; border-radius:6px; padding:9px 11px; color:#f8fafc; resize:vertical;">感謝您的收看
+如果這支影片對您有所啟發
+歡迎按讚、分享支持
+您的支持是我們持續創作的最大動力
+也請記得訂閱頻道並開啟小鈴鐺
+第一時間獲取後續的精彩更新</textarea>
+            </div>
+          </div>
+
+          <div style="min-width:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:12px; font-weight:700; color:#f9a8d4;">👁️ 16:9 即時畫面預覽 (點擊切換下一句)</span>
+              <button type="button" class="btn-sec" onclick="cycleEndMessagePreviewPhrase('em')" style="font-size:11px; padding:2px 9px;">▶ 預覽逐句切換</button>
+            </div>
+            <div id="em-preview" class="end-message-preview-stage" onclick="cycleEndMessagePreviewPhrase('em')" style="background-color:#FFFFFF; color:#111111;">
+              <span class="end-message-preview-hint" id="em-preview-badge">1 / 6</span>
+              <div class="end-message-preview-text" id="em-preview-text" style="font-family:'jf-openhuninn-2.1', sans-serif; font-size:20px;">感謝您的收看</div>
+              <div class="end-message-preview-yt-guide end-message-preview-yt-video">推薦影片區 (YT End Screen)</div>
+              <div class="end-message-preview-yt-guide end-message-preview-yt-sub">訂閱按鈕</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div style="padding:14px 20px; border-top:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:#080d16; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-sec" onclick="closeEndMessageModal()" style="cursor:pointer;">Cancel</button>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="btn-save-end-message-config" onclick="saveEndMessageConfigOnly()" class="btn-sec" style="background:rgba(236,72,153,0.16); border-color:#ec4899; color:#fbcfe8; font-weight:700; padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <span>💾 僅儲存設定 (Save Config Only)</span>
+          </button>
+          <button type="button" id="btn-execute-rerender-end-message" onclick="executeRerenderEndMessageAndVideo()" class="btn-primary" style="background:linear-gradient(135deg, #db2777 0%, #be185d 100%); border-color:#ec4899; font-weight:700; padding:10px 22px; font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <span>🚀 儲存並重新算繪 (Save & Re-render)</span>
           </button>
         </div>
       </div>
@@ -5418,8 +5478,8 @@
   </div>
 
   <script src="/api.js?v=20261214_voices_v1"></script>
-  <script src="/events.js?v=20261214_voices_v1"></script>
-  <script src="/app.js?v=20261214_voices_v1"></script>
+  <script src="/events.js?v=20261214_remove_scene_overlay_v1"></script>
+  <script src="/app.js?v=20261214_remove_scene_overlay_v1"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
 
   <!-- Formula Manager Modal -->
@@ -5521,8 +5581,18 @@
           </div>
         </div>
 
+        <!-- Antigravity Execution Banner (only displayed for Create Video in Antigravity) -->
+        <div id="confirm-modal-antigravity-banner" style="display:none; background:linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.14)); border:1.5px solid rgba(139, 92, 246, 0.65); border-radius:10px; padding:11px 14px; box-shadow:0 3px 14px rgba(139, 92, 246, 0.15);">
+          <div style="font-size:13px; font-weight:800; color:#ddd6fe; line-height:1.4;">
+            🌌 Antigravity 配額模式 (Auto-Launch in Antigravity)
+          </div>
+          <div id="confirm-modal-antigravity-desc" style="font-size:11.5px; color:#c4b5fd; margin-top:4px; line-height:1.4;">
+            確認後會將完整設定存為 JSON 規格檔並自動開啟新的 Antigravity 對話視窗執行製作流程（不消耗外部 LLM API Token；既有一鍵 API Token 流程完全保留）。
+          </div>
+        </div>
+
         <!-- Reminder to add the author's personal perspective before proceeding -->
-        <div style="background:linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(30, 20, 10, 0.5)); border:1.5px solid rgba(245, 158, 11, 0.55); border-radius:10px; padding:11px 14px; box-shadow:0 3px 12px rgba(245, 158, 11, 0.1);">
+        <div id="confirm-modal-take-reminder" style="background:linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(30, 20, 10, 0.5)); border:1.5px solid rgba(245, 158, 11, 0.55); border-radius:10px; padding:11px 14px; box-shadow:0 3px 12px rgba(245, 158, 11, 0.1);">
           <div style="font-size:13px; font-weight:800; color:#fde68a; line-height:1.4;">
             WHAT'S MY TAKE💡 作者獨家觀點與結語 (What's My Take · 賦予影片靈魂與個人風格)
           </div>
@@ -5599,29 +5669,15 @@
             </span>
           </div>
 
-          <!-- 6. Select Message Overlay Style -->
-          <div id="confirm-modal-overlay-row" style="display:flex; justify-content:space-between; align-items:center; padding-top:2px; gap:10px;">
-            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <span style="font-size:16px;">🎬</span>
-              <div>
-                <span style="font-size:13px; color:#cbd5e1; font-weight:600;">Select Message Overlay Style:</span>
-                <div id="confirm-modal-callout-badge" style="font-size:11px; color:#FF5A1F; font-weight:600; margin-top:2px;">左上角 · 橘色強調線大數字</div>
-              </div>
+          <!-- 6. Extra Config Row (Ambient Music / Cuts for Remotion Stage Studio) -->
+          <div id="confirm-modal-extra-row" style="display:none; justify-content:space-between; align-items:center; padding-top:2px; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:16px;">🎵</span>
+              <span style="font-size:13px; color:#cbd5e1; font-weight:600;">Audio &amp; Cut Config / 配樂與剪輯</span>
             </div>
-            <div style="display:flex; align-items:center; gap:6px; max-width:62%; justify-content:flex-end;">
-              <select id="confirm-modal-callout-style" onchange="onConfirmCalloutStyleChange()" data-ui-change="on_confirm_callout_style_change" style="background:#070d18; border:1.5px solid #FF5A1F; color:#fed7aa; font-size:12.5px; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer; max-width:100%; text-overflow:ellipsis;">
-                <option value="corner_metric" selected>🔥 左上數據卡 (Corner Metric · 左上角大數字)</option>
-                <option value="neutral_centered">🎬 中性置中大字 (Neutral Centered · 緊湊黑底卡片)</option>
-                <option value="modern_pill">💎 極簡深色毛玻璃膠囊橫幅 (Modern Glass Pill)</option>
-                <option value="archival_parchment">📜 歷史檔案古籍牛皮紙印章 (Archival Parchment)</option>
-                <option value="historical_timeline">🏛️ 歷史紀年文獻卡 (Historical Timeline)</option>
-                <option value="minimal_clean">✨ 極簡無框俐落字體 (Minimal Clean)</option>
-                <option value="broadcast_news">📺 專題電視新聞橫條 (Broadcast News Bar)</option>
-                <option value="comparison_badge">🔴 比一比徽章 (Comparison Badge · 紅框短標題)</option>
-                <option value="youtube_editorial">🎥 YouTube 編輯標題卡 (YouTube Editorial · 左下角白紅大標題)</option>
-                <option value="none">🚫 停用場景訊息 · 純淨圖像 (No Message Overlay)</option>
-              </select>
-            </div>
+            <span id="confirm-modal-extra-value" style="font-size:12px; font-weight:700; color:#fcd34d; text-align:right; max-width:60%; word-break:break-word;">
+              --
+            </span>
           </div>
 
         </div>

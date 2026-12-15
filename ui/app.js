@@ -988,36 +988,10 @@
       }
     }
 
-    // ---------------- RE-RENDER OVERLAY STYLE & VIDEO MODAL LOGIC ----------------
+    // ---------------- RE-RENDER SUBTITLE STYLE & VIDEO MODAL LOGIC ----------------
     function closeRerenderOverlayModal() {
       const m = document.getElementById('rerender-overlay-modal');
       if (m) m.style.display = 'none';
-    }
-
-    function onRoMotionCalloutsChange() {
-      const chk = document.getElementById('ro-motion-callouts');
-      const slider = document.getElementById('ro-motion-callouts-slider');
-      const knob = document.getElementById('ro-motion-callouts-knob');
-      if (!chk || !slider || !knob) return;
-      if (chk.checked) {
-        slider.style.backgroundColor = '#0284c7';
-        knob.style.left = '23px';
-      } else {
-        slider.style.backgroundColor = '#334155';
-        knob.style.left = '3px';
-      }
-    }
-
-    function onRoCalloutStyleChange() {
-      const sel = document.getElementById('ro-callout-style');
-      const badge = document.getElementById('ro-callout-style-badge');
-      const stylesInfo = (typeof CALLOUT_STYLES_INFO !== 'undefined') ? CALLOUT_STYLES_INFO : (window.CALLOUT_STYLES_INFO || {});
-      if (sel && badge && stylesInfo[sel.value]) {
-        badge.textContent = stylesInfo[sel.value].badge || '';
-      }
-      if (typeof updateCalloutStyleWidget === 'function') {
-        updateCalloutStyleWidget('ro-callout-style', 'ro-callout-preview-container');
-      }
     }
 
     async function openRerenderOverlayModal() {
@@ -1038,7 +1012,7 @@
         return;
       }
 
-      if (diagBox) diagBox.innerHTML = '<span style="color:#7dd3fc;">🔍 Inspecting project overlay configuration & scene callouts...</span>';
+      if (diagBox) diagBox.innerHTML = '<span style="color:#7dd3fc;">🔍 Inspecting project subtitle configuration...</span>';
 
       try {
         const [pData, subData] = await Promise.all([
@@ -1056,30 +1030,17 @@
           subEl.textContent = `Project: ${proj.title || proj.topic || pid} (${scenes.length} scenes)`;
         }
 
-        const currentCalloutStyle = sub.callout_style || projSub.callout_style || proj.settings?.callout_style || 'neutral_centered';
-        const motionEnabled = (sub.motion_graphics_callouts !== undefined)
-          ? !!sub.motion_graphics_callouts
-          : (projSub.motion_graphics_callouts !== false && projSub.callouts_enabled !== false);
-
-        const calloutSel = document.getElementById('ro-callout-style');
-        if (calloutSel) {
-          calloutSel.value = currentCalloutStyle;
-        }
-
-        const motionChk = document.getElementById('ro-motion-callouts');
-        if (motionChk) {
-          motionChk.checked = motionEnabled;
-          onRoMotionCalloutsChange();
-        }
+        const currentSubStyle = sub.style || projSub.style || 'youtube_standard';
+        const currentSubFont = sub.font || projSub.font || 'Microsoft JhengHei UI';
 
         const subStyleSel = document.getElementById('ro-sub-style');
-        if (subStyleSel && (sub.style || projSub.style)) {
-          subStyleSel.value = sub.style || projSub.style;
+        if (subStyleSel) {
+          subStyleSel.value = currentSubStyle;
         }
 
         const subFontSel = document.getElementById('ro-sub-font');
-        if (subFontSel && (sub.font || projSub.font)) {
-          subFontSel.value = sub.font || projSub.font;
+        if (subFontSel) {
+          subFontSel.value = currentSubFont;
         }
 
         const isRemotion = (proj.settings?.stage_models?.animation === 'remotion') || !!(proj.settings?.remotion);
@@ -1094,40 +1055,19 @@
           }
         }
 
-        // Initialize callout style preview widget
-        if (typeof initCalloutStyleWidget === 'function') {
-          initCalloutStyleWidget('ro-callout-style', 'ro-callout-preview-container');
-        }
-        if (typeof updateCalloutStyleWidget === 'function') {
-          updateCalloutStyleWidget('ro-callout-style', 'ro-callout-preview-container');
-        }
-
-        const stylesInfo = (typeof CALLOUT_STYLES_INFO !== 'undefined') ? CALLOUT_STYLES_INFO : (window.CALLOUT_STYLES_INFO || {});
-        const badge = document.getElementById('ro-callout-style-badge');
-        if (badge && stylesInfo[currentCalloutStyle]) {
-          badge.textContent = stylesInfo[currentCalloutStyle].badge;
-        }
-
-        // Scene callout diagnosis
-        const calloutsList = sub.callouts_preview || [];
-        const scenesWithCallouts = scenes.filter(s => !!s.callout_text);
-        const detectedCalloutsCount = Math.max(calloutsList.length, scenesWithCallouts.length);
-
         if (diagBox) {
-          const info = stylesInfo[currentCalloutStyle] || stylesInfo.neutral_centered || { name: currentCalloutStyle, badge: '' };
           diagBox.innerHTML = `
             <div style="font-weight:700; color:#38bdf8; margin-bottom:4px;">
-              ✓ Current Overlay Style: <b>${escapeHtml(info.name || currentCalloutStyle)}</b> (${escapeHtml(currentCalloutStyle)}) — <i>${escapeHtml(info.badge || '')}</i>
+              ✓ Current Subtitle Style: <b>${escapeHtml(currentSubStyle)}</b>
             </div>
             <div style="font-size:11.5px; color:#94a3b8; line-height:1.5;">
-              Motion Graphic Callouts: <b style="color:${motionEnabled ? '#34d399' : '#f87171'};">${motionEnabled ? '✓ Enabled' : '✕ Disabled'}</b>
-              | Detected Callout Cards: <b style="color:#fcd34d;">${detectedCalloutsCount} scene(s)</b>
+              Font: <b style="color:#e2e8f0;">${escapeHtml(currentSubFont)}</b>
               | Total Scenes: <b>${scenes.length}</b>
             </div>
           `;
         }
       } catch (err) {
-        if (diagBox) diagBox.innerHTML = `<span style="color:#f87171;">Failed to inspect project overlay settings: ${err.message}</span>`;
+        if (diagBox) diagBox.innerHTML = `<span style="color:#f87171;">Failed to inspect project subtitle settings: ${err.message}</span>`;
       }
     }
 
@@ -1140,8 +1080,6 @@
       if (!pid) {
         return alert("尚未選取任何專案，請先在上方播放器「🎬 選擇播放專案」中選取專案 (Please select a project first).");
       }
-      const calloutStyle = document.getElementById('ro-callout-style')?.value || 'neutral_centered';
-      const motionEnabled = document.getElementById('ro-motion-callouts') ? document.getElementById('ro-motion-callouts').checked : true;
       const subStyle = document.getElementById('ro-sub-style')?.value || null;
       const subFont = document.getElementById('ro-sub-font')?.value || null;
       const remotionTheme = document.getElementById('ro-remotion-theme')?.value || null;
@@ -1149,13 +1087,13 @@
       const btn = document.getElementById('btn-execute-rerender-overlay');
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span>⏳ Applying Overlay & Updating Video...</span>';
+        btn.innerHTML = '<span>⏳ Applying Subtitles & Updating Video...</span>';
       }
 
       try {
         const payload = {
-          callout_style: calloutStyle,
-          motion_graphics_callouts: motionEnabled,
+          callout_style: 'none',
+          motion_graphics_callouts: false,
           subtitle_style: subStyle,
           subtitle_font: subFont,
           remotion_theme: remotionTheme
@@ -1173,14 +1111,14 @@
         }
 
         closeRerenderOverlayModal();
-        showToast(`🎨 Re-rendering video with new overlay style (${calloutStyle})...`);
+        showToast(`💬 Re-rendering video with updated subtitle settings...`);
         startPolling();
       } catch (e) {
-        alert("Overlay Re-render Error: " + e.message);
+        alert("Subtitle Re-render Error: " + e.message);
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<span>🚀 Save Overlay & Re-render Video</span>';
+          btn.innerHTML = '<span>🚀 儲存並重新算繪 (Save Subtitles & Re-render)</span>';
         }
       }
     }
@@ -1194,8 +1132,6 @@
       if (!pid) pid = currentProjectId;
       if (!pid) return alert("Please select a project first.");
 
-      const calloutStyle = document.getElementById('ro-callout-style')?.value || 'neutral_centered';
-      const motionEnabled = document.getElementById('ro-motion-callouts') ? document.getElementById('ro-motion-callouts').checked : true;
       const subStyle = document.getElementById('ro-sub-style')?.value || null;
       const subFont = document.getElementById('ro-sub-font')?.value || null;
       const remotionTheme = document.getElementById('ro-remotion-theme')?.value || null;
@@ -1203,13 +1139,13 @@
       const btn = document.getElementById('btn-save-overlay-config');
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span>⏳ Saving Overlay Settings...</span>';
+        btn.innerHTML = '<span>⏳ Saving Subtitle Settings...</span>';
       }
 
       try {
         const payload = {
-          callout_style: calloutStyle,
-          motion_graphics_callouts: motionEnabled,
+          callout_style: 'none',
+          motion_graphics_callouts: false,
           subtitle_style: subStyle,
           subtitle_font: subFont,
           remotion_theme: remotionTheme
@@ -1222,14 +1158,14 @@
         });
 
         closeRerenderOverlayModal();
-        showToast(`💾 Overlay & Subtitle configuration saved (${calloutStyle})! You can make other changes and re-render together.`);
+        showToast(`💾 Subtitle configuration saved! You can make other changes and re-render together.`);
         if (typeof loadProjectOverview === 'function') loadProjectOverview(pid);
         if (typeof refreshActiveProjectBar === 'function') refreshActiveProjectBar();
         if (typeof activeStudioStage !== 'undefined' && activeStudioStage === 'subtitles' && typeof loadStageStudio === 'function') {
           loadStageStudio('subtitles');
         }
       } catch (e) {
-        alert("Save Overlay Error: " + e.message);
+        alert("Save Subtitle Error: " + e.message);
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -1245,8 +1181,6 @@
     window.saveAvatarConfigOnly = saveAvatarConfigOnly;
     window.saveOverlayConfigOnly = saveOverlayConfigOnly;
     window.applyPresenterFromStage = applyPresenterFromStage;
-    window.onRoCalloutStyleChange = onRoCalloutStyleChange;
-    window.onRoMotionCalloutsChange = onRoMotionCalloutsChange;
     let currentScenes = [];
     let projectStartTime = null;
     let imagesGalleryLayout = 'grid';
@@ -1576,7 +1510,6 @@
       window.activeRemotionPreset = 'archival_history';
       setVal('model-stage-animation', 'remotion_archival_doc');
       setVal('ai-video-pct', '0');
-      setVal('creator-callout-style', 'neutral_centered');
 
       setVal('creator-presenter-placement', 'none');
       if (typeof onPresenterPlacementChange === 'function') onPresenterPlacementChange();
@@ -1626,7 +1559,6 @@
       window.activeRemotionPreset = 'vox_journalism';
       setVal('model-stage-animation', 'remotion_vox_split');
       setVal('ai-video-pct', '0');
-      setVal('creator-callout-style', 'neutral_centered');
 
       setVal('creator-presenter-placement', 'none');
       if (typeof onPresenterPlacementChange === 'function') onPresenterPlacementChange();
@@ -1676,7 +1608,6 @@
       window.activeRemotionPreset = 'coordinate_zero';
       setVal('model-stage-animation', 'remotion_coordinate_scale');
       setVal('ai-video-pct', '0');
-      setVal('creator-callout-style', 'neutral_centered');
 
       // Turn off virtual presenter for 100% pure tactile desktop graphics
       setVal('creator-presenter-placement', 'none');
@@ -4597,9 +4528,35 @@
 
     let pendingCreationAction = null;
 
+    const DEFAULT_CONFIRM_BTN_HTML = '🚀 OK, Proceed / 確認製作';
+    const DEFAULT_CONFIRM_BTN_BG = 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)';
+    const DEFAULT_CONFIRM_BTN_SHADOW = '0 0 16px rgba(2, 132, 199, 0.5)';
+    const ANTIGRAVITY_CONFIRM_BTN_HTML = '🌌 Confirm & Create in Antigravity / 確認送往 Antigravity';
+    const ANTIGRAVITY_CONFIRM_BTN_BG = 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)';
+    const ANTIGRAVITY_CONFIRM_BTN_SHADOW = '0 0 16px rgba(139, 92, 246, 0.55)';
+
+    function applyConfirmModalButtonStyle(isAntigravity) {
+      const okBtn = document.getElementById('btn-ok-create-confirm');
+      if (!okBtn) return;
+      okBtn.innerHTML = isAntigravity ? ANTIGRAVITY_CONFIRM_BTN_HTML : DEFAULT_CONFIRM_BTN_HTML;
+      okBtn.style.background = isAntigravity ? ANTIGRAVITY_CONFIRM_BTN_BG : DEFAULT_CONFIRM_BTN_BG;
+      okBtn.style.boxShadow = isAntigravity ? ANTIGRAVITY_CONFIRM_BTN_SHADOW : DEFAULT_CONFIRM_BTN_SHADOW;
+    }
+
     function closeCreateVideoConfirmModal() {
       const m = document.getElementById('create-video-confirm-modal');
       if (m) m.style.display = 'none';
+      const agBanner = document.getElementById('confirm-modal-antigravity-banner');
+      if (agBanner) agBanner.style.display = 'none';
+      const takeReminder = document.getElementById('confirm-modal-take-reminder');
+      if (takeReminder) takeReminder.style.display = '';
+      const extraRow = document.getElementById('confirm-modal-extra-row');
+      if (extraRow) extraRow.style.display = 'none';
+      ['confirm-modal-duration', 'confirm-modal-voice', 'confirm-modal-avatar', 'confirm-modal-placement', 'confirm-modal-language'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = false;
+      });
+      applyConfirmModalButtonStyle(false);
       pendingCreationAction = null;
     }
     window.closeCreateVideoConfirmModal = closeCreateVideoConfirmModal;
@@ -4726,36 +4683,6 @@
     }
     window.confirmAndProceedWithVideo = confirmAndProceedWithVideo;
 
-    function onConfirmCalloutStyleChange() {
-      const sel = document.getElementById('confirm-modal-callout-style');
-      if (!sel) return;
-      const val = sel.value;
-      const badgeEl = document.getElementById('confirm-modal-callout-badge');
-      const info = (window.CALLOUT_STYLES_INFO && window.CALLOUT_STYLES_INFO[val]) || (typeof CALLOUT_STYLES_INFO !== 'undefined' && CALLOUT_STYLES_INFO[val]);
-      if (badgeEl && info) {
-        badgeEl.textContent = info.badge || '';
-        badgeEl.style.color = info.accent || '#38bdf8';
-      }
-      sel.style.borderColor = (info?.accent || '#0284c7');
-      sel.style.color = (val === 'corner_metric' ? '#fed7aa' : '#38bdf8');
-
-      const creatorSel = document.getElementById('creator-callout-style');
-      if (creatorSel && creatorSel.value !== val) {
-        creatorSel.value = val;
-        if (typeof updateCalloutStyleWidget === 'function') {
-          updateCalloutStyleWidget('creator-callout-style', 'creator-callout-preview-container');
-        }
-      }
-      const setSel = document.getElementById('set-callout-banner-style');
-      if (setSel && setSel.value !== val) {
-        setSel.value = val;
-        if (typeof updateCalloutStyleWidget === 'function') {
-          updateCalloutStyleWidget('set-callout-banner-style', 'settings-callout-preview-container');
-        }
-      }
-    }
-    window.onConfirmCalloutStyleChange = onConfirmCalloutStyleChange;
-
     function getActiveRemotionStyleInfo(stageModels, ai_pct) {
       const animModel = stageModels?.animation || document.getElementById('model-stage-animation')?.value || 'kenburns';
       const preset = window.activeRemotionPreset;
@@ -4852,16 +4779,6 @@
       const modalAvatarMaskRow = document.getElementById('confirm-modal-avatar-mask-row');
       if (modalAvatarMaskRow) modalAvatarMaskRow.style.display = 'none';
 
-      // Message Overlay Style decision in confirmation modal
-      const creatorCalloutStyle = document.getElementById('creator-callout-style')?.value
-        || document.getElementById('set-callout-banner-style')?.value
-        || 'corner_metric';
-      const modalCalloutEl = document.getElementById('confirm-modal-callout-style');
-      if (modalCalloutEl) {
-        modalCalloutEl.value = creatorCalloutStyle;
-        if (typeof onConfirmCalloutStyleChange === 'function') onConfirmCalloutStyleChange();
-      }
-
       pendingCreationAction = () => executeDramaCreation({
         topic,
         durationSec,
@@ -4909,7 +4826,8 @@
             drama_duration_seconds: durationSec,
             drama_characters: sanitizedCharacters,
             drama_script: scriptText,
-            callout_style: (document.getElementById('confirm-modal-callout-style')?.value || document.getElementById('creator-callout-style')?.value || 'corner_metric'),
+            callout_style: 'none',
+            motion_graphics_callouts: false,
             pause_after_scenes: pauseAfterStage3,
             stage_models: {
               animation: animEngine,
@@ -5048,15 +4966,10 @@
         if (modalAvatarMaskRow) modalAvatarMaskRow.style.display = 'none';
       }
 
-      // Message Overlay Style decision in confirmation modal
-      const creatorCalloutStyle = document.getElementById('creator-callout-style')?.value
-        || document.getElementById('set-callout-banner-style')?.value
-        || 'corner_metric';
-      const modalCalloutEl = document.getElementById('confirm-modal-callout-style');
-      if (modalCalloutEl) {
-        modalCalloutEl.value = creatorCalloutStyle;
-        if (typeof onConfirmCalloutStyleChange === 'function') onConfirmCalloutStyleChange();
-      }
+      const okBtn = document.getElementById('btn-ok-create-confirm');
+      const modalTitleHint = document.getElementById('confirm-modal-antigravity-banner');
+      if (modalTitleHint) modalTitleHint.style.display = 'none';
+      applyConfirmModalButtonStyle(false);
 
       pendingCreationAction = () => executeCreation();
 
@@ -5070,6 +4983,265 @@
       const modal = document.getElementById('create-video-confirm-modal');
       if (modal) modal.style.display = 'flex';
     }
+
+    function collectDocumentarySpecPayload() {
+      const topicEl = document.getElementById('topic');
+      const topic = topicEl ? topicEl.value.trim() : '';
+      const duration = parseFloat(document.getElementById('duration')?.value || '10');
+      const language = document.getElementById('language')?.value || 'Traditional Chinese';
+      let voice = document.getElementById('voice-select')?.value || '';
+      const stageVoiceModel = document.getElementById('model-stage-voice') ? document.getElementById('model-stage-voice').value : null;
+      const style = document.getElementById('visual-style')?.value || '';
+      const ckptEl = document.getElementById('checkpoint-select');
+      let checkpoint = ckptEl ? ckptEl.value : null;
+      const stageModels = getSelectedStageModels();
+      let chosenVoiceObj = (cachedVoiceList || []).find(v => v.name === voice);
+      if (!chosenVoiceObj && stageVoiceModel) {
+        chosenVoiceObj = (cachedVoiceList || []).find(v => v.provider === stageVoiceModel || ((stageVoiceModel === 'cosyvoice' || stageVoiceModel === 'cozyvoice') && (v.provider === 'cosyvoice' || v.provider === 'cozyvoice')));
+        if (chosenVoiceObj) voice = chosenVoiceObj.name;
+      }
+      if (chosenVoiceObj && chosenVoiceObj.provider) {
+        stageModels.voice = chosenVoiceObj.provider;
+        voice = chosenVoiceObj.name;
+      }
+      if (stageModels.images === 'stock' || checkpoint === 'stock' || (isCloudAccelerationActive() && (CLOUD_IMAGE_ENGINES.includes(checkpoint) || checkpoint === 'comfyui'))) {
+        checkpoint = null;
+      }
+      const ai_pct = parseFloat(document.getElementById('ai-video-pct')?.value || '0');
+      const cloud = document.getElementById('cloud-toggle')?.value === 'true';
+      const musicSelectEl = document.getElementById('music-select');
+      const musicCatEl = document.getElementById('music-category-select');
+      const musicProgEl = document.getElementById('music-progression-select');
+      const musicCategory = musicCatEl ? musicCatEl.value : 'auto';
+      const selectedMusic = musicSelectEl ? musicSelectEl.value : 'auto';
+      const musicTrack = musicCategory === 'none' ? 'none' : (selectedMusic === musicCategory ? 'auto' : selectedMusic);
+      const musicProgression = musicProgEl ? musicProgEl.value : 'narrative_evolving';
+      const musicVolEl = document.getElementById('music-volume');
+      const musicVolume = musicVolEl ? parseFloat(musicVolEl.value) : -16.0;
+      const placementEl = document.getElementById('creator-presenter-placement');
+      const presenterPlacement = placementEl ? placementEl.value : (document.getElementById('creator-auto-presenter') && document.getElementById('creator-auto-presenter').checked ? 'intro' : 'none');
+      const avatarEl = document.getElementById('creator-presenter-avatar');
+      const defaultAvatar = avatarEl ? avatarEl.value : null;
+      const autoPresenter = presenterPlacement !== 'none';
+      const isGaryPreset = (window.activeRemotionPreset === 'gary_chen' || (stageModels.animation === 'remotion' && ai_pct === 0 && window.activeRemotionPreset !== 'blueprint'));
+      const userResearch = document.getElementById('creator-user-research')?.value?.trim() || null;
+
+      return {
+        topic,
+        duration_minutes: duration,
+        language,
+        voice_profile: voice,
+        visual_style: style,
+        checkpoint,
+        ai_video_percentage: ai_pct,
+        cloud_enabled: cloud,
+        stage_models: stageModels,
+        music_track: musicTrack,
+        music_category: musicCategory,
+        music_progression: musicProgression,
+        music_volume_db: musicVolume,
+        auto_presenter: isGaryPreset ? false : autoPresenter,
+        presenter_placement: isGaryPreset ? 'none' : presenterPlacement,
+        default_avatar: defaultAvatar,
+        user_research: userResearch,
+        import_stage14: Boolean(document.getElementById('creator-import-stage14')?.checked),
+        pause_after_research: isPauseAfterResearchChecked(),
+        pause_after_scenes: isPauseAfterStage3Checked(),
+        reduce_image_generation: Boolean(document.getElementById('creator-reuse-adjacent-images')?.checked),
+        author_conclusion: (document.getElementById('creator-author-conclusion')?.value || '').trim() || null,
+        include_author_take: document.getElementById('creator-include-author-take') ? document.getElementById('creator-include-author-take').checked : true,
+        project_mode: 'documentary',
+        aspect_ratio: '16:9',
+      };
+    }
+
+    async function submitAntigravityVideoConversation({ mode, title, spec, onStatus }) {
+      const btnIds = [
+        'btn-create-video-antigravity',
+        'btn-create-video-antigravity-bottom',
+        'rc-btn-create-antigravity'
+      ];
+      btnIds.forEach(id => {
+        const b = document.getElementById(id);
+        if (b) {
+          b.dataset.origHtml = b.dataset.origHtml || b.innerHTML;
+          b.disabled = true;
+          b.innerHTML = '⏳ 正在啟動 Antigravity 對話...';
+        }
+      });
+
+      try {
+        const res = await apiJson('/api/antigravity/create-video-conversation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode,
+            title: title || 'Antigravity Video Project',
+            spec: spec || {},
+            model: 'pro',
+            tags: ['remotion-studio', mode]
+          })
+        });
+
+        if (res.status === 'created') {
+          const msg = `🌌 已在 Antigravity 建立新對話${res.conversation_id ? ` (${res.conversation_id})` : ''}！設定檔：${res.spec_path}`;
+          showToast(msg, 8000);
+          if (typeof onStatus === 'function') onStatus(msg, 'ok');
+        } else {
+          let copied = false;
+          if (res.prompt && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+              await navigator.clipboard.writeText(res.prompt);
+              copied = true;
+            } catch (_) {}
+          }
+          const note = `${res.reason || '已建立 Antigravity 設定檔與 Prompt'}${copied ? '（Prompt 已自動複製到剪貼簿！）' : ''}\n\n設定檔：${res.spec_path}`;
+          showToast(`📋 ${copied ? '設定檔已儲存並已複製 Prompt！' : '設定檔已儲存，請複製 Prompt 貼入 Antigravity！'}`, 9000);
+          if (typeof onStatus === 'function') onStatus(note, 'warn');
+          else alert(`${note}\n\n--- Prompt ---\n${res.prompt || ''}`);
+        }
+        return res;
+      } catch (err) {
+        const msg = `建立 Antigravity 對話失敗: ${err.message}`;
+        if (typeof onStatus === 'function') onStatus(msg, 'err');
+        else alert(msg);
+        return null;
+      } finally {
+        btnIds.forEach(id => {
+          const b = document.getElementById(id);
+          if (b) {
+            b.disabled = false;
+            if (b.dataset.origHtml) b.innerHTML = b.dataset.origHtml;
+          }
+        });
+      }
+    }
+
+    async function startAntigravityCreation() {
+      if (currentCreatorProjectMode === 'short_drama') {
+        const topicEl = document.getElementById('drama-topic') || document.getElementById('topic');
+        const topic = topicEl ? topicEl.value.trim() : '';
+        if (!topic) {
+          showTopicBlankWarning('drama-topic');
+          return;
+        }
+        await startDramaCreation();
+        const agBanner = document.getElementById('confirm-modal-antigravity-banner');
+        if (agBanner) agBanner.style.display = 'block';
+        applyConfirmModalButtonStyle(true);
+        const durEl = document.getElementById('drama-duration');
+        pendingCreationAction = () => submitAntigravityVideoConversation({
+          mode: 'documentary_creator',
+          title: topic,
+          spec: {
+            project_mode: 'short_drama',
+            topic,
+            duration_seconds: parseInt(durEl?.value || '50', 10),
+            formula: document.getElementById('drama-formula-select')?.value || 'workplace_revenge',
+            aspect_ratio: document.getElementById('drama-aspect-ratio')?.value || '9:16',
+            custom_script: document.getElementById('drama-custom-script')?.value?.trim() || '',
+            anim_engine: document.getElementById('drama-anim-engine')?.value || 'hedra',
+          }
+        });
+        return;
+      }
+
+      const topicEl = document.getElementById('topic');
+      const topic = topicEl ? topicEl.value.trim() : '';
+      if (!topic) {
+        showTopicBlankWarning('topic');
+        return;
+      }
+
+      await startCreation();
+      const agBanner = document.getElementById('confirm-modal-antigravity-banner');
+      if (agBanner) agBanner.style.display = 'block';
+      applyConfirmModalButtonStyle(true);
+      pendingCreationAction = () => submitAntigravityVideoConversation({
+        mode: 'documentary_creator',
+        title: topic,
+        spec: collectDocumentarySpecPayload()
+      });
+    }
+    window.startAntigravityCreation = startAntigravityCreation;
+
+    function openAntigravityConfirmModalForRemotion({
+      mode,
+      title,
+      durationLabel,
+      voiceLabel,
+      avatarLabel,
+      placementLabel,
+      maskHtml,
+      languageLabel,
+      remotionStyleLabel,
+      extraLabel,
+      spec,
+      onStatus
+    }) {
+      const modalTopicEl = document.getElementById('confirm-modal-topic');
+      if (modalTopicEl) modalTopicEl.textContent = title || '--';
+
+      setConfirmDisplayValue('confirm-modal-duration', 'remotion_dur', durationLabel || '依腳本動態對齊');
+      setConfirmDisplayValue('confirm-modal-voice', 'remotion_voice', voiceLabel || '--');
+      setConfirmDisplayValue('confirm-modal-avatar', 'remotion_avatar', avatarLabel || '--');
+
+      const placementEl = document.getElementById('confirm-modal-placement');
+      if (placementLabel) {
+        setConfirmDisplayValue('confirm-modal-placement', 'remotion_place', placementLabel);
+        if (placementEl) placementEl.style.display = '';
+      } else if (placementEl) {
+        placementEl.style.display = 'none';
+      }
+
+      const maskRow = document.getElementById('confirm-modal-avatar-mask-row');
+      const maskEl = document.getElementById('confirm-modal-avatar-mask');
+      if (maskHtml && maskRow && maskEl) {
+        maskRow.style.display = 'flex';
+        maskEl.innerHTML = maskHtml;
+      } else if (maskRow) {
+        maskRow.style.display = 'none';
+      }
+
+      setConfirmDisplayValue('confirm-modal-language', 'remotion_lang', languageLabel || 'Traditional Chinese (繁體中文)');
+
+      const remotionRow = document.getElementById('confirm-modal-remotion-row');
+      const remotionStyleEl = document.getElementById('confirm-modal-remotion-style');
+      if (remotionRow && remotionStyleEl) {
+        remotionRow.style.display = 'flex';
+        remotionStyleEl.textContent = remotionStyleLabel || 'Remotion 1080p Stage Studio';
+      }
+
+      const extraRow = document.getElementById('confirm-modal-extra-row');
+      const extraValEl = document.getElementById('confirm-modal-extra-value');
+      if (extraLabel && extraRow && extraValEl) {
+        extraRow.style.display = 'flex';
+        extraValEl.textContent = extraLabel;
+      } else if (extraRow) {
+        extraRow.style.display = 'none';
+      }
+
+      const agBanner = document.getElementById('confirm-modal-antigravity-banner');
+      if (agBanner) agBanner.style.display = 'block';
+      const takeReminder = document.getElementById('confirm-modal-take-reminder');
+      if (takeReminder) takeReminder.style.display = 'none';
+      const pause1 = document.getElementById('confirm-modal-pause-stage1-row');
+      if (pause1) pause1.style.display = 'none';
+      const pause3 = document.getElementById('confirm-modal-pause-stage3-row');
+      if (pause3) pause3.style.display = 'none';
+
+      applyConfirmModalButtonStyle(true);
+      pendingCreationAction = () => submitAntigravityVideoConversation({
+        mode,
+        title,
+        spec,
+        onStatus
+      });
+
+      const modal = document.getElementById('create-video-confirm-modal');
+      if (modal) modal.style.display = 'flex';
+    }
+    window.openAntigravityConfirmModalForRemotion = openAntigravityConfirmModalForRemotion;
 
     async function executeCreation() {
       const topicEl = document.getElementById('topic');
@@ -5153,8 +5325,8 @@
             ai_video_percentage: ai_pct,
             cloud_enabled: cloud,
             stage_models: stageModels,
-            callout_style: (document.getElementById('confirm-modal-callout-style')?.value || document.getElementById('creator-callout-style')?.value || document.getElementById('set-callout-banner-style')?.value || 'corner_metric'),
-            motion_graphics_callouts: document.getElementById('creator-motion-callouts') ? document.getElementById('creator-motion-callouts').checked : true,
+            callout_style: 'none',
+            motion_graphics_callouts: false,
             music_track: musicTrack,
             music_category: musicCategory,
             music_progression: musicProgression,
@@ -5184,6 +5356,7 @@
             author_conclusion: (document.getElementById('creator-author-conclusion')?.value || '').trim() || null,
             include_author_take: document.getElementById('creator-include-author-take') ? document.getElementById('creator-include-author-take').checked : true,
             pause_for_conclusion: document.getElementById('creator-pause-for-conclusion') ? document.getElementById('creator-pause-for-conclusion').checked : false,
+            end_message: (typeof collectEndMessageConfig === 'function') ? collectEndMessageConfig('creator-end-message') : null,
             auto_stock_mode: document.getElementById('auto-stock-mode')?.value || 'balanced',
             enforce_character_real_ratio: document.getElementById('creator-enforce-real-character-media')?.checked ?? true,
             character_real_ratio: (parseInt(document.getElementById('creator-real-character-ratio')?.value || '90', 10) / 100),
@@ -9678,30 +9851,10 @@
 
         if (data.settings && data.settings.subtitles) {
           const sub = data.settings.subtitles;
-          const isEnabled = sub.motion_graphics_callouts !== false && sub.callouts_enabled !== false;
-          updateMotionCalloutsSwitchUI('set-motion-callouts', isEnabled);
-          updateMotionCalloutsSwitchUI('creator-motion-callouts', isEnabled);
           const sf = document.getElementById('set-sub-font');
           if (sf && sub.font) sf.value = sub.font;
           const ss = document.getElementById('set-sub-style');
           if (ss && sub.style) ss.value = sub.style;
-          const scs = document.getElementById('set-callout-banner-style');
-          if (scs && sub.callout_style) scs.value = sub.callout_style;
-          if (typeof populateOverlayCustomizerUI === 'function') {
-            if (sub.overlay || sub.overlay_config) {
-              populateOverlayCustomizerUI(sub.overlay || sub.overlay_config, sub.callout_style);
-            } else {
-              populateOverlayCustomizerUI({}, sub.callout_style || 'corner_metric');
-            }
-          }
-          const ccs = document.getElementById('creator-callout-style');
-          if (ccs) {
-            if (sub.callout_style && sub.callout_style !== 'neutral_centered') {
-              ccs.value = sub.callout_style;
-            } else if (!ccs.value || ccs.value === 'neutral_centered') {
-              ccs.value = 'corner_metric';
-            }
-          }
         }
 
         if (data.settings && data.settings.rendering && data.settings.rendering.phase_turn_duration) {
@@ -9729,20 +9882,12 @@
           setVal('set-hook-claim-dur', hk.claim_window_seconds || 5.0);
           setVal('set-hook-avoid-repeat', hk.avoid_repeated_narration !== false);
         }
+        if (data.settings && data.settings.end_message && typeof populateEndMessageUI === 'function') {
+          populateEndMessageUI('set-em', data.settings.end_message);
+          populateEndMessageUI('creator-end-message', data.settings.end_message);
+        }
       } catch (e) {
         console.error("Failed to load settings secrets", e);
-      }
-    }
-
-    function updateMotionCalloutsSwitchUI(prefix, enabled) {
-      const cb = document.getElementById(prefix);
-      if (cb) cb.checked = enabled;
-      const slider = document.getElementById(prefix + '-slider');
-      if (slider) slider.style.backgroundColor = enabled ? '#0284c7' : '#334155';
-      const knob = document.getElementById(prefix + '-knob');
-      if (knob) {
-        const isLarge = prefix === 'studio-motion-callouts';
-        knob.style.left = enabled ? (isLarge ? '23px' : '23px') : '3px';
       }
     }
 
@@ -9788,30 +9933,18 @@
     }
 
     async function saveSubtitleGlobalSettings() {
-      const motion = document.getElementById('set-motion-callouts') ? document.getElementById('set-motion-callouts').checked : true;
       const font = document.getElementById('set-sub-font') ? document.getElementById('set-sub-font').value : 'Microsoft JhengHei UI';
       const style = document.getElementById('set-sub-style') ? document.getElementById('set-sub-style').value : 'youtube_standard';
       const phaseTurnDur = document.getElementById('set-phase-turn-dur') ? parseFloat(document.getElementById('set-phase-turn-dur').value) || 3.0 : 3.0;
-      const calloutBannerStyle = document.getElementById('set-callout-banner-style') ? document.getElementById('set-callout-banner-style').value : 'corner_metric';
-      const ccs = document.getElementById('creator-callout-style');
-      if (ccs) ccs.value = calloutBannerStyle;
-      updateMotionCalloutsSwitchUI('creator-motion-callouts', motion);
-      const overlayCfg = (typeof getOverlayCustomizerValues === 'function')
-        ? getOverlayCustomizerValues()
-        : null;
 
       try {
         const subPayload = {
-          motion_graphics_callouts: motion,
-          callouts_enabled: motion,
+          motion_graphics_callouts: false,
+          callouts_enabled: false,
           font: font,
           style: style,
-          callout_style: calloutBannerStyle
+          callout_style: 'none'
         };
-        if (overlayCfg) {
-          subPayload.overlay = overlayCfg;
-          subPayload.overlay_config = overlayCfg;
-        }
 
         await apiRequest('/api/settings', {
           method: 'POST',
@@ -9826,844 +9959,14 @@
           })
         });
         if (typeof showToast === 'function') {
-          showToast("💾 Subtitle, Motion Graphic & Overlay settings saved successfully!");
+          showToast("💾 Subtitle settings saved successfully!");
         } else {
-          alert("Subtitle, Motion Graphic & Overlay settings saved successfully!");
+          alert("Subtitle settings saved successfully!");
         }
       } catch(e) {
         alert("Failed to save settings: " + e.message);
       }
     }
-
-    // ==================== MESSAGE OVERLAY STYLE PREVIEW SYSTEM ====================
-    const CALLOUT_STYLES_INFO = {
-      neutral_centered: {
-        key: 'neutral_centered',
-        name: '中性置中大字',
-        en: 'Neutral Centered',
-        badge: '置中大字 · 緊湊黑底卡片',
-        desc: '於畫面中央以緊湊的不透明黑底卡片顯示大字，不再壓暗或遮蓋整個背景。',
-        tag: '重點解析',
-        title: '歷史的關鍵轉折點',
-        subtitle: '權力博弈與時代變革的深刻分水嶺',
-        tags: ['高張力轉折', '歷史與政治', '置中大字'],
-        chipLabel: '🎬 置中大字',
-        accent: '#38bdf8',
-        defaultTitlePt: 96,
-        defaultSubPt: 36,
-        defaultText: '#FFFFFF',
-        defaultBg: '#000000',
-        defaultBgOpacity: 1.0,
-        defaultMotion: 'fade_drift',
-        defaultEntranceMs: 320,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.08
-      },
-      modern_pill: {
-        key: 'modern_pill',
-        name: '極簡深色毛玻璃膠囊橫幅',
-        en: 'Modern Glass Pill',
-        badge: '頂部浮窗 · 現代俐落霓虹',
-        desc: '頂部深色毛玻璃半透明膠囊橫幅，天藍/霓虹青標籤，適合現代科技、財經都會題材。',
-        tag: '重點解析',
-        title: '關鍵戰略佈局與影響分析',
-        subtitle: '核心數據突破與發展態勢',
-        tags: ['科技商業', '現代都會', '毛玻璃質感'],
-        chipLabel: '💎 毛玻璃膠囊',
-        accent: '#00F5FF',
-        defaultTitlePt: 48,
-        defaultSubPt: 24,
-        defaultText: '#FFFFFF',
-        defaultBg: '#0A101C',
-        defaultBgOpacity: 0.85,
-        defaultMotion: 'scale_punch',
-        defaultEntranceMs: 280,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.06
-      },
-      archival_parchment: {
-        key: 'archival_parchment',
-        name: '歷史檔案古籍牛皮紙印章',
-        en: 'Archival Parchment',
-        badge: '古籍印章 · 歷史紀錄片推薦',
-        desc: '深木褐底框配硃砂紅印章標籤，牛皮紙古典溫潤字色，文史考證紀錄片首選。',
-        tag: '史實考證',
-        title: '檔案解密與第一手文獻記載',
-        subtitle: '國史館與中研院珍貴文獻',
-        tags: ['歷史文史', '珍貴檔案', '典雅古典'],
-        chipLabel: '📜 牛皮紙印章',
-        accent: '#eab308',
-        defaultTitlePt: 50,
-        defaultSubPt: 26,
-        defaultText: '#FEF3C7',
-        defaultBg: '#1A120C',
-        defaultBgOpacity: 0.92,
-        defaultMotion: 'subtle_fade',
-        defaultEntranceMs: 350,
-        defaultDisplaySec: 3.5,
-        defaultMotionScale: 1.00
-      },
-      historical_timeline: {
-        key: 'historical_timeline',
-        name: '歷史紀年文獻卡',
-        en: 'Historical Timeline',
-        badge: '左側巨型年份 · 硃紅底線字卡',
-        desc: '經典歷史紀錄片版型：左側高對比空心年份/紀事數字，搭配深色橫幅與底部硃砂紅強調線，歷史厚重感強烈。',
-        tag: '1871',
-        title: '岩倉使節團',
-        subtitle: '右大臣岩倉具視帶隊，考察歐美將近兩年',
-        tags: ['經典歷史', '巨型年份', '紀錄片首選'],
-        chipLabel: '🏛️ 歷史紀年',
-        accent: '#ef4444',
-        defaultTitlePt: 54,
-        defaultSubPt: 28,
-        defaultText: '#FFFFFF',
-        defaultBg: '#16181A',
-        defaultBgOpacity: 0.80,
-        defaultMotion: 'slide_horizontal',
-        defaultEntranceMs: 320,
-        defaultDisplaySec: 3.5,
-        defaultMotionScale: 1.04
-      },
-      minimal_clean: {
-        key: 'minimal_clean',
-        name: '極簡無框俐落字體',
-        en: 'Minimal Clean',
-        badge: '清透極簡 · 無邊框干擾',
-        desc: '無外框純文字排版，極簡微點標籤與柔和陰影襯托，不破壞原始畫面構圖與攝影美感。',
-        tag: '關鍵脈絡',
-        title: '當代政局架構與深層動力',
-        subtitle: '結構性變數與長線演進趨勢',
-        tags: ['文藝沈浸', '無邊框', '純淨清透'],
-        chipLabel: '✨ 極簡無框',
-        accent: '#cbd5e1',
-        defaultTitlePt: 48,
-        defaultSubPt: 24,
-        defaultText: '#FFFFFF',
-        defaultBg: '#000000',
-        defaultBgOpacity: 0.00,
-        defaultMotion: 'fade_drift',
-        defaultEntranceMs: 300,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.02
-      },
-      broadcast_news: {
-        key: 'broadcast_news',
-        name: '專題電視新聞橫條',
-        en: 'Broadcast News Bar',
-        badge: '電視新聞 · 頂部快訊標題',
-        desc: '新聞專題與快訊風格橫條，天藍左側強調線與明黃快訊標籤，權威公信力感強烈。',
-        tag: '專題快訊',
-        title: '最新選情調查與民意風向走勢',
-        subtitle: '深度追蹤與各界焦點反應',
-        tags: ['時事評論', '新聞調查', '專業權威'],
-        chipLabel: '📺 電視新聞',
-        accent: '#facc15',
-        defaultTitlePt: 52,
-        defaultSubPt: 26,
-        defaultText: '#FFFFFF',
-        defaultBg: '#081836',
-        defaultBgOpacity: 0.92,
-        defaultMotion: 'slide_up',
-        defaultEntranceMs: 300,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.04
-      },
-      corner_metric: {
-        key: 'corner_metric',
-        name: '左上重點數據卡',
-        en: 'Corner Metric',
-        badge: '左上角 · 橘色強調線大數字',
-        desc: '全片推薦預設：黑色圓角資訊卡、橘色左側強調線、大數字搭配白色說明文字，固定疊加於左上角，視覺焦點清晰明確。',
-        tag: '關鍵數據',
-        title: '7800',
-        subtitle: '起火後3天 又產生的垃圾',
-        tags: ['🔥 推薦預設', '數據重點', '左上角', '大數字'],
-        chipLabel: '🔥 左上數據卡',
-        accent: '#FF5A1F',
-        defaultTitlePt: 72,
-        defaultSubPt: 32,
-        defaultText: '#FFFFFF',
-        defaultBg: '#03080E',
-        defaultBgOpacity: 0.94,
-        defaultMotion: 'fade_drift',
-        defaultEntranceMs: 320,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.08
-      },
-      comparison_badge: {
-        key: 'comparison_badge',
-        name: '比一比徽章',
-        en: 'Comparison Badge',
-        badge: '左上角 · 紅框短標題',
-        desc: '仿照比較型資訊卡：深色半透明底、細紅框與短紅色底線，適合「比一比」或雙方案對照。',
-        tag: '比較',
-        title: '比一比',
-        subtitle: '兩種方案的關鍵差異',
-        tags: ['比較重點', '紅框字卡', '左上角'],
-        chipLabel: '🔴 比一比徽章',
-        accent: '#ef4444',
-        defaultTitlePt: 58,
-        defaultSubPt: 28,
-        defaultText: '#FFFFFF',
-        defaultBg: '#0C0A08',
-        defaultBgOpacity: 0.90,
-        defaultMotion: 'fade_drift',
-        defaultEntranceMs: 320,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.04
-      },
-      youtube_editorial: {
-        key: 'youtube_editorial',
-        name: 'YouTube 編輯標題卡',
-        en: 'YouTube Editorial',
-        badge: '左下角 · 白紅大標題',
-        desc: '仿 YouTube 紀錄片縮圖的左下角大標題：白紅高對比字色、低調暗部漸層，適合人物訪談與觀點影片。',
-        tag: 'MONOPOLISTS PRETEND TO COMPETE',
-        title: '假裝自己很小',
-        subtitle: 'Peter Thiel',
-        tags: ['YouTube 縮圖', '人物訪談', '白紅標題'],
-        chipLabel: '🎥 YouTube 編輯',
-        accent: '#FF4215',
-        defaultTitlePt: 76,
-        defaultSubPt: 25,
-        defaultText: '#FFFFFF',
-        defaultBg: '#000000',
-        defaultBgOpacity: 0.75,
-        defaultMotion: 'fade_drift',
-        defaultEntranceMs: 320,
-        defaultDisplaySec: 3.5,
-        defaultMotionScale: 1.02
-      },
-      none: {
-        key: 'none',
-        name: '停用場景訊息',
-        en: 'No Message Overlay',
-        badge: '純淨畫面 · 僅 Ken Burns/圖像',
-        desc: '完全不疊加任何場景重點訊息字卡，保留最純淨的 AI 運鏡或歷史實拍畫面。',
-        tag: '',
-        title: '',
-        subtitle: '',
-        tags: ['純淨視覺', '無文字覆蓋', '原始畫面'],
-        chipLabel: '🚫 停用訊息',
-        accent: '#64748b',
-        defaultTitlePt: 48,
-        defaultSubPt: 24,
-        defaultText: '#94A3B8',
-        defaultBg: '#0F172A',
-        defaultBgOpacity: 0.85,
-        defaultMotion: 'subtle_fade',
-        defaultEntranceMs: 300,
-        defaultDisplaySec: 3.0,
-        defaultMotionScale: 1.00
-      }
-    };
-    window.CALLOUT_STYLES_INFO = CALLOUT_STYLES_INFO;
-
-    function hexToRgba(hex, alpha = 1.0) {
-      if (!hex || typeof hex !== 'string') return `rgba(0,0,0,${alpha})`;
-      let c = hex.replace('#', '');
-      if (c.length === 3) c = c.split('').map(x => x + x).join('');
-      if (c.length !== 6) return `rgba(0,0,0,${alpha})`;
-      const r = parseInt(c.substring(0, 2), 16) || 0;
-      const g = parseInt(c.substring(2, 4), 16) || 0;
-      const b = parseInt(c.substring(4, 6), 16) || 0;
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-    window.hexToRgba = hexToRgba;
-
-    function getOverlayCustomizerValues() {
-      const getVal = (id, def) => {
-        const el = document.getElementById(id);
-        return (el && el.value !== undefined && el.value !== null) ? el.value : def;
-      };
-      const getNum = (id, def) => {
-        const el = document.getElementById(id);
-        const v = el ? parseFloat(el.value) : NaN;
-        return isNaN(v) ? def : v;
-      };
-
-      return {
-        title_font_size: getNum('set-overlay-title-size', 72),
-        subtitle_font_size: getNum('set-overlay-sub-size', 28),
-        text_color: getVal('set-overlay-text-color', '#FFFFFF'),
-        accent_color: getVal('set-overlay-accent-color', '#FF5A1F'),
-        bg_color: getVal('set-overlay-bg-color', '#03080E'),
-        bg_opacity: getNum('set-overlay-bg-opacity-slider', 85) / 100,
-        motion_effect: getVal('set-overlay-motion-effect', 'fade_drift'),
-        entrance_duration_ms: getNum('set-overlay-entrance-duration', 320),
-        display_duration_sec: getNum('set-overlay-display-duration', 3.0),
-        motion_scale: getNum('set-overlay-motion-scale', 1.08),
-      };
-    }
-    window.getOverlayCustomizerValues = getOverlayCustomizerValues;
-
-    function populateOverlayCustomizerUI(overlayCfg = {}, styleKey = '') {
-      if (!overlayCfg) overlayCfg = {};
-      const currentStyle = styleKey || document.getElementById('set-callout-banner-style')?.value || 'corner_metric';
-      const info = CALLOUT_STYLES_INFO[currentStyle] || CALLOUT_STYLES_INFO.corner_metric || {};
-
-      const titlePt = overlayCfg.title_font_size || info.defaultTitlePt || 72;
-      const subPt = overlayCfg.subtitle_font_size || info.defaultSubPt || 28;
-      const textColor = overlayCfg.text_color || info.defaultText || '#FFFFFF';
-      const accentColor = overlayCfg.accent_color || info.accent || '#FF5A1F';
-      const bgColor = overlayCfg.bg_color || info.defaultBg || '#03080E';
-      const bgOpacity = (overlayCfg.bg_opacity !== undefined) ? overlayCfg.bg_opacity : (info.defaultBgOpacity !== undefined ? info.defaultBgOpacity : 0.85);
-      const motionEffect = overlayCfg.motion_effect || info.defaultMotion || 'fade_drift';
-      const entranceMs = overlayCfg.entrance_duration_ms || info.defaultEntranceMs || 320;
-      const displaySec = overlayCfg.display_duration_sec || info.defaultDisplaySec || 3.0;
-      const motionScale = overlayCfg.motion_scale || info.defaultMotionScale || 1.08;
-
-      const setEl = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.value = val;
-      };
-
-      setEl('set-overlay-title-size', titlePt);
-      setEl('set-overlay-title-size-slider', titlePt);
-      const titleValEl = document.getElementById('set-overlay-title-size-val');
-      if (titleValEl) titleValEl.textContent = `${titlePt} pt`;
-
-      setEl('set-overlay-sub-size', subPt);
-      setEl('set-overlay-sub-size-slider', subPt);
-      const subValEl = document.getElementById('set-overlay-sub-size-val');
-      if (subValEl) subValEl.textContent = `${subPt} pt`;
-
-      setEl('set-overlay-text-color', textColor);
-      setEl('set-overlay-text-color-picker', textColor);
-
-      setEl('set-overlay-accent-color', accentColor);
-      setEl('set-overlay-accent-color-picker', accentColor);
-      const accentInput = document.getElementById('set-overlay-accent-color');
-      if (accentInput) accentInput.style.color = accentColor;
-
-      setEl('set-overlay-bg-color', bgColor);
-      setEl('set-overlay-bg-color-picker', bgColor);
-
-      const opPercent = Math.round(bgOpacity * 100);
-      setEl('set-overlay-bg-opacity-slider', opPercent);
-      const opValEl = document.getElementById('set-overlay-bg-opacity-val');
-      if (opValEl) opValEl.textContent = `${opPercent}%`;
-
-      setEl('set-overlay-motion-effect', motionEffect);
-
-      setEl('set-overlay-entrance-duration', entranceMs);
-      setEl('set-overlay-entrance-duration-slider', entranceMs);
-      const entValEl = document.getElementById('set-overlay-entrance-duration-val');
-      if (entValEl) entValEl.textContent = `${entranceMs} ms`;
-
-      setEl('set-overlay-display-duration', displaySec);
-      setEl('set-overlay-display-duration-slider', displaySec);
-      const dispValEl = document.getElementById('set-overlay-display-duration-val');
-      if (dispValEl) dispValEl.textContent = `${displaySec} 秒`;
-
-      setEl('set-overlay-motion-scale', String(motionScale));
-    }
-    window.populateOverlayCustomizerUI = populateOverlayCustomizerUI;
-
-    function updateOverlayCustomizerPreview() {
-      const currentVal = document.getElementById('set-callout-banner-style')?.value || 'corner_metric';
-      if (typeof updateCalloutStyleWidget === 'function') {
-        updateCalloutStyleWidget('set-callout-banner-style', 'settings-callout-preview-container');
-      }
-    }
-    window.updateOverlayCustomizerPreview = updateOverlayCustomizerPreview;
-
-    function onOverlaySliderInput(field, val) {
-      if (field === 'title-size') {
-        const num = document.getElementById('set-overlay-title-size');
-        if (num) num.value = val;
-        const valEl = document.getElementById('set-overlay-title-size-val');
-        if (valEl) valEl.textContent = `${val} pt`;
-      } else if (field === 'sub-size') {
-        const num = document.getElementById('set-overlay-sub-size');
-        if (num) num.value = val;
-        const valEl = document.getElementById('set-overlay-sub-size-val');
-        if (valEl) valEl.textContent = `${val} pt`;
-      } else if (field === 'entrance-duration') {
-        const num = document.getElementById('set-overlay-entrance-duration');
-        if (num) num.value = val;
-        const valEl = document.getElementById('set-overlay-entrance-duration-val');
-        if (valEl) valEl.textContent = `${val} ms`;
-      } else if (field === 'display-duration') {
-        const num = document.getElementById('set-overlay-display-duration');
-        if (num) num.value = val;
-        const valEl = document.getElementById('set-overlay-display-duration-val');
-        if (valEl) valEl.textContent = `${val} 秒`;
-      }
-      updateOverlayCustomizerPreview();
-    }
-    window.onOverlaySliderInput = onOverlaySliderInput;
-
-    function onOverlayNumberInput(field, val) {
-      if (field === 'title-size') {
-        const slider = document.getElementById('set-overlay-title-size-slider');
-        if (slider) slider.value = val;
-        const valEl = document.getElementById('set-overlay-title-size-val');
-        if (valEl) valEl.textContent = `${val} pt`;
-      } else if (field === 'sub-size') {
-        const slider = document.getElementById('set-overlay-sub-size-slider');
-        if (slider) slider.value = val;
-        const valEl = document.getElementById('set-overlay-sub-size-val');
-        if (valEl) valEl.textContent = `${val} pt`;
-      } else if (field === 'entrance-duration') {
-        const slider = document.getElementById('set-overlay-entrance-duration-slider');
-        if (slider) slider.value = val;
-        const valEl = document.getElementById('set-overlay-entrance-duration-val');
-        if (valEl) valEl.textContent = `${val} ms`;
-      } else if (field === 'display-duration') {
-        const slider = document.getElementById('set-overlay-display-duration-slider');
-        if (slider) slider.value = val;
-        const valEl = document.getElementById('set-overlay-display-duration-val');
-        if (valEl) valEl.textContent = `${val} 秒`;
-      }
-      updateOverlayCustomizerPreview();
-    }
-    window.onOverlayNumberInput = onOverlayNumberInput;
-
-    function onOverlayColorPickerInput(field, hex) {
-      if (field === 'text') {
-        const txt = document.getElementById('set-overlay-text-color');
-        if (txt) txt.value = hex.toUpperCase();
-      } else if (field === 'accent') {
-        const txt = document.getElementById('set-overlay-accent-color');
-        if (txt) {
-          txt.value = hex.toUpperCase();
-          txt.style.color = hex;
-        }
-      } else if (field === 'bg') {
-        const txt = document.getElementById('set-overlay-bg-color');
-        if (txt) txt.value = hex.toUpperCase();
-      }
-      updateOverlayCustomizerPreview();
-    }
-    window.onOverlayColorPickerInput = onOverlayColorPickerInput;
-
-    function onOverlayHexInput(field, hex) {
-      let h = (hex || '').trim();
-      if (!h.startsWith('#')) h = '#' + h;
-      if (/^#[0-9A-Fa-f]{6}$/.test(h)) {
-        if (field === 'text') {
-          const picker = document.getElementById('set-overlay-text-color-picker');
-          if (picker) picker.value = h;
-        } else if (field === 'accent') {
-          const picker = document.getElementById('set-overlay-accent-color-picker');
-          if (picker) picker.value = h;
-          const txt = document.getElementById('set-overlay-accent-color');
-          if (txt) txt.style.color = h;
-        } else if (field === 'bg') {
-          const picker = document.getElementById('set-overlay-bg-color-picker');
-          if (picker) picker.value = h;
-          const txt = document.getElementById('set-overlay-bg-color');
-          if (txt) txt.value = h.toUpperCase();
-        }
-      }
-      updateOverlayCustomizerPreview();
-    }
-    window.onOverlayHexInput = onOverlayHexInput;
-
-    function setOverlayAccentColor(hex) {
-      const picker = document.getElementById('set-overlay-accent-color-picker');
-      const txt = document.getElementById('set-overlay-accent-color');
-      if (picker) picker.value = hex;
-      if (txt) {
-        txt.value = hex.toUpperCase();
-        txt.style.color = hex;
-      }
-      updateOverlayCustomizerPreview();
-      triggerOverlayMotionPreviewAnimation();
-    }
-    window.setOverlayAccentColor = setOverlayAccentColor;
-
-    function onOverlayBgOpacityInput(val) {
-      const valEl = document.getElementById('set-overlay-bg-opacity-val');
-      if (valEl) valEl.textContent = `${val}%`;
-      updateOverlayCustomizerPreview();
-    }
-    window.onOverlayBgOpacityInput = onOverlayBgOpacityInput;
-
-    function onOverlayMotionEffectChange(val) {
-      updateOverlayCustomizerPreview();
-      triggerOverlayMotionPreviewAnimation();
-    }
-    window.onOverlayMotionEffectChange = onOverlayMotionEffectChange;
-
-    function onOverlayMotionScaleChange(val) {
-      updateOverlayCustomizerPreview();
-      triggerOverlayMotionPreviewAnimation();
-    }
-    window.onOverlayMotionScaleChange = onOverlayMotionScaleChange;
-
-    function applyOverlaySizePreset(ratio) {
-      const currentStyle = document.getElementById('set-callout-banner-style')?.value || 'corner_metric';
-      const info = CALLOUT_STYLES_INFO[currentStyle] || CALLOUT_STYLES_INFO.corner_metric || {};
-      const baseTitle = info.defaultTitlePt || 72;
-      const baseSub = info.defaultSubPt || 28;
-
-      const newTitle = Math.round(baseTitle * ratio);
-      const newSub = Math.round(baseSub * ratio);
-
-      onOverlaySliderInput('title-size', newTitle);
-      onOverlaySliderInput('sub-size', newSub);
-    }
-    window.applyOverlaySizePreset = applyOverlaySizePreset;
-
-    function resetOverlayCustomizerToDefaults() {
-      const currentStyle = document.getElementById('set-callout-banner-style')?.value || 'corner_metric';
-      populateOverlayCustomizerUI({}, currentStyle);
-      updateOverlayCustomizerPreview();
-      triggerOverlayMotionPreviewAnimation();
-      if (typeof showToast === 'function') {
-        showToast(`🔄 已回復為「${CALLOUT_STYLES_INFO[currentStyle]?.name || currentStyle}」的官方預設外觀與動態數值`);
-      }
-    }
-    window.resetOverlayCustomizerToDefaults = resetOverlayCustomizerToDefaults;
-
-    function triggerOverlayMotionPreviewAnimation() {
-      const el = document.getElementById('callout-preview-animated-element');
-      if (!el) return;
-      const effect = document.getElementById('set-overlay-motion-effect')?.value || 'fade_drift';
-      const dur = (parseInt(document.getElementById('set-overlay-entrance-duration')?.value) || 320) + 'ms';
-      const styleKey = document.getElementById('set-callout-banner-style')?.value || 'corner_metric';
-      const centeredPreview = ['modern_pill', 'archival_parchment', 'minimal_clean', 'broadcast_news'].includes(styleKey);
-      const previewMotion = centeredPreview ? `${effect}_centered` : effect;
-      el.style.animation = 'none';
-      el.offsetHeight; // trigger reflow
-      el.style.animation = `overlayMotion_${previewMotion} ${dur} cubic-bezier(0.16, 1, 0.3, 1) both`;
-    }
-    window.triggerOverlayMotionPreviewAnimation = triggerOverlayMotionPreviewAnimation;
-
-    function renderCalloutStyleScreenHtml(styleKey, isMini = false, customOpts = null) {
-      const info = CALLOUT_STYLES_INFO[styleKey] || CALLOUT_STYLES_INFO.neutral_centered;
-      let overlayHtml = '';
-
-      const customizerValues = (typeof getOverlayCustomizerValues === 'function') ? getOverlayCustomizerValues() : null;
-      const opts = customOpts || (!isMini ? customizerValues : null);
-
-      const titlePt = (opts && opts.title_font_size) || info.defaultTitlePt || 72;
-      const subPt = (opts && opts.subtitle_font_size) || info.defaultSubPt || 28;
-      const textColor = (opts && opts.text_color) || info.defaultText || '#FFFFFF';
-      const accentColor = (opts && opts.accent_color) || info.accent || '#38BDF8';
-      const bgColor = (opts && opts.bg_color) || info.defaultBg || '#03080E';
-      const bgOpacity = (opts && opts.bg_opacity !== undefined) ? opts.bg_opacity : (info.defaultBgOpacity !== undefined ? info.defaultBgOpacity : 0.85);
-      const motionEffect = (opts && opts.motion_effect) || info.defaultMotion || 'fade_drift';
-      const entranceMs = (opts && opts.entrance_duration_ms) || info.defaultEntranceMs || 320;
-
-      const titleSize = isMini ? Math.round(titlePt * 0.13) + 'px' : Math.round(titlePt * 0.25) + 'px';
-      const subSize = isMini ? Math.round(subPt * 0.13) + 'px' : Math.round(subPt * 0.25) + 'px';
-      const centeredPreview = ['modern_pill', 'archival_parchment', 'minimal_clean', 'broadcast_news'].includes(styleKey);
-      const previewMotion = centeredPreview ? `${motionEffect}_centered` : motionEffect;
-      const animStyle = isMini ? '' : `animation: overlayMotion_${previewMotion} ${entranceMs}ms cubic-bezier(0.16, 1, 0.3, 1) both;`;
-      const animId = isMini ? '' : 'id="callout-preview-animated-element"';
-
-      if (styleKey === 'neutral_centered') {
-        overlayHtml = `
-          <div style="position:absolute; top:37%; left:8%; width:84%; height:26%; box-sizing:border-box; background:${hexToRgba('#000000', 1)}; border:1px solid rgba(255,255,255,0.12); border-radius:8px; pointer-events:none;"></div>
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2; padding:0 ${isMini ? '8px' : '16px'}; text-align:center; pointer-events:none; ${animStyle}">
-            <div style="font-size:${titleSize}; font-weight:900; color:${textColor}; letter-spacing:0.04em; text-shadow:0 2px 10px rgba(0,0,0,0.95), 0 0 1px #000; line-height:1.3;">
-              ${info.title}
-            </div>
-            <div style="font-size:${subSize}; font-weight:500; color:#cbd5e1; margin-top:${isMini ? '2px' : '4px'}; text-shadow:0 2px 6px rgba(0,0,0,0.9);">
-              ${info.subtitle}
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'modern_pill') {
-        const topPos = isMini ? '8px' : '14px';
-        const pad = isMini ? '3px 10px' : '6px 16px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; top:${topPos}; left:50%; transform:translateX(-50%); z-index:2; width:90%; max-width:${isMini ? '240px' : '380px'}; pointer-events:none; ${animStyle}">
-            <div style="background:${hexToRgba(bgColor, bgOpacity)}; border:1px solid ${accentColor}; border-radius:999px; padding:${pad}; box-shadow:0 4px 18px rgba(0,0,0,0.7), 0 0 12px ${hexToRgba(accentColor, 0.25)}; backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; gap:${isMini ? '4px' : '8px'};">
-              <span style="color:${accentColor}; font-size:${subSize}; font-weight:800; letter-spacing:0.05em; white-space:nowrap;">[ ${info.tag} ]</span>
-              <span style="color:${textColor}; font-size:${titleSize}; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${info.title}</span>
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'archival_parchment') {
-        const topPos = isMini ? '8px' : '14px';
-        const pad = isMini ? '3px 8px' : '5px 14px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; top:${topPos}; left:50%; transform:translateX(-50%); z-index:2; width:90%; max-width:${isMini ? '240px' : '380px'}; pointer-events:none; ${animStyle}">
-            <div style="background:${hexToRgba(bgColor, bgOpacity)}; border:1.5px solid ${accentColor}; border-radius:4px; padding:${pad}; box-shadow:0 4px 18px rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; gap:${isMini ? '4px' : '8px'};">
-              <span style="background:#991b1b; color:#fef08a; padding:1px 5px; border-radius:2px; font-size:${subSize}; font-weight:800; font-family:serif; border:1px solid #b91c1c; white-space:nowrap;">【 ${info.tag} 】</span>
-              <span style="color:${textColor}; font-size:${titleSize}; font-weight:700; font-family:serif; letter-spacing:0.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${info.title}</span>
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'historical_timeline') {
-        const topPos = isMini ? '8px' : '14px';
-        const leftPos = isMini ? '8px' : '14px';
-        const strokeW = isMini ? '1px' : '1.8px';
-        const pad = isMini ? '3px 8px' : '5px 12px';
-        const redLineH = isMini ? '2px' : '3px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; top:${topPos}; left:${leftPos}; z-index:2; display:flex; align-items:center; gap:${isMini ? '6px' : '10px'}; max-width:92%; pointer-events:none; ${animStyle}">
-            <div style="font-family:'Arial Black', Impact, 'Segoe UI Black', sans-serif; font-size:${titleSize}; font-weight:900; line-height:1; letter-spacing:0.02em; color:rgba(20,20,20,0.65); -webkit-text-stroke:${strokeW} ${textColor}; text-shadow:0 3px 12px rgba(0,0,0,0.9); white-space:nowrap;">
-              ${info.tag}
-            </div>
-            <div style="background:${hexToRgba(bgColor, bgOpacity)}; border-radius:4px; padding:${pad}; box-shadow:0 6px 20px rgba(0,0,0,0.85); position:relative; overflow:hidden; border-top:1px solid rgba(255,255,255,0.06); border-right:1px solid rgba(255,255,255,0.06);">
-              <div style="position:absolute; bottom:0; left:0; right:0; height:${redLineH}; background:${accentColor};"></div>
-              <div style="color:${textColor}; font-size:${titleSize}; font-weight:800; white-space:nowrap;">${info.title}</div>
-              <div style="color:#cbd5e1; font-size:${subSize}; margin-top:${isMini ? '1px' : '3px'}; white-space:nowrap;">${info.subtitle}</div>
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'minimal_clean') {
-        const topPos = isMini ? '8px' : '14px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; top:${topPos}; left:50%; transform:translateX(-50%); z-index:2; text-align:center; width:92%; pointer-events:none; ${animStyle}">
-            <div style="display:inline-flex; align-items:center; gap:5px; margin-bottom:2px;">
-              <span style="color:${accentColor}; font-size:${subSize}; font-weight:700;">•</span>
-              <span style="color:${accentColor}; font-size:${subSize}; font-weight:700; letter-spacing:0.06em;">${info.tag}</span>
-              <span style="color:${accentColor}; font-size:${subSize}; font-weight:700;">•</span>
-            </div>
-            <div style="color:${textColor}; font-size:${titleSize}; font-weight:800; letter-spacing:0.03em; text-shadow:0 2px 10px rgba(0,0,0,0.95); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              ${info.title}
-            </div>
-            ${!isMini ? `<div style="color:#94a3b8; font-size:${subSize}; margin-top:2px; text-shadow:0 2px 6px rgba(0,0,0,0.9);">${info.subtitle}</div>` : ''}
-          </div>
-        `;
-      } else if (styleKey === 'broadcast_news') {
-        const topPos = isMini ? '8px' : '14px';
-        const pad = isMini ? '3px 8px' : '5px 14px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; top:${topPos}; left:50%; transform:translateX(-50%); z-index:2; width:92%; max-width:${isMini ? '250px' : '400px'}; pointer-events:none; ${animStyle}">
-            <div style="box-sizing:border-box; width:100%; min-width:0; background:linear-gradient(90deg, ${hexToRgba(bgColor, bgOpacity)} 0%, ${hexToRgba(bgColor, Math.max(0, bgOpacity - 0.1))} 100%); border-left:4px solid ${accentColor}; border-top:1px solid ${hexToRgba(accentColor, 0.35)}; border-right:1px solid ${hexToRgba(accentColor, 0.35)}; border-bottom:1px solid ${hexToRgba(accentColor, 0.35)}; border-radius:4px; padding:${pad}; box-shadow:0 4px 18px rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; gap:${isMini ? '4px' : '8px'};">
-              <span style="color:${accentColor}; font-size:${subSize}; font-weight:900; white-space:nowrap; flex:0 0 auto;">▶ ${info.tag}</span>
-              <span style="color:${textColor}; font-size:${titleSize}; font-weight:700; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${info.title}</span>
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'youtube_editorial') {
-        const bottom = isMini ? '20px' : '38px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; left:${isMini ? '8px' : '18px'}; bottom:${bottom}; z-index:2; max-width:72%; pointer-events:none; text-align:left; ${animStyle}">
-            <div style="color:${accentColor}; font-size:${isMini ? '8px' : '11px'}; font-weight:800; letter-spacing:.12em; text-transform:uppercase; text-shadow:0 1px 3px #000;">${info.tag}</div>
-            <div style="color:${accentColor}; font-size:${titleSize}; font-weight:900; line-height:.98; text-shadow:2px 2px 0 #000, 0 3px 8px rgba(0,0,0,.8);">${info.title}</div>
-            <div style="color:${textColor}; font-size:${subSize}; font-weight:800; margin-top:3px; text-shadow:1px 1px 3px #000;">${info.subtitle}</div>
-          </div>
-        `;
-      } else if (styleKey === 'comparison_badge') {
-        const pos = isMini ? '8px' : '14px';
-        const pad = isMini ? '4px 8px 5px 0' : '8px 14px 9px 0';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="box-sizing:border-box; position:absolute; top:${pos}; left:${pos}; z-index:2; max-width:88%; overflow:hidden; border:1px solid ${accentColor}; border-radius:2px; background:${hexToRgba(bgColor, bgOpacity)}; box-shadow:0 5px 16px rgba(0,0,0,0.7); padding:${pad}; pointer-events:none; ${animStyle}">
-            <div style="width:${isMini ? '4px' : '6px'}; align-self:stretch; background:${accentColor}; margin-right:${isMini ? '8px' : '12px'}; flex:0 0 auto;"></div>
-            <div style="min-width:0;">
-              <div style="color:${textColor}; font-size:${titleSize}; font-weight:800; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${info.title}</div>
-              <div style="height:${isMini ? '2px' : '3px'}; width:${isMini ? '34px' : '58px'}; margin-top:${isMini ? '4px' : '6px'}; background:${accentColor};"></div>
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'corner_metric') {
-        const pos = isMini ? '8px' : '14px';
-        overlayHtml = `
-          <div ${animId} class="overlay-motion-animated" style="position:absolute; top:${pos}; left:${pos}; z-index:2; display:flex; overflow:hidden; border-radius:${isMini ? '5px' : '8px'}; background:${hexToRgba(bgColor, bgOpacity)}; box-shadow:0 6px 16px rgba(0,0,0,0.6); padding:${isMini ? '6px 10px 6px 0' : '10px 16px 10px 0'}; pointer-events:none; ${animStyle}">
-            <div style="width:${isMini ? '4px' : '6px'}; background:${accentColor}; margin-right:${isMini ? '8px' : '12px'};"></div>
-            <div>
-              <div style="color:${accentColor}; font-size:${titleSize}; font-weight:850; line-height:1; white-space:nowrap;">${info.title}</div>
-              <div style="color:${textColor}; font-size:${subSize}; font-weight:700; margin-top:${isMini ? '3px' : '5px'}; white-space:nowrap;">${info.subtitle}</div>
-            </div>
-          </div>
-        `;
-      } else if (styleKey === 'none') {
-        overlayHtml = `
-          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:2; flex-direction:column; gap:${isMini ? '2px' : '5px'}; pointer-events:none;">
-            <span style="background:rgba(15, 23, 42, 0.85); border:1px dashed rgba(148, 163, 184, 0.45); color:#94a3b8; padding:${isMini ? '2px 6px' : '4px 12px'}; border-radius:6px; font-size:${isMini ? '9px' : '11px'}; font-weight:700;">
-              🚫 純淨圖像 (No Overlay)
-            </span>
-            ${!isMini ? '<span style="font-size:10px; color:#64748b;">保留原始 Ken Burns / AI 鏡頭畫面</span>' : ''}
-          </div>
-        `;
-      }
-
-      // Simulated subtitle at the bottom
-      const subPad = isMini ? '1px 6px' : '2px 10px';
-      const subFontSize = isMini ? '8px' : '10.5px';
-      const bottomSubtitleHtml = `
-        <div style="position:absolute; bottom:${isMini ? '4px' : '7px'}; left:0; right:0; text-align:center; z-index:3; pointer-events:none; padding:0 8px;">
-          <span style="display:inline-block; background:rgba(0,0,0,0.7); border:1px solid rgba(255,255,255,0.06); padding:${subPad}; border-radius:3px; color:#ffffff; font-size:${subFontSize}; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,0.9); white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis;">
-            每一項關鍵抉擇，都深切牽動著未來的走向。
-          </span>
-        </div>
-      `;
-
-      return `
-        <div style="position:relative; width:100%; aspect-ratio:16/9; border-radius:${isMini ? '5px' : '8px'}; overflow:hidden; background:radial-gradient(circle at 65% 35%, rgba(30, 58, 95, 0.85) 0%, rgba(10, 15, 30, 0.95) 70%, #030712 100%), linear-gradient(135deg, #09121f 0%, #0f172a 100%); border:1px solid ${isMini ? 'rgba(124, 145, 182, 0.3)' : 'rgba(56, 189, 248, 0.35)'}; box-shadow:${isMini ? '0 2px 8px rgba(0,0,0,0.5)' : '0 6px 22px rgba(0,0,0,0.7), inset 0 0 20px rgba(0,0,0,0.5)'};">
-          <div style="position:absolute; inset:0; opacity:0.18; pointer-events:none; background-image:linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size:${isMini ? '30px 30px' : '60px 60px'};"></div>
-          
-          ${!isMini ? `
-            <div style="position:absolute; top:8px; left:10px; z-index:4; display:flex; align-items:center; gap:6px; pointer-events:none;">
-              <span style="font-size:9.5px; background:rgba(2, 132, 199, 0.3); border:1px solid rgba(56, 189, 248, 0.4); color:#38bdf8; padding:1px 6px; border-radius:3px; font-weight:700; letter-spacing:0.04em;">16:9 PREVIEW</span>
-              <span style="font-size:9.5px; color:#94a3b8; font-weight:600;">${info.en}</span>
-            </div>
-          ` : ''}
-
-          ${overlayHtml}
-          ${bottomSubtitleHtml}
-        </div>
-      `;
-    }
-
-    function renderCalloutStyleWidgetHtml(selectId, containerId, currentVal, isExpanded = false) {
-      const activeInfo = CALLOUT_STYLES_INFO[currentVal] || CALLOUT_STYLES_INFO.neutral_centered;
-
-      // 1. Quick Chips Row
-      const chipsHtml = Object.keys(CALLOUT_STYLES_INFO).map(key => {
-        const item = CALLOUT_STYLES_INFO[key];
-        const isActive = key === currentVal;
-        return `
-          <button type="button" class="btn-sec" data-callout-style="${key}" onclick="selectCalloutStyle('${selectId}', '${containerId}', '${key}')"
-            style="padding:3px 9px; font-size:11px; font-weight:700; border-radius:4px; transition:all .15s; cursor:pointer;
-            ${isActive ? 'background:rgba(2, 132, 199, 0.25); border-color:#38bdf8; color:#38bdf8; box-shadow:0 0 8px rgba(56, 189, 248, 0.3);' : 'background:rgba(15, 23, 42, 0.7); border-color:#334155; color:#94a3b8;'}">
-            ${item.chipLabel}
-          </button>
-        `;
-      }).join('');
-
-      // 2. Comparison Grid (6 styles side by side)
-      let compareGridHtml = '';
-      if (isExpanded) {
-        const cardsHtml = Object.keys(CALLOUT_STYLES_INFO).map(key => {
-          const item = CALLOUT_STYLES_INFO[key];
-          const isActive = key === currentVal;
-          return `
-            <div data-callout-style="${key}" onclick="selectCalloutStyle('${selectId}', '${containerId}', '${key}')"
-              style="cursor:pointer; background:#080d16; border:1.5px solid ${isActive ? '#38bdf8' : '#1e293b'}; border-radius:6px; padding:7px; display:flex; flex-direction:column; gap:5px; transition:all .15s; ${isActive ? 'box-shadow:0 0 12px rgba(56, 189, 248, 0.3);' : ''}">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:11px; font-weight:700; color:${isActive ? '#38bdf8' : '#e2e8f0'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</span>
-                ${isActive ? '<span style="font-size:9.5px; color:#38bdf8; font-weight:800; white-space:nowrap;">● 選用中</span>' : ''}
-              </div>
-              ${renderCalloutStyleScreenHtml(key, true)}
-              <div style="font-size:10px; color:#94a3b8; line-height:1.2; margin-top:2px;">${item.badge}</div>
-            </div>
-          `;
-        }).join('');
-
-        compareGridHtml = `
-          <div class="callout-style-widget__compare-grid" style="margin-top:10px; background:#04070e; border:1px solid #1e293b; border-radius:8px; padding:10px;">
-            <div style="font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-              <span>👀 全部 ${Object.keys(CALLOUT_STYLES_INFO).length} 款訊息風格視覺對比 (點擊卡片即可切換套用)</span>
-              <span style="color:#64748b; font-size:10px;">Click card to apply</span>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px;">
-              ${cardsHtml}
-            </div>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="callout-style-widget${selectId === 'creator-callout-style' ? ' callout-style-widget--creator' : ''}" style="background:#060a12; border:1px solid #1e293b; border-radius:8px; padding:10px 12px; margin-top:8px;">
-          <!-- Quick Chips -->
-          <div class="callout-style-widget__header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span style="font-size:11px; font-weight:700; color:#cbd5e1;">即時樣式切換與預覽 (Live Style Preview):</span>
-            <span style="font-size:10px; color:#38bdf8; font-weight:600;">16:9 模擬畫面</span>
-          </div>
-          <div class="callout-style-widget__chips" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
-            ${chipsHtml}
-          </div>
-
-          <!-- Featured Screen -->
-          <div class="callout-style-widget__featured" style="max-width:480px; margin:0 auto;">
-            ${renderCalloutStyleScreenHtml(currentVal, false)}
-          </div>
-
-          <!-- Info Bar -->
-          <div class="callout-style-widget__info" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:6px; background:#080d16; border:1px solid #1e293b; border-radius:6px; padding:8px 12px;">
-            <div style="flex:1; min-width:200px;">
-              <span style="font-size:12px; font-weight:700; color:#f8fafc;">${activeInfo.name}</span>
-              <span style="font-size:11px; color:#38bdf8; margin-left:6px; font-weight:600;">${activeInfo.badge}</span>
-              <div style="font-size:11px; color:#94a3b8; margin-top:2px; line-height:1.4;">${activeInfo.desc}</div>
-            </div>
-            <div style="display:flex; gap:4px; flex-wrap:wrap;">
-              ${activeInfo.tags.map(t => `<span style="font-size:10px; background:rgba(255,255,255,0.06); color:#cbd5e1; border:1px solid rgba(255,255,255,0.1); padding:1px 6px; border-radius:3px;">${t}</span>`).join('')}
-            </div>
-          </div>
-
-          <!-- Compare All Toggle Button -->
-          <div class="callout-style-widget__compare-toggle" style="margin-top:8px;">
-            <button type="button" class="btn-sec" onclick="toggleCalloutCompareGrid('${selectId}', '${containerId}')"
-              style="width:100%; padding:5px 10px; font-size:11px; font-weight:700; color:#93c5fd; background:rgba(59,130,246,0.08); border:1px dashed rgba(59,130,246,0.35); border-radius:5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-              <span>${isExpanded ? `▲ 收合 ${Object.keys(CALLOUT_STYLES_INFO).length} 款樣式對比 (Hide All Styles)` : `🔍 展開 ${Object.keys(CALLOUT_STYLES_INFO).length} 款樣式並排對比 (Compare All Styles)`}</span>
-            </button>
-          </div>
-
-          <!-- Expandable Comparison Grid -->
-          ${compareGridHtml}
-        </div>
-      `;
-    }
-
-    function updateCalloutStyleWidget(selectId, containerId) {
-      const sel = document.getElementById(selectId);
-      const cont = document.getElementById(containerId);
-      if (!sel || !cont) return;
-      const currentVal = sel.value || 'neutral_centered';
-      const isExpanded = cont.dataset.expanded === 'true';
-      cont.innerHTML = renderCalloutStyleWidgetHtml(selectId, containerId, currentVal, isExpanded);
-
-      // Update callout-style-hint if on creator form
-      if (selectId === 'creator-callout-style') {
-        const hintEl = document.getElementById('callout-style-hint');
-        if (hintEl && CALLOUT_STYLES_INFO[currentVal]) {
-          hintEl.textContent = CALLOUT_STYLES_INFO[currentVal].badge;
-        }
-      }
-    }
-
-    window.selectCalloutStyle = function(selectId, containerId, styleKey) {
-      const sel = document.getElementById(selectId);
-      if (sel) {
-        sel.value = styleKey;
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      if (selectId === 'set-callout-banner-style' && typeof populateOverlayCustomizerUI === 'function') {
-        populateOverlayCustomizerUI({}, styleKey);
-      }
-      updateCalloutStyleWidget(selectId, containerId);
-    };
-
-    window.toggleCalloutCompareGrid = function(selectId, containerId) {
-      const cont = document.getElementById(containerId);
-      if (!cont) return;
-      cont.dataset.expanded = (cont.dataset.expanded === 'true') ? 'false' : 'true';
-      updateCalloutStyleWidget(selectId, containerId);
-    };
-
-    function initCalloutStyleWidget(selectId, containerId) {
-      const sel = document.getElementById(selectId);
-      const cont = document.getElementById(containerId);
-      if (!sel || !cont) return;
-
-      if (!cont.dataset.hasStyleClickListener) {
-        cont.dataset.hasStyleClickListener = 'true';
-        cont.addEventListener('click', (event) => {
-          const target = event.target.closest('[data-callout-style]');
-          if (!target || !cont.contains(target)) return;
-          event.preventDefault();
-          window.selectCalloutStyle(selectId, containerId, target.dataset.calloutStyle);
-        });
-      }
-
-      if (!sel.dataset.hasPreviewListener) {
-        sel.dataset.hasPreviewListener = 'true';
-        sel.addEventListener('change', () => {
-          if (selectId === 'set-callout-banner-style' && typeof populateOverlayCustomizerUI === 'function') {
-            populateOverlayCustomizerUI({}, sel.value);
-          }
-          updateCalloutStyleWidget(selectId, containerId);
-        });
-      }
-
-      if (selectId === 'set-callout-banner-style' && typeof populateOverlayCustomizerUI === 'function') {
-        populateOverlayCustomizerUI({}, sel.value);
-      }
-
-      updateCalloutStyleWidget(selectId, containerId);
-    }
-    window.initCalloutStyleWidget = initCalloutStyleWidget;
-    window.updateCalloutStyleWidget = updateCalloutStyleWidget;
 
     function populateRemotionSettingsUI(remCfg = {}) {
       if (!remCfg) remCfg = {};
@@ -11355,10 +10658,6 @@
                   <div style="flex:1; min-width:180px;">
                     <label style="font-size: 12px; color:#38bdf8;">🥁 Phase Turn Card (Black Screen):</label>
                     <input type="text" style="width:100%; font-size: 12px; padding:4px; background:#04070e; border:1px solid #1e293b; color:#38bdf8; border-radius:4px;" value="${s.phase_turn_text || ''}" placeholder="e.g. 關鍵真相：客廳 AI 革命" onchange="inspectedStageData.scenes[${idx}].phase_turn_text=this.value;">
-                  </div>
-                  <div style="flex:1; min-width:180px;">
-                    <label style="font-size: 12px; color:#00F5FF;">✨ Motion Graphic Card (fOx Hsiao style):</label>
-                    <input type="text" style="width:100%; font-size: 12px; padding:4px; background:#04070e; border:1px solid #1e293b; color:#00F5FF; border-radius:4px;" value="${s.callout_text || ''}" placeholder="e.g. ⚡ 核心數據 | 2,000 億美元 | 四大雲端巨頭合計 CapEx" onchange="inspectedStageData.scenes[${idx}].callout_text=this.value;">
                   </div>
                 `}
               </div>
@@ -12486,75 +11785,20 @@
         }
       } else if (stageName === 'subtitles') {
         const srtText = data.srt || '';
-        const motionEnabled = data.motion_graphics_callouts !== false;
-        const calloutStyle = data.callout_style || 'neutral_centered';
-        const calloutsList = data.callouts_preview || [];
-        let calloutsHtml = '';
-        if (calloutsList.length > 0 && !isDrama) {
-          calloutsHtml = `
-            <div style="margin-top: 10px; margin-bottom: 12px; background: #080d1a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px;">
-              <div style="font-weight: 700; color: #38bdf8; font-size: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
-                <span>🎬 fOx Hsiao 動態重點字卡預覽 (${calloutsList.length} 個):</span>
-                <span style="font-size: 11px; color: #94a3b8;">浮動於畫面上方 · 不遮擋字幕</span>
-              </div>
-              <div style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px;">
-                ${calloutsList.map(c => `
-                  <div style="background: #0f172a; border-left: 3px solid #38bdf8; padding: 5px 8px; border-radius: 4px; font-size: 11px; display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                      <span style="color: #00F5FF; font-weight: 700; margin-right: 4px;">[${c.tag}]</span>
-                      <b style="color: #fff;">${c.title}</b>
-                      ${c.subtitle ? `<span style="color: #94a3b8; margin-left: 6px;">— ${c.subtitle}</span>` : ''}
-                    </div>
-                    <span style="color: #64748b; font-family: monospace; font-size: 10px;">${formatSecondsToMMSS(c.start)} ~ ${formatSecondsToMMSS(c.end)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        }
         bodyHtml = `
           <div style="margin-bottom:12px;">
             ${isDrama ? `
               <div style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; color: #fef3c7; font-size: 12px; display: flex; align-items: center; gap: 8px;">
                 <span>📱 <b>9:16 直式短劇專用雙行字幕</b> — 採高對比動態文字排版，居中呈現不遮擋對嘴角色。</span>
               </div>
-            ` : `
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; background:#0c1526; padding:10px 14px; border-radius:6px; border:1px solid #1e3a8a;">
-                <div>
-                  <b style="color:#38bdf8; font-size:13px;">✨ 場景重點訊息特效</b>
-                  <div style="font-size:11px; color:#94a3b8; margin-top:2px;">在部分場景中央顯示緊湊黑底重點卡片，不再壓暗整個背景</div>
-                </div>
-                <label style="position:relative; display:inline-block; width:44px; height:24px; margin:0; cursor:pointer;">
-                  <input type="checkbox" id="insp-motion-callouts" ${motionEnabled ? 'checked' : ''} onchange="toggleProjectMotionCallouts(this.checked)" style="opacity:0; width:0; height:0;">
-                  <span style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background-color:${motionEnabled ? '#0284c7' : '#334155'}; transition:.25s; border-radius:24px;" id="insp-motion-callouts-slider">
-                    <span id="insp-motion-callouts-knob" style="position:absolute; height:18px; width:18px; left:${motionEnabled ? '23px' : '3px'}; bottom:3px; background-color:#ffffff; transition:.25s; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,0.4);"></span>
-                  </span>
-                </label>
-              </div>
-              <div style="margin-bottom:10px; background:#080d16; border:1px solid #1e293b; border-radius:6px; padding:10px 14px;">
-                <label for="insp-callout-style" style="display:block; color:#cbd5e1; font-size:12px; font-weight:700; margin-bottom:6px;">Message overlay style</label>
-                <select id="insp-callout-style" style="width:100%; padding:7px 9px; background:#04070e; border:1px solid #334155; color:#e2e8f0; border-radius:4px;">
-                  <option value="neutral_centered" ${calloutStyle === 'neutral_centered' ? 'selected' : ''}>Neutral centered — large text in a compact black card</option>
-                  <option value="modern_pill" ${calloutStyle === 'modern_pill' ? 'selected' : ''}>Modern glass pill — top banner</option>
-                  <option value="archival_parchment" ${calloutStyle === 'archival_parchment' ? 'selected' : ''}>Archival parchment — top banner</option>
-                  <option value="historical_timeline" ${calloutStyle === 'historical_timeline' ? 'selected' : ''}>Historical timeline — top-left year badge & red underline</option>
-                  <option value="minimal_clean" ${calloutStyle === 'minimal_clean' ? 'selected' : ''}>Minimal clean — top text</option>
-                  <option value="broadcast_news" ${calloutStyle === 'broadcast_news' ? 'selected' : ''}>Broadcast news — top banner</option>
-                  <option value="corner_metric" ${calloutStyle === 'corner_metric' ? 'selected' : ''}>Corner metric — top-left big number card</option>
-                  <option value="none" ${calloutStyle === 'none' ? 'selected' : ''}>None — disable message overlays</option>
-                </select>
-                <div style="font-size:11px; color:#64748b; margin-top:5px;">Applied when the subtitle stage is rerun.</div>
-                <div id="insp-callout-preview-container" style="margin-top:10px;"></div>
-              </div>
-              ${calloutsHtml}
-            `}
+            ` : ''}
             <label style="font-weight:600; display:block; margin-bottom:6px;">Subtitles (.srt format):</label>
             <textarea id="insp-srt" style="width:100%; height:260px; font-family:monospace; font-size:12px; background:#080d16; color:#e2e8f0; border:1px solid var(--card-border); padding:10px; border-radius:6px;">${srtText}</textarea>
           </div>
         `;
         actionButtons = `
-          <button class="btn-sec" onclick="saveInspectedStage('subtitles')">${isDrama ? 'Save Subtitles' : 'Save Subtitles'}</button>
-          <button class="btn-primary" onclick="runSingleStage('subtitles')">${isDrama ? '▶ Re-run Subtitles Stage' : '▶ Re-run Subtitles & Callouts'}</button>
+          <button class="btn-sec" onclick="saveInspectedStage('subtitles')">Save Subtitles</button>
+          <button class="btn-primary" onclick="runSingleStage('subtitles')">▶ Re-run Subtitles Stage</button>
         `;
       } else if (stageName === 'render') {
         const hasFinal = Boolean(data.outputs && (data.outputs.final || data.outputs.external_archive_path));
@@ -12574,9 +11818,6 @@
 
       bodyEl.innerHTML = bodyHtml;
       actionsEl.innerHTML = actionButtons;
-      if (stageName === 'subtitles') {
-        initCalloutStyleWidget('insp-callout-style', 'insp-callout-preview-container');
-      }
     }
 
     async function saveInspectedStage(stageName, runNextAfter = false) {
@@ -12605,10 +11846,8 @@
         payload.music_settings = inspectedStageData.music_settings;
       } else if (stageName === 'subtitles') {
         payload.srt = document.getElementById('insp-srt').value;
-        const mcEl = document.getElementById('insp-motion-callouts');
-        if (mcEl) payload.motion_graphics_callouts = mcEl.checked;
-        const calloutStyleEl = document.getElementById('insp-callout-style');
-        if (calloutStyleEl) payload.callout_style = calloutStyleEl.value;
+        payload.motion_graphics_callouts = false;
+        payload.callout_style = 'none';
       }
 
       try {
@@ -13699,21 +12938,6 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
     }
 
-    async function toggleProjectMotionCallouts(enabled) {
-      updateMotionCalloutsSwitchUI('insp-motion-callouts', enabled);
-      updateMotionCalloutsSwitchUI('studio-motion-callouts', enabled);
-      if (!currentProjectId) return;
-      try {
-        await apiRequest(`/api/projects/${currentProjectId}/subtitle_settings`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ motion_graphics_callouts: enabled })
-        });
-      } catch(e) {
-        console.error("Failed to update motion callouts toggle", e);
-      }
-    }
-
     function onStyleDropdownChange(styleKey) {
       if (!inspectedStageData || !inspectedStageData.available_styles) return;
       const st = inspectedStageData.available_styles[styleKey];
@@ -14737,7 +13961,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       voice: { num: 4, name: "Voice TTS", icon: "🎙️", title: "Stage 4/8: Voiceover Synthesis", desc: "Synthesizes narration audio for the Remotion timeline.", runBtn: "▶ Synthesize Full Voiceover" },
       music: { num: 5, name: "Ambient Music", icon: "🎶", title: "Stage 5/8: Ambient Music", desc: "Plans and mixes the background music bed.", runBtn: "▶ Plan & Mix Ambient Music" },
       animation: { num: 6, name: "Animation", icon: "🎞️", title: "Stage 6/8: Remotion Motion Graphics", desc: "Renders the configured Remotion compositions and motion graphics.", runBtn: "▶ Run Remotion Animation" },
-      subtitles: { num: 7, name: "Subtitles", icon: "💬", title: "Stage 7/8: Subtitles & Timed Captions", desc: "Generates timed captions and callouts aligned with narration.", runBtn: "▶ Generate Subtitles Only" },
+      subtitles: { num: 7, name: "Subtitles", icon: "💬", title: "Stage 7/8: Subtitles & Timed Captions", desc: "Generates timed captions aligned with narration.", runBtn: "▶ Generate Subtitles Only" },
       render: { num: 8, name: "Render", icon: "🎥", title: "Stage 8/8: Final Remotion Video", desc: "Composes the Remotion scenes, audio, music and subtitles into the final MP4.", runBtn: "▶ Render Final Video" }
     };
 
@@ -16934,64 +16158,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         }
       } else if (stKey === 'subtitles') {
         const srtText = data.srt || '';
-        const motionEnabled = data.motion_graphics_callouts !== false;
-        const calloutStyle = data.callout_style || 'neutral_centered';
-        const calloutsList = data.callouts_preview || [];
-        let calloutsHtml = '';
-        if (!isDrama && calloutsList.length > 0) {
-          calloutsHtml = `
-            <div style="margin-top: 12px; margin-bottom: 16px; background: #080d1a; border: 1px solid #1e293b; border-radius: 8px; padding: 14px;">
-              <div style="font-weight: 700; color: #38bdf8; font-size: 13px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span>🎬 fOx Hsiao 動態重點字卡預覽 (${calloutsList.length} 個已生成):</span>
-                <span style="font-size: 12px; color: #94a3b8;">浮動於畫面上方 · 零字幕衝突</span>
-              </div>
-              <div style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px;">
-                ${calloutsList.map(c => `
-                  <div style="background: #0f172a; border-left: 3px solid #38bdf8; padding: 8px 12px; border-radius: 4px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                      <span style="color: #00F5FF; font-weight: 700; margin-right: 6px;">[${c.tag}]</span>
-                      <b style="color: #fff;">${c.title}</b>
-                      ${c.subtitle ? `<span style="color: #94a3b8; margin-left: 8px;">— ${c.subtitle}</span>` : ''}
-                    </div>
-                    <span style="color: #64748b; font-family: monospace; font-size: 11px;">${formatSecondsToMMSS(c.start)} ~ ${formatSecondsToMMSS(c.end)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        }
         bodyHtml += `
           <div style="margin-bottom: 16px;">
-            ${!isDrama ? `
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; background:#0c1526; padding:12px 16px; border-radius:8px; border:1px solid #1e3a8a;">
-                <div>
-                  <b style="color:#38bdf8; font-size:14px;">✨ 場景重點訊息特效</b>
-                  <div style="font-size:12px; color:#94a3b8; margin-top:2px;">依據當前旁白關鍵詞與核心觀點，在部分場景中央顯示緊湊黑底訊息卡</div>
-                </div>
-                <label style="position:relative; display:inline-block; width:46px; height:26px; margin:0; cursor:pointer;">
-                  <input type="checkbox" id="studio-motion-callouts" ${motionEnabled ? 'checked' : ''} onchange="toggleProjectMotionCallouts(this.checked)" style="opacity:0; width:0; height:0;">
-                  <span style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background-color:${motionEnabled ? '#0284c7' : '#334155'}; transition:.25s; border-radius:26px;" id="studio-motion-callouts-slider">
-                    <span id="studio-motion-callouts-knob" style="position:absolute; height:20px; width:20px; left:${motionEnabled ? '23px' : '3px'}; bottom:3px; background-color:#ffffff; transition:.25s; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,0.4);"></span>
-                  </span>
-                </label>
-              </div>
-              <div style="margin-bottom:14px; background:#080d16; border:1px solid #1e293b; border-radius:8px; padding:12px 16px;">
-                <label for="studio-callout-style" style="display:block; color:#cbd5e1; font-size:12px; font-weight:700; margin-bottom:7px;">Message overlay style</label>
-                <select id="studio-callout-style" style="width:100%; padding:8px 10px; background:#04070e; border:1px solid #334155; color:#e2e8f0; border-radius:5px;">
-                  <option value="neutral_centered" ${calloutStyle === 'neutral_centered' ? 'selected' : ''}>Neutral centered — large text in a compact black card</option>
-                  <option value="modern_pill" ${calloutStyle === 'modern_pill' ? 'selected' : ''}>Modern glass pill — top banner</option>
-                  <option value="archival_parchment" ${calloutStyle === 'archival_parchment' ? 'selected' : ''}>Archival parchment — top banner</option>
-                  <option value="historical_timeline" ${calloutStyle === 'historical_timeline' ? 'selected' : ''}>Historical timeline — top-left year badge & red underline</option>
-                  <option value="minimal_clean" ${calloutStyle === 'minimal_clean' ? 'selected' : ''}>Minimal clean — top text</option>
-                  <option value="broadcast_news" ${calloutStyle === 'broadcast_news' ? 'selected' : ''}>Broadcast news — top banner</option>
-                  <option value="corner_metric" ${calloutStyle === 'corner_metric' ? 'selected' : ''}>Corner metric — top-left big number card</option>
-                  <option value="none" ${calloutStyle === 'none' ? 'selected' : ''}>None — disable message overlays</option>
-                </select>
-                <div style="font-size:11px; color:#64748b; margin-top:5px;">Save, then rerun subtitles to regenerate the overlay styling.</div>
-                <div id="studio-callout-preview-container" style="margin-top:10px;"></div>
-              </div>
-              ${calloutsHtml}
-            ` : `
+            ${isDrama ? `
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; background:#14120f; padding:12px 16px; border-radius:8px; border:1px solid rgba(245, 158, 11, 0.35);">
                 <div>
                   <b style="color:#fbbf24; font-size:14px;">📱 9:16 直式短劇專用雙行字幕 (Vertical Drama Subtitles)</b>
@@ -16999,7 +16168,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 </div>
                 <span style="font-size:11px; background:rgba(245, 158, 11, 0.2); border:1px solid #f59e0b; color:#fbbf24; font-weight:700; padding:3px 8px; border-radius:4px;">Drama Preset</span>
               </div>
-            `}
+            ` : ''}
             <label style="font-weight: 600; display: block; margin-bottom: 8px; color: #cbd5e1;">Subtitles (.srt format with timing):</label>
             <textarea id="studio-srt" style="width: 100%; height: 320px; font-family: monospace; font-size: 13px; background: #080d16; color: #e2e8f0; border: 1px solid var(--card-border); padding: 12px; border-radius: 6px; line-height: 1.5;">${srtText}</textarea>
           </div>
@@ -17079,9 +16248,6 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       wsEl.innerHTML = headerHtml + versionBarHtml + liveBannerHtml + bodyHtml + footerHtml;
       if (stKey === 'scenes') {
         wsEl.querySelectorAll('img[data-scene-id]:not([src])').forEach(img => loadStage3SceneSnippet(img));
-      }
-      if (stKey === 'subtitles') {
-        initCalloutStyleWidget('studio-callout-style', 'studio-callout-preview-container');
       }
       if (stKey === 'scenes' && cachedAvatarsList && cachedAvatarsList.length > 0) {
         populatePresenterAvatarSelectors(cachedAvatarsList);
@@ -19499,10 +18665,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       } else if (stKey === 'subtitles') {
         const srtEl = document.getElementById('studio-srt');
         if (srtEl) payload.srt = srtEl.value;
-        const mcEl = document.getElementById('studio-motion-callouts') || document.getElementById('ro-motion-callouts');
-        if (mcEl) payload.motion_graphics_callouts = mcEl.checked;
-        const calloutStyleEl = document.getElementById('studio-callout-style') || document.getElementById('insp-callout-style') || document.getElementById('ro-callout-style');
-        if (calloutStyleEl) payload.callout_style = calloutStyleEl.value;
+        payload.motion_graphics_callouts = false;
+        payload.callout_style = 'none';
         const subStyleEl = document.getElementById('studio-sub-style') || document.getElementById('insp-sub-style') || document.getElementById('ro-sub-style');
         if (subStyleEl) payload.subtitle_style = subStyleEl.value;
         const subFontEl = document.getElementById('studio-sub-font') || document.getElementById('insp-sub-font') || document.getElementById('ro-sub-font');
@@ -22099,48 +21263,6 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         });
       }
 
-      const calloutCreator = document.getElementById('creator-callout-style');
-      if (calloutCreator) {
-        calloutCreator.addEventListener('change', () => {
-          const setCallout = document.getElementById('set-callout-banner-style');
-          if (setCallout && setCallout.value !== calloutCreator.value) {
-            setCallout.value = calloutCreator.value;
-            updateCalloutStyleWidget('set-callout-banner-style', 'settings-callout-preview-container');
-          }
-          const modalCallout = document.getElementById('confirm-modal-callout-style');
-          if (modalCallout && modalCallout.value !== calloutCreator.value) {
-            modalCallout.value = calloutCreator.value;
-            if (typeof onConfirmCalloutStyleChange === 'function') onConfirmCalloutStyleChange();
-          }
-        });
-      }
-
-      const calloutSettings = document.getElementById('set-callout-banner-style');
-      if (calloutSettings) {
-        calloutSettings.addEventListener('change', () => {
-          const setCreator = document.getElementById('creator-callout-style');
-          if (setCreator && setCreator.value !== calloutSettings.value) {
-            setCreator.value = calloutSettings.value;
-            updateCalloutStyleWidget('creator-callout-style', 'creator-callout-preview-container');
-          }
-          const modalCallout = document.getElementById('confirm-modal-callout-style');
-          if (modalCallout && modalCallout.value !== calloutSettings.value) {
-            modalCallout.value = calloutSettings.value;
-            if (typeof onConfirmCalloutStyleChange === 'function') onConfirmCalloutStyleChange();
-          }
-        });
-      }
-
-      const calloutConfirm = document.getElementById('confirm-modal-callout-style');
-      if (calloutConfirm) {
-        calloutConfirm.addEventListener('change', () => {
-          if (typeof onConfirmCalloutStyleChange === 'function') onConfirmCalloutStyleChange();
-        });
-      }
-
-      initCalloutStyleWidget('creator-callout-style', 'creator-callout-preview-container');
-      initCalloutStyleWidget('set-callout-banner-style', 'settings-callout-preview-container');
-
       setTimeout(() => {
         onStageModelChange();
       }, 500);
@@ -23605,5 +22727,362 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     window.closeTokenUsageModal = closeTokenUsageModal;
     window.switchTokenModalTab = switchTokenModalTab;
     window.loadTokenUsageData = loadTokenUsageData;
+
+    // ==================== END MESSAGE SCENE (THANKS & SUBSCRIBE) ====================
+    const DEFAULT_END_MESSAGE_ZH = [
+      '感謝您的收看',
+      '如果這支影片對您有所啟發',
+      '歡迎按讚、分享支持',
+      '您的支持是我們持續創作的最大動力',
+      '也請記得訂閱頻道並開啟小鈴鐺',
+      '第一時間獲取後續的精彩更新'
+    ].join('\n');
+
+    const DEFAULT_END_MESSAGE_EN = [
+      'Thank you for watching',
+      'If this video inspired you',
+      'Please like and share to support the channel',
+      'Your support keeps us creating',
+      'Remember to subscribe and turn on the bell',
+      'To catch our next updates first'
+    ].join('\n');
+
+    const END_MESSAGE_THEMES = {
+      classic_white: { text_color: '#111111', bg_color: '#FFFFFF' },
+      cinema_dark: { text_color: '#F8FAFC', bg_color: '#0B0F19' },
+      warm_cream: { text_color: '#1C1917', bg_color: '#FAF7F2' },
+      midnight_navy: { text_color: '#E2E8F0', bg_color: '#0F172A' }
+    };
+
+    const _endMessagePreviewIdx = {};
+
+    function _sanitizeEndMessageHex(val, fallback) {
+      if (!val || typeof val !== 'string') return fallback;
+      let s = val.trim();
+      if (!s.startsWith('#')) s = '#' + s;
+      if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+        return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(s)) {
+        return s.toUpperCase();
+      }
+      return fallback;
+    }
+
+    function _endMessageCssFont(fontId) {
+      const f = (fontId || 'jf-openhuninn-2.1').trim();
+      if (f === 'Arial' || f === 'Segoe UI') return `'${f}', sans-serif`;
+      return `'${f}', 'Microsoft JhengHei UI', sans-serif`;
+    }
+
+    function _splitEndMessagePreviewPhrases(text) {
+      const lines = String(text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      return lines.length ? lines : ['感謝您的收看'];
+    }
+
+    function toggleCreatorEndMessagePanel(checked) {
+      const body = document.getElementById('creator-end-message-body');
+      if (body) body.style.display = checked ? 'block' : 'none';
+      if (checked) updateEndMessagePreview('creator-end-message');
+    }
+
+    function onCreatorLanguageChangeForEndMessage(language) {
+      const ta = document.getElementById('creator-end-message-text');
+      if (!ta) return;
+      const cur = ta.value.trim();
+      const isDefault = !cur || cur === DEFAULT_END_MESSAGE_ZH || cur === DEFAULT_END_MESSAGE_EN;
+      if (!isDefault) return;
+      const lang = String(language || '').toLowerCase();
+      const isEn = lang.includes('english') && !lang.includes('chinese');
+      ta.value = isEn ? DEFAULT_END_MESSAGE_EN : DEFAULT_END_MESSAGE_ZH;
+      updateEndMessagePreview('creator-end-message', 0);
+    }
+
+    function syncEndMessageColor(prefix, field, value) {
+      const fallback = field === 'bg-color' ? '#FFFFFF' : '#111111';
+      const hex = _sanitizeEndMessageHex(value, null);
+      const pickerEl = document.getElementById(`${prefix}-${field}`);
+      const hexEl = document.getElementById(`${prefix}-${field}-hex`);
+      if (hex) {
+        if (pickerEl && pickerEl.value.toUpperCase() !== hex) pickerEl.value = hex;
+        if (hexEl && document.activeElement !== hexEl) hexEl.value = hex;
+      } else if (hexEl && document.activeElement !== hexEl) {
+        hexEl.value = fallback;
+      }
+      updateEndMessagePreview(prefix);
+    }
+
+    function applyEndMessageTheme(prefix, themeKey) {
+      const theme = END_MESSAGE_THEMES[themeKey];
+      if (!theme) return;
+      const tcPicker = document.getElementById(`${prefix}-text-color`);
+      const tcHex = document.getElementById(`${prefix}-text-color-hex`);
+      const bgPicker = document.getElementById(`${prefix}-bg-color`);
+      const bgHex = document.getElementById(`${prefix}-bg-color-hex`);
+      if (tcPicker) tcPicker.value = theme.text_color;
+      if (tcHex) tcHex.value = theme.text_color;
+      if (bgPicker) bgPicker.value = theme.bg_color;
+      if (bgHex) bgHex.value = theme.bg_color;
+      updateEndMessagePreview(prefix);
+    }
+
+    function resetEndMessageText(prefix) {
+      const ta = document.getElementById(`${prefix}-text`);
+      if (!ta) return;
+      let lang = 'Traditional Chinese';
+      if (prefix === 'creator-end-message') {
+        lang = document.getElementById('language')?.value || 'Traditional Chinese';
+      }
+      const isEn = String(lang).toLowerCase().includes('english') && !String(lang).toLowerCase().includes('chinese');
+      ta.value = isEn ? DEFAULT_END_MESSAGE_EN : DEFAULT_END_MESSAGE_ZH;
+      updateEndMessagePreview(prefix, 0);
+    }
+
+    function updateEndMessagePreview(prefix, phraseIdx) {
+      const stage = document.getElementById(`${prefix}-preview`);
+      const textEl = document.getElementById(`${prefix}-preview-text`);
+      const badgeEl = document.getElementById(`${prefix}-preview-badge`);
+      const fontEl = document.getElementById(`${prefix}-font`);
+      const sizeEl = document.getElementById(`${prefix}-font-size`);
+      const sizeValEl = document.getElementById(`${prefix}-font-size-val`);
+      const tcHexEl = document.getElementById(`${prefix}-text-color-hex`);
+      const tcPickerEl = document.getElementById(`${prefix}-text-color`);
+      const bgHexEl = document.getElementById(`${prefix}-bg-color-hex`);
+      const bgPickerEl = document.getElementById(`${prefix}-bg-color`);
+      const taEl = document.getElementById(`${prefix}-text`);
+
+      const fontId = fontEl ? fontEl.value : 'jf-openhuninn-2.1';
+      const fontSize = sizeEl ? parseInt(sizeEl.value || '54', 10) : 54;
+      if (sizeValEl) sizeValEl.textContent = `${fontSize} pt`;
+
+      const textColor = _sanitizeEndMessageHex(tcHexEl?.value || tcPickerEl?.value, '#111111');
+      const bgColor = _sanitizeEndMessageHex(bgHexEl?.value || bgPickerEl?.value, '#FFFFFF');
+      const phrases = _splitEndMessagePreviewPhrases(taEl ? taEl.value : DEFAULT_END_MESSAGE_ZH);
+
+      if (typeof phraseIdx === 'number' && !Number.isNaN(phraseIdx)) {
+        _endMessagePreviewIdx[prefix] = ((phraseIdx % phrases.length) + phrases.length) % phrases.length;
+      } else {
+        const curIdx = _endMessagePreviewIdx[prefix] || 0;
+        _endMessagePreviewIdx[prefix] = curIdx >= phrases.length ? 0 : curIdx;
+      }
+      const idx = _endMessagePreviewIdx[prefix] || 0;
+
+      if (stage) {
+        stage.style.backgroundColor = bgColor;
+        stage.style.color = textColor;
+      }
+      if (textEl) {
+        textEl.textContent = phrases[idx];
+        textEl.style.fontFamily = _endMessageCssFont(fontId);
+        // Scale preview font proportionally to preview box width (~340px vs 1920px)
+        const stageW = stage && stage.clientWidth ? stage.clientWidth : 380;
+        const previewPx = Math.max(12, Math.round(fontSize * (stageW / 1920) * 1.45));
+        textEl.style.fontSize = `${previewPx}px`;
+      }
+      if (badgeEl) {
+        badgeEl.textContent = `${idx + 1} / ${phrases.length}`;
+      }
+    }
+
+    function cycleEndMessagePreviewPhrase(prefix) {
+      const cur = _endMessagePreviewIdx[prefix] || 0;
+      updateEndMessagePreview(prefix, cur + 1);
+    }
+
+    function collectEndMessageConfig(prefix) {
+      const enabledEl = document.getElementById(`${prefix}-enabled`);
+      const textEl = document.getElementById(`${prefix}-text`);
+      const fontEl = document.getElementById(`${prefix}-font`);
+      const sizeEl = document.getElementById(`${prefix}-font-size`);
+      const tcHexEl = document.getElementById(`${prefix}-text-color-hex`);
+      const tcPickerEl = document.getElementById(`${prefix}-text-color`);
+      const bgHexEl = document.getElementById(`${prefix}-bg-color-hex`);
+      const bgPickerEl = document.getElementById(`${prefix}-bg-color`);
+
+      return {
+        enabled: !!(enabledEl && enabledEl.checked),
+        text: (textEl && textEl.value.trim()) ? textEl.value.trim() : DEFAULT_END_MESSAGE_ZH,
+        font: (fontEl && fontEl.value) ? fontEl.value : 'jf-openhuninn-2.1',
+        text_color: _sanitizeEndMessageHex(tcHexEl?.value || tcPickerEl?.value, '#111111'),
+        bg_color: _sanitizeEndMessageHex(bgHexEl?.value || bgPickerEl?.value, '#FFFFFF'),
+        font_size: sizeEl ? parseInt(sizeEl.value || '54', 10) : 54
+      };
+    }
+
+    function populateEndMessageUI(prefix, cfg) {
+      const c = cfg || {};
+      const enabledEl = document.getElementById(`${prefix}-enabled`);
+      if (enabledEl) {
+        enabledEl.checked = !!c.enabled;
+        if (prefix === 'creator-end-message') {
+          toggleCreatorEndMessagePanel(!!c.enabled);
+        }
+      }
+      const fontEl = document.getElementById(`${prefix}-font`);
+      if (fontEl && c.font) fontEl.value = c.font;
+
+      const sizeEl = document.getElementById(`${prefix}-font-size`);
+      if (sizeEl && c.font_size) sizeEl.value = String(c.font_size);
+
+      const tc = _sanitizeEndMessageHex(c.text_color, '#111111');
+      const bg = _sanitizeEndMessageHex(c.bg_color, '#FFFFFF');
+      const tcPicker = document.getElementById(`${prefix}-text-color`);
+      const tcHex = document.getElementById(`${prefix}-text-color-hex`);
+      const bgPicker = document.getElementById(`${prefix}-bg-color`);
+      const bgHex = document.getElementById(`${prefix}-bg-color-hex`);
+      if (tcPicker) tcPicker.value = tc;
+      if (tcHex) tcHex.value = tc;
+      if (bgPicker) bgPicker.value = bg;
+      if (bgHex) bgHex.value = bg;
+
+      const ta = document.getElementById(`${prefix}-text`);
+      if (ta && c.text) ta.value = c.text;
+
+      updateEndMessagePreview(prefix, 0);
+    }
+
+    async function openEndMessageModal() {
+      const m = document.getElementById('end-message-modal');
+      if (m) m.style.display = 'flex';
+
+      const pid = resolveActiveProjectId();
+      const subEl = document.getElementById('em-project-subtitle');
+      const badgeEl = document.getElementById('em-tts-badge');
+
+      if (!pid) {
+        if (subEl) subEl.textContent = '⚠️ 尚未選取專案，請先在播放器或上方選取專案。';
+        updateEndMessagePreview('em', 0);
+        return;
+      }
+
+      if (subEl) subEl.textContent = `載入專案 ${pid} 設定中...`;
+      try {
+        const data = await apiJson(`/api/projects/${pid}/end_message`);
+        populateEndMessageUI('em', data.end_message || {});
+        if (subEl) {
+          const durText = data.audio_ready && data.audio_duration > 0
+            ? ` · 已合成片尾語音 (${Number(data.audio_duration).toFixed(1)}s)`
+            : '';
+          subEl.textContent = `Project: ${pid}${durText}`;
+        }
+        if (badgeEl) {
+          badgeEl.textContent = `🎙️ 同影片 TTS：${data.voice_profile || 'default'} (${data.tts_provider || 'auto'})`;
+        }
+      } catch (e) {
+        if (subEl) subEl.textContent = `載入失敗: ${e.message}`;
+      }
+    }
+
+    function closeEndMessageModal() {
+      const m = document.getElementById('end-message-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    async function saveEndMessageConfigOnly() {
+      const pid = resolveActiveProjectId();
+      if (!pid) return alert('請先選取一個專案 (Please select a project first).');
+      const btn = document.getElementById('btn-save-end-message-config');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ 儲存中...</span>';
+      }
+      try {
+        const payload = collectEndMessageConfig('em');
+        await apiJson(`/api/projects/${pid}/save_end_message_config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        closeEndMessageModal();
+        showToast(payload.enabled
+          ? '💾 已儲存片尾感謝與訂閱場景設定（重新算繪後生效）'
+          : '💾 已儲存並停用此專案片尾場景');
+        if (typeof loadProjectOverview === 'function') loadProjectOverview(pid);
+      } catch (e) {
+        alert('儲存片尾設定失敗: ' + e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+    }
+
+    async function executeRerenderEndMessageAndVideo() {
+      const pid = resolveActiveProjectId();
+      if (!pid) return alert('請先選取一個專案 (Please select a project first).');
+      const btn = document.getElementById('btn-execute-rerender-end-message');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ 套用並重新算繪中...</span>';
+      }
+      try {
+        const payload = collectEndMessageConfig('em');
+        const data = await apiJson(`/api/projects/${pid}/rerender_end_message_and_video`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (data.status === 'already_running') {
+          alert('此專案目前正在執行算繪任務，請等待完成或先停止後再試。');
+          return;
+        }
+        closeEndMessageModal();
+        showToast(payload.enabled
+          ? '🎬 已開始合成片尾 TTS 語音並重新算繪影片！'
+          : '🎬 已停用片尾場景並開始重新算繪影片！');
+        startPolling();
+      } catch (e) {
+        alert('片尾算繪失敗: ' + e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+    }
+
+    async function saveEndMessageGlobalSettings() {
+      const payload = collectEndMessageConfig('set-em');
+      const statusEl = document.getElementById('save-end-message-status');
+      try {
+        await apiRequest('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            settings: {
+              end_message: payload
+            }
+          })
+        });
+        populateEndMessageUI('creator-end-message', payload);
+        if (statusEl) {
+          statusEl.textContent = '✓ 已儲存片尾場景預設設定';
+          setTimeout(() => { statusEl.textContent = ''; }, 3500);
+        }
+        if (typeof showToast === 'function') {
+          showToast('💾 End Message defaults saved!');
+        }
+      } catch (e) {
+        alert('儲存片尾預設設定失敗: ' + e.message);
+      }
+    }
+
+    window.toggleCreatorEndMessagePanel = toggleCreatorEndMessagePanel;
+    window.onCreatorLanguageChangeForEndMessage = onCreatorLanguageChangeForEndMessage;
+    window.syncEndMessageColor = syncEndMessageColor;
+    window.applyEndMessageTheme = applyEndMessageTheme;
+    window.resetEndMessageText = resetEndMessageText;
+    window.updateEndMessagePreview = updateEndMessagePreview;
+    window.cycleEndMessagePreviewPhrase = cycleEndMessagePreviewPhrase;
+    window.collectEndMessageConfig = collectEndMessageConfig;
+    window.populateEndMessageUI = populateEndMessageUI;
+    window.openEndMessageModal = openEndMessageModal;
+    window.closeEndMessageModal = closeEndMessageModal;
+    window.saveEndMessageConfigOnly = saveEndMessageConfigOnly;
+    window.executeRerenderEndMessageAndVideo = executeRerenderEndMessageAndVideo;
+    window.saveEndMessageGlobalSettings = saveEndMessageGlobalSettings;
 
 

@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 from agents.scene_planner import extract_phase_turn_text
 from core.logging_setup import log
-from core.models import Scene, Status
+from core.models import Asset, Scene, Status
 from core.project_manager import Project
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 from rendering.transitions import Slot, build_timeline
@@ -333,6 +333,46 @@ def build_chapter_timeline(
                 sc_trans = "crossfade"
             sc_pause_ms = getattr(sc, "pause_after_ms", None)
             timeline_items.append((sc.scene_id, adur, sc_trans, None, is_av, sc_pause_ms))
+
+    # Optional customizable End Message Scene (Thanks & Subscribe) appended at the end
+    from core.end_message import (
+        END_MESSAGE_AUDIO_REL,
+        END_MESSAGE_SCENE_ID,
+        get_end_message_config,
+        load_end_message_audio_meta,
+        spoken_end_message_text,
+    )
+    end_cfg = get_end_message_config(project)
+    if end_cfg.get("enabled"):
+        end_meta = load_end_message_audio_meta(project)
+        end_dur = float(end_meta.get("duration") or 0.0)
+        wav_path = project.path("audio", "end_message.wav")
+        if end_dur <= 0.0 and wav_path.is_file():
+            try:
+                from rendering.ffmpeg_utils import duration as media_duration
+                end_dur = float(media_duration(wav_path) or 0.0)
+            except Exception:
+                end_dur = 0.0
+        if end_dur <= 0.0:
+            spoken = spoken_end_message_text(end_cfg.get("text", ""))
+            end_dur = max(4.0, round(len(spoken) / 4.2, 2))
+        end_scene = Scene(
+            scene_id=END_MESSAGE_SCENE_ID,
+            section="結尾",
+            narration=end_cfg.get("text", ""),
+            visual_type="end_message",
+            transition="crossfade",
+            audio_duration=end_dur,
+            audio=Asset(
+                status=Status.COMPLETED if wav_path.is_file() else Status.PENDING,
+                path=END_MESSAGE_AUDIO_REL,
+                meta=end_meta,
+            ),
+            meta={"end_message": end_cfg},
+        )
+        setattr(end_scene, "_phase_tag", "end_message")
+        expanded_scenes.append(end_scene)
+        timeline_items.append((END_MESSAGE_SCENE_ID, end_dur, "crossfade", None, False, None))
 
     slots = build_timeline(
         timeline_items,

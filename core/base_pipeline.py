@@ -1355,6 +1355,17 @@ class BasePipeline:
 
             self._run_subtitles()
 
+        from core.end_message import ensure_end_message_audio, get_end_message_config
+        if get_end_message_config(self.p).get("enabled"):
+            prev_em_meta = (self.p.path("audio", "end_message_meta.json").read_text(encoding="utf-8")
+                            if self.p.path("audio", "end_message_meta.json").is_file() else "")
+            ensure_end_message_audio(self.p)
+            new_em_meta = (self.p.path("audio", "end_message_meta.json").read_text(encoding="utf-8")
+                           if self.p.path("audio", "end_message_meta.json").is_file() else "")
+            if prev_em_meta != new_em_meta:
+                self.p.set_stage("subtitles", Status.PENDING)
+                self.p.set_stage("render", Status.PENDING)
+
 
 
     def rerender_avatar_clips_and_video(
@@ -1864,6 +1875,96 @@ class BasePipeline:
             log.exception("rerender_overlay_and_video failed for '%s': %s", self.p.id, e)
             raise
 
+    def rerender_end_message_and_video(
+        self,
+        enabled: bool,
+        text: Optional[str] = None,
+        font: Optional[str] = None,
+        text_color: Optional[str] = None,
+        bg_color: Optional[str] = None,
+        font_size: Optional[int] = None,
+    ) -> None:
+        """Update end message scene config, synthesize end-message TTS if enabled, and re-render the final video."""
+        from core.end_message import ensure_end_message_audio, normalize_end_message_config
+
+        with self._lock:
+            self._cancel_flag = False
+            self.p.data.state = "running"
+            self.p.data.error = None
+            self.p.data.activity = "Applying end message scene settings & preparing video re-render..."
+
+            existing = dict(self.p.data.settings.get("end_message") or {})
+            existing["enabled"] = bool(enabled)
+            if text is not None:
+                existing["text"] = text
+            if font is not None and str(font).strip():
+                existing["font"] = str(font).strip()
+            if text_color is not None and str(text_color).strip():
+                existing["text_color"] = str(text_color).strip()
+            if bg_color is not None and str(bg_color).strip():
+                existing["bg_color"] = str(bg_color).strip()
+            if font_size is not None:
+                existing["font_size"] = int(font_size)
+
+            lang = (self.p.data.settings.get("video") or {}).get("language")
+            normalized = normalize_end_message_config(existing, language=lang)
+            self.p.data.settings["end_message"] = normalized
+
+            if getattr(self.p, "project_mode", "documentary") != "short_drama":
+                self.ensure_consistent_project_voice()
+
+            (self.p.path("subtitles", "subtitles.srt")).unlink(missing_ok=True)
+            (self.p.path("subtitles", "subtitles.ass")).unlink(missing_ok=True)
+            self.p.set_stage("subtitles", Status.PENDING)
+            self.p.set_stage("render", Status.PENDING)
+            self.p.save()
+
+        try:
+            if normalized["enabled"]:
+                self.p.activity("Synthesizing end message voice narration with project TTS...")
+                ensure_end_message_audio(self.p)
+                if self._cancel_flag:
+                    raise PipelineCancelled()
+
+            self.p.activity("Stage: Re-generating subtitles for updated timeline...")
+            self._run_subtitles()
+            if self._cancel_flag:
+                raise PipelineCancelled()
+
+            self.p.activity("Stage: Re-rendering final 1080p video with end message scene...")
+            self._run_render()
+
+            with self.p.lock:
+                self.p.data.state = "completed"
+                self.p.data.completed_at = now()
+                self.p.data.activity = (
+                    "End message scene enabled & final 1080p video updated!"
+                    if normalized["enabled"]
+                    else "End message scene disabled & final 1080p video updated!"
+                )
+                self.p.save()
+
+            try:
+                from core.pricing import calculate_and_update_project_costs
+                calculate_and_update_project_costs(self.p)
+            except Exception as cost_err:
+                log.debug("Cost calculation note: %s", cost_err)
+
+        except PipelineCancelled:
+            with self.p.lock:
+                self.p.data.state = "paused"
+                self.p.data.activity = "End message re-render cancelled by user"
+                self.p.save()
+
+        except Exception as e:
+            with self.p.lock:
+                self.p.data.state = "failed"
+                self.p.data.error = str(e)
+                self.p.data.activity = f"End message re-render failed: {e}"
+                self.p.save()
+            log.exception("rerender_end_message_and_video failed for '%s': %s", self.p.id, e)
+            raise
+
 
 
     def _check_stop(self, current_stage: str) -> bool:
@@ -2115,6 +2216,10 @@ class BasePipeline:
                 self.p.save_scenes()
                 done = sum(1 for sc in scenes if sc.audio.status == Status.COMPLETED)
                 self.p.progress("voice", done, total)
+            from core.end_message import ensure_end_message_audio, get_end_message_config
+            if get_end_message_config(self.p).get("enabled"):
+                self.p.activity("Synthesizing end message scene voice (same TTS)...")
+                ensure_end_message_audio(self.p)
             elapsed = round(prev_dur + max(0.1, time.perf_counter() - t0), 1)
             self.p.set_stage("voice", Status.COMPLETED, done=total, total=total, duration_override=elapsed)
             log.info("Voice generation complete: %d clips in %.1fs", total, elapsed)
@@ -2143,8 +2248,14 @@ class BasePipeline:
         self.p.set_stage("subtitles", Status.RUNNING)
         cfg = self.p.settings
         sub_cfg = cfg.get("subtitles", {})
+        from core.end_message import ensure_end_message_audio, get_end_message_config
+        if get_end_message_config(self.p).get("enabled"):
+            ensure_end_message_audio(self.p)
         scenes, slots = project_timeline(self.p)
-        pairs = [(sc.narration, sl) for sc, sl in zip(scenes, slots)]
+        pairs = [
+            ("" if getattr(sc, "visual_type", "") == "end_message" else sc.narration, sl)
+            for sc, sl in zip(scenes, slots)
+        ]
         layout = {"frame_width": int(cfg["video"]["width"]), "frame_height": int(cfg["video"]["height"]), "style": sub_cfg.get("style", "youtube_standard")} if frame_aware else {}
         cues = build_cues(
             pairs,

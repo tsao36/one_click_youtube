@@ -5,44 +5,46 @@ from api_server import app
 from core.project_manager import Project
 
 
-def test_index_html_has_overlay_style_in_confirm_modal():
+def test_index_html_removed_scene_message_overlay_controls():
     index_html = Path("ui/index.html").read_text(encoding="utf-8")
-    
-    # 1. Verify confirm modal contains the Select Message Overlay Style section
+
+    # Confirm modal and WHAT'S MY TAKE section remain intact
     assert 'id="create-video-confirm-modal"' in index_html
     assert "WHAT'S MY TAKE💡 作者獨家觀點與結語 (What's My Take · 賦予影片靈魂與個人風格)" in index_html
     assert "請記得在上方輸入您的獨家觀點" in index_html
-    assert 'id="confirm-modal-overlay-row"' in index_html
-    assert 'Select Message Overlay Style:' in index_html
-    assert 'id="confirm-modal-callout-style"' in index_html
-    assert 'id="confirm-modal-callout-badge"' in index_html
 
-    # 2. Verify default option in confirm-modal-callout-style is corner_metric with 🔥 左上數據卡
-    confirm_select_match = re.search(r'<select[^>]*id="confirm-modal-callout-style"[^>]*>(.*?)</select>', index_html, re.DOTALL)
-    assert confirm_select_match is not None
-    confirm_options = confirm_select_match.group(1)
-    assert '<option value="corner_metric" selected>🔥 左上數據卡' in confirm_options
+    # Scene Message Overlay controls must be removed from the webapp UI
+    for removed in (
+        "場景重點訊息風格",
+        "Scene Message Overlay",
+        "Centered Message Overlay",
+        "creator-callout-style",
+        "set-callout-banner-style",
+        "confirm-modal-callout-style",
+        "confirm-modal-overlay-row",
+        "confirm-modal-callout-badge",
+        "overlay-style-customizer-card",
+        "ro-callout-style",
+    ):
+        assert removed not in index_html
 
-    # 3. Verify creator-callout-style defaults to corner_metric with 🔥 左上數據卡
-    creator_select_match = re.search(r'<select[^>]*id="creator-callout-style"[^>]*>(.*?)</select>', index_html, re.DOTALL)
-    assert creator_select_match is not None
-    creator_options = creator_select_match.group(1)
-    assert '<option value="corner_metric" selected>🔥 左上數據卡' in creator_options
 
-
-def test_app_js_has_confirm_callout_style_logic():
+def test_app_js_removed_scene_message_overlay_logic():
     app_js = Path("ui/app.js").read_text(encoding="utf-8")
 
-    # Verify handler function exists
-    assert "function onConfirmCalloutStyleChange()" in app_js
-    assert "window.onConfirmCalloutStyleChange = onConfirmCalloutStyleChange" in app_js
-
-    # Verify startCreation populates confirm-modal-callout-style
-    assert "confirm-modal-callout-style" in app_js
-    assert "confirm-modal-callout-badge" in app_js
-
-    # Verify corner_metric chip and badge info
-    assert "🔥 左上數據卡" in app_js
+    for removed in (
+        "onConfirmCalloutStyleChange",
+        "creator-callout-style",
+        "set-callout-banner-style",
+        "confirm-modal-callout-style",
+        "overlay-style-customizer",
+        "ro-callout-style",
+        "insp-callout-style",
+        "studio-callout-style",
+        "CALLOUT_STYLES_INFO",
+        "initCalloutStyleWidget",
+    ):
+        assert removed not in app_js
 
 
 def test_api_create_project_with_corner_metric_callout_style(tmp_path, monkeypatch):

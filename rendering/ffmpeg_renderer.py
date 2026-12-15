@@ -101,7 +101,7 @@ def scene_has_real_image(project: Project, sc: Scene) -> bool:
     if sc.image and (sc.image.meta or {}).get("prompt_stale"):
         return False
 
-    if getattr(sc, "visual_type", "") == "phase_turn_card":
+    if getattr(sc, "visual_type", "") in ("phase_turn_card", "end_message"):
         return True
 
     # If the scene is a completed Remotion composition clip, a static image is not expected
@@ -259,6 +259,28 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
         bg = project.abs(sc.image.path) if sc.image and sc.image.path else None
         bg_stamp = bg.stat().st_mtime_ns if bg and bg.exists() else 0
         return hashlib.md5(f"phase_turn_layout_v8|{txt}|{bg}|{bg_stamp}|{slot.clip_length:.3f}|{w}x{h}@{fps}|{motion_key}".encode()).hexdigest()[:10]
+    if sc.visual_type == "end_message":
+        from core.end_message import get_end_message_config
+        em_cfg = (getattr(sc, "meta", None) or {}).get("end_message") or get_end_message_config(project)
+        lead_s = max(0.0, float(slot.audio_start - slot.start))
+        adur_s = float(sc.audio_duration or slot.audio_length or 0.0)
+        em_payload = json.dumps(
+            {
+                "text": em_cfg.get("text", ""),
+                "font": em_cfg.get("font", ""),
+                "text_color": em_cfg.get("text_color", ""),
+                "bg_color": em_cfg.get("bg_color", ""),
+                "font_size": em_cfg.get("font_size", 54),
+                "clip_length": round(slot.clip_length, 3),
+                "lead": round(lead_s, 3),
+                "adur": round(adur_s, 3),
+                "size": f"{w}x{h}@{fps}",
+                "motion_key": motion_key,
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+        return hashlib.md5(f"end_message_v1|{em_payload}".encode("utf-8")).hexdigest()[:10]
     is_drama = bool(
         settings.get("project_mode") == "short_drama"
         or (hasattr(project, "data") and project.data and project.data.settings.get("project_mode") == "short_drama")
@@ -325,6 +347,27 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
             card_text = getattr(sc, "phase_turn_text", None) or sc.section
             bg = project.abs(sc.image.path) if sc.image and sc.image.path else None
             ken_burns.render_phase_turn_card(card_text, tmp_out, seconds, w, h, fps, INTERMEDIATE, bg)
+            tmp_out.replace(out)
+            return out
+
+        if sc.visual_type == "end_message":
+            from core.end_message import get_end_message_config
+            em_cfg = (getattr(sc, "meta", None) or {}).get("end_message") or get_end_message_config(project)
+            ken_burns.render_end_message_card(
+                em_cfg.get("text") or sc.narration,
+                tmp_out,
+                seconds,
+                w,
+                h,
+                fps,
+                font_name=em_cfg.get("font", "jf-openhuninn-2.1"),
+                text_color=em_cfg.get("text_color", "#111111"),
+                bg_color=em_cfg.get("bg_color", "#FFFFFF"),
+                font_size=int(em_cfg.get("font_size", 54)),
+                audio_lead_in=max(0.0, float(slot.audio_start - slot.start)),
+                audio_duration=float(sc.audio_duration or slot.audio_length or 0.0),
+                encoder_args=INTERMEDIATE,
+            )
             tmp_out.replace(out)
             return out
 
@@ -879,6 +922,9 @@ def render_project(project: Project, draft: bool = False, progress: Callable[[in
     r = s["rendering"]
     w, h = (int(r.get("draft_width", 854)), int(r.get("draft_height", 480))) if draft else \
         (int(s["video"]["width"]), int(s["video"]["height"]))
+    from core.end_message import ensure_end_message_audio, get_end_message_config
+    if get_end_message_config(project).get("enabled"):
+        ensure_end_message_audio(project)
     scenes, slots = project_timeline(project)
     shared_motion_contexts = _shared_image_motion_contexts(scenes, slots, fps, s.get("animation", {}))
 
@@ -1061,8 +1107,16 @@ def project_render_fingerprint(project: Project) -> str:
             except OSError:
                 assets[name] = {"exists": False}
         scenes.append({"data": scene_data, "asset_files": assets})
+    em_audio_stat: dict[str, Any] = {"exists": False}
+    try:
+        em_wav = project.path("audio", "end_message.wav")
+        if em_wav.is_file():
+            st = em_wav.stat()
+            em_audio_stat = {"exists": True, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    except OSError:
+        pass
     payload = json.dumps(
-        {"settings": project.settings, "scenes": scenes},
+        {"settings": project.settings, "scenes": scenes, "end_message_audio": em_audio_stat},
         sort_keys=True,
         ensure_ascii=False,
         default=str,

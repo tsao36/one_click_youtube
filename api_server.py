@@ -62,6 +62,7 @@ from api_routes.media import (
     serve_project_file_from,
     serve_voice_file_from,
 )
+from api_routes.antigravity import router as antigravity_router
 from api_routes.remotion import router as remotion_router
 from api_routes.remotion_console import router as remotion_console_router
 from api_routes.remotion_projects import router as remotion_projects_router
@@ -102,6 +103,7 @@ app.include_router(system_router)
 app.include_router(media_router)
 app.include_router(remotion_router)
 app.include_router(remotion_console_router)
+app.include_router(antigravity_router)
 app.include_router(remotion_projects_router)
 app.include_router(rendering_router)
 app.include_router(video_summary_router)
@@ -185,6 +187,7 @@ class CreateProjectRequest(BaseModel):
     remotion_density: Optional[str] = None
     remotion_theme: Optional[str] = None
     remotion: Optional[dict[str, Any]] = None
+    end_message: Optional[dict[str, Any]] = None
 
 
 class UpdateSettingsRequest(BaseModel):
@@ -509,6 +512,9 @@ def build_project_settings(
         settings["author_conclusion"] = req.author_conclusion.strip()
     settings["include_author_take"] = req.include_author_take
     settings["pause_for_conclusion"] = req.pause_for_conclusion
+    if req.end_message is not None:
+        from core.end_message import normalize_end_message_config
+        settings["end_message"] = normalize_end_message_config(req.end_message, language=req.language)
 
     if project_mode == "short_drama":
         width, height = (1080, 1920) if aspect_ratio == "9:16" else (1920, 1080)
@@ -5396,6 +5402,123 @@ def rerender_overlay_and_video_endpoint(
     }
 
 
+# ---------------- End Message Scene (Thanks & Subscribe) Endpoints ----------------
+class EndMessageConfigRequest(BaseModel):
+    enabled: bool = True
+    text: Optional[str] = None
+    font: Optional[str] = None
+    text_color: Optional[str] = None
+    bg_color: Optional[str] = None
+    font_size: Optional[int] = None
+
+
+@app.get("/api/projects/{project_id}/end_message")
+def get_project_end_message_endpoint(project_id: str):
+    if not (PROJECTS_DIR / project_id).exists():
+        raise HTTPException(status_code=404, detail="Project not found")
+    p = get_project(project_id)
+    from core.end_message import (
+        END_MESSAGE_FONT_PRESETS,
+        get_end_message_config,
+        load_end_message_audio_meta,
+        resolve_project_tts_profile,
+    )
+    cfg = get_end_message_config(p)
+    voice_name, _, provider = resolve_project_tts_profile(p)
+    wav_path = p.path("audio", "end_message.wav")
+    audio_meta = load_end_message_audio_meta(p)
+    return {
+        "project_id": p.id,
+        "end_message": cfg,
+        "voice_profile": voice_name,
+        "tts_provider": provider,
+        "audio_ready": bool(wav_path.is_file() and wav_path.stat().st_size > 1000),
+        "audio_duration": float(audio_meta.get("duration") or 0.0),
+        "fonts": END_MESSAGE_FONT_PRESETS,
+    }
+
+
+@app.post("/api/projects/{project_id}/save_end_message_config")
+def save_end_message_config_endpoint(project_id: str, req: EndMessageConfigRequest):
+    if not (PROJECTS_DIR / project_id).exists():
+        raise HTTPException(status_code=404, detail="Project not found")
+    p = get_project(project_id)
+    from core.end_message import normalize_end_message_config
+
+    existing = dict(p.data.settings.get("end_message") or {})
+    existing["enabled"] = bool(req.enabled)
+    if req.text is not None:
+        existing["text"] = req.text
+    if req.font is not None and str(req.font).strip():
+        existing["font"] = str(req.font).strip()
+    if req.text_color is not None and str(req.text_color).strip():
+        existing["text_color"] = str(req.text_color).strip()
+    if req.bg_color is not None and str(req.bg_color).strip():
+        existing["bg_color"] = str(req.bg_color).strip()
+    if req.font_size is not None:
+        existing["font_size"] = int(req.font_size)
+
+    lang = (p.data.settings.get("video") or {}).get("language")
+    normalized = normalize_end_message_config(existing, language=lang)
+    p.data.settings["end_message"] = normalized
+
+    p.path("subtitles", "subtitles.srt").unlink(missing_ok=True)
+    p.path("subtitles", "subtitles.ass").unlink(missing_ok=True)
+    p.set_stage("subtitles", Status.PENDING)
+    p.set_stage("render", Status.PENDING)
+    p.save()
+    return {
+        "status": "saved",
+        "project_id": p.id,
+        "end_message": normalized,
+        "message": "End message configuration saved.",
+    }
+
+
+@app.post("/api/projects/{project_id}/rerender_end_message_and_video")
+@app.post("/api/projects/{project_id}/rerender_end_message_and_video/")
+def rerender_end_message_and_video_endpoint(
+    project_id: str,
+    req: EndMessageConfigRequest,
+    background_tasks: BackgroundTasks,
+):
+    if not (PROJECTS_DIR / project_id).exists():
+        raise HTTPException(status_code=404, detail="Project not found")
+    p = get_project(project_id)
+    from core.end_message import normalize_end_message_config
+
+    preview_cfg = normalize_end_message_config(
+        {
+            **(p.data.settings.get("end_message") or {}),
+            "enabled": bool(req.enabled),
+            **({"text": req.text} if req.text is not None else {}),
+            **({"font": req.font} if req.font is not None else {}),
+            **({"text_color": req.text_color} if req.text_color is not None else {}),
+            **({"bg_color": req.bg_color} if req.bg_color is not None else {}),
+            **({"font_size": req.font_size} if req.font_size is not None else {}),
+        },
+        language=(p.data.settings.get("video") or {}).get("language"),
+    )
+
+    def do_work(pipeline: Pipeline):
+        pipeline.rerender_end_message_and_video(
+            enabled=req.enabled,
+            text=req.text,
+            font=req.font,
+            text_color=req.text_color,
+            bg_color=req.bg_color,
+            font_size=req.font_size,
+        )
+
+    if not queue_pipeline_job(p, background_tasks, do_work):
+        return {"status": "already_running"}
+    return {
+        "status": "started",
+        "project_id": p.id,
+        "end_message": preview_cfg,
+    }
+
+
 # ---------------- Human Avatar Replacement & Video Update Endpoints ----------------
 class RerenderAvatarClipsRequest(BaseModel):
     avatar_profile: Optional[str] = None
@@ -7533,6 +7656,10 @@ app.mount("/remotion-out", StaticFiles(directory=str(REMOTION_OUT_DIR)), name="r
 REMOTION_PUBLIC_DIR = ROOT / "remotion-video" / "public"
 REMOTION_PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/remotion-public", StaticFiles(directory=str(REMOTION_PUBLIC_DIR)), name="remotion_public")
+
+FONTS_DIR = ROOT / "data" / "fonts"
+FONTS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/fonts", StaticFiles(directory=str(FONTS_DIR)), name="fonts")
 
 # Serve static web interface
 UI_DIR = ROOT / "ui"

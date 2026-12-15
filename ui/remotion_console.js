@@ -1022,6 +1022,102 @@
     }
   }
 
+  function openAntigravityFromStageStudio() {
+    if (typeof window.openAntigravityConfirmModalForRemotion !== "function") {
+      return setStatus("找不到共用確認視窗模組 (openAntigravityConfirmModalForRemotion)", "err");
+    }
+
+    if (state.mode === "dual") {
+      if (!(state.dualHost.sections || []).length) {
+        return setStatus("請先載入或新增雙人導覽分鏡段落", "warn");
+      }
+      const payload = collectDualHostPayload();
+      const ha = payload.host_a || {};
+      const hb = payload.host_b || {};
+      const ls = payload.lipsync || {};
+      const ct = payload.cuts || {};
+      const st = payload.soundtrack || {};
+      const trackLabel = st.bgm_mode === "none" ? "無配樂" : (st.bgm_track || st.bgm_mode);
+      const maskHtml = `
+        <span style="display:inline-flex; align-items:center; gap:5px; background:rgba(139, 92, 246, 0.22); border:1px solid #8b5cf6; color:#ddd6fe; padding:3px 9px; border-radius:5px; font-size:12px; font-weight:800;">
+          👄 選擇性對嘴 (${escapeHtml(ls.engine || "kling_pro")} / ${escapeHtml(ls.scope || "intro_outro")})
+        </span>
+        <div style="font-size:11px; color:#94a3b8; margin-top:3px; font-weight:500;">
+          Idle: ${escapeHtml(ls.idle_mode || "still_photo")} · Host B 定格 ${hb.still_sec ?? "--"}s
+        </div>`;
+
+      window.openAntigravityConfirmModalForRemotion({
+        mode: "remotion_dual_host",
+        title: payload.title || "Dual-Host YouTube Footage Commentary",
+        durationLabel: `共 ${payload.sections.length} 個段落（依原片 + TTS 對齊）`,
+        voiceLabel: `${ha.name || "Host A"} (${ha.voice_profile || ""}) / ${hb.name || "Host B"} (${hb.voice_profile || ""})`,
+        avatarLabel: `${ha.avatar_name || "nerd_tsao"} × ${hb.avatar_name || "colllege_girl"}`,
+        placementLabel: `雙主持同框 + 原片切換 (1080p 30fps)`,
+        maskHtml,
+        languageLabel: "Traditional Chinese (繁體中文)",
+        remotionStyleLabel: `Dual-Host MV Guide (${ct.mode || "razor_hard"})`,
+        extraLabel: `配樂: ${trackLabel} (${Math.round((st.bgm_volume ?? 0.14) * 100)}%) · 原片 ${Math.round((ct.mv_volume ?? 0.95) * 100)}%`,
+        spec: payload,
+        onStatus: (msg, tone) => setStatus(msg, tone || "ok"),
+      });
+      return;
+    }
+
+    // Data Journalism mode
+    if (!state.scenes.length) {
+      return setStatus("請先生成或載入分鏡，再送往 Antigravity", "warn");
+    }
+    const bgmMode = $("rc-bgm-mode")?.value || "ambient_library";
+    const includeBgm = Boolean($("rc-include-bgm")?.checked) && bgmMode !== "none";
+    const bgmTrack = $("rc-bgm-track")?.value || "";
+    const bgmLowpass = Number($("rc-bgm-lowpass")?.value || 0);
+    const bgmVol = Number($("rc-bgm-volume")?.value || 0.14);
+    const title = ($("rc-title")?.value || $("rc-topic")?.value || "Remotion 數據專題").trim();
+    const topic = ($("rc-topic")?.value || title).trim();
+    const voiceProfile = $("rc-voice-select")?.value || "voai_于廷";
+    const avatarEnabled = Boolean($("rc-avatar-enabled")?.checked);
+
+    const spec = {
+      title,
+      topic,
+      duration_minutes: Number($("rc-duration")?.value || 3),
+      language: $("rc-language")?.value || "Traditional Chinese",
+      style_preset_id: state.selectedPresetId,
+      style: state.style,
+      scenes: state.scenes,
+      voice_profile: voiceProfile,
+      speech_rate: Number($("rc-speech-rate")?.value || 1.05),
+      audio: {
+        bgmMode,
+        bgmTrack: includeBgm && bgmTrack ? bgmTrack : null,
+        bgmLowpassHz: bgmLowpass,
+        bgmVolume: bgmVol,
+      },
+      avatar: {
+        ...state.avatar,
+        enabled: avatarEnabled,
+        placement: $("rc-avatar-placement")?.value || state.avatar.placement,
+        shape: $("rc-avatar-shape")?.value || state.avatar.shape,
+        sizePct: Number($("rc-avatar-size")?.value || state.avatar.sizePct || 22),
+      },
+    };
+
+    window.openAntigravityConfirmModalForRemotion({
+      mode: "remotion_data_journalism",
+      title,
+      durationLabel: `約 ${spec.duration_minutes} 分鐘 (${state.scenes.length} 個分鏡)`,
+      voiceLabel: `${voiceProfile} (${spec.speech_rate.toFixed(2)}x)`,
+      avatarLabel: avatarEnabled ? (state.avatar.display_name || state.avatar.name || "已啟用講者") : "未啟用講者 (純圖表)",
+      placementLabel: avatarEnabled ? spec.avatar.placement : null,
+      maskHtml: null,
+      languageLabel: spec.language,
+      remotionStyleLabel: state.style.referenceLabel || state.selectedPresetId,
+      extraLabel: `環境配樂: ${spec.audio.bgmTrack || (includeBgm ? "預設配樂" : "無")} (${Math.round(bgmVol * 100)}%)`,
+      spec,
+      onStatus: (msg, tone) => setStatus(msg, tone || "ok"),
+    });
+  }
+
   async function generateDualHostThumbnail() {
     const btn = $("rc-btn-dual-thumb");
     if (btn) btn.disabled = true;
@@ -1188,6 +1284,7 @@
     $("rc-btn-gen-voice")?.addEventListener("click", generateVoiceTrack);
     $("rc-btn-render")?.addEventListener("click", renderRemotionVideo);
     $("rc-btn-dual-render")?.addEventListener("click", renderDualHostVideo);
+    $("rc-btn-create-antigravity")?.addEventListener("click", openAntigravityFromStageStudio);
     $("rc-btn-dual-thumb")?.addEventListener("click", generateDualHostThumbnail);
     $("rc-btn-yt-upload")?.addEventListener("click", openCreatorYouTubeUpload);
     $("rc-btn-yt-upload-top")?.addEventListener("click", openCreatorYouTubeUpload);

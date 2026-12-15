@@ -18,6 +18,19 @@ hook:
   ban_logo_animation: true       # 避免 Logo 動畫或過長片頭
   ban_clickbait: true            # 避免誇大標題
   include_in_total_duration: true # Hook 納入總片長，不得額外增加影片長度
+end_message:
+  enabled: false
+  text: |-
+    感謝您的收看
+    如果這支影片對您有所啟發
+    歡迎按讚、分享支持
+    您的支持是我們持續創作的最大動力
+    也請記得訂閱頻道並開啟小鈴鐺
+    第一時間獲取後續的精彩更新
+  font: jf-openhuninn-2.1
+  text_color: "#111111"
+  bg_color: "#FFFFFF"
+  font_size: 54
 script:
   speech_rate_wpm: 250
   research_enabled: false

@@ -394,8 +394,8 @@ def extract_motion_callouts(
     recent_titles: list[str] = []
 
     for sc, sl in zip(scenes, slots):
-        # Skip interstitial phase turn cards (which are full-screen black title cards)
-        if getattr(sc, "visual_type", "") == "phase_turn_card":
+        # Skip interstitial phase turn cards and end-message slides
+        if getattr(sc, "visual_type", "") in ("phase_turn_card", "end_message"):
             continue
 
         # Skip scenes whose clip is already a Remotion motion-graphic card (avoid a duplicate card)

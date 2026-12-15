@@ -271,3 +271,165 @@ def render_phase_turn_card(text: str, output: Path, seconds: float, width: int, 
         *enc, "-an", str(output)
     ])
 
+
+def _hex_to_rgb_tuple(hex_color: str) -> tuple[int, int, int]:
+    cleaned = hex_color.lstrip("#")
+    return int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16)
+
+
+def _wrap_pillow_lines(draw, text: str, font, max_width: int) -> list[str]:
+    tokens = re.findall(r"[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*|.", text)
+    lines: list[str] = []
+    current = ""
+    for token in tokens:
+        if token.isspace() and not current:
+            continue
+        candidate = current + token
+        bbox = draw.textbbox((0, 0), candidate, font=font)
+        if current and (bbox[2] - bbox[0]) > max_width:
+            lines.append(current.rstrip())
+            current = token.lstrip()
+        else:
+            current = candidate
+    if current.strip():
+        lines.append(current.strip())
+    return lines or [text]
+
+
+def _load_pil_font(font_path: Path | None, size: int):
+    from PIL import ImageFont
+    if font_path is not None:
+        try:
+            return ImageFont.truetype(str(font_path), size)
+        except OSError:
+            pass
+    for fb in (Path(r"C:\Windows\Fonts\msjhbd.ttc"), Path(r"C:\Windows\Fonts\arialbd.ttf")):
+        if fb.is_file():
+            try:
+                return ImageFont.truetype(str(fb), size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def render_end_message_card(
+    text: str,
+    output: Path,
+    seconds: float,
+    width: int,
+    height: int,
+    fps: int,
+    *,
+    font_name: str = "jf-openhuninn-2.1",
+    text_color: str = "#111111",
+    bg_color: str = "#FFFFFF",
+    font_size: int = 54,
+    audio_lead_in: float = 0.25,
+    audio_duration: float | None = None,
+    encoder_args: list[str] | None = None,
+) -> None:
+    """Render a customizable thanks/subscribe end-message scene synced sequentially to TTS phrases."""
+    import shutil
+    import uuid
+    from PIL import Image, ImageDraw
+    from core.end_message import resolve_end_message_font_path, sanitize_hex_color, split_end_message_phrases
+
+    bg_hex = sanitize_hex_color(bg_color, "#FFFFFF")
+    fg_hex = sanitize_hex_color(text_color, "#111111")
+    bg_rgb = _hex_to_rgb_tuple(bg_hex)
+    fg_rgb = _hex_to_rgb_tuple(fg_hex)
+
+    phrases = split_end_message_phrases(text)
+    if not phrases:
+        phrases = [""]
+
+    scaled_fs = max(18, int(round(max(24, min(120, int(font_size))) * (height / 1080.0))))
+    font_path = resolve_end_message_font_path(font_name)
+
+    seconds = max(1.0, float(seconds))
+    lead = max(0.0, min(float(audio_lead_in), seconds * 0.2))
+    speech_dur = min(
+        max(0.5, float(audio_duration)) if audio_duration and audio_duration > 0 else max(0.5, seconds - lead - 0.8),
+        max(0.5, seconds - lead),
+    )
+
+    weights = [max(2, len(re.sub(r"\s+", "", ph))) for ph in phrases]
+    total_w = max(1, sum(weights))
+
+    slide_specs: list[tuple[str, float]] = []
+    if lead >= 0.05:
+        slide_specs.append(("", lead))
+    for ph, w in zip(phrases, weights):
+        slide_specs.append((ph, speech_dur * (w / total_w)))
+    tail_rem = seconds - (lead + speech_dur)
+    if tail_rem >= 0.05:
+        slide_specs.append(("", tail_rem))
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    tmp_dir = output.parent / f".em_slides_{uuid.uuid4().hex[:10]}"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        manifest_lines = ["ffconcat version 1.0"]
+        max_text_w = int(width * 0.78)
+        max_text_h = int(height * 0.42)
+        center_y = int(height * (0.44 if height > width else 0.38))
+
+        last_png: Path | None = None
+        for idx, (phrase, dur) in enumerate(slide_specs):
+            img = Image.new("RGB", (width, height), bg_rgb)
+            if phrase:
+                draw = ImageDraw.Draw(img)
+                cur_fs = scaled_fs
+                pil_font = _load_pil_font(font_path, cur_fs)
+                wrapped = _wrap_pillow_lines(draw, phrase, pil_font, max_text_w)
+                line_gap = max(6, cur_fs // 4)
+                while cur_fs > 18:
+                    line_heights = []
+                    for ln in wrapped:
+                        bb = draw.textbbox((0, 0), ln, font=pil_font)
+                        line_heights.append(max(cur_fs, bb[3] - bb[1]))
+                    total_h = sum(line_heights) + line_gap * max(0, len(wrapped) - 1)
+                    if total_h <= max_text_h:
+                        break
+                    cur_fs -= 2
+                    pil_font = _load_pil_font(font_path, cur_fs)
+                    wrapped = _wrap_pillow_lines(draw, phrase, pil_font, max_text_w)
+                    line_gap = max(4, cur_fs // 4)
+
+                line_metrics = []
+                for ln in wrapped:
+                    bb = draw.textbbox((0, 0), ln, font=pil_font)
+                    line_metrics.append((ln, bb[2] - bb[0], max(cur_fs, bb[3] - bb[1]), bb[0], bb[1]))
+                total_h = sum(m[2] for m in line_metrics) + line_gap * max(0, len(line_metrics) - 1)
+                y_cursor = center_y - total_h // 2
+                for ln, lw, lh, bx0, by0 in line_metrics:
+                    x_pos = (width - lw) // 2 - bx0
+                    y_pos = y_cursor - by0
+                    draw.text((x_pos, y_pos), ln, font=pil_font, fill=fg_rgb)
+                    y_cursor += lh + line_gap
+
+            png_path = tmp_dir / f"slide_{idx:03d}.png"
+            img.save(png_path, format="PNG")
+            posix_p = str(png_path.resolve()).replace("\\", "/").replace("'", "'\\''")
+            manifest_lines.append(f"file '{posix_p}'")
+            manifest_lines.append(f"duration {max(0.04, dur):.4f}")
+            last_png = png_path
+
+        if last_png is not None:
+            posix_last = str(last_png.resolve()).replace("\\", "/").replace("'", "'\\''")
+            manifest_lines.append(f"file '{posix_last}'")
+
+        manifest = tmp_dir / "slides.ffconcat"
+        manifest.write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
+
+        frames = max(2, math.ceil(seconds * fps) + 1)
+        enc = encoder_args or ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "4", "-pix_fmt", "yuv420p"]
+        vf = f"fps={fps},fade=t=in:st=0:d=0.25,setsar=1,format=yuv420p"
+        run_ffmpeg([
+            "-threads", "4", "-f", "concat", "-safe", "0", "-i", str(manifest),
+            "-vf", vf, "-frames:v", str(frames), "-r", str(fps), *enc, "-an", str(output),
+        ])
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
