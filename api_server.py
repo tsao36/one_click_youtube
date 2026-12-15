@@ -243,6 +243,7 @@ class YouTubeUploadRequest(BaseModel):
     category_id: str = "28"
     upload_thumbnail: bool = True
     thumbnail_path: Optional[str] = None
+    allow_comments: bool = True
 
 
 class YouTubeAuthCodeRequest(BaseModel):
@@ -6747,6 +6748,7 @@ def youtube_upload(project_id: str, req: YouTubeUploadRequest):
         category_id=req.category_id,
         upload_thumbnail=req.upload_thumbnail,
         thumbnail_path=req.thumbnail_path,
+        allow_comments=req.allow_comments,
     )
 
 

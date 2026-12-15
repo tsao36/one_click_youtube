@@ -468,6 +468,12 @@ def get_youtube_status(force_refresh: bool = False) -> dict[str, Any]:
     if channel_info and channel_info.get("handle"):
         is_matched_target = channel_info["handle"].lower() == target_channel.lower()
 
+    studio_url = (
+        f"https://studio.youtube.com/channel/{channel_info['channel_id']}"
+        if (channel_info and channel_info.get("channel_id"))
+        else "https://studio.youtube.com/"
+    )
+
     return {
         "is_configured": has_secrets,
         "is_authenticated": is_authenticated,
@@ -481,6 +487,8 @@ def get_youtube_status(force_refresh: bool = False) -> dict[str, Any]:
         "client_secrets_path": str(secrets_path) if secrets_path else None,
         "default_privacy": settings.get("default_privacy", "public"),
         "default_category_id": settings.get("default_category_id", "28"),
+        "default_allow_comments": bool(settings.get("allow_comments", True)),
+        "studio_upload_defaults_url": studio_url,
     }
 
 
@@ -1203,6 +1211,18 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
             desc_lines.extend(attributions)
             desc_lines.append("")
 
+    allow_comments = bool(settings.get("allow_comments", True))
+    include_comment_cta = bool(settings.get("include_comment_cta", True))
+    if allow_comments and include_comment_cta:
+        raw_cta = settings.get("comment_cta_text")
+        comment_cta = (
+            str(raw_cta).strip()
+            if raw_cta is not None and str(raw_cta).strip()
+            else "💬 你對這支影片有什麼想法？歡迎在下方留言區分享你的看法！"
+        )
+        desc_lines.append(comment_cta)
+        desc_lines.append("")
+
     desc_lines.append(f"🔔 歡迎訂閱頻道掌握最新深度影片：{channel_url}")
     desc_lines.append(f"頻道專屬製作：{channel_handle}")
     desc_lines.append("")
@@ -1267,6 +1287,8 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "autocomplete_hits": autocomplete_hits,
         "privacy_status": settings.get("default_privacy", "public"),
         "category_id": settings.get("default_category_id", "28"),
+        "allow_comments": allow_comments,
+        "self_declared_made_for_kids": not allow_comments,
         "video_path": str(final_abs) if has_video else None,
         "video_exists": has_video,
         "file_size_mb": file_size_mb,
@@ -1290,6 +1312,7 @@ def _upload_video_worker(
     category_id: str,
     upload_thumbnail: bool,
     thumbnail_path: Optional[str],
+    allow_comments: bool,
     cancel_event: threading.Event,
 ) -> None:
     """Background worker that performs the resumable video upload to YouTube."""
@@ -1368,6 +1391,7 @@ def _upload_video_worker(
             "video_url": None,
             "channel_title": channel_info.get("title", ""),
             "channel_handle": channel_info.get("handle", ""),
+            "allow_comments": bool(allow_comments),
             "started_at": datetime.now().isoformat(),
             "completed_at": None,
             "error": None,
@@ -1390,7 +1414,7 @@ def _upload_video_worker(
             },
             "status": {
                 "privacyStatus": privacy_status,
-                "selfDeclaredMadeForKids": False,
+                "selfDeclaredMadeForKids": not bool(allow_comments),
             },
         }
 
@@ -1481,6 +1505,7 @@ def _upload_video_worker(
         project.data.outputs["youtube_video_id"] = video_id
         project.data.outputs["youtube_url"] = video_url
         project.data.outputs["youtube_privacy"] = privacy_status
+        project.data.outputs["youtube_allow_comments"] = bool(allow_comments)
         project.data.outputs["youtube_uploaded_at"] = datetime.now().isoformat()
         project.save()
 
@@ -1526,6 +1551,7 @@ def _upload_video_worker(
                 "video_url": video_url,
                 "channel_title": channel_info.get("title", ""),
                 "channel_handle": channel_info.get("handle", ""),
+                "allow_comments": bool(allow_comments),
                 "completed_at": datetime.now().isoformat(),
                 "error": None,
             }
@@ -1563,6 +1589,7 @@ def start_video_upload(
     category_id: str = "28",
     upload_thumbnail: bool = True,
     thumbnail_path: Optional[str] = None,
+    allow_comments: bool = True,
 ) -> dict[str, Any]:
     """Start asynchronous upload of final video to YouTube."""
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
@@ -1581,6 +1608,7 @@ def start_video_upload(
             "progress_percent": 0,
             "bytes_uploaded": 0,
             "total_bytes": None,
+            "allow_comments": bool(allow_comments),
             "started_at": datetime.now().isoformat(),
             "error": None,
         }
@@ -1598,6 +1626,7 @@ def start_video_upload(
             category_id,
             upload_thumbnail,
             thumbnail_path,
+            bool(allow_comments),
             cancel_event,
         ),
         daemon=True,

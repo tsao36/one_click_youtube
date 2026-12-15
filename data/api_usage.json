@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-16T22:32:40.174600",
-  "updated_at": "2026-12-13T09:38:31.870131",
+  "updated_at": "2026-12-15T23:01:16.001904",
   "daily": {
     "2026-11-16": {
       "date": "2026-11-16",
@@ -3286,6 +3286,44 @@
       "cost_usd": 0.697608,
       "requests": 27,
       "failed_requests": 0
+    },
+    "2026-12-15": {
+      "date": "2026-12-15",
+      "stages": {
+        "script": {
+          "prompt_tokens": 2659,
+          "cached_tokens": 0,
+          "completion_tokens": 12447,
+          "thoughts_tokens": 11781,
+          "total_tokens": 15106,
+          "wasted_tokens": 0,
+          "cost_usd": 0.194682,
+          "requests": 4,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-neon": {
+              "prompt_tokens": 2659,
+              "cached_tokens": 0,
+              "completion_tokens": 12447,
+              "thoughts_tokens": 11781,
+              "total_tokens": 15106,
+              "wasted_tokens": 0,
+              "cost_usd": 0.194682,
+              "requests": 4,
+              "failed_requests": 0
+            }
+          }
+        }
+      },
+      "total_tokens": 15106,
+      "prompt_tokens": 2659,
+      "cached_tokens": 0,
+      "completion_tokens": 12447,
+      "thoughts_tokens": 11781,
+      "wasted_tokens": 0,
+      "cost_usd": 0.194682,
+      "requests": 4,
+      "failed_requests": 0
     }
   },
   "cumulative": {
@@ -3373,12 +3411,12 @@
         "thoughts_tokens": 71034
       },
       "script": {
-        "prompt_tokens": 2350189,
-        "completion_tokens": 248290,
-        "total_tokens": 2598479,
+        "prompt_tokens": 2352848,
+        "completion_tokens": 260737,
+        "total_tokens": 2613585,
         "wasted_tokens": 39049,
-        "cost_usd": 6.226618,
-        "requests": 333,
+        "cost_usd": 6.4213,
+        "requests": 337,
         "failed_requests": 12,
         "models": {
           "gemini-3.8-flash": {
@@ -3445,19 +3483,19 @@
             "failed_requests": 0
           },
           "gemini-4-neon": {
-            "prompt_tokens": 207319,
-            "completion_tokens": 163748,
-            "total_tokens": 371067,
+            "prompt_tokens": 209978,
+            "completion_tokens": 176195,
+            "total_tokens": 386173,
             "wasted_tokens": 11264,
-            "cost_usd": 2.918896,
-            "requests": 40,
+            "cost_usd": 3.113578,
+            "requests": 44,
             "failed_requests": 2,
             "cached_tokens": 55888,
-            "thoughts_tokens": 150716
+            "thoughts_tokens": 162497
           }
         },
         "cached_tokens": 55888,
-        "thoughts_tokens": 150716
+        "thoughts_tokens": 162497
       },
       "scenes": {
         "prompt_tokens": 579043,
@@ -3677,15 +3715,15 @@
         }
       }
     },
-    "total_tokens": 8071455,
-    "prompt_tokens": 5655553,
-    "completion_tokens": 2415902,
+    "total_tokens": 8086561,
+    "prompt_tokens": 5658212,
+    "completion_tokens": 2428349,
     "wasted_tokens": 901893,
-    "cost_usd": 47.28931,
-    "requests": 2628,
+    "cost_usd": 47.483992,
+    "requests": 2632,
     "failed_requests": 348,
     "cached_tokens": 57949,
-    "thoughts_tokens": 397147
+    "thoughts_tokens": 408928
   },
   "projects": {
     "project_30": {

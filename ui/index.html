@@ -3832,6 +3832,20 @@
           </select>
         </div>
       </div>
+      <div style="background:#080d16; border:1px solid rgba(59, 130, 246, 0.35); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+        <div style="display:flex; align-items:flex-start; gap:10px;">
+          <input type="checkbox" id="yt-settings-allow-comments" checked style="width:18px; height:18px; margin-top:2px; cursor:pointer;">
+          <div style="flex:1;">
+            <label for="yt-settings-allow-comments" style="font-size:13px; font-weight:700; cursor:pointer; color:#93c5fd; display:block;">
+              💬 Allow Audience Comments by Default (開啟觀眾留言 • Not Made for Kids)
+            </label>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.45;">
+              Uploads default to <code>selfDeclaredMadeForKids = false</code> and append an audience comment invitation in the description. Channel-level comment moderation (On / Pause / Off) is managed in
+              <a id="yt-settings-studio-defaults-link" href="https://studio.youtube.com/" target="_blank" rel="noopener" style="color:#60a5fa; text-decoration:underline;">YouTube Studio Upload Defaults ↗</a>.
+            </div>
+          </div>
+        </div>
+      </div>
       <button data-ui-click="static_202" class="btn-sec" style="font-size: 13px;">Save YouTube Defaults</button>
 
       <!-- Step-by-Step Google Cloud Guide Toggle -->
@@ -4207,6 +4221,22 @@
                 <option value="26">Howto & Style</option>
                 <option value="1">Film & Animation</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Audience & Comments Option -->
+          <div style="background:#080d16; border:1px solid rgba(59, 130, 246, 0.35); border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              <input type="checkbox" id="yt-modal-allow-comments" checked style="width:18px; height:18px; margin-top:2px; cursor:pointer;">
+              <div style="flex:1;">
+                <label for="yt-modal-allow-comments" style="font-size:13px; font-weight:700; cursor:pointer; color:#93c5fd; display:block;">
+                  💬 Allow Audience Comments (開啟留言讓觀眾留言 • Not Made for Kids)
+                </label>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:3px; line-height:1.45;">
+                  Sets <code>selfDeclaredMadeForKids = false</code> so viewers can leave messages. Channel comment defaults (On / Pause / Off) are configured in
+                  <a id="yt-modal-studio-defaults-link" href="https://studio.youtube.com/" target="_blank" rel="noopener" style="color:#60a5fa; text-decoration:underline;">YouTube Studio Upload Defaults ↗</a>.
+                </div>
+              </div>
             </div>
           </div>
 

@@ -124,6 +124,9 @@ youtube:
   channel_handle: '@tsao36'
   default_privacy: public
   default_category_id: '28'
+  allow_comments: true
+  include_comment_cta: true
+  comment_cta_text: "💬 你對這支影片有什麼想法？歡迎在下方留言區分享你的看法！"
   auto_generate_chapters: true
   min_chapter_duration_seconds: 15.0
   max_chapter_duration_seconds: 180.0

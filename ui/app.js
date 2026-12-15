@@ -19394,6 +19394,14 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           const catEl = document.getElementById('yt-settings-default-category');
           if (catEl) catEl.value = data.default_category_id;
         }
+        const allowCommentsEl = document.getElementById('yt-settings-allow-comments');
+        if (allowCommentsEl) allowCommentsEl.checked = data.default_allow_comments !== false;
+        if (data.studio_upload_defaults_url) {
+          const setStudioLink = document.getElementById('yt-settings-studio-defaults-link');
+          if (setStudioLink) setStudioLink.href = data.studio_upload_defaults_url;
+          const modalStudioLink = document.getElementById('yt-modal-studio-defaults-link');
+          if (modalStudioLink) modalStudioLink.href = data.studio_upload_defaults_url;
+        }
 
         return data;
       } catch (e) {
@@ -19509,6 +19517,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         updateTagsCounter();
         document.getElementById('yt-modal-privacy').value = meta.privacy_status || 'public';
         document.getElementById('yt-modal-category').value = meta.category_id || '28';
+        const modalAllowCommentsEl = document.getElementById('yt-modal-allow-comments');
+        if (modalAllowCommentsEl) modalAllowCommentsEl.checked = meta.allow_comments !== false;
+        if (status && status.studio_upload_defaults_url) {
+          const modalStudioLink = document.getElementById('yt-modal-studio-defaults-link');
+          if (modalStudioLink) modalStudioLink.href = status.studio_upload_defaults_url;
+        }
 
         // Summary
         document.getElementById('yt-modal-video-meta-summary').textContent =
@@ -20509,6 +20523,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         document.getElementById('yt-modal-description').value = meta.description || '';
         document.getElementById('yt-modal-tags').value = (meta.tags || []).join(', ');
         updateTagsCounter();
+        const modalAllowCommentsEl = document.getElementById('yt-modal-allow-comments');
+        if (modalAllowCommentsEl) modalAllowCommentsEl.checked = meta.allow_comments !== false;
       } catch (e) {
         alert("Failed to rebuild metadata: " + e.message);
       }
@@ -20718,6 +20734,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     async function saveYouTubeSettings() {
       const privacy = document.getElementById('yt-settings-default-privacy').value;
       const cat = document.getElementById('yt-settings-default-category').value;
+      const allowComments = document.getElementById('yt-settings-allow-comments')?.checked ?? true;
       try {
         await apiRequest('/api/settings', {
           method: 'POST',
@@ -20727,10 +20744,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               youtube: {
                 default_privacy: privacy,
                 default_category_id: cat,
+                allow_comments: allowComments,
               }
             }
           }),
         });
+        loadYouTubeStatus().catch(() => {});
         alert("YouTube settings saved!");
       } catch (e) {
         alert("Failed to save settings: " + e.message);
@@ -20745,6 +20764,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const privacy = document.getElementById('yt-modal-privacy').value;
       const cat = document.getElementById('yt-modal-category').value;
       const uploadThumb = document.getElementById('yt-modal-upload-thumb').checked;
+      const allowComments = document.getElementById('yt-modal-allow-comments')?.checked ?? true;
 
       if (!title) return alert("Please provide a video title.");
 
@@ -20779,6 +20799,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           category_id: cat,
           upload_thumbnail: uploadThumb,
           thumbnail_path: currentYouTubeMetadata ? currentYouTubeMetadata.thumbnail_path : null,
+          allow_comments: allowComments,
         };
 
         const d = await apiJson(`/api/projects/${currentProjectId}/youtube_upload`, {
