@@ -109,14 +109,55 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
     presenter = spec.get("default_avatar") or "未指定"
     placement = spec.get("presenter_placement", "none")
     remotion_style = spec.get("remotion_style") or (spec.get("stage_models") or {}).get("animation") or "預設"
+    user_research_text = str(spec.get("user_research") or "")
+    verbatim_markers = ("## 逐字旁白腳本", "逐字旁白", "## Script", "### Hook", "已定稿")
+    has_final_script = any(marker in user_research_text for marker in verbatim_markers)
+
+    visual_route = (spec.get("visual_route") or "").strip()
+    visual_route_label = (spec.get("visual_route_label") or "").strip() or visual_route
+    footage_url = (spec.get("footage_url") or "").strip()
+    footage_range = (spec.get("footage_range") or "").strip()
+    visual_directives = (spec.get("visual_directives") or "").strip()
+
+    route_notes: list[str] = []
+    if visual_route and visual_route != "default":
+        route_notes.append(f"- **視覺路線**：{visual_route_label} (`{visual_route}`)")
+        if visual_route in ("remotion_hud_only", "remotion_hud_plus_news_footage", "remotion_hud_plus_ai_cinema", "hybrid_all"):
+            route_notes.append(
+                "  - 請在 Remotion 中實作高密度數據／戰情 HUD 視覺元件（動態地圖、誤差收斂／拓撲動畫、法條／數據卡），並配合環境配樂與逐字字幕。"
+            )
+    if footage_url:
+        range_txt = f"（時間區間：`{footage_range}`）" if footage_range else ""
+        route_notes.append(
+            f"- **穿插真實新聞／YouTube 原片**：`{footage_url}`{range_txt}（請用 `yt-dlp` 截取對應畫面片段穿插，並標示清楚資料來源）。"
+        )
+    if visual_directives:
+        route_notes.append(f"- **關鍵視覺亮點**：{visual_directives}")
+    visual_route_block = ("\n" + "\n".join(route_notes)) if route_notes else ""
+
+    script_lock_note = (
+        "\n- **逐字稿鎖定（已定稿）**：`user_research` 內已包含**完整定稿逐字旁白腳本**。"
+        "嚴禁重寫、刪減或改寫任何旁白句子；請直接依逐字稿分段合成 TTS 配音，"
+        "並嚴格遵守其中指定的 `世界觀與視覺設定` 與 `禁止出現的時代錯置` 規範。"
+        if has_final_script
+        else ""
+    )
+    tail_note = (
+        f"請讀取 `{spec_ref}` 中的完整參數（包含 `user_research` 內之定稿逐字稿與視覺規範、`author_conclusion`、`music_track`、`stage_models` 等），"
+        "跳過重新撰稿，直接按逐字稿分鏡、配音、視覺生成／Remotion 與最終 1080p 輸出驗證。"
+        if has_final_script
+        else f"請讀取 `{spec_ref}` 中的完整參數（包含 `author_conclusion`、`user_research`、`music_track`、`stage_models` 等），按專案結構與工作流完成研究、分鏡、配音與最終 1080p 輸出驗證。"
+    )
     return (
         f"請閱讀設定檔 `{spec_ref}`（絕對路徑：`{abs_ref}`），在工作區為我製作並驗證以下影片專案（請優先利用 Antigravity 工作流程與本機現有工具）：\n\n"
         f"- **影片主題**：{title}\n"
         f"- **預估片長 / 語言**：{duration_min} 分鐘 / {language}\n"
         f"- **旁白聲音**：{voice_profile}\n"
         f"- **虛擬講者 / 位置**：{presenter} / {placement}\n"
-        f"- **視覺 / 動畫風格**：{remotion_style}\n\n"
-        f"請讀取 `{spec_ref}` 中的完整參數（包含 `author_conclusion`、`user_research`、`music_track`、`stage_models` 等），按專案結構與工作流完成研究、分鏡、配音與最終 1080p 輸出驗證。"
+        f"- **視覺 / 動畫風格**：{remotion_style}"
+        f"{visual_route_block}"
+        f"{script_lock_note}\n\n"
+        f"{tail_note}"
     )
 
 

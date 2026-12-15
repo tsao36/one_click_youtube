@@ -4552,6 +4552,10 @@
       if (takeReminder) takeReminder.style.display = '';
       const extraRow = document.getElementById('confirm-modal-extra-row');
       if (extraRow) extraRow.style.display = 'none';
+      const extraIcon = document.getElementById('confirm-modal-extra-icon');
+      if (extraIcon) extraIcon.textContent = '🎵';
+      const extraLabel = document.getElementById('confirm-modal-extra-label');
+      if (extraLabel) extraLabel.textContent = 'Audio & Cut Config / 配樂與剪輯';
       ['confirm-modal-duration', 'confirm-modal-voice', 'confirm-modal-avatar', 'confirm-modal-placement', 'confirm-modal-language'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.disabled = false;
@@ -5025,6 +5029,15 @@
       const autoPresenter = presenterPlacement !== 'none';
       const isGaryPreset = (window.activeRemotionPreset === 'gary_chen' || (stageModels.animation === 'remotion' && ai_pct === 0 && window.activeRemotionPreset !== 'blueprint'));
       const userResearch = document.getElementById('creator-user-research')?.value?.trim() || null;
+      const researchMode = document.querySelector('input[name="creator-research-mode"]:checked')?.value || 'auto';
+      const routeSel = document.getElementById('creator-visual-route');
+      const visualRoute = routeSel ? routeSel.value : 'default';
+      const visualRouteLabel = routeSel && routeSel.selectedOptions && routeSel.selectedOptions[0]
+        ? routeSel.selectedOptions[0].textContent.trim()
+        : '';
+      const footageUrl = document.getElementById('creator-footage-url')?.value?.trim() || null;
+      const footageRange = document.getElementById('creator-footage-range')?.value?.trim() || null;
+      const visualDirectives = document.getElementById('creator-visual-directives')?.value?.trim() || null;
 
       return {
         topic,
@@ -5044,6 +5057,12 @@
         presenter_placement: isGaryPreset ? 'none' : presenterPlacement,
         default_avatar: defaultAvatar,
         user_research: userResearch,
+        research_mode: researchMode,
+        visual_route: visualRoute,
+        visual_route_label: visualRouteLabel,
+        footage_url: footageUrl,
+        footage_range: footageRange,
+        visual_directives: visualDirectives,
         import_stage14: Boolean(document.getElementById('creator-import-stage14')?.checked),
         pause_after_research: isPauseAfterResearchChecked(),
         pause_after_scenes: isPauseAfterStage3Checked(),
@@ -5157,6 +5176,27 @@
       const agBanner = document.getElementById('confirm-modal-antigravity-banner');
       if (agBanner) agBanner.style.display = 'block';
       applyConfirmModalButtonStyle(true);
+      const spec = collectDocumentarySpecPayload();
+      const extraParts = [];
+      if (spec.visual_route && spec.visual_route !== 'default') {
+        extraParts.push(spec.visual_route_label || spec.visual_route);
+      }
+      if (spec.footage_url) {
+        extraParts.push(`原片: ${spec.footage_url}${spec.footage_range ? ` (${spec.footage_range})` : ''}`);
+      }
+      if (spec.visual_directives) {
+        extraParts.push(`亮點: ${spec.visual_directives}`);
+      }
+      const extraRow = document.getElementById('confirm-modal-extra-row');
+      const extraValEl = document.getElementById('confirm-modal-extra-value');
+      if (extraParts.length && extraRow && extraValEl) {
+        const extraIcon = document.getElementById('confirm-modal-extra-icon');
+        if (extraIcon) extraIcon.textContent = '🎬';
+        const extraLabel = document.getElementById('confirm-modal-extra-label');
+        if (extraLabel) extraLabel.textContent = 'Visual Route & Footage / 視覺路線';
+        extraRow.style.display = 'flex';
+        extraValEl.textContent = extraParts.join(' · ');
+      }
       pendingCreationAction = () => submitAntigravityVideoConversation({
         mode: 'documentary_creator',
         title: topic,
@@ -5164,6 +5204,15 @@
       });
     }
     window.startAntigravityCreation = startAntigravityCreation;
+
+    function onCreatorVisualRouteChange() {
+      const val = document.getElementById('creator-visual-route')?.value || 'default';
+      const row = document.getElementById('creator-footage-row');
+      if (!row) return;
+      const showFootage = val === 'remotion_hud_plus_news_footage' || val === 'hybrid_all';
+      row.style.display = showFootage ? 'grid' : 'none';
+    }
+    window.onCreatorVisualRouteChange = onCreatorVisualRouteChange;
 
     function openAntigravityConfirmModalForRemotion({
       mode,

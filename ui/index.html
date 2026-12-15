@@ -756,6 +756,43 @@
         <textarea id="creator-author-conclusion" rows="2" placeholder="在此輸入您對本專題的獨家觀點、批判性思考或哲學總結（例如：這場審判並非正義的終點，而是地緣政治妥協的開端……）。AI 將在影片結尾以第一人稱深刻演繹，並配搭金句動態圖卡！若留空，AI 將自動提煉具深度的作者觀點。" style="width: 100%; box-sizing: border-box; font-size: 13px; line-height: 1.5; background: rgba(5, 8, 15, 0.85); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: var(--radius); padding: 9px 12px; color: #f8fafc; resize: vertical;"></textarea>
       </div>
 
+      <!-- VISUAL ROUTE & REAL FOOTAGE CONTROLS (ANTIGRAVITY + STRUCTURED SPEC) -->
+      <div id="creator-visual-route-card" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(14, 116, 144, 0.12) 100%); border: 1.5px solid rgba(129, 140, 248, 0.42); border-radius: var(--radius-lg); padding: 13px 18px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); color: #fff; font-size: 10.5px; font-weight: 900; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.04em;">VISUAL ROUTE</span>
+            <span style="font-size: 13.5px; font-weight: 700; color: #e0e7ff;">🎬 視覺路線與新聞原片設定（Antigravity 製作指令）</span>
+          </div>
+          <span style="font-size: 11px; color: #a5b4fc;">指定 Remotion 戰情 HUD、新聞原片穿插或寫實生圖比例</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; align-items: end;">
+          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+            <label for="creator-visual-route" style="font-size: 12px; color: #c7d2fe;">視覺路線 (Visual Route)</label>
+            <select id="creator-visual-route" onchange="onCreatorVisualRouteChange()" style="width: 100%; box-sizing: border-box;">
+              <option value="default">預設（依上方 Visual Style / Stage 8 設定）</option>
+              <option value="remotion_hud_only">⚛️ 純 Remotion 高密度軍事／數據戰情 HUD 動畫（地圖、數據圖表、拓撲、法條卡）</option>
+              <option value="remotion_hud_plus_news_footage">📺 Remotion 戰情 HUD + 穿插真實新聞／YouTube 原片片段</option>
+              <option value="remotion_hud_plus_ai_cinema">🎞️ Remotion 戰情 HUD 疊層 + AI 寫實紀錄片畫面</option>
+              <option value="hybrid_all">🔥 全混合：Remotion 戰情 HUD + 真實新聞原片 + AI 寫實補鏡</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+            <label for="creator-visual-directives" style="font-size: 12px; color: #c7d2fe;">關鍵視覺亮點／必畫元素（選填）</label>
+            <input type="text" id="creator-visual-directives" placeholder="例如：台灣 47 紅點地圖、RTK 公分收斂動畫、路由器封包拓撲" style="width: 100%; box-sizing: border-box;">
+          </div>
+        </div>
+        <div id="creator-footage-row" style="display: none; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(129, 140, 248, 0.35);">
+          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+            <label for="creator-footage-url" style="font-size: 12px; color: #67e8f9;">📺 穿插新聞／YouTube 原片連結（選填）</label>
+            <input type="url" id="creator-footage-url" placeholder="https://youtu.be/VAPpaY9ajGI" style="width: 100%; box-sizing: border-box;">
+          </div>
+          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
+            <label for="creator-footage-range" style="font-size: 12px; color: #67e8f9;">剪輯時間區間（選填）</label>
+            <input type="text" id="creator-footage-range" placeholder="00:00-02:41" style="width: 100%; box-sizing: border-box;">
+          </div>
+        </div>
+      </div>
+
       <!-- CLICK-TO-ENABLE END MESSAGE SCENE (THANKS & SUBSCRIBE) -->
       <div id="creator-end-message-card" style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.10) 0%, rgba(15, 23, 42, 0.72) 100%); border: 1.5px solid rgba(236, 72, 153, 0.4); border-radius: var(--radius-lg); padding: 13px 18px; margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -5699,11 +5736,11 @@
             </span>
           </div>
 
-          <!-- 6. Extra Config Row (Ambient Music / Cuts for Remotion Stage Studio) -->
+          <!-- 6. Extra Config Row (Ambient Music / Cuts / Visual Route) -->
           <div id="confirm-modal-extra-row" style="display:none; justify-content:space-between; align-items:center; padding-top:2px; gap:10px;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:16px;">🎵</span>
-              <span style="font-size:13px; color:#cbd5e1; font-weight:600;">Audio &amp; Cut Config / 配樂與剪輯</span>
+              <span id="confirm-modal-extra-icon" style="font-size:16px;">🎵</span>
+              <span id="confirm-modal-extra-label" style="font-size:13px; color:#cbd5e1; font-weight:600;">Audio &amp; Cut Config / 配樂與剪輯</span>
             </div>
             <span id="confirm-modal-extra-value" style="font-size:12px; font-weight:700; color:#fcd34d; text-align:right; max-width:60%; word-break:break-word;">
               --

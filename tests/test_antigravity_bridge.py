@@ -140,3 +140,67 @@ def test_create_video_conversation_fallback_when_disconnected(monkeypatch, tmp_p
     assert data["conversation_id"] is None
     assert Path(data["spec_path"]).exists()
     assert "dual-host-mv-video/SKILL.md" in data["prompt"]
+
+
+def test_documentary_creator_verbatim_script_lock_in_prompt(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator",
+            "title": "年賺一萬六卻幫飛彈指路？揭密全台 47 座神秘屋頂天線",
+            "spec": {
+                "duration_minutes": 5,
+                "language": "Traditional Chinese",
+                "voice_profile": "voai_于廷",
+                "research_mode": "user_only",
+                "user_research": "## 逐字旁白腳本 (Script)\n### Hook\n截至二零二六年十二月...",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "逐字稿鎖定（已定稿）" in data["prompt"]
+    assert "嚴禁重寫、刪減或改寫任何旁白句子" in data["prompt"]
+    assert "世界觀與視覺設定" in data["prompt"]
+    assert "禁止出現的時代錯置" in data["prompt"]
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["research_mode"] == "user_only"
+
+
+def test_documentary_creator_visual_route_and_footage_in_prompt(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator",
+            "title": "全台 47 座神秘屋頂天線",
+            "spec": {
+                "duration_minutes": 5,
+                "language": "Traditional Chinese",
+                "voice_profile": "voai_于廷",
+                "visual_route": "hybrid_all",
+                "visual_route_label": "🔥 全混合：Remotion 戰情 HUD + 真實新聞原片 + AI 寫實補鏡",
+                "footage_url": "https://youtu.be/VAPpaY9ajGI",
+                "footage_range": "00:00-02:41",
+                "visual_directives": "台灣 47 紅點地圖、RTK 公分收斂動畫",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "hybrid_all" in data["prompt"]
+    assert "https://youtu.be/VAPpaY9ajGI" in data["prompt"]
+    assert "00:00-02:41" in data["prompt"]
+    assert "台灣 47 紅點地圖、RTK 公分收斂動畫" in data["prompt"]
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["visual_route"] == "hybrid_all"
+    assert saved["spec"]["footage_url"] == "https://youtu.be/VAPpaY9ajGI"
