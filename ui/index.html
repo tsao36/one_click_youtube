@@ -777,18 +777,18 @@
             </select>
           </div>
           <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-visual-directives" style="font-size: 12px; color: #c7d2fe;">關鍵視覺亮點／必畫元素（選填）</label>
-            <input type="text" id="creator-visual-directives" placeholder="例如：台灣 47 紅點地圖、RTK 公分收斂動畫、路由器封包拓撲" style="width: 100%; box-sizing: border-box;">
+            <label for="creator-visual-directives" style="font-size: 12px; color: #c7d2fe;">關鍵視覺亮點／必畫元素（選填 · 留空由 LLM 自動萃取）</label>
+            <input type="text" id="creator-visual-directives" placeholder="留空即由 LLM 自動從腳本萃取重點 HUD／動畫元素" style="width: 100%; box-sizing: border-box;">
           </div>
         </div>
         <div id="creator-footage-row" style="display: none; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(129, 140, 248, 0.35);">
           <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-footage-url" style="font-size: 12px; color: #67e8f9;">📺 穿插新聞／YouTube 原片連結（選填）</label>
-            <input type="url" id="creator-footage-url" placeholder="https://youtu.be/VAPpaY9ajGI" style="width: 100%; box-sizing: border-box;">
+            <label for="creator-footage-url" style="font-size: 12px; color: #67e8f9;">📺 穿插新聞／YouTube 原片連結（選填 · 留空由 LLM 自動從腳本提取）</label>
+            <input type="url" id="creator-footage-url" placeholder="留空由 LLM 自動從腳本「資料來源」提取 YouTube 原片連結" style="width: 100%; box-sizing: border-box;">
           </div>
           <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-footage-range" style="font-size: 12px; color: #67e8f9;">剪輯時間區間（選填）</label>
-            <input type="text" id="creator-footage-range" placeholder="00:00-02:41" style="width: 100%; box-sizing: border-box;">
+            <label for="creator-footage-range" style="font-size: 12px; color: #67e8f9;">剪輯時間區間（選填 · 留空由 LLM 自動判斷）</label>
+            <input type="text" id="creator-footage-range" placeholder="留空由 LLM 自動從筆記判斷時間區間" style="width: 100%; box-sizing: border-box;">
           </div>
         </div>
       </div>

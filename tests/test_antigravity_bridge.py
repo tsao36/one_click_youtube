@@ -204,3 +204,34 @@ def test_documentary_creator_visual_route_and_footage_in_prompt(monkeypatch, tmp
     saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
     assert saved["spec"]["visual_route"] == "hybrid_all"
     assert saved["spec"]["footage_url"] == "https://youtu.be/VAPpaY9ajGI"
+
+
+def test_documentary_creator_visual_route_llm_auto_extracts_when_blank(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator",
+            "title": "全台 47 座神秘屋頂天線",
+            "spec": {
+                "duration_minutes": 5,
+                "language": "Traditional Chinese",
+                "voice_profile": "voai_于廷",
+                "visual_route": "hybrid_all",
+                "visual_route_label": "🔥 全混合：Remotion 戰情 HUD + 真實新聞原片 + AI 寫實補鏡",
+                "footage_url": None,
+                "footage_range": None,
+                "visual_directives": None,
+                "user_research": "## 逐字旁白腳本\n### Hook\n...\n## 資料來源\n- 三立新聞LIVE：https://youtu.be/VAPpaY9ajGI",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "由 LLM 自動從 `user_research`" in data["prompt"]
+    assert "https://youtu.be/VAPpaY9ajGI" in data["prompt"]
+    assert "由 LLM 自動從 `user_research` 腳本、世界觀與硬事實中萃取" in data["prompt"]

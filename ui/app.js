@@ -5183,9 +5183,13 @@
       }
       if (spec.footage_url) {
         extraParts.push(`原片: ${spec.footage_url}${spec.footage_range ? ` (${spec.footage_range})` : ''}`);
+      } else if (spec.visual_route === 'remotion_hud_plus_news_footage' || spec.visual_route === 'hybrid_all') {
+        extraParts.push('原片：由 LLM 自動從腳本萃取');
       }
       if (spec.visual_directives) {
         extraParts.push(`亮點: ${spec.visual_directives}`);
+      } else if (spec.visual_route && spec.visual_route !== 'default') {
+        extraParts.push('視覺亮點：由 LLM 自動從腳本萃取');
       }
       const extraRow = document.getElementById('confirm-modal-extra-row');
       const extraValEl = document.getElementById('confirm-modal-extra-value');

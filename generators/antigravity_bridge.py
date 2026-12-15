@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 import uuid
@@ -119,6 +120,9 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
     footage_range = (spec.get("footage_range") or "").strip()
     visual_directives = (spec.get("visual_directives") or "").strip()
 
+    needs_news_footage = visual_route in ("remotion_hud_plus_news_footage", "hybrid_all")
+    detected_urls = list(dict.fromkeys(re.findall(r"https?://(?:www\.)?(?:youtu\.be/[^\s\)\]]+|youtube\.com/watch\?v=[^\s&\)\]]+)", user_research_text)))
+
     route_notes: list[str] = []
     if visual_route and visual_route != "default":
         route_notes.append(f"- **視覺路線**：{visual_route_label} (`{visual_route}`)")
@@ -127,12 +131,21 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
                 "  - 請在 Remotion 中實作高密度數據／戰情 HUD 視覺元件（動態地圖、誤差收斂／拓撲動畫、法條／數據卡），並配合環境配樂與逐字字幕。"
             )
     if footage_url:
-        range_txt = f"（時間區間：`{footage_range}`）" if footage_range else ""
+        range_txt = f"（時間區間：`{footage_range}`）" if footage_range else "（請由 LLM 自動判斷最適合穿插的時間區間）"
         route_notes.append(
             f"- **穿插真實新聞／YouTube 原片**：`{footage_url}`{range_txt}（請用 `yt-dlp` 截取對應畫面片段穿插，並標示清楚資料來源）。"
         )
+    elif needs_news_footage:
+        hint_urls = f"（從腳本偵測到的候選連結：`{', '.join(detected_urls)}`）" if detected_urls else ""
+        route_notes.append(
+            f"- **穿插真實新聞／YouTube 原片**：留空 — 請由 LLM 自動從 `user_research` 的「資料來源／研究筆記」萃取最適合的原片連結與時間區間{hint_urls}，使用 `yt-dlp` 截取片段穿插並標示資料來源。"
+        )
     if visual_directives:
         route_notes.append(f"- **關鍵視覺亮點**：{visual_directives}")
+    elif visual_route and visual_route != "default":
+        route_notes.append(
+            "- **關鍵視覺亮點**：留空 — 請由 LLM 自動從 `user_research` 腳本、世界觀與硬事實中萃取並設計最具衝擊力的 Remotion HUD／視覺元件。"
+        )
     visual_route_block = ("\n" + "\n".join(route_notes)) if route_notes else ""
 
     script_lock_note = (
