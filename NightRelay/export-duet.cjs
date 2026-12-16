@@ -36,6 +36,83 @@ const joints = [
 ];
 const order = [2, 1, 1, 3, 5, 4, 0],
   steps = 64;
+// In the side-lying variant the lower hip, shoulder and elbow rest on the
+// stage. Solve the limbs in the stage plane so standing foot spacing does
+// not become vertical separation after the torso is rolled onto its side.
+function sideLying(pair, cycle, amplitude, alt) {
+  const wave = amplitude * Math.sin(2 * Math.PI * cycle);
+  const V = require("three").Vector3;
+  for (const [i, j] of pair.entries()) {
+    const d = i ? -1 : 1;
+    const point = (x, y, z) => new V(d * x, y, z);
+    for (const key of ["hips", "spine", "chest", "neck", "head", "nose"]) {
+      const p = j[key];
+      const h = {
+        hips: 0.18,
+        spine: 0.196,
+        chest: 0.242,
+        neck: 0.24,
+        head: 0.231,
+        nose: 0.224,
+      }[key];
+      j[key] = new V(
+        p.x - d * (key === "hips" ? 0.056 : 0.018),
+        0.91 - p.y,
+        h + 0.004 * wave,
+      );
+    }
+    for (const upper of [false, true]) {
+      const s = upper ? 1 : -1;
+      const k = s * d === -1 ? "left" : "right";
+      const hip = (j[k + "Hip"] = j.hips.clone().add(new V(0, 0, s * 0.106)));
+      // Rest the upper leg against the lower one. Stagger the knees.
+      const bend =
+        (upper ? 0.235 : 0.128) + (i ? -0.055 : 0.016) + wave * 0.017;
+      const knee = (j[k + "Knee"] = hip
+        .clone()
+        .add(
+          point(Math.sin(bend), Math.cos(bend), upper ? -0.17 : 0).setLength(
+            0.455,
+          ),
+        ));
+      const ankle = (j[k + "Ankle"] = knee
+        .clone()
+        .add(
+          point(upper ? -0.45 : -0.18, 1, upper ? -0.072 : 0).setLength(0.446),
+        ));
+      j[k + "Toe"] = ankle.clone().add(point(0.144, 0.074, -0.018));
+      const shoulder = (j[k + "Shoulder"] = j.chest
+        .clone()
+        .add(new V(0, 0, s * 0.183)));
+      if (!upper) {
+        const elbow = (j[k + "Elbow"] = shoulder
+          .clone()
+          .add(point(0.34, 1, 0).setLength(0.326)));
+        j[k + "Wrist"] = elbow
+          .clone()
+          .add(point(0.14, 1, 0.04).setLength(0.305));
+      } else {
+        const target = point(
+          0.205,
+          i ? -0.047 - alt * 0.067 : -0.38 + alt * 0.1,
+          0.36 + 0.013 * wave,
+        );
+        // Two-link triangle. The elbow bends away from the other body.
+        const axis = target.clone().sub(shoulder),
+          len = axis.length();
+        const x = (len * len + 0.326 ** 2 - 0.305 ** 2) / (2 * len);
+        axis.normalize();
+        const pole = point(0, i ? -0.6 : 1, 1);
+        pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+        j[k + "Elbow"] = shoulder
+          .clone()
+          .addScaledVector(axis, x)
+          .addScaledVector(pole, Math.sqrt(0.326 ** 2 - x * x));
+        j[k + "Wrist"] = target;
+      }
+    }
+  }
+}
 const data = [];
 for (const [pose, k] of order.entries()) {
   data.push(...profiles[k]);
@@ -49,14 +126,11 @@ for (const [pose, k] of order.entries()) {
           alt,
           pose === 1 ? 1 : alt,
         );
+        if (pose === 2) sideLying(pair, i / steps, amplitude, alt);
         for (const body of pair)
           for (const name of joints) {
             const { x, y, z } = body[name];
-            // Set the lower arms on the cushion for the side-lying pose.
-            const xyz =
-              pose === 2
-                ? [x, 0.91 - y, 0.385 + Math.max(z, -0.334)]
-                : [-z, x, y];
+            const xyz = pose === 2 ? [x, y, z] : [-z, x, y];
             assert(
               xyz.every((n) => Number.isFinite(n) && Math.abs(n) < 3) &&
                 xyz[2] > -0.001,

@@ -38,6 +38,27 @@ for (let pose = 0; pose < 7; pose++) {
               "Check joint discontinuity, pose " + pose + " joint " + joint,
             );
           }
+          const lengths = {
+            7: 45.5,
+            8: 44.6,
+            11: 32.6,
+            12: 30.5,
+            14: 45.5,
+            15: 44.6,
+            18: 32.6,
+            19: 30.5,
+          };
+          if (lengths[joint]) {
+            const length = Math.hypot(
+              ...pos.map((v, i) => v - prev[key - 1][i]),
+            );
+            assert(
+              Math.abs(length - lengths[joint]) < 0.001,
+              "Limb length mismatch " + pose + " / " + joint,
+            );
+          }
+          if (pose === 2 && joint === (id ? 14 : 7))
+            assert(pos[2] < 8.5, "Lower knee above cushion");
           prev[key] = pos;
         }
       }
