@@ -114,16 +114,22 @@ const assert = require("node:assert/strict");
     await silence();
     await page.keyboard.press("Space");
     await page.click("#mixButton");
-    for (const id of ["voiceTeal", "voiceAmber", "foley"])
+    for (const id of ["voiceTeal", "voiceAmber", "foley", "speechLevel"])
       await page.fill("#" + id, "0");
     await silence();
-    for (const id of ["voiceTeal", "voiceAmber", "foley"]) {
+    for (const id of ["voiceTeal", "voiceAmber", "foley", "speechLevel"]) {
       await page.fill("#" + id, "80");
       const channel = await measure(1.8);
       console.log(id, channel);
       assert(channel.peak > 0.004);
       await page.fill("#" + id, "0");
     }
+    // Replay from a muted dialogue slider should restore that channel and
+    // restart the line even though the pose hasn't changed.
+    await page.click("#repeatLine");
+    assert.equal(await page.inputValue("#speechLevel"), "65");
+    assert((await measure(1.6)).peak > 0.004, "Replay should be audible");
+    await page.fill("#speechLevel", "0");
     await page.fill("#voiceAmber", "80");
     await page.click("#closeMix");
     await page.keyboard.press("v");

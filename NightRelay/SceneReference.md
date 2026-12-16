@@ -40,6 +40,14 @@ I checked the desktop assembly's `HSceneProc.Start`, `ChangeAnimator`, `Update`,
 
 No game assets, decompiled source or sampled animation curves are included. Pose names, timing, interaction options and transitions are original. The six positions cover two mannequins. Night Relay synthesizes its own nonverbal voices and movement effects from the active motion phase. Other controller families, game-specific outcomes, gauges, accessory physics and detailed hand animation are outside this implementation. There is no frame-level parity measurement.
 
+## Audio and Unreal implementation
+
+The reference desktop controller initializes voices and selects the animator in `HSceneProc.Start`. In `Update` it polls voices, the active interaction controller and sound events separately. `HVoiceCtrl.Proc` (roughly lines 821–849 in the inspected type) prioritizes dialogue, then short reactions and breathing. Its animation checks restrict which clips can play. `HSeCtrl.Info.IsKey` and `Proc` (45–72 and 149–240) track time across frames, loop boundaries and state changes. The reference also supports continuous effects and character attachment points.
+
+In the Unreal implementation, `SetDuetPose` resets the phase, clears pending sounds and selects the Taipei dialogue. `TickDuet` drives two performers from the same phase and triggers one-shot cues on marker crossings, including loop wrap. Dialogue blocks new nonverbal voices while two effects channels remain available. The browser implements this in `stage.js` and `studio-audio.js`. The browser pans by camera angle. Native audio uses independent non-spatial channels. No voice, motion or model data was taken from the inspected assembly or its bundles.
+
+`export-duet.cjs` samples 64 frames per loop, two motion variants, three amplitudes and two sets of 20 points for each native pose. `DrawPair` interpolates frames, amplitude and variant. The Unreal Blueprint function `GetDuetTargets` accepts performer 0 or 1 and returns world-space positions in centimetres, normalized phase and zero-based action index. Read it after the pawn update and only use the map when it returns true. `ShowDuetMannequins(false)` hides the preview pair while preserving target updates. A character-specific Control Rig must still solve the limbs, contacts, orientation and proportions. No new skeletal meshes or retargeting assets are included.
+
 ## Verification scope
 
 Inspected `KoikatsuSunshine_Data/Managed/Assembly-CSharp.dll` with ILSpyCmd 8.2.0.7535. The SHA-256 digest is `D6A1FC24375FDC05165DFD268F524DF373A844EF43847DD5818E13B0C7DD9924`. In dnSpy, open this assembly and navigate by type and method or use the hexadecimal metadata tokens. Line numbers refer to individual decompiled types and may vary by viewer. The installed game was not launched. Runtime plugin patches may affect behavior.

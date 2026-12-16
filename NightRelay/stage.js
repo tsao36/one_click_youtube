@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { poses, MotionPlayer, strengths } from "./motion.js";
 import { StudioAudio } from "./studio-audio.js";
+import lines from "./dialogue.json";
 
 const v = (...a) => new T.Vector3(...a),
   up = v(0, 1, 0);
@@ -269,6 +270,80 @@ export function createStage(renderer, leave, createRig = mannequin) {
     camera = new T.PerspectiveCamera(36, 1, 0.04, 50);
   let mixer,
     audible = false;
+  // Spoken lines own the vocal channels until completion. Preserve the
+  // sample offset across pauses while the movement track follows the rig.
+  let line,
+    linePose = -1,
+    offset = 0,
+    voiceStart = 0;
+  const decoded = [];
+  function stopLine(reset = true) {
+    if (line) {
+      offset += mixer.ctx.currentTime - voiceStart;
+      line.onended = null;
+      line.stop();
+      line = null;
+    }
+    if (reset) {
+      offset = 0;
+      linePose = -1;
+    }
+  }
+  function speech() {
+    if (
+      !audible ||
+      !+$("speechLevel").value ||
+      ["switch", "release", "rest"].includes(player.state)
+    ) {
+      stopLine();
+      return;
+    }
+    if (player.pose !== linePose) {
+      stopLine();
+      linePose = player.pose;
+    }
+    if (player.paused) {
+      stopLine(false);
+      return;
+    }
+    if (line || offset === Infinity) return;
+    const ctx = mixer.ctx;
+    if (!decoded[linePose]) {
+      const data = Uint8Array.from(atob(lines[linePose]), (c) =>
+        c.charCodeAt(0),
+      );
+      const pcm = new Int16Array(data.buffer);
+      const buffer = ctx.createBuffer(1, pcm.length, 24000);
+      buffer.copyToChannel(
+        Float32Array.from(pcm, (x) => x / 32768),
+        0,
+      );
+      decoded[linePose] = buffer;
+    }
+    if (offset >= decoded[linePose].duration) {
+      offset = Infinity;
+      return;
+    }
+    mixer.stop();
+    line = ctx.createBufferSource();
+    line.buffer = decoded[linePose];
+    line.connect(mixer.buses[3]);
+    line.onended = () => {
+      line = null;
+      offset = Infinity;
+    };
+    voiceStart = ctx.currentTime;
+    line.start(0, offset);
+  }
+  $("repeatLine").onclick = () => {
+    if (!audible) $("stageSound").click();
+    if (!+$("speechLevel").value) {
+      $("speechLevel").value = 65;
+      $("speechLevel").dispatchEvent(new Event("input"));
+    }
+    if (player.state === "rest" || player.state === "release") player.again();
+    stopLine();
+  };
   function setMixer(open) {
     $("mixPanel").hidden = !open;
     $("mixButton").setAttribute("aria-expanded", String(open));
@@ -462,7 +537,10 @@ export function createStage(renderer, leave, createRig = mannequin) {
   }
   function render(dt) {
     player.tick(dt);
-    if (audible) mixer.update(player, orbit);
+    if (audible) {
+      speech();
+      mixer.update(player, orbit, !!line);
+    }
     sync();
     const pair = player.sample();
     rigs.forEach((paint, i) => paint(pair[i]));
@@ -513,8 +591,12 @@ export function createStage(renderer, leave, createRig = mannequin) {
           $("voiceTeal"),
           $("voiceAmber"),
           $("foley"),
+          $("speechLevel"),
         ]);
-      else mixer?.stop();
+      else {
+        stopLine();
+        mixer?.stop();
+      }
     },
     open(isPreview) {
       preview = isPreview;
@@ -527,6 +609,7 @@ export function createStage(renderer, leave, createRig = mannequin) {
       sync();
     },
     pause() {
+      stopLine(false);
       mixer?.stop();
       if (!player.paused && player.state !== "rest") $("runMotion").click();
     },

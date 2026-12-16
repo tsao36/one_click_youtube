@@ -1,0 +1,1362 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "totalFrames": 10017,
+  "totalDurationSec": 333.9,
+  "masterAudioSrc": "hou-2028/audio/master_mix.mp3",
+  "masterAudioDurationSec": 333.9,
+  "scenes": [
+    {
+      "scene": "hook",
+      "section": "Hook",
+      "chapterLabel": "PROLOGUE // 2028 最大贏家竟是侯友宜？",
+      "eyebrow": "2028 POLITICAL ELIMINATION",
+      "startFrame": 0,
+      "endFrame": 1133,
+      "durationInFrames": 1133,
+      "startSec": 0.0,
+      "endSec": 37.767,
+      "beats": {
+        "hook_1": {
+          "startFrame": 8,
+          "endFrame": 326,
+          "localStart": 8,
+          "localEnd": 326
+        },
+        "hook_2": {
+          "startFrame": 336,
+          "endFrame": 643,
+          "localStart": 336,
+          "localEnd": 643
+        },
+        "hook_3": {
+          "startFrame": 653,
+          "endFrame": 812,
+          "localStart": 653,
+          "localEnd": 812
+        },
+        "hook_4": {
+          "startFrame": 822,
+          "endFrame": 1113,
+          "localStart": 822,
+          "localEnd": 1113
+        }
+      }
+    },
+    {
+      "scene": "intro",
+      "section": "Introduction",
+      "chapterLabel": "01 // 九合一選後死局與新北交棒",
+      "eyebrow": "2026.11.28 POST-ELECTION MAP",
+      "startFrame": 1133,
+      "endFrame": 2683,
+      "durationInFrames": 1550,
+      "startSec": 37.767,
+      "endSec": 89.433,
+      "beats": {
+        "intro_1": {
+          "startFrame": 1145,
+          "endFrame": 1467,
+          "localStart": 12,
+          "localEnd": 334
+        },
+        "intro_2": {
+          "startFrame": 1477,
+          "endFrame": 1771,
+          "localStart": 344,
+          "localEnd": 638
+        },
+        "intro_3": {
+          "startFrame": 1781,
+          "endFrame": 2663,
+          "localStart": 648,
+          "localEnd": 1530,
+          "houSplit": 1155
+        }
+      }
+    },
+    {
+      "scene": "act1",
+      "section": "Act 1",
+      "chapterLabel": "02 // 為何鄭麗文必敗：路線天花板",
+      "eyebrow": "APPEASEMENT CEILING",
+      "startFrame": 2683,
+      "endFrame": 4344,
+      "durationInFrames": 1661,
+      "startSec": 89.433,
+      "endSec": 144.8,
+      "beats": {
+        "act1_1": {
+          "startFrame": 2695,
+          "endFrame": 3132,
+          "localStart": 12,
+          "localEnd": 449
+        },
+        "act1_2": {
+          "startFrame": 3142,
+          "endFrame": 3609,
+          "localStart": 459,
+          "localEnd": 926
+        },
+        "act1_3": {
+          "startFrame": 3619,
+          "endFrame": 3937,
+          "localStart": 936,
+          "localEnd": 1254
+        },
+        "act1_4": {
+          "startFrame": 3947,
+          "endFrame": 4324,
+          "localStart": 1264,
+          "localEnd": 1641
+        }
+      }
+    },
+    {
+      "scene": "act2",
+      "section": "Act 2",
+      "chapterLabel": "03 // 盧秀燕恐懼與蔣萬安創傷",
+      "eyebrow": "RISK AVERSION & 2032 PLAY",
+      "startFrame": 4344,
+      "endFrame": 6456,
+      "durationInFrames": 2112,
+      "startSec": 144.8,
+      "endSec": 215.2,
+      "beats": {
+        "act2_1": {
+          "startFrame": 4356,
+          "endFrame": 4642,
+          "localStart": 12,
+          "localEnd": 298
+        },
+        "act2_2": {
+          "startFrame": 4652,
+          "endFrame": 4904,
+          "localStart": 308,
+          "localEnd": 560
+        },
+        "act2_3": {
+          "startFrame": 4914,
+          "endFrame": 5512,
+          "localStart": 570,
+          "localEnd": 1168,
+          "collideSplit": 723
+        },
+        "act2_4": {
+          "startFrame": 5522,
+          "endFrame": 5987,
+          "localStart": 1178,
+          "localEnd": 1643
+        },
+        "act2_5": {
+          "startFrame": 5997,
+          "endFrame": 6436,
+          "localStart": 1653,
+          "localEnd": 2092
+        }
+      }
+    },
+    {
+      "scene": "climax",
+      "section": "Climax",
+      "chapterLabel": "04 // 侯友宜韜光養晦與戰場清理",
+      "eyebrow": "STRATEGIC PATIENCE",
+      "startFrame": 6456,
+      "endFrame": 8269,
+      "durationInFrames": 1813,
+      "startSec": 215.2,
+      "endSec": 275.633,
+      "beats": {
+        "climax_1": {
+          "startFrame": 6468,
+          "endFrame": 6822,
+          "localStart": 12,
+          "localEnd": 366
+        },
+        "climax_2": {
+          "startFrame": 6832,
+          "endFrame": 7147,
+          "localStart": 376,
+          "localEnd": 691
+        },
+        "climax_3": {
+          "startFrame": 7157,
+          "endFrame": 7440,
+          "localStart": 701,
+          "localEnd": 984
+        },
+        "climax_4": {
+          "startFrame": 7450,
+          "endFrame": 7792,
+          "localStart": 994,
+          "localEnd": 1336
+        },
+        "climax_5": {
+          "startFrame": 7802,
+          "endFrame": 8249,
+          "localStart": 1346,
+          "localEnd": 1793
+        }
+      }
+    },
+    {
+      "scene": "conclusion",
+      "section": "Conclusion",
+      "chapterLabel": "05 // 綁定美國防衛與台灣安全閥",
+      "eyebrow": "TAIWAN FUTURE & SECURITY VALVE",
+      "startFrame": 8269,
+      "endFrame": 10017,
+      "durationInFrames": 1748,
+      "startSec": 275.633,
+      "endSec": 333.9,
+      "beats": {
+        "concl_1": {
+          "startFrame": 8281,
+          "endFrame": 8562,
+          "localStart": 12,
+          "localEnd": 293
+        },
+        "concl_2": {
+          "startFrame": 8572,
+          "endFrame": 9081,
+          "localStart": 303,
+          "localEnd": 812,
+          "usSplit": 450
+        },
+        "concl_3": {
+          "startFrame": 9091,
+          "endFrame": 9598,
+          "localStart": 822,
+          "localEnd": 1329
+        },
+        "concl_4": {
+          "startFrame": 9608,
+          "endFrame": 9942,
+          "localStart": 1339,
+          "localEnd": 1673
+        }
+      }
+    }
+  ],
+  "beats": [
+    {
+      "index": 1,
+      "id": "hook_1",
+      "section": "Hook",
+      "text": "所有名嘴都在分析盧秀燕和鄭麗文的兩個女人戰爭，或者幻想蔣萬安提前接班，但他們全看錯了。",
+      "wav": "projects/hou_2028_winner/audio/01_hook_1.wav",
+      "duration_sec": 10.584,
+      "sceneId": "hook",
+      "startFrame": 8,
+      "endFrame": 326,
+      "durationFrames": 318
+    },
+    {
+      "index": 2,
+      "id": "hook_2",
+      "section": "Hook",
+      "text": "2028年真正代表藍營出征總統大選的人，極大機率不是這三個人，而是現在低調到幾乎消失的侯友宜。",
+      "wav": "projects/hou_2028_winner/audio/02_hook_2.wav",
+      "duration_sec": 10.214,
+      "sceneId": "hook",
+      "startFrame": 336,
+      "endFrame": 643,
+      "durationFrames": 307
+    },
+    {
+      "index": 3,
+      "id": "hook_3",
+      "section": "Hook",
+      "text": "這不是瞎猜，而是一場正在上演的殘酷政治淘汰賽。",
+      "wav": "projects/hou_2028_winner/audio/03_hook_3.wav",
+      "duration_sec": 5.284,
+      "sceneId": "hook",
+      "startFrame": 653,
+      "endFrame": 812,
+      "durationFrames": 159
+    },
+    {
+      "index": 4,
+      "id": "hook_4",
+      "section": "Hook",
+      "text": "當所有人都在泥巴裡互咬消耗，唯一沒沾到血、又剛把地盤守下來的老刑警，正在等戰場清理完畢。",
+      "wav": "projects/hou_2028_winner/audio/04_hook_4.wav",
+      "duration_sec": 9.687,
+      "sceneId": "hook",
+      "startFrame": 822,
+      "endFrame": 1113,
+      "durationFrames": 291
+    },
+    {
+      "index": 5,
+      "id": "intro_1",
+      "section": "Introduction",
+      "text": "時間回到2026年11月28日九合一開票夜，這場選舉徹底打亂了最大在野陣營的接班梯隊。",
+      "wav": "projects/hou_2028_winner/audio/05_intro_1.wav",
+      "duration_sec": 10.705,
+      "sceneId": "intro",
+      "startFrame": 1145,
+      "endFrame": 1467,
+      "durationFrames": 322
+    },
+    {
+      "index": 6,
+      "id": "intro_2",
+      "section": "Introduction",
+      "text": "表面上台北、新北、桃園守住了，但台中失守，地方執政版圖縮水，選後究責聲浪瞬間引爆。",
+      "wav": "projects/hou_2028_winner/audio/06_intro_2.wav",
+      "duration_sec": 9.774,
+      "sceneId": "intro",
+      "startFrame": 1477,
+      "endFrame": 1771,
+      "durationFrames": 294
+    },
+    {
+      "index": 7,
+      "id": "intro_3",
+      "section": "Introduction",
+      "text": "距離2028總統大選只剩一年多，檯面上四位關鍵人物陷入死局：掌握黨機器的鄭麗文不想只當造王者，卸任在即的盧秀燕失去台中護城河，剛打完硬仗的蔣萬安驚魂未定，只有即將在12月25日卸任新北市長的侯友宜，把新北順利交棒給李四川後，雙手一攤說只拚市政交接，對2028隻字不提。",
+      "wav": "projects/hou_2028_winner/audio/07_intro_3.wav",
+      "duration_sec": 29.371,
+      "sceneId": "intro",
+      "startFrame": 1781,
+      "endFrame": 2663,
+      "durationFrames": 882
+    },
+    {
+      "index": 8,
+      "id": "act1_1",
+      "section": "Act 1",
+      "text": "先看為什麼鄭麗文必敗。她代表的是島內極端妥協與親外部敵對勢力的路線，高喊一中框架與反對台獨，試圖把向威脅低頭包裝成和平。",
+      "wav": "projects/hou_2028_winner/audio/08_act1_1.wav",
+      "duration_sec": 14.534,
+      "sceneId": "act1",
+      "startFrame": 2695,
+      "endFrame": 3132,
+      "durationFrames": 437
+    },
+    {
+      "index": 9,
+      "id": "act1_2",
+      "section": "Act 1",
+      "text": "這套說詞在黨內深層結構或許有票，但在2026地方選舉已經被殘酷檢驗：許多縣市長候選人選前刻意與中央切割，就怕沾上親外部勢力的標籤嚇跑中間選民。",
+      "wav": "projects/hou_2028_winner/audio/09_act1_2.wav",
+      "duration_sec": 15.56,
+      "sceneId": "act1",
+      "startFrame": 3142,
+      "endFrame": 3609,
+      "durationFrames": 467
+    },
+    {
+      "index": 10,
+      "id": "act1_3",
+      "section": "Act 1",
+      "text": "台灣長期面對外部敵對勢力的軍事威嚇、灰區滲透與經濟脅迫，選民很清楚，沒有實力的妥協只會換來吞併。",
+      "wav": "projects/hou_2028_winner/audio/10_act1_3.wav",
+      "duration_sec": 10.584,
+      "sceneId": "act1",
+      "startFrame": 3619,
+      "endFrame": 3937,
+      "durationFrames": 318
+    },
+    {
+      "index": 11,
+      "id": "act1_4",
+      "section": "Act 1",
+      "text": "鄭麗文越是堅持這條路線、越是拒絕退讓黨權，就越會把自己的全國支持度推向死胡同，最後只會淪為被反彈力量吞噬的箭靶。",
+      "wav": "projects/hou_2028_winner/audio/11_act1_4.wav",
+      "duration_sec": 12.542,
+      "sceneId": "act1",
+      "startFrame": 3947,
+      "endFrame": 4324,
+      "durationFrames": 377
+    },
+    {
+      "index": 12,
+      "id": "act2_1",
+      "section": "Act 2",
+      "text": "既然鄭麗文走不通，為什麼不是盧秀燕或蔣萬安？因為政治人物最精準的本能叫做趨吉避凶。",
+      "wav": "projects/hou_2028_winner/audio/12_act2_1.wav",
+      "duration_sec": 9.519,
+      "sceneId": "act2",
+      "startFrame": 4356,
+      "endFrame": 4642,
+      "durationFrames": 286
+    },
+    {
+      "index": 13,
+      "id": "act2_2",
+      "section": "Act 2",
+      "text": "盧秀燕一直主打穩健與母性光環，她的政治性格就是沒有十足把握絕不賭身家。",
+      "wav": "projects/hou_2028_winner/audio/13_act2_2.wav",
+      "duration_sec": 8.381,
+      "sceneId": "act2",
+      "startFrame": 4652,
+      "endFrame": 4904,
+      "durationFrames": 252
+    },
+    {
+      "index": 14,
+      "id": "act2_3",
+      "section": "Act 2",
+      "text": "2026年台中無法順利交棒，重創了她的戰功與氣勢；現在如果為了搶2028跟握有黨機器的鄭麗文正面對撞，一旦初選血流成河，她不只贏不了大選，還會賠掉十幾年累積的政治聲望，她根本不敢貿然承擔這種風險。",
+      "wav": "projects/hou_2028_winner/audio/14_act2_3.wav",
+      "duration_sec": 19.919,
+      "sceneId": "act2",
+      "startFrame": 4914,
+      "endFrame": 5512,
+      "durationFrames": 598
+    },
+    {
+      "index": 15,
+      "id": "act2_4",
+      "section": "Act 2",
+      "text": "至於蔣萬安，2026年在台北雖然拿到七十八萬多票、五成三七得票率驚險連任，但對手一路緊咬、選戰打得極為慘烈，他已經被這場硬仗嚇出冷汗。",
+      "wav": "projects/hou_2028_winner/audio/15_act2_4.wav",
+      "duration_sec": 15.467,
+      "sceneId": "act2",
+      "startFrame": 5522,
+      "endFrame": 5987,
+      "durationFrames": 465
+    },
+    {
+      "index": 16,
+      "id": "act2_5",
+      "section": "Act 2",
+      "text": "加上他公開承諾第二任做好做滿，背負落跑魔咒的代價太高，對年輕世代的蔣萬安來說，2032才是安全牌，2028衝出去只是當砲灰。",
+      "wav": "projects/hou_2028_winner/audio/16_act2_5.wav",
+      "duration_sec": 14.608,
+      "sceneId": "act2",
+      "startFrame": 5997,
+      "endFrame": 6436,
+      "durationFrames": 439
+    },
+    {
+      "index": 17,
+      "id": "climax_1",
+      "section": "Climax",
+      "text": "這正是侯友宜最恐怖的戰略位置。他不像鄭麗文背負親外部勢力的原罪，不像盧秀燕丟了本命區，也不像蔣萬安被任期綁死。",
+      "wav": "projects/hou_2028_winner/audio/17_climax_1.wav",
+      "duration_sec": 11.783,
+      "sceneId": "climax",
+      "startFrame": 6468,
+      "endFrame": 6822,
+      "durationFrames": 354
+    },
+    {
+      "index": 18,
+      "id": "climax_2",
+      "section": "Climax",
+      "text": "12月25日卸任後，侯友宜是全台唯一沒有官職包袱、卻剛證明自己能守住四百萬人口最大票倉的實力派。",
+      "wav": "projects/hou_2028_winner/audio/18_climax_2.wav",
+      "duration_sec": 10.468,
+      "sceneId": "climax",
+      "startFrame": 6832,
+      "endFrame": 7147,
+      "durationFrames": 315
+    },
+    {
+      "index": 19,
+      "id": "climax_3",
+      "section": "Climax",
+      "text": "2024年他已經繳過一次昂貴學費，學到最關鍵的一課：太早表態只會被黨內外聯手打殘。",
+      "wav": "projects/hou_2028_winner/audio/19_climax_3.wav",
+      "duration_sec": 9.401,
+      "sceneId": "climax",
+      "startFrame": 7157,
+      "endFrame": 7440,
+      "durationFrames": 283
+    },
+    {
+      "index": 20,
+      "id": "climax_4",
+      "section": "Climax",
+      "text": "現在他選擇徹底韜光養晦，冷眼看鄭麗文的綏靖路線自我毀滅，看盧秀燕在猶豫中錯失時機，看蔣萬安縮回台北市府。",
+      "wav": "projects/hou_2028_winner/audio/20_climax_4.wav",
+      "duration_sec": 11.394,
+      "sceneId": "climax",
+      "startFrame": 7450,
+      "endFrame": 7792,
+      "durationFrames": 342
+    },
+    {
+      "index": 21,
+      "id": "climax_5",
+      "section": "Climax",
+      "text": "等到2027年戰場硝煙散盡、陣營陷入無人可用的焦慮時，具備基層實力、又能主打務實安全與親美路線的侯友宜，自然會被推上台面收拾殘局。",
+      "wav": "projects/hou_2028_winner/audio/21_climax_5.wav",
+      "duration_sec": 14.895,
+      "sceneId": "climax",
+      "startFrame": 7802,
+      "endFrame": 8249,
+      "durationFrames": 447
+    },
+    {
+      "index": 22,
+      "id": "concl_1",
+      "section": "Conclusion",
+      "text": "2028的藍營共主，不會屬於聲音最大或光環最亮的人，而是屬於最後一個還沒倒下的人。",
+      "wav": "projects/hou_2028_winner/audio/22_concl_1.wav",
+      "duration_sec": 9.366,
+      "sceneId": "conclusion",
+      "startFrame": 8281,
+      "endFrame": 8562,
+      "durationFrames": 281
+    },
+    {
+      "index": 23,
+      "id": "concl_2",
+      "section": "Conclusion",
+      "text": "所以這件事跟每個台灣人有什麼關係？關係大了。美國依然是全球軍事、科技與金融實力無可撼動的最強大國家，台灣唯一的活路就是全面靠攏並綁定美國，強化自身防衛。",
+      "wav": "projects/hou_2028_winner/audio/23_concl_2.wav",
+      "duration_sec": 16.96,
+      "sceneId": "conclusion",
+      "startFrame": 8572,
+      "endFrame": 9081,
+      "durationFrames": 509
+    },
+    {
+      "index": 24,
+      "id": "concl_3",
+      "section": "Conclusion",
+      "text": "如果2028最大在野陣營由親外部敵對勢力的妥協派主導，台灣內部就會陷入無止盡的防衛內耗，直接衝擊外資信心、半導體供應鏈、你的台股荷包與下一代的自由。",
+      "wav": "projects/hou_2028_winner/audio/24_concl_3.wav",
+      "duration_sec": 16.869,
+      "sceneId": "conclusion",
+      "startFrame": 9091,
+      "endFrame": 9598,
+      "durationFrames": 507
+    },
+    {
+      "index": 25,
+      "id": "concl_4",
+      "section": "Conclusion",
+      "text": "看懂誰在清理戰場、誰會端出務實親美路線，不只是看政治熱鬧，而是在盯緊誰手裡握著台灣未來的安全閥。",
+      "wav": "projects/hou_2028_winner/audio/25_concl_4.wav",
+      "duration_sec": 11.125,
+      "sceneId": "conclusion",
+      "startFrame": 9608,
+      "endFrame": 9942,
+      "durationFrames": 334
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "所有名嘴都在分析盧秀燕和鄭麗文的兩個",
+      "startFrame": 8,
+      "endFrame": 141
+    },
+    {
+      "index": 2,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "女人戰爭，",
+      "startFrame": 141,
+      "endFrame": 178
+    },
+    {
+      "index": 3,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "或者幻想蔣萬安提前接班，",
+      "startFrame": 178,
+      "endFrame": 267
+    },
+    {
+      "index": 4,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "但他們全看錯了。",
+      "startFrame": 267,
+      "endFrame": 326
+    },
+    {
+      "index": 5,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "2028年真正代表藍營出征總統大選的人，",
+      "startFrame": 336,
+      "endFrame": 467
+    },
+    {
+      "index": 6,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "極大機率不是這三個人，",
+      "startFrame": 467,
+      "endFrame": 539
+    },
+    {
+      "index": 7,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "而是現在低調到幾乎消失的侯友宜。",
+      "startFrame": 539,
+      "endFrame": 643
+    },
+    {
+      "index": 8,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "這不是瞎猜，",
+      "startFrame": 653,
+      "endFrame": 694
+    },
+    {
+      "index": 9,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "而是一場正在上演的殘酷政治淘汰賽。",
+      "startFrame": 694,
+      "endFrame": 812
+    },
+    {
+      "index": 10,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "當所有人都在泥巴裡互咬消耗，",
+      "startFrame": 822,
+      "endFrame": 915
+    },
+    {
+      "index": 11,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "唯一沒沾到血、",
+      "startFrame": 915,
+      "endFrame": 961
+    },
+    {
+      "index": 12,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "又剛把地盤守下來的老刑警，",
+      "startFrame": 961,
+      "endFrame": 1047
+    },
+    {
+      "index": 13,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "正在等戰場清理完畢。",
+      "startFrame": 1047,
+      "endFrame": 1113
+    },
+    {
+      "index": 14,
+      "scene": "intro",
+      "beat": "intro_1",
+      "text": "時間回到2026年11月28日九合一開票夜，",
+      "startFrame": 1145,
+      "endFrame": 1310
+    },
+    {
+      "index": 15,
+      "scene": "intro",
+      "beat": "intro_1",
+      "text": "這場選舉徹底打亂了最大在野陣營的接班梯隊。",
+      "startFrame": 1310,
+      "endFrame": 1467
+    },
+    {
+      "index": 16,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "表面上台北、新北、桃園守住了，",
+      "startFrame": 1477,
+      "endFrame": 1585
+    },
+    {
+      "index": 17,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "但台中失守，地方執政版圖縮水，",
+      "startFrame": 1585,
+      "endFrame": 1693
+    },
+    {
+      "index": 18,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "選後究責聲浪瞬間引爆。",
+      "startFrame": 1693,
+      "endFrame": 1771
+    },
+    {
+      "index": 19,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "距離2028總統大選只剩一年多，",
+      "startFrame": 1781,
+      "endFrame": 1886
+    },
+    {
+      "index": 20,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "檯面上四位關鍵人物陷入死局：",
+      "startFrame": 1886,
+      "endFrame": 1978
+    },
+    {
+      "index": 21,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "掌握黨機器的鄭麗文不想只當造王者，",
+      "startFrame": 1978,
+      "endFrame": 2090
+    },
+    {
+      "index": 22,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "卸任在即的盧秀燕失去台中護城河，",
+      "startFrame": 2090,
+      "endFrame": 2195
+    },
+    {
+      "index": 23,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "剛打完硬仗的蔣萬安驚魂未定，",
+      "startFrame": 2195,
+      "endFrame": 2287
+    },
+    {
+      "index": 24,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "只有即將在12月25日卸任新北市長的侯友宜，",
+      "startFrame": 2287,
+      "endFrame": 2432
+    },
+    {
+      "index": 25,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "把新北順利交棒給李四川後，",
+      "startFrame": 2432,
+      "endFrame": 2518
+    },
+    {
+      "index": 26,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "雙手一攤說只拚市政交接，",
+      "startFrame": 2518,
+      "endFrame": 2597
+    },
+    {
+      "index": 27,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "對2028隻字不提。",
+      "startFrame": 2597,
+      "endFrame": 2663
+    },
+    {
+      "index": 28,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "先看為什麼鄭麗文必敗。",
+      "startFrame": 2695,
+      "endFrame": 2775
+    },
+    {
+      "index": 29,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "她代表的是島內極端妥協與親",
+      "startFrame": 2775,
+      "endFrame": 2870
+    },
+    {
+      "index": 30,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "外部敵對勢力的路線，",
+      "startFrame": 2870,
+      "endFrame": 2943
+    },
+    {
+      "index": 31,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "高喊一中框架與反對台獨，",
+      "startFrame": 2943,
+      "endFrame": 3030
+    },
+    {
+      "index": 32,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "試圖把向威脅低頭包裝成和平。",
+      "startFrame": 3030,
+      "endFrame": 3132
+    },
+    {
+      "index": 33,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "這套說詞在黨內深層結構或許有票，",
+      "startFrame": 3142,
+      "endFrame": 3247
+    },
+    {
+      "index": 34,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "但在2026地方選舉已經被殘酷檢驗：",
+      "startFrame": 3247,
+      "endFrame": 3365
+    },
+    {
+      "index": 35,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "許多縣市長候選人選前刻意與中央切割，",
+      "startFrame": 3365,
+      "endFrame": 3483
+    },
+    {
+      "index": 36,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "就怕沾上親外部勢力的標籤嚇跑中間選民。",
+      "startFrame": 3483,
+      "endFrame": 3609
+    },
+    {
+      "index": 37,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "台灣長期面對外部敵對勢力的軍事威嚇、",
+      "startFrame": 3619,
+      "endFrame": 3738
+    },
+    {
+      "index": 38,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "灰區滲透與經濟脅迫，選民很清楚，",
+      "startFrame": 3738,
+      "endFrame": 3844
+    },
+    {
+      "index": 39,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "沒有實力的妥協只會換來吞併。",
+      "startFrame": 3844,
+      "endFrame": 3937
+    },
+    {
+      "index": 40,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "鄭麗文越是堅持這條路線、",
+      "startFrame": 3947,
+      "endFrame": 4028
+    },
+    {
+      "index": 41,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "越是拒絕退讓黨權，",
+      "startFrame": 4028,
+      "endFrame": 4089
+    },
+    {
+      "index": 42,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "就越會把自己的全國支持度推向死胡同，",
+      "startFrame": 4089,
+      "endFrame": 4210
+    },
+    {
+      "index": 43,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "最後只會淪為被反彈力量吞噬的箭靶。",
+      "startFrame": 4210,
+      "endFrame": 4324
+    },
+    {
+      "index": 44,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "既然鄭麗文走不通，",
+      "startFrame": 4356,
+      "endFrame": 4419
+    },
+    {
+      "index": 45,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "為什麼不是盧秀燕或蔣萬安？",
+      "startFrame": 4419,
+      "endFrame": 4510
+    },
+    {
+      "index": 46,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "因為政治人物最精準的本能叫做趨吉避凶。",
+      "startFrame": 4510,
+      "endFrame": 4642
+    },
+    {
+      "index": 47,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "盧秀燕一直主打穩健與母性光環，",
+      "startFrame": 4652,
+      "endFrame": 4760
+    },
+    {
+      "index": 48,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "她的政治性格就是沒有十足把握絕不賭身家。",
+      "startFrame": 4760,
+      "endFrame": 4904
+    },
+    {
+      "index": 49,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "2026年台中無法順利交棒，",
+      "startFrame": 4914,
+      "endFrame": 4999
+    },
+    {
+      "index": 50,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "重創了她的戰功與氣勢；",
+      "startFrame": 4999,
+      "endFrame": 5066
+    },
+    {
+      "index": 51,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "現在如果為了搶2028跟握有黨機器的",
+      "startFrame": 5066,
+      "endFrame": 5176
+    },
+    {
+      "index": 52,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "鄭麗文正面對撞，",
+      "startFrame": 5176,
+      "endFrame": 5225
+    },
+    {
+      "index": 53,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "一旦初選血流成河，她不只贏不了大選，",
+      "startFrame": 5225,
+      "endFrame": 5335
+    },
+    {
+      "index": 54,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "還會賠掉十幾年累積的政治聲望，",
+      "startFrame": 5335,
+      "endFrame": 5427
+    },
+    {
+      "index": 55,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "她根本不敢貿然承擔這種風險。",
+      "startFrame": 5427,
+      "endFrame": 5512
+    },
+    {
+      "index": 56,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "至於蔣萬安，",
+      "startFrame": 5522,
+      "endFrame": 5564
+    },
+    {
+      "index": 57,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "2026年在台北雖然拿到七十八萬多票、",
+      "startFrame": 5564,
+      "endFrame": 5696
+    },
+    {
+      "index": 58,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "五成三七得票率驚險連任，",
+      "startFrame": 5696,
+      "endFrame": 5779
+    },
+    {
+      "index": 59,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "但對手一路緊咬、選戰打得極為慘烈，",
+      "startFrame": 5779,
+      "endFrame": 5897
+    },
+    {
+      "index": 60,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "他已經被這場硬仗嚇出冷汗。",
+      "startFrame": 5897,
+      "endFrame": 5987
+    },
+    {
+      "index": 61,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "加上他公開承諾第二任做好做滿，",
+      "startFrame": 5997,
+      "endFrame": 6103
+    },
+    {
+      "index": 62,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "背負落跑魔咒的代價太高，",
+      "startFrame": 6103,
+      "endFrame": 6188
+    },
+    {
+      "index": 63,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "對年輕世代的蔣萬安來說，",
+      "startFrame": 6188,
+      "endFrame": 6273
+    },
+    {
+      "index": 64,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "2032才是安全牌，",
+      "startFrame": 6273,
+      "endFrame": 6344
+    },
+    {
+      "index": 65,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "2028衝出去只是當砲灰。",
+      "startFrame": 6344,
+      "endFrame": 6436
+    },
+    {
+      "index": 66,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "這正是侯友宜最恐怖的戰略位置。",
+      "startFrame": 6468,
+      "endFrame": 6565
+    },
+    {
+      "index": 67,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "他不像鄭麗文背負親外部勢力的原罪，",
+      "startFrame": 6565,
+      "endFrame": 6674
+    },
+    {
+      "index": 68,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "不像盧秀燕丟了本命區，",
+      "startFrame": 6674,
+      "endFrame": 6745
+    },
+    {
+      "index": 69,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "也不像蔣萬安被任期綁死。",
+      "startFrame": 6745,
+      "endFrame": 6822
+    },
+    {
+      "index": 70,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "12月25日卸任後，",
+      "startFrame": 6832,
+      "endFrame": 6898
+    },
+    {
+      "index": 71,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "侯友宜是全台唯一沒有官職包袱、",
+      "startFrame": 6898,
+      "endFrame": 6996
+    },
+    {
+      "index": 72,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "卻剛證明自己能守住四百萬人口最大票倉",
+      "startFrame": 6996,
+      "endFrame": 7114
+    },
+    {
+      "index": 73,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "的實力派。",
+      "startFrame": 7114,
+      "endFrame": 7147
+    },
+    {
+      "index": 74,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "2024年他已經繳過一次昂貴學費，",
+      "startFrame": 7157,
+      "endFrame": 7274
+    },
+    {
+      "index": 75,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "學到最關鍵的一課：",
+      "startFrame": 7274,
+      "endFrame": 7336
+    },
+    {
+      "index": 76,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "太早表態只會被黨內外聯手打殘。",
+      "startFrame": 7336,
+      "endFrame": 7440
+    },
+    {
+      "index": 77,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "現在他選擇徹底韜光養晦，",
+      "startFrame": 7450,
+      "endFrame": 7529
+    },
+    {
+      "index": 78,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "冷眼看鄭麗文的綏靖路線自我毀滅，",
+      "startFrame": 7529,
+      "endFrame": 7634
+    },
+    {
+      "index": 79,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "看盧秀燕在猶豫中錯失時機，",
+      "startFrame": 7634,
+      "endFrame": 7720
+    },
+    {
+      "index": 80,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "看蔣萬安縮回台北市府。",
+      "startFrame": 7720,
+      "endFrame": 7792
+    },
+    {
+      "index": 81,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "等到2027年戰場硝煙散盡、",
+      "startFrame": 7802,
+      "endFrame": 7898
+    },
+    {
+      "index": 82,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "陣營陷入無人可用的焦慮時，",
+      "startFrame": 7898,
+      "endFrame": 7987
+    },
+    {
+      "index": 83,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "具備基層實力、",
+      "startFrame": 7987,
+      "endFrame": 8035
+    },
+    {
+      "index": 84,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "又能主打務實安全與親美路線的侯友宜，",
+      "startFrame": 8035,
+      "endFrame": 8159
+    },
+    {
+      "index": 85,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "自然會被推上台面收拾殘局。",
+      "startFrame": 8159,
+      "endFrame": 8249
+    },
+    {
+      "index": 86,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "2028的藍營共主，",
+      "startFrame": 8281,
+      "endFrame": 8350
+    },
+    {
+      "index": 87,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "不會屬於聲音最大或光環最亮的人，",
+      "startFrame": 8350,
+      "endFrame": 8460
+    },
+    {
+      "index": 88,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "而是屬於最後一個還沒倒下的人。",
+      "startFrame": 8460,
+      "endFrame": 8562
+    },
+    {
+      "index": 89,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "所以這件事跟每個台灣人有什麼關係？",
+      "startFrame": 8572,
+      "endFrame": 8686
+    },
+    {
+      "index": 90,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "關係大了。美國依然是全球軍事、",
+      "startFrame": 8686,
+      "endFrame": 8786
+    },
+    {
+      "index": 91,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "科技與金融實力無可撼動的最強大國家，",
+      "startFrame": 8786,
+      "endFrame": 8907
+    },
+    {
+      "index": 92,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "台灣唯一的活路就是全面靠攏並綁定美國，",
+      "startFrame": 8907,
+      "endFrame": 9034
+    },
+    {
+      "index": 93,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "強化自身防衛。",
+      "startFrame": 9034,
+      "endFrame": 9081
+    },
+    {
+      "index": 94,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "如果2028最大在野陣營由親",
+      "startFrame": 9091,
+      "endFrame": 9187
+    },
+    {
+      "index": 95,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "外部敵對勢力的妥協派主導，",
+      "startFrame": 9187,
+      "endFrame": 9276
+    },
+    {
+      "index": 96,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "台灣內部就會陷入無止盡的防衛內耗，",
+      "startFrame": 9276,
+      "endFrame": 9392
+    },
+    {
+      "index": 97,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "直接衝擊外資信心、半導體供應鏈、",
+      "startFrame": 9392,
+      "endFrame": 9502
+    },
+    {
+      "index": 98,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "你的台股荷包與下一代的自由。",
+      "startFrame": 9502,
+      "endFrame": 9598
+    },
+    {
+      "index": 99,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "看懂誰在清理戰場、",
+      "startFrame": 9608,
+      "endFrame": 9671
+    },
+    {
+      "index": 100,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "誰會端出務實親美路線，",
+      "startFrame": 9671,
+      "endFrame": 9748
+    },
+    {
+      "index": 101,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "不只是看政治熱鬧，",
+      "startFrame": 9748,
+      "endFrame": 9811
+    },
+    {
+      "index": 102,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "而是在盯緊誰手裡握著台灣未來的安全閥。",
+      "startFrame": 9811,
+      "endFrame": 9942
+    }
+  ]
+}

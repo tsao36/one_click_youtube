@@ -1267,6 +1267,9 @@
         currentCreatorProjectMode = 'documentary';
       }
         if (name === 'characters') loadCharactersLibrary();
+      if (name === 'storage' && typeof window.initStorageManager === 'function') {
+        window.initStorageManager();
+      }
       if (name === 'settings') { loadApiKeys(); if (typeof checkYouTubeStatus === 'function') checkYouTubeStatus(); }
       if (name === 'logs') refreshLogs();
       if (name === 'preview') {
@@ -2265,10 +2268,12 @@
       }
     }
 
+    window.loadProjectsList = loadProjectsList;
     function onSwitchProject(pId) {
       if (!pId) return;
       selectProject(pId);
     }
+    window.selectProject = selectProject;
 
     async function deleteCurrentProject(targetId) {
       const pId = targetId || currentProjectId;

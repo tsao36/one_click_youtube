@@ -67,6 +67,7 @@ from api_routes.remotion import router as remotion_router
 from api_routes.remotion_console import router as remotion_console_router
 from api_routes.remotion_projects import router as remotion_projects_router
 from api_routes.rendering import router as rendering_router
+from api_routes.storage import router as storage_router
 from api_routes.system import router as system_router
 from core.youtube_uploader import (
     get_youtube_status,
@@ -106,6 +107,7 @@ app.include_router(remotion_console_router)
 app.include_router(antigravity_router)
 app.include_router(remotion_projects_router)
 app.include_router(rendering_router)
+app.include_router(storage_router)
 app.include_router(video_summary_router)
 
 
@@ -7694,6 +7696,10 @@ if UI_DIR.exists():
     @app.get("/remotion_console.js")
     def serve_remotion_console_js():
         return _no_cache_ui_file("remotion_console.js", "application/javascript")
+
+    @app.get("/storage_manager.js")
+    def serve_storage_manager_js():
+        return _no_cache_ui_file("storage_manager.js", "application/javascript")
 
     @app.get("/styles.css")
     def serve_styles_css():

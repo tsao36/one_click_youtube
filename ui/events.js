@@ -31,6 +31,7 @@
     "static_025": function(event) { switchTab('characters') },
     "static_026": function(event) { switchTab('settings') },
     "static_027": function(event) { switchTab('logs') },
+    "open_storage_manager": function(event) { switchTab('storage') },
     "cz_preset_top": function(event) { applyCoordinateZeroRemotionPreset() },
     "cz_preset_btn": function(event) { applyCoordinateZeroRemotionPreset() },
     "finance_preset_top": function(event) { applyFinanceMarketRemotionPreset() },

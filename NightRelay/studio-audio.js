@@ -193,7 +193,7 @@ export class StudioAudio {
     source.onended = () => this.live.delete(note);
     source.start();
   }
-  update(p, azimuth) {
+  update(p, azimuth, speaking = false) {
     if (p.paused || p.state === "switch" || p.state === "rest") {
       if (this.last) this.stop();
       return;
@@ -203,6 +203,7 @@ export class StudioAudio {
     const pace = p.speed * p.rate;
     const pan = Math.cos(azimuth) * 0.28;
     const voice = (side, inhale = false, release = false) => {
+      if (speaking) return;
       const id = p.swapped ? 1 - side : side;
       if (Number(this.controls[id].value) === 0) return;
       if (this.ctx.currentTime < this.ready[id] && !release) return;

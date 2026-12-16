@@ -97,6 +97,11 @@ import {
 } from "./taiwan-gnss/TaiwanGnssVideo";
 import { TaiwanGnssThumbnail } from "./taiwan-gnss/TaiwanGnssThumbnail";
 import {
+  Hou2028Video,
+  HOU_2028_TOTAL_FRAMES,
+} from "./hou-2028/Hou2028Video";
+import { Hou2028Thumbnail } from "./hou-2028/Hou2028Thumbnail";
+import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
 } from "./data-journalism/DataJournalismVideo";
@@ -126,6 +131,19 @@ export const RemotionRoot: React.FC = () => {
       <Still
         id="TaiwanGnssThumbnail"
         component={TaiwanGnssThumbnail}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="Hou2028Video"
+        component={Hou2028Video}
+        durationInFrames={HOU_2028_TOTAL_FRAMES}
+        defaultProps={{ hasPresenterVideo: true }}
+        {...videoDimensions}
+      />
+      <Still
+        id="Hou2028Thumbnail"
+        component={Hou2028Thumbnail}
         width={1280}
         height={720}
       />

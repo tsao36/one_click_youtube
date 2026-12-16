@@ -135,6 +135,7 @@
       <details class="nav-group" open>
         <summary class="nav-group-title">System</summary>
         <div class="nav-group-items">
+          <button type="button" class="nav-tab" data-tab="storage" data-ui-click="open_storage_manager">Storage Manager</button>
           <button type="button" class="nav-tab" data-tab="settings" data-ui-click="static_026">Settings</button>
           <button type="button" class="nav-tab" data-tab="logs" data-ui-click="static_027">Logs</button>
         </div>
@@ -3053,6 +3054,143 @@
     </div>
   </div>
 
+  <!-- TAB: STORAGE MANAGER -->
+  <div id="tab-storage" class="tab-content">
+    <div class="card sm-header-card">
+      <div class="sm-header-row">
+        <div>
+          <div class="card-title" style="margin-bottom: 4px;">💾 Video Storage Manager</div>
+          <div style="font-size: 12.5px; color: var(--text-muted);">
+            Click any created video to preview it, permanently delete it, or move it to <code id="sm-subtitle-dest">D:\youtube channel video</code> to free local disk space.
+          </div>
+        </div>
+        <div class="sm-header-actions">
+          <button type="button" class="btn-sec" id="sm-btn-open-projects">📂 Projects Folder</button>
+          <button type="button" class="btn-primary" id="sm-btn-refresh">↻ Refresh</button>
+        </div>
+      </div>
+
+      <div class="sm-summary-grid">
+        <div class="sm-summary-card">
+          <div class="sm-summary-head">
+            <span class="sm-summary-title">🖥️ Local Workspace (<span id="sm-local-drive-label">C:</span>)</span>
+            <span class="badge badge-ok" id="sm-local-count-badge">0 videos · 0 MB</span>
+          </div>
+          <div class="sm-progress-track">
+            <div class="sm-progress-fill sm-progress-local" id="sm-local-bar" style="width: 0%;"></div>
+          </div>
+          <div class="sm-summary-foot" id="sm-local-disk-text">Scanning local disk...</div>
+        </div>
+
+        <div class="sm-summary-card">
+          <div class="sm-summary-head">
+            <span class="sm-summary-title">🗄️ Archive Destination (<span id="sm-ext-drive-label">D:</span>)</span>
+            <span class="badge" id="sm-ext-status-badge">Checking...</span>
+          </div>
+          <div class="sm-dest-input-row">
+            <input type="text" id="sm-dest-dir" value="D:\youtube channel video" placeholder="D:\youtube channel video" aria-label="Archive destination folder" />
+            <button type="button" class="btn-sec" id="sm-btn-apply-dest">Apply</button>
+            <button type="button" class="btn-sec" id="sm-btn-open-dest" title="Open destination folder in Explorer">📂 Open</button>
+          </div>
+          <div class="sm-progress-track" style="margin-top: 8px;">
+            <div class="sm-progress-fill sm-progress-ext" id="sm-ext-bar" style="width: 0%;"></div>
+          </div>
+          <div class="sm-summary-foot" id="sm-ext-disk-text">Checking destination disk...</div>
+        </div>
+      </div>
+
+      <div id="sm-status-banner" class="sm-status-banner" style="display: none;" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card sm-toolbar-card">
+      <div class="sm-toolbar-top">
+        <div class="sm-location-tabs" role="tablist" aria-label="Storage location filter">
+          <button type="button" class="sm-loc-tab active" data-location="local" role="tab" aria-selected="true">Local Videos (C:)</button>
+          <button type="button" class="sm-loc-tab" data-location="external" role="tab" aria-selected="false">D: Archive</button>
+          <button type="button" class="sm-loc-tab" data-location="all" role="tab" aria-selected="false">All Videos</button>
+        </div>
+
+        <div class="sm-filter-controls">
+          <select id="sm-source-filter" aria-label="Filter by video source">
+            <option value="all">All Sources</option>
+            <option value="project_final">Project Finals</option>
+            <option value="project_video">Project Videos / Cuts</option>
+            <option value="remotion_out">Remotion Renders</option>
+            <option value="external_archive">D: Archive</option>
+          </select>
+          <input type="search" id="sm-search-input" placeholder="Search title, filename, project ID..." aria-label="Search created videos" />
+          <select id="sm-sort-select" aria-label="Sort videos">
+            <option value="newest">Newest First</option>
+            <option value="largest">Largest First</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+          <label id="sm-subfolders-wrap" class="sm-checkbox-inline" style="display: none;">
+            <input type="checkbox" id="sm-include-subfolders" />
+            <span>Include D: subfolders</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="sm-batch-bar">
+        <label class="sm-checkbox-inline">
+          <input type="checkbox" id="sm-select-all" />
+          <span>Select All Visible</span>
+        </label>
+        <span id="sm-selected-summary" class="sm-selected-summary">0 selected (0 MB)</span>
+        <div class="sm-batch-actions">
+          <button type="button" class="btn-primary" id="sm-btn-batch-move" disabled>📦 Move Selected to D:\youtube channel video</button>
+          <button type="button" class="btn-sec btn-danger" id="sm-btn-batch-delete" disabled>🗑️ Delete Selected</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sm-workspace-grid">
+      <div class="card sm-list-panel">
+        <div class="sm-panel-head">
+          <span>Created Videos (<span id="sm-visible-count">0</span>)</span>
+          <span class="sm-panel-hint">Click a row to preview &amp; manage</span>
+        </div>
+        <div id="sm-video-list" class="sm-video-list">
+          <div class="sm-empty-state">Loading created videos...</div>
+        </div>
+      </div>
+
+      <div class="card sm-inspector-panel">
+        <div class="sm-panel-head">
+          <span>Video Preview &amp; Actions</span>
+        </div>
+        <div id="sm-inspector-empty" class="sm-empty-state">
+          <div style="font-size: 32px; margin-bottom: 8px;">🎬</div>
+          <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 4px;">Select a Video</div>
+          <div>Click any video on the left to play a preview, inspect file location, move it to <code>D:\youtube channel video</code>, or delete it.</div>
+        </div>
+        <div id="sm-inspector-content" style="display: none;">
+          <div class="sm-video-frame">
+            <video id="sm-preview-player" controls preload="metadata"></video>
+          </div>
+          <div class="sm-inspector-meta">
+            <div class="sm-inspector-title" id="sm-insp-title"></div>
+            <div class="sm-inspector-badges" id="sm-insp-badges"></div>
+            <dl class="sm-meta-list">
+              <dt>Filename</dt><dd id="sm-insp-filename"></dd>
+              <dt>Size</dt><dd id="sm-insp-size"></dd>
+              <dt>Modified</dt><dd id="sm-insp-modified"></dd>
+              <dt>Source</dt><dd id="sm-insp-source"></dd>
+              <dt>Project ID</dt><dd id="sm-insp-project"></dd>
+              <dt>Full Path</dt><dd id="sm-insp-path" class="sm-path-cell"></dd>
+            </dl>
+          </div>
+          <div class="sm-inspector-actions">
+            <button type="button" class="btn-primary" id="sm-btn-move-single">📦 Move to D:\youtube channel video</button>
+            <button type="button" class="btn-sec btn-danger" id="sm-btn-delete-single">🗑️ Delete Video</button>
+            <button type="button" class="btn-sec" id="sm-btn-open-folder">📂 Show in Explorer</button>
+            <button type="button" class="btn-sec" id="sm-btn-open-player" style="display: none;">▶ Open in Player</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TAB: SETTINGS -->
   <div id="tab-settings" class="tab-content">
     <div class="card">
@@ -5761,6 +5899,7 @@
   <script src="/events.js?v=20261214_remove_scene_overlay_v1"></script>
   <script src="/app.js?v=20261214_remove_scene_overlay_v1"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
+  <script src="/storage_manager.js?v=20261216_storage_v1"></script>
 
   <!-- Formula Manager Modal -->
   <div id="formula-manager-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
@@ -6070,6 +6209,27 @@
         <button type="button" class="btn-primary" id="btn-ok-topic-blank" onclick="closeTopicBlankWarningModal()" style="padding:9px 24px; font-size:13.5px; font-weight:800; background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color:#000; box-shadow:0 0 16px rgba(245, 158, 11, 0.4); border:none; cursor:pointer; letter-spacing:0.02em;">
           ✍️ 前往填寫主題 (Enter Topic)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORAGE MANAGER CONFIRMATION MODAL -->
+  <div id="sm-confirm-modal" class="sm-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="sm-confirm-title">
+    <div class="sm-modal-card">
+      <div class="sm-modal-head">
+        <div>
+          <h3 id="sm-confirm-title" style="margin: 0; font-size: 16px; color: #f8fafc;">Confirm Action</h3>
+          <div id="sm-confirm-subtitle" style="font-size: 12px; color: #94a3b8; margin-top: 2px;"></div>
+        </div>
+        <button type="button" class="btn-sec" id="sm-confirm-close" aria-label="Close confirmation dialog">✕</button>
+      </div>
+      <div class="sm-modal-body">
+        <div id="sm-confirm-banner" class="sm-confirm-banner"></div>
+        <div id="sm-confirm-file-list" class="sm-confirm-file-list"></div>
+      </div>
+      <div class="sm-modal-foot">
+        <button type="button" class="btn-sec" id="sm-confirm-cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="sm-confirm-submit">Confirm</button>
       </div>
     </div>
   </div>
