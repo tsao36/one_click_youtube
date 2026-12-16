@@ -6125,6 +6125,180 @@
       "is_voiceover_ready": true,
       "is_distracting": false,
       "url": "/api/music/audio/chill/Taipei Morning.wav"
+    },
+    {
+      "id": "mysterious/National_Mystery.wav",
+      "name": "National Mystery",
+      "title": "National Mystery",
+      "style": "mysterious",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "mysterious",
+      "category_label": "Mysterious",
+      "filename": "mysterious/National_Mystery.wav",
+      "basename": "National_Mystery.wav",
+      "size_mb": 28.58,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "National Mystery soundscape for documentary focus.",
+      "description": "National Mystery background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "mysterious",
+        "explanation",
+        "national_mystery"
+      ],
+      "url": "/api/music/audio/mysterious/National_Mystery.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'National Mystery' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "mysterious/National_Mystery__1.wav",
+      "name": "National Mystery  1",
+      "title": "National Mystery  1",
+      "style": "mysterious",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "mysterious",
+      "category_label": "Mysterious",
+      "filename": "mysterious/National_Mystery__1.wav",
+      "basename": "National_Mystery__1.wav",
+      "size_mb": 28.26,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "National Mystery  1 soundscape for documentary focus.",
+      "description": "National Mystery  1 background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "mysterious",
+        "explanation",
+        "national_mystery__1"
+      ],
+      "url": "/api/music/audio/mysterious/National_Mystery__1.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'National Mystery  1' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "mysterious/National_Mystery__2.wav",
+      "name": "National Mystery  2",
+      "title": "National Mystery  2",
+      "style": "mysterious",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "mysterious",
+      "category_label": "Mysterious",
+      "filename": "mysterious/National_Mystery__2.wav",
+      "basename": "National_Mystery__2.wav",
+      "size_mb": 28.21,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "National Mystery  2 soundscape for documentary focus.",
+      "description": "National Mystery  2 background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "mysterious",
+        "explanation",
+        "national_mystery__2"
+      ],
+      "url": "/api/music/audio/mysterious/National_Mystery__2.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'National Mystery  2' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
     }
   ]
 }

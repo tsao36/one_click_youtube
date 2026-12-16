@@ -1,0 +1,21 @@
+{
+  "name": "nightrelay",
+  "version": "1.0.0",
+  "description": "Offline WebGL stealth game",
+  "scripts": {
+    "test": "node build.cjs && node test.cjs && node route-test.cjs && node motion-test.cjs && node audio-test.cjs",
+    "build": "node build.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "three": "^0.179.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  },
+  "private": true
+}

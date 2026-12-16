@@ -108,6 +108,7 @@
         <summary class="nav-group-title">Create</summary>
         <div class="nav-group-items">
           <button type="button" class="nav-tab active" aria-current="page" data-tab="creator" data-ui-click="static_017">Documentary Creator</button>
+          <button type="button" class="nav-tab" data-tab="agdoc" onclick="switchTab('agdoc')">Documentary Creator via Antigravity</button>
           <button type="button" class="nav-tab" data-tab="drama" data-ui-click="static_018">Short Drama Studio</button>
           <button type="button" class="nav-tab" data-tab="remotion" data-ui-click="static_299">Remotion Video</button>
         </div>
@@ -625,6 +626,232 @@
     </div>
   </div>
 
+  <!-- TAB: DOCUMENTARY CREATOR VIA ANTIGRAVITY (DEDICATED ROUTE & WORKSPACE) -->
+  <div id="tab-agdoc" class="tab-content">
+    <div class="card" style="border: 1.5px solid rgba(139, 92, 246, 0.55); box-shadow: 0 8px 32px rgba(99, 102, 241, 0.14);">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(139,92,246,0.28); padding-bottom:14px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:24px;">🌌</span>
+          <div>
+            <div style="font-size:18px; font-weight:800; color:#e0e7ff;">Documentary Creator via Antigravity</div>
+            <div style="font-size:12px; color:#a5b4fc; margin-top:2px;">獨立 Antigravity 專題製作工作台 · 貼上腳本、選擇旁白、講者、背景音樂與視覺路線後自動送交 Antigravity 執行</div>
+          </div>
+        </div>
+        <span id="agdoc-connection-badge" class="badge" style="background:rgba(99,102,241,0.18); color:#c7d2fe; border:1px solid rgba(139,92,246,0.45); font-size:12px;">⏳ 檢查 Antigravity 連線中...</span>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; padding:8px 12px; border-radius:8px; background:rgba(15,23,42,0.55); border:1px solid rgba(99,102,241,0.22); font-size:12px; color:#cbd5e1;">
+        <span style="color:#a5b4fc; font-weight:700;">⚡ 自動工作流指令：</span>
+        <span class="badge" style="background:rgba(99,102,241,0.16); color:#e0e7ff;">1. 製作 1080p 影片</span>
+        <span>→</span>
+        <span class="badge" style="background:rgba(245,158,11,0.16); color:#fde68a;">2. 產出高點擊率 1280×720 縮圖</span>
+        <span>→</span>
+        <span class="badge" style="background:rgba(139,92,246,0.18); color:#ddd6fe;">3. 執行 AI 影片品質評分</span>
+        <span>→</span>
+        <span class="badge" style="background:rgba(34,197,94,0.16); color:#86efac;">4. 顯示 Ready &amp; YouTube 一鍵上傳</span>
+      </div>
+
+      <!-- 1. Topic & Basic Metadata -->
+      <div class="form-group">
+        <label for="agdoc-topic">Video Topic / Title (影片主題或標題)</label>
+        <input type="text" id="agdoc-topic" placeholder="例如：年賺一萬六卻幫飛彈指路？揭密全台 47 座神秘屋頂天線背後的國安破口" style="width:100%; box-sizing:border-box;">
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agdoc-duration">Target Duration / 預估片長</label>
+          <select id="agdoc-duration" style="width:100%; box-sizing:border-box;">
+            <option value="1">1 Minute (Shorts / Quick Brief)</option>
+            <option value="3">3 Minutes (Concise Explainer)</option>
+            <option value="5" selected>5 Minutes (Standard Feature)</option>
+            <option value="8">8 Minutes (Mid-Depth Documentary)</option>
+            <option value="10">10 Minutes (Deep Documentary)</option>
+            <option value="15">15 Minutes (Extended Investigation)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agdoc-language">Narration Language / 旁白語言</label>
+          <select id="agdoc-language" style="width:100%; box-sizing:border-box;">
+            <option value="Traditional Chinese" selected>Traditional Chinese (繁體中文)</option>
+            <option value="English">English</option>
+            <option value="Japanese">Japanese (日本語)</option>
+            <option value="Simplified Chinese">Simplified Chinese (簡體中文)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agdoc-voice" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span>Voice Profile / 旁白聲音</span>
+            <button type="button" id="btn-agdoc-preview-voice" class="btn-sec" style="padding:2px 8px; font-size:11px; height:auto;">🔊 試聽</button>
+          </label>
+          <select id="agdoc-voice" style="width:100%; box-sizing:border-box;"></select>
+          <audio id="agdoc-voice-audio" controls style="display:none; width:100%; margin-top:6px; height:30px;"></audio>
+          <div id="agdoc-avatar-voice-sync-banner" style="display:none; margin-top:6px; font-size:11.5px; color:#c084fc; align-items:center; gap:6px; background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.35); border-radius:6px; padding:4px 10px;">
+            <span>🎭</span>
+            <span id="agdoc-avatar-voice-sync-text">已自動對齊出鏡虛擬講者專屬 TTS 音色</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Virtual Presenter + Background Music Grid -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-bottom:14px;">
+        <!-- Virtual Presenter -->
+        <div style="background:rgba(15, 23, 42, 0.72); border:1px solid rgba(148, 163, 184, 0.28); border-radius:10px; padding:12px 14px; min-width:0;">
+          <div style="font-size:13px; font-weight:800; color:#e9d5ff; margin-bottom:10px;">🎭 Virtual Presenter / 虛擬講者設定</div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="agdoc-placement" style="font-size:12px;">出鏡模式 (Placement)</label>
+              <select id="agdoc-placement" style="width:100%; box-sizing:border-box;">
+                <option value="none" selected>不出鏡 (純戰情畫面與旁白)</option>
+                <option value="intro">僅開場出鏡 (Intro Presenter)</option>
+                <option value="intro_outro">開場 + 結尾出鏡 (Intro + Outro)</option>
+                <option value="pip">全程子母畫面 (Full PiP)</option>
+                <option value="smart_auto">智慧混合切換 (Smart Auto)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="agdoc-avatar" style="font-size:12px;">選擇虛擬講者 (Avatar)</label>
+              <select id="agdoc-avatar" style="width:100%; box-sizing:border-box;"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Background Music -->
+        <div style="background:rgba(15, 23, 42, 0.72); border:1px solid rgba(56, 189, 248, 0.35); border-radius:10px; padding:12px 14px; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:13px; font-weight:800; color:#bae6fd;">🎵 Background Music / 背景環境配樂</span>
+            <button type="button" id="btn-agdoc-gen-ambient" class="btn-sec" style="padding:3px 9px; font-size:11px;">🎹 生成本地 Ambient</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:8px;">
+              <div class="form-group" style="margin-bottom:0; min-width:0;">
+                <label for="agdoc-music-mode" style="font-size:12px;">配樂模式</label>
+                <select id="agdoc-music-mode" style="width:100%; box-sizing:border-box;">
+                  <option value="ambient_library" selected>工作區環境配樂庫</option>
+                  <option value="auto">由 Antigravity 自動挑選</option>
+                  <option value="none">🔇 無背景配樂</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0; min-width:0;">
+                <label for="agdoc-music-lowpass" style="font-size:12px;">高頻柔化 (人聲優先)</label>
+                <select id="agdoc-music-lowpass" style="width:100%; box-sizing:border-box;">
+                  <option value="2200" selected>2200 Hz (溫暖人聲優先)</option>
+                  <option value="3500">3500 Hz (清亮平衡)</option>
+                  <option value="0">關閉 (全頻段原音)</option>
+                </select>
+              </div>
+            </div>
+            <div id="agdoc-music-track-wrap" style="display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="agdoc-music-track" style="flex:1; min-width:0; box-sizing:border-box;"></select>
+                <button type="button" id="btn-agdoc-preview-music" class="btn-sec" style="padding:6px 10px; font-size:12px; flex-shrink:0;">🔊 試聽</button>
+              </div>
+              <audio id="agdoc-music-audio" controls style="display:none; width:100%; height:30px;"></audio>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <label for="agdoc-music-volume" style="font-size:12px; color:#cbd5e1; white-space:nowrap; margin:0;">背景音量</label>
+                <input type="range" id="agdoc-music-volume" min="0.04" max="0.35" step="0.01" value="0.14" style="flex:1; accent-color:#38bdf8;">
+                <span id="agdoc-music-volume-val" style="font-size:12px; font-weight:700; color:#38bdf8; min-width:38px; text-align:right;">14%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Single Clean Visual Route Selector -->
+      <div style="background:linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(14, 116, 144, 0.12) 100%); border:1.5px solid rgba(129, 140, 248, 0.42); border-radius:var(--radius-lg); padding:12px 16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="background:linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); color:#fff; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:4px;">VISUAL ROUTE</span>
+            <label for="agdoc-visual-route" style="margin:0; font-size:13.5px; font-weight:700; color:#e0e7ff;">🎬 視覺路線（Antigravity 製作指令）</label>
+          </div>
+          <span style="font-size:11px; color:#a5b4fc;">原片連結、剪輯區間與關鍵視覺亮點將由 Antigravity 自動從您的腳本萃取</span>
+        </div>
+        <select id="agdoc-visual-route" style="width:100%; box-sizing:border-box;">
+          <option value="hybrid_all" selected>🔥 全混合：Remotion 戰情 HUD + 真實新聞原片 + AI 寫實補鏡</option>
+          <option value="remotion_hud_only">⚛️ 純 Remotion 高密度軍事／數據戰情 HUD 動畫（地圖、數據圖表、拓撲、法條卡）</option>
+          <option value="remotion_hud_plus_news_footage">📺 Remotion 戰情 HUD + 穿插真實新聞／YouTube 原片片段</option>
+          <option value="remotion_hud_plus_ai_cinema">🎞️ Remotion 戰情 HUD 疊層 + AI 寫實紀錄片畫面</option>
+          <option value="default">預設紀錄片風格（由 Antigravity 依腳本決定）</option>
+        </select>
+        <div style="margin-top:10px; padding:8px 12px; border-radius:8px; background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.32); display:flex; align-items:flex-start; gap:8px;">
+          <input type="checkbox" id="agdoc-mobile-first" checked style="width:16px; height:16px; margin-top:2px; cursor:pointer; accent-color:#38bdf8;">
+          <label for="agdoc-mobile-first" style="margin:0; font-size:12.5px; color:#bae6fd; cursor:pointer; line-height:1.45;">
+            <b>📱 手機小螢幕大字體設計（預設開啟）</b>：Remotion 主標 &ge; 64px、內文/標籤 &ge; 34px、字幕 &ge; 58px、精簡高對比版面，確保手機觀眾在較小螢幕也能清晰閱讀。
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. Script / Dossier & Author Take -->
+      <div class="form-group">
+        <label for="agdoc-script" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>📜 完整腳本 / 研究資料（Final Script &amp; Visual Dossier）</span>
+          <span class="badge" style="background:rgba(16,185,129,0.16); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); font-size:11px;">含「逐字旁白腳本」時自動鎖定原文不改寫</span>
+        </label>
+        <textarea id="agdoc-script" rows="10" placeholder="直接貼上您的完整 Markdown 腳本（包含關鍵概念、硬事實、逐字旁白腳本、世界觀與視覺設定、資料來源等）..." style="width:100%; box-sizing:border-box; font-size:12.5px; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height:1.5; background:rgba(5, 8, 15, 0.88); border:1px solid rgba(129, 140, 248, 0.35); border-radius:var(--radius); padding:10px 12px; color:#f8fafc; resize:vertical;"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom:16px;">
+        <label for="agdoc-author-take" style="font-size:12.5px; color:#fde68a;">💡 What's My Take / 作者補充觀點（選填）</label>
+        <textarea id="agdoc-author-take" rows="2" placeholder="若腳本內已寫好結尾觀點可留空；也可額外補充結語重點..." style="width:100%; box-sizing:border-box; font-size:13px; line-height:1.5; background:rgba(5, 8, 15, 0.85); border:1px solid rgba(245, 158, 11, 0.38); border-radius:var(--radius); padding:8px 12px; color:#f8fafc; resize:vertical;"></textarea>
+      </div>
+
+      <!-- 5. Status & Launch Action -->
+      <div id="agdoc-status-banner" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; border:1px solid rgba(99,102,241,0.45); background:rgba(99,102,241,0.12); font-size:12.5px; color:#e0e7ff; white-space:pre-wrap; line-height:1.45;"></div>
+
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:12px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--border-subtle);">
+        <button type="button" id="btn-agdoc-create" onclick="startAgDocCreation()" class="btn-primary" style="padding:13px 32px; font-size:15px; font-weight:800; letter-spacing:0.02em; background:linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border:none; box-shadow:0 0 18px rgba(139, 92, 246, 0.45);">
+          🌌 Create Video in Antigravity
+        </button>
+      </div>
+    </div>
+
+    <!-- Completed Antigravity Videos: Quality Rating + High-CTR Thumbnail + YouTube Upload -->
+    <div id="agdoc-ready-card" class="card" style="display:none; margin-top:18px; border:1.5px solid rgba(34,197,94,0.45); box-shadow:0 8px 28px rgba(16,185,129,0.12);">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(34,197,94,0.25); padding-bottom:12px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">🎬</span>
+          <div>
+            <div style="font-size:16px; font-weight:800; color:#d1fae5;">完成專案品質評分與 YouTube 發佈控制台</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:2px;">同步套用專案高品質評分機制、1280×720 高點擊率縮圖與 YouTube 上傳精靈</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select id="agdoc-project-select" onchange="selectAgDocCompletedProject(this.value)" style="min-width:260px; max-width:420px; font-size:13px;"></select>
+          <button type="button" class="btn-secondary" onclick="loadAgDocCompletedProjects(true)" style="padding:7px 12px; font-size:12.5px;">🔄 重新整理</button>
+        </div>
+      </div>
+
+      <div id="agdoc-yt-ready-banner" style="display:none; margin-bottom:14px; padding:11px 16px; border-radius:10px; border:1px solid rgba(34,197,94,0.5); background:rgba(34,197,94,0.12); color:#bbf7d0; font-size:14px; font-weight:700; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;"></div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; align-items:start;">
+        <div>
+          <div style="font-size:12px; color:#94a3b8; font-weight:600; margin-bottom:6px;">成品影片預覽 (Final 1080p Render)</div>
+          <video id="agdoc-preview-video" controls preload="metadata" style="width:100%; aspect-ratio:16/9; border-radius:10px; background:#020617; border:1px solid var(--border-subtle);"></video>
+        </div>
+
+        <div>
+          <div style="font-size:12px; color:#94a3b8; font-weight:600; margin-bottom:6px;">高點擊率 YouTube 縮圖 (1280×720 High-CTR Thumbnail)</div>
+          <img id="agdoc-thumb-preview" alt="YouTube Thumbnail Preview" style="width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:10px; background:#020617; border:1px solid var(--border-subtle); display:block;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button type="button" id="btn-agdoc-quality-review" onclick="runAgDocVideoQualityReview(false)" class="btn-secondary" style="font-size:13px; border-color:rgba(139,92,246,0.55); color:#ddd6fe;">
+              ⭐ 執行影片品質評分
+            </button>
+            <button type="button" id="btn-agdoc-thumb-studio" onclick="openAgDocThumbnailStudio()" class="btn-secondary" style="font-size:13px; border-color:rgba(245,158,11,0.5); color:#fde68a;">
+              🎨 編輯 / 重繪縮圖
+            </button>
+            <button type="button" id="btn-agdoc-yt-upload" onclick="openAgDocYouTubeUpload()" class="btn-primary" style="font-size:13px; font-weight:700; background:linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border:none;">
+              📺 Upload to YouTube
+            </button>
+            <a id="agdoc-yt-watch-link" href="#" target="_blank" class="btn-secondary" style="display:none; font-size:13px; border-color:rgba(34,197,94,0.55); color:#86efac; text-decoration:none;">
+              ↗ 開啟已上傳 YouTube 影片
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div id="agdoc-quality-review-results" style="display:none; margin-top:16px; padding:14px 16px; border-radius:10px; background:rgba(15,23,42,0.62); border:1px solid rgba(139,92,246,0.35);"></div>
+    </div>
+  </div>
+
   <!-- TAB: DOCUMENTARY CREATOR -->
   <div id="tab-creator" class="tab-content active">
     <div class="card">
@@ -756,43 +983,6 @@
         <textarea id="creator-author-conclusion" rows="2" placeholder="在此輸入您對本專題的獨家觀點、批判性思考或哲學總結（例如：這場審判並非正義的終點，而是地緣政治妥協的開端……）。AI 將在影片結尾以第一人稱深刻演繹，並配搭金句動態圖卡！若留空，AI 將自動提煉具深度的作者觀點。" style="width: 100%; box-sizing: border-box; font-size: 13px; line-height: 1.5; background: rgba(5, 8, 15, 0.85); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: var(--radius); padding: 9px 12px; color: #f8fafc; resize: vertical;"></textarea>
       </div>
 
-      <!-- VISUAL ROUTE & REAL FOOTAGE CONTROLS (ANTIGRAVITY + STRUCTURED SPEC) -->
-      <div id="creator-visual-route-card" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(14, 116, 144, 0.12) 100%); border: 1.5px solid rgba(129, 140, 248, 0.42); border-radius: var(--radius-lg); padding: 13px 18px; margin-bottom: 16px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%); color: #fff; font-size: 10.5px; font-weight: 900; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.04em;">VISUAL ROUTE</span>
-            <span style="font-size: 13.5px; font-weight: 700; color: #e0e7ff;">🎬 視覺路線與新聞原片設定（Antigravity 製作指令）</span>
-          </div>
-          <span style="font-size: 11px; color: #a5b4fc;">指定 Remotion 戰情 HUD、新聞原片穿插或寫實生圖比例</span>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; align-items: end;">
-          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-visual-route" style="font-size: 12px; color: #c7d2fe;">視覺路線 (Visual Route)</label>
-            <select id="creator-visual-route" onchange="onCreatorVisualRouteChange()" style="width: 100%; box-sizing: border-box;">
-              <option value="default">預設（依上方 Visual Style / Stage 8 設定）</option>
-              <option value="remotion_hud_only">⚛️ 純 Remotion 高密度軍事／數據戰情 HUD 動畫（地圖、數據圖表、拓撲、法條卡）</option>
-              <option value="remotion_hud_plus_news_footage">📺 Remotion 戰情 HUD + 穿插真實新聞／YouTube 原片片段</option>
-              <option value="remotion_hud_plus_ai_cinema">🎞️ Remotion 戰情 HUD 疊層 + AI 寫實紀錄片畫面</option>
-              <option value="hybrid_all">🔥 全混合：Remotion 戰情 HUD + 真實新聞原片 + AI 寫實補鏡</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-visual-directives" style="font-size: 12px; color: #c7d2fe;">關鍵視覺亮點／必畫元素（選填 · 留空由 LLM 自動萃取）</label>
-            <input type="text" id="creator-visual-directives" placeholder="留空即由 LLM 自動從腳本萃取重點 HUD／動畫元素" style="width: 100%; box-sizing: border-box;">
-          </div>
-        </div>
-        <div id="creator-footage-row" style="display: none; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(129, 140, 248, 0.35);">
-          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-footage-url" style="font-size: 12px; color: #67e8f9;">📺 穿插新聞／YouTube 原片連結（選填 · 留空由 LLM 自動從腳本提取）</label>
-            <input type="url" id="creator-footage-url" placeholder="留空由 LLM 自動從腳本「資料來源」提取 YouTube 原片連結" style="width: 100%; box-sizing: border-box;">
-          </div>
-          <div class="form-group" style="margin-bottom: 0; min-width: 0;">
-            <label for="creator-footage-range" style="font-size: 12px; color: #67e8f9;">剪輯時間區間（選填 · 留空由 LLM 自動判斷）</label>
-            <input type="text" id="creator-footage-range" placeholder="留空由 LLM 自動從筆記判斷時間區間" style="width: 100%; box-sizing: border-box;">
-          </div>
-        </div>
-      </div>
-
       <!-- CLICK-TO-ENABLE END MESSAGE SCENE (THANKS & SUBSCRIBE) -->
       <div id="creator-end-message-card" style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.10) 0%, rgba(15, 23, 42, 0.72) 100%); border: 1.5px solid rgba(236, 72, 153, 0.4); border-radius: var(--radius-lg); padding: 13px 18px; margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -913,14 +1103,9 @@
             <span>💸 減少圖片生成費用：共用相鄰場景圖片</span>
           </label>
           </div>
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <button id="btn-create-video" class="btn-primary" data-ui-click="static_038" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
-              🚀 CREATE VIDEO
-            </button>
-            <button type="button" id="btn-create-video-antigravity" onclick="startAntigravityCreation()" class="btn-primary" style="padding: 12px 24px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none; box-shadow: 0 0 14px rgba(139, 92, 246, 0.4);">
-              🌌 Create Video in Antigravity
-            </button>
-          </div>
+          <button id="btn-create-video" class="btn-primary" data-ui-click="static_038" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
+            🚀 CREATE VIDEO
+          </button>
         </div>
       </div>
 
@@ -1503,14 +1688,9 @@
               📺 前往 Player 觀看 ➔
             </button>
           </div>
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <button id="btn-create-video-bottom" class="btn-primary" data-ui-click="static_082" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
-              🚀 CREATE VIDEO
-            </button>
-            <button type="button" id="btn-create-video-antigravity-bottom" onclick="startAntigravityCreation()" class="btn-primary" style="padding: 12px 24px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none; box-shadow: 0 0 14px rgba(139, 92, 246, 0.4);">
-              🌌 Create Video in Antigravity
-            </button>
-          </div>
+          <button id="btn-create-video-bottom" class="btn-primary" data-ui-click="static_082" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
+            🚀 CREATE VIDEO
+          </button>
         </div>
       </div>
     </div>
@@ -3434,6 +3614,35 @@
         </div>
       </div>
 
+      <!-- Mobile-First Small-Screen Readability Default Box -->
+      <div style="background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
+        <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
+          <input type="checkbox" id="set-remotion-mobile-first" checked onchange="onRemotionSettingsChange()" style="width: 18px; height: 18px; margin-top: 2px; cursor: pointer; accent-color: #38bdf8;">
+          <div style="flex: 1;">
+            <label for="set-remotion-mobile-first" style="font-size: 13px; font-weight: 700; color: #7dd3fc; cursor: pointer; display: block;">
+              📱 手機小螢幕大字體預設 (Mobile-First Large-Font Design)
+            </label>
+            <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px; line-height: 1.45;">
+              開啟後會寫入 Webapp 預設並自動注入 Antigravity 輸出 Prompt，強制 Remotion 戰情圖卡、標題與字幕加大字級並採用低擁擠高對比構圖，讓手機觀眾清晰閱讀。
+            </div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;">
+          <div>
+            <label for="set-remotion-min-headline" style="font-size: 11px; color: #cbd5e1; display: block; margin-bottom: 4px;">主標題最小字級 (px)</label>
+            <input type="number" id="set-remotion-min-headline" min="48" max="120" step="2" value="64" onchange="onRemotionSettingsChange()" style="width: 100%; box-sizing: border-box; padding: 6px 8px; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 6px; font-size: 13px; font-weight: 700;">
+          </div>
+          <div>
+            <label for="set-remotion-min-body" style="font-size: 11px; color: #cbd5e1; display: block; margin-bottom: 4px;">圖卡內文/標籤最小字級 (px)</label>
+            <input type="number" id="set-remotion-min-body" min="24" max="60" step="2" value="34" onchange="onRemotionSettingsChange()" style="width: 100%; box-sizing: border-box; padding: 6px 8px; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 6px; font-size: 13px; font-weight: 700;">
+          </div>
+          <div>
+            <label for="set-remotion-min-subtitle" style="font-size: 11px; color: #cbd5e1; display: block; margin-bottom: 4px;">字幕最小字級 (px)</label>
+            <input type="number" id="set-remotion-min-subtitle" min="40" max="90" step="2" value="58" onchange="onRemotionSettingsChange()" style="width: 100%; box-sizing: border-box; padding: 6px 8px; background: #060b16; border: 1px solid #1e293b; color: #38bdf8; border-radius: 6px; font-size: 13px; font-weight: 700;">
+          </div>
+        </div>
+      </div>
+
       <!-- Live JSON Structure Preview Block -->
       <div style="background: #040813; border: 1px solid #1e3a8a; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
@@ -3448,7 +3657,11 @@
     "style": "modern_tech_explainer",
     "theme": "dark_obsidian",
     "density": "full",
-    "accentColor": "#A855F7"
+    "accentColor": "#A855F7",
+    "mobile_first_design": true,
+    "min_headline_font_px": 64,
+    "min_body_font_px": 34,
+    "min_subtitle_font_px": 58
   }
 }</pre>
       </div>

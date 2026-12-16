@@ -175,3 +175,50 @@ def test_quality_rating_flags_editorial_leak_and_split_numbers_as_needs_rework(t
     assert report["overall_score"] < 8.5
     assert any("Act/Milestone" in f["detail"] or "編輯／結構標籤" in f["title"] for f in report["findings"])
     assert len(report["top_fixes"]) >= 2
+
+
+def test_audit_packaging_detects_output_thumbnail_and_persists_summary(tmp_path, monkeypatch):
+    from core.video_quality_review import review_rendered_video
+
+    (tmp_path / "final").mkdir()
+    (tmp_path / "output").mkdir()
+    (tmp_path / "subtitles").mkdir()
+    (tmp_path / "final" / "proj3.mp4").write_bytes(b"fake-mp4")
+    (tmp_path / "output" / "thumbnail.png").write_bytes(b"fake-png")
+    (tmp_path / "subtitles" / "subtitles.srt").write_text(
+        "1\n00:00:00,000 --> 00:00:04,000\n台灣沿海設施安全檢查報告。\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        "core.video_quality_review.probe",
+        lambda _p: {
+            "format": {"duration": "240.0"},
+            "streams": [
+                {"codec_type": "video", "width": 1920, "height": 1080},
+                {"codec_type": "audio", "channels": 2},
+            ],
+        },
+    )
+    monkeypatch.setattr(
+        "core.video_quality_review.subprocess.run",
+        lambda *a, **kw: SimpleNamespace(stderr="", stdout="", returncode=0),
+    )
+    monkeypatch.setattr("core.video_quality_review._audit_audio_loudness", lambda _p, _d: (-16.5, -1.5))
+
+    save_calls = []
+    project = SimpleNamespace(
+        id="proj3",
+        data=SimpleNamespace(topic="海纜與通訊設施安全", title="海纜與通訊設施安全", outputs={"final": "final/proj3.mp4"}),
+        settings={"video": {"language": "Traditional Chinese"}},
+        active_scenes=lambda: [Scene(scene_id=1, narration="台灣沿海設施安全檢查報告。", prompt="coastal tower")],
+        path=lambda *parts: tmp_path.joinpath(*parts),
+        write_json=lambda rel, data: None,
+        save=lambda: save_calls.append(True),
+    )
+
+    report = review_rendered_video(project, run_asr=False, run_llm=False, run_vision=False)
+    assert report["dimension_scores"]["packaging_quality"]["score"] == 10.0
+    assert "quality_review" in project.data.outputs
+    assert project.data.outputs["quality_review"]["path"] == "final/quality_review.json"
+    assert len(save_calls) == 1

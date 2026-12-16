@@ -92,6 +92,11 @@ import {
   MILITARY_VIDEO_TOTAL_FRAMES,
 } from "./military-spending/GlobalMilitarySpendingVideo";
 import {
+  TaiwanGnssVideo,
+  TAIWAN_GNSS_TOTAL_FRAMES,
+} from "./taiwan-gnss/TaiwanGnssVideo";
+import { TaiwanGnssThumbnail } from "./taiwan-gnss/TaiwanGnssThumbnail";
+import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
 } from "./data-journalism/DataJournalismVideo";
@@ -110,6 +115,19 @@ export const RemotionRoot: React.FC = () => {
         component={GlobalMilitarySpendingVideo}
         durationInFrames={MILITARY_VIDEO_TOTAL_FRAMES}
         {...videoDimensions}
+      />
+      <Composition
+        id="TaiwanGnssVideo"
+        component={TaiwanGnssVideo}
+        durationInFrames={TAIWAN_GNSS_TOTAL_FRAMES}
+        defaultProps={{ hasPresenterVideo: true }}
+        {...videoDimensions}
+      />
+      <Still
+        id="TaiwanGnssThumbnail"
+        component={TaiwanGnssThumbnail}
+        width={1280}
+        height={720}
       />
       <Composition
         id="K21CypherVideo"

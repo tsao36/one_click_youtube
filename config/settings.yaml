@@ -72,15 +72,15 @@ subtitles:
   burn_in: true
   style: youtube_standard
   font: Microsoft JhengHei UI
-  font_size: 55
+  font_size: 60
   motion_graphics_callouts: true
   callouts_enabled: true
   callout_style: neutral_centered
   max_chars_per_line: 42
   max_lines: 2
   overlay:
-    title_font_size: 72
-    subtitle_font_size: 28
+    title_font_size: 80
+    subtitle_font_size: 36
     text_color: "#FFFFFF"
     accent_color: "#FF5A1F"
     bg_color: "#03080E"
@@ -486,6 +486,11 @@ remotion:
   theme: dark_obsidian
   density: full
   accentColor: '#A855F7'
+  mobile_first_design: true
+  mobile_font_scale: 1.25
+  min_headline_font_px: 64
+  min_body_font_px: 34
+  min_subtitle_font_px: 58
 thumbnail:
   template: editorial_chill
   color_preset: dr_beauty_gold

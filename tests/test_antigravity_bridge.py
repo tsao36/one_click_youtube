@@ -235,3 +235,137 @@ def test_documentary_creator_visual_route_llm_auto_extracts_when_blank(monkeypat
     assert "由 LLM 自動從 `user_research`" in data["prompt"]
     assert "https://youtu.be/VAPpaY9ajGI" in data["prompt"]
     assert "由 LLM 自動從 `user_research` 腳本、世界觀與硬事實中萃取" in data["prompt"]
+
+
+def test_documentary_creator_antigravity_mode_with_background_music(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator_antigravity",
+            "title": "全台 47 座神秘屋頂天線",
+            "spec": {
+                "duration_minutes": 5,
+                "language": "Traditional Chinese",
+                "voice_profile": "voai_于廷",
+                "presenter_placement": "none",
+                "soundtrack": {
+                    "bgm_mode": "ambient_library",
+                    "bgm_track": "ambient/Calm_Ambient_Pad.mp3",
+                    "bgm_volume": 0.14,
+                    "bgm_lowpass_hz": 2200,
+                },
+                "visual_route": "hybrid_all",
+                "visual_route_label": "🔥 全混合：Remotion 戰情 HUD + 真實新聞原片 + AI 寫實補鏡",
+                "user_research": "## 逐字旁白腳本\n### Hook\n截至二零二六年十二月...\n## 資料來源\n- 三立新聞LIVE：https://youtu.be/VAPpaY9ajGI",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "data/music/ambient/Calm_Ambient_Pad.mp3" in data["prompt"]
+    assert "14%" in data["prompt"]
+    assert "2200 Hz" in data["prompt"]
+    assert "master_mix.mp3" in data["prompt"]
+    assert "逐字稿鎖定（已定稿）" in data["prompt"]
+    assert "https://youtu.be/VAPpaY9ajGI" in data["prompt"]
+    assert "output/thumbnail.png" in data["prompt"]
+    assert "1280×720" in data["prompt"]
+    assert "quality-review" in data["prompt"]
+    assert "Video is now ready for upload to YouTube" in data["prompt"]
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["mode"] == "documentary_creator_antigravity"
+    assert saved["spec"]["soundtrack"]["bgm_track"] == "ambient/Calm_Ambient_Pad.mp3"
+
+
+def test_post_render_instructions_included_in_remotion_modes():
+    prompt_dh = bridge.build_antigravity_prompt(
+        "remotion_dual_host",
+        "Dual Host Test",
+        Path("projects/specs/dh.json"),
+        {"sections": [{"title": "Intro"}]},
+    )
+    assert "output/thumbnail.png" in prompt_dh
+    assert "quality-review" in prompt_dh
+    assert "Video is now ready for upload to YouTube" in prompt_dh
+
+    prompt_dj = bridge.build_antigravity_prompt(
+        "remotion_data_journalism",
+        "Data Test",
+        Path("projects/specs/dj.json"),
+        {"scenes": [{"scene": 1}]},
+    )
+    assert "output/thumbnail.png" in prompt_dj
+    assert "quality-review" in prompt_dj
+    assert "ready for YouTube upload" in prompt_dj
+
+
+def test_settings_yaml_includes_mobile_first_large_font_defaults():
+    from core.config import load_settings
+
+    rem = load_settings().get("remotion", {})
+    assert rem.get("mobile_first_design") is True
+    assert rem.get("min_headline_font_px") == 64
+    assert rem.get("min_body_font_px") == 34
+    assert rem.get("min_subtitle_font_px") == 58
+
+
+def test_mobile_first_large_font_directives_injected_and_saved_by_default(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator_antigravity",
+            "title": "手機閱讀大字體預設測試",
+            "spec": {
+                "duration_minutes": 5,
+                "language": "Traditional Chinese",
+                "voice_profile": "voai_于廷",
+                "visual_route": "hybrid_all",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "Mobile-First Large-Font Design" in data["prompt"]
+    assert ">= 64px" in data["prompt"]
+    assert ">= 34px" in data["prompt"]
+    assert ">= 58px" in data["prompt"]
+
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["mobile_first_design"] is True
+    assert saved["spec"]["mobile_readability"]["min_headline_font_px"] == 64
+
+    prompt_dh = bridge.build_antigravity_prompt(
+        "remotion_dual_host",
+        "Dual Host Mobile",
+        Path("projects/specs/dh_m.json"),
+        {"sections": [{"title": "Intro"}]},
+    )
+    assert "Mobile-First Large-Font Design" in prompt_dh
+
+    prompt_dj = bridge.build_antigravity_prompt(
+        "remotion_data_journalism",
+        "Data Mobile",
+        Path("projects/specs/dj_m.json"),
+        {"scenes": [{"scene": 1}]},
+    )
+    assert "Mobile-First Large-Font Design" in prompt_dj
+
+
+def test_mobile_first_directive_can_be_disabled_explicitly():
+    prompt_off = bridge.build_antigravity_prompt(
+        "documentary_creator_antigravity",
+        "Desktop Only Test",
+        Path("projects/specs/desktop.json"),
+        {"mobile_first_design": False, "duration_minutes": 5},
+    )
+    assert "Mobile-First Large-Font Design" not in prompt_off

@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Night Relay • 夜行</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #06101a;
+        color: #f5f8f5;
+        font:
+          16px Arial,
+          sans-serif;
+        overflow: hidden;
+        margin: 0;
+        user-select: none;
+        --lime: #d9ff48;
+        --glass: #09131dea;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      #world {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #vignette,
+      #shade {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at 55% 42%,
+          transparent 37%,
+          #00051384 107%
+        );
+      }
+      #shade {
+        background:
+          linear-gradient(90deg, #050917ef, #050d1caf 24%, #06101b00 62%),
+          linear-gradient(0deg, #06101b8c, transparent 35%);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select,
+      .upload {
+        cursor: pointer;
+        border: 1px solid #b5dbff54;
+        background: #0f1924bc;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-size: 14px;
+        font-weight: bold;
+        letter-spacing: 0.3px;
+        padding: 14px 18px;
+        transition:
+          background 0.18s,
+          color 0.18s;
+        touch-action: none;
+      }
+      button:hover,
+      .upload:hover,
+      select:hover {
+        background: #2d3b49;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid white;
+      }
+      button.primary {
+        color: #0b1219;
+        background: var(--lime);
+        border-color: transparent;
+      }
+      button.primary:hover {
+        background: #edffa9;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #tools,
+      #brand,
+      #pause {
+        position: absolute;
+        top: 4.4vh;
+        right: 4vw;
+        display: flex;
+        gap: 9px;
+        z-index: 4;
+      }
+      #tools button,
+      #pause {
+        padding: 11px;
+      }
+      #pause {
+        right: auto;
+        left: 4vw;
+      }
+      #brand {
+        right: auto;
+        left: 5.5vw;
+        align-items: center;
+        gap: 14px;
+        font: bold 15px Arial;
+        letter-spacing: 3px;
+      }
+      #brand svg {
+        width: 44px;
+        height: 32px;
+        stroke: none;
+        fill: var(--lime);
+      }
+      #brand span {
+        color: #acc1ce;
+        font:
+          12px Consolas,
+          monospace;
+        letter-spacing: 2px;
+        border-left: 1px solid #ffffff59;
+        padding-left: 16px;
+      }
+      #home,
+      #end {
+        position: absolute;
+        left: 6.8vw;
+        top: 50%;
+        transform: translateY(-46%);
+        width: min(43vw, 590px);
+      }
+      .eyebrow,
+      .mono,
+      small {
+        font:
+          bold 12px/1.5 Consolas,
+          monospace;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      .eyebrow {
+        color: var(--lime);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .eyebrow:before {
+        content: "";
+        height: 2px;
+        width: 29px;
+        background: currentColor;
+      }
+      h1 {
+        font:
+          normal min(18vh, 12.5vw)/0.86 Impact,
+          "Arial Narrow",
+          sans-serif;
+        letter-spacing: -0.025em;
+        transform: skew(-10deg);
+        margin: 3vh 0 3.6vh 1.5%;
+        width: max-content;
+        text-shadow: 0 5px 50px #001321;
+      }
+      h1 em {
+        display: block;
+        color: var(--lime);
+        font-style: normal;
+      }
+      p {
+        color: #d1dfeb;
+        line-height: 1.55;
+        max-width: 370px;
+        margin: 12px 0 25px;
+      }
+      #home p {
+        font-size: clamp(14px, 1.9vh, 19px);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .big {
+        height: 54px;
+        padding: 0 23px;
+        font-size: 16px;
+      }
+      .big.primary {
+        gap: 32px;
+      }
+      .big svg {
+        width: 21px;
+        height: 21px;
+      }
+      footer {
+        position: absolute;
+        bottom: 4.4vh;
+        left: 5.5vw;
+        right: 4vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #b8c7d4;
+      }
+      footer button {
+        border: 0;
+        background: none;
+        padding: 6px 0;
+        font-weight: 400;
+      }
+      kbd {
+        font: 13px Consolas;
+        border: 1px solid #ffffff70;
+        border-radius: 4px;
+        min-width: 26px;
+        padding: 4px 7px;
+        text-align: center;
+        display: inline-block;
+        color: white;
+      }
+      footer i {
+        color: var(--lime);
+        font-style: normal;
+      }
+      .panel {
+        position: absolute;
+        left: 5vw;
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--glass);
+        border: 1px solid #b5dbff33;
+        border-top: 3px solid var(--lime);
+        padding: clamp(18px, 3.2vh, 34px);
+        border-radius: 6px;
+        width: min(400px, 42vw);
+        max-height: 94vh;
+        overflow: auto;
+        scrollbar-width: thin;
+        z-index: 5;
+      }
+      h2 {
+        font-size: 32px;
+        letter-spacing: -1px;
+        margin: 0 0 18px;
+      }
+      .panel .row > * {
+        flex: 1;
+      }
+      .panel .row {
+        margin-bottom: 12px;
+      }
+      .panel button,
+      .upload,
+      select {
+        padding: 11px 12px;
+      }
+      .panel small {
+        display: block;
+        color: #9db5c8;
+        margin: 14px 0 7px;
+      }
+      .panel p {
+        font-size: 13px;
+        color: #afc5d4;
+        margin: 9px 0 15px;
+      }
+      .tabs button[aria-pressed="true"] {
+        border-color: var(--lime);
+        color: var(--lime);
+      }
+      input,
+      select {
+        background: #162433;
+        border: 1px solid #a9c7d33b;
+        border-radius: 4px;
+        padding: 10px;
+        width: 100%;
+        min-width: 0;
+      }
+      input[type="range"] {
+        accent-color: var(--lime);
+        padding: 0;
+      }
+      #fit label {
+        display: flex;
+        font-size: 13px;
+        gap: 7px;
+        margin: 9px 0;
+        align-items: center;
+      }
+      #fit span {
+        width: 85px;
+      }
+      #swatches button {
+        height: 30px;
+        border: 2px solid #0004;
+      }
+      #swatches button[aria-pressed="true"] {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      #studio .primary,
+      #help .primary {
+        width: 100%;
+      }
+      #rotate {
+        position: absolute;
+        bottom: 6%;
+        left: 70%;
+        transform: translateX(-50%);
+        background: #071425c4;
+        padding: 10px 20px;
+        border-radius: 30px;
+        pointer-events: none;
+      }
+      #help {
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(430px, 94vw);
+      }
+      #help .keys {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #ffffff25;
+        padding: 10px 0;
+        font-size: 14px;
+      }
+      #help p {
+        font-size: 15px;
+        color: #dde5eb;
+      }
+      #help .row {
+        margin: 14px 0 0;
+      }
+      #help .row button {
+        width: auto;
+      }
+      #hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #hud button {
+        pointer-events: auto;
+      }
+      #route {
+        position: absolute;
+        top: 4.5vh;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(39vw, 440px);
+        text-align: center;
+        text-shadow: 0 2px 5px black;
+      }
+      progress {
+        appearance: none;
+        border: 0;
+        display: block;
+        height: 5px;
+        width: 100%;
+        margin-top: 9px;
+        background: #dceeff40;
+      }
+      progress::-webkit-progress-bar {
+        background: #dceeff40;
+      }
+      progress::-webkit-progress-value {
+        background: var(--lime);
+      }
+      #risk::-webkit-progress-value {
+        background: #ff6258;
+      }
+      #meters {
+        position: absolute;
+        bottom: 6vh;
+        left: 4vw;
+        padding: 16px 20px;
+        background: #06111de6;
+        width: 240px;
+        border-left: 3px solid var(--lime);
+      }
+      #meters b {
+        font-size: 25px;
+      }
+      #meters .row {
+        justify-content: space-between;
+      }
+      #marker {
+        position: absolute;
+        text-shadow: 1px 2px 4px #000;
+        transform: translate(-50%, -100%);
+        text-align: center;
+        font: bold 13px Consolas;
+        white-space: nowrap;
+      }
+      #marker:after {
+        display: block;
+        margin: 7px auto 0;
+        content: "";
+        width: 10px;
+        height: 10px;
+        border: 3px solid var(--lime);
+        transform: rotate(45deg);
+      }
+      #message {
+        position: absolute;
+        top: 19%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        padding: 10px 18px;
+        background: #05101cef;
+        color: var(--lime);
+        font-weight: bold;
+        border-radius: 3px;
+      }
+      #touch {
+        display: none;
+        position: absolute;
+        left: 4%;
+        right: 4%;
+        bottom: 4%;
+        justify-content: space-between;
+        align-items: end;
+      }
+      #touch button {
+        height: 50px;
+        min-width: 52px;
+        background: #06111dbf;
+        margin: 3px;
+      }
+      #touch button:active {
+        background: #53656d;
+      }
+      #touch > div > button {
+        margin: auto;
+      }
+      #touch .row {
+        gap: 0;
+      }
+      #end h2 {
+        font:
+          italic normal min(12vh, 8vw)/1 Impact,
+          sans-serif;
+        text-transform: uppercase;
+        margin: 18px 0;
+      }
+      #error {
+        position: absolute;
+        left: 6%;
+        top: 45%;
+        background: #111;
+        padding: 16px;
+        z-index: 99;
+      }
+      @media (pointer: coarse) {
+        #touch {
+          display: flex;
+        }
+        #meters {
+          bottom: auto;
+          top: 14%;
+          width: 145px;
+          padding: 8px;
+        }
+        #meters b {
+          font-size: 16px;
+        }
+        #message {
+          top: 28%;
+        }
+      }
+      @media (max-width: 960px), (max-height: 600px) {
+        .big {
+          font-size: 14px;
+          padding: 0 14px;
+          height: 46px;
+        }
+        .big.primary {
+          gap: 12px;
+        }
+        #home {
+          width: 55vw;
+        }
+        #home p {
+          margin-bottom: 14px;
+        }
+        #brand span,
+        footer .mono {
+          display: none;
+        }
+        #rotate {
+          left: 77%;
+        }
+        .panel {
+          left: 2vw;
+          width: 46vw;
+        }
+        #tools {
+          top: 2vh;
+        }
+        #help {
+          left: 50%;
+        }
+      }
+      @media (max-aspect-ratio: 4/5) {
+        #home,
+        #end {
+          top: auto;
+          bottom: 12%;
+          width: 88%;
+          transform: none;
+        }
+        h1 {
+          font-size: 19vw;
+        }
+        #shade {
+          background: linear-gradient(
+            15deg,
+            #04091afc 5%,
+            #04091a88 55%,
+            transparent 90%
+          );
+        }
+        #studio {
+          top: auto;
+          left: 3%;
+          bottom: 1%;
+          width: 94%;
+          height: 47%;
+          transform: none;
+        }
+        #rotate {
+          display: none;
+        }
+        #route {
+          width: 44%;
+          left: 41%;
+          font-size: 10px;
+        }
+        #tools {
+          right: 2vw;
+        }
+        #tools button {
+          padding: 8px;
+        }
+      }
+      #idcard {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        border-bottom: 1px solid #ffffff2b;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+      }
+      #idcard canvas,
+      #badge {
+        width: 39px;
+        height: 49px;
+        border: 1px solid #ffffff70;
+        border-radius: 4px;
+        background: #192839;
+        object-fit: cover;
+      }
+      #badge {
+        margin: 0 auto 5px;
+      }
+      #idcard span {
+        font-size: 16px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #cover {
+        position: absolute;
+        background: #071926e8;
+        color: #aaffef;
+        border: 1px solid #8efcdd;
+        padding: 5px 10px;
+        font: bold 12px Consolas;
+        transform: translate(-50%, -100%);
+        border-radius: 4px;
+      }
+      #cover:after {
+        content: "▾";
+        position: absolute;
+        top: 90%;
+        left: 45%;
+        font-size: 20px;
+      }
+      @media (max-width: 740px) {
+        #meters {
+          width: 154px;
+          padding: 8px 11px;
+        }
+        #idcard canvas,
+        #badge {
+          width: 28px;
+          height: 36px;
+        }
+        #idcard {
+          padding-bottom: 5px;
+          margin-bottom: 5px;
+        }
+        #idcard span {
+          font-size: 12px;
+        }
+        #meters b {
+          font-size: 17px;
+        }
+      }
+      @media (max-aspect-ratio: 4/5) {
+        #studio {
+          height: 52%;
+          padding: 14px 18px;
+        }
+        #studio h2 {
+          font-size: 22px;
+          margin-bottom: 10px;
+        }
+        #studio .row {
+          margin-bottom: 7px;
+        }
+        #studio p {
+          margin: 6px 0 10px;
+        }
+        #studio small {
+          margin: 6px 0 4px;
+        }
+        #studio button,
+        #studio .upload {
+          padding: 9px;
+        }
+        #message {
+          width: max-content;
+          max-width: 90%;
+          top: 30%;
+          font-size: 14px;
+        }
+        #done {
+          position: sticky;
+          bottom: 0;
+        }
+        #end h2 {
+          font-size: 14vw;
+        }
+      }
+      @media (max-height: 510px) and (orientation: landscape) {
+        h1 {
+          font-size: 16vh;
+        }
+        #home {
+          top: 48%;
+        }
+        #home p {
+          line-height: 1.2;
+          margin: 7px 0 10px;
+        }
+        footer {
+          bottom: 1vh;
+        }
+        #brand {
+          top: 2vh;
+        }
+        #meters {
+          top: 20%;
+          left: 2%;
+        }
+        #message {
+          top: 20%;
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 355px) {
+        .big {
+          padding: 0 9px;
+          gap: 5px;
+        }
+        #touch button {
+          min-width: 38px;
+          padding: 9px;
+        }
+      }
+      #foot > div:first-child {
+        display: flex;
+        gap: 26px;
+      }
+      #previewStage {
+        color: var(--lime);
+      }
+      #motionStage {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        --edge: clamp(12px, 3vw, 50px);
+        --rail: clamp(268px, 26vw, 341px);
+      }
+      #motionStage button,
+      #motionStage input,
+      #motionControls {
+        pointer-events: auto;
+      }
+      #cut {
+        position: absolute;
+        inset: 0;
+        background: #07111b;
+      }
+      #stageHeader {
+        position: absolute;
+        top: 5vh;
+        left: var(--edge);
+      }
+      #stageHeader h2 {
+        font:
+          italic 44px/0.98 Impact,
+          Arial,
+          sans-serif;
+        text-transform: uppercase;
+        margin: 13px 0;
+      }
+      #stageHeader .mono {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 11px;
+        color: #cedbea;
+      }
+      #stageHeader .mono:before {
+        content: "";
+        display: block;
+        height: 7px;
+        width: 7px;
+        border-radius: 50%;
+        background: #70e7da;
+        box-shadow: 0 0 11px #70e7da99;
+      }
+      #studioAudio {
+        pointer-events: auto;
+        position: absolute;
+        top: 5vh;
+        right: calc(var(--rail) + var(--edge) + 20px);
+        z-index: 2;
+        display: flex;
+        gap: 6px;
+      }
+      #motionStage #studioAudio button {
+        padding: 8px 12px;
+        gap: 7px;
+      }
+      #motionStage #stageSound[aria-pressed="false"] {
+        color: var(--lime);
+        border-color: #9bb35b;
+        background: #121f26;
+      }
+      #studioAudio svg {
+        width: 17px;
+        height: 17px;
+      }
+      #stageSound[aria-pressed="false"] .waves {
+        display: none;
+      }
+      #stageSound[aria-pressed="true"] .silent {
+        display: none;
+      }
+      #mixPanel {
+        background: #091421f7;
+        border: 1px solid #486072;
+        border-radius: 9px;
+        width: min(272px, 92vw);
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        padding: 13px 16px 18px;
+        box-shadow: 0 8px 40px #0007;
+      }
+      #mixPanel strong {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #motionStage #mixPanel #closeMix {
+        background: none;
+        border: 0;
+        padding: 3px 6px;
+        font-size: 20px;
+        min-height: 24px;
+      }
+      #mixPanel label {
+        display: grid;
+        grid-template-columns: 89px 1fr;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        margin-top: 13px;
+      }
+      #motionStage #voiceTeal {
+        accent-color: #49d6cf;
+      }
+      #motionStage #voiceAmber {
+        accent-color: #ff9956;
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #studioAudio {
+          right: var(--edge);
+          top: 2vh;
+        }
+      }
+      @media (max-width: 810px) {
+        #motionStage #studioAudio button {
+          padding: 6px 9px;
+        }
+        #stageSoundText {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 365px),
+        (max-width: 730px) and (min-aspect-ratio: 1/1) {
+        #stageSoundText {
+          display: none;
+        }
+      }
+      #motionControls {
+        position: absolute;
+        top: 50%;
+        right: var(--edge);
+        transform: translateY(-50%);
+        width: var(--rail);
+        max-height: 94vh;
+        overflow: auto;
+        background: #07121df2;
+        border: 1px solid #486072;
+        border-radius: 11px;
+        box-shadow: 0 20px 60px #0005;
+        padding: clamp(14px, 2.3vh, 25px);
+        scrollbar-width: thin;
+      }
+      #motionControls h3 {
+        font-size: 19px;
+        letter-spacing: -0.45px;
+        margin: 0 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #motionControls h3 i {
+        background: #49d6cf;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        box-shadow: -15px 0 #ff9956;
+        margin-right: 4px;
+      }
+      #motionControls small {
+        display: block;
+        color: #99b4ca;
+        font-size: 11px;
+        letter-spacing: 1.4px;
+        margin: 16px 0 6px;
+      }
+      #motionStage button {
+        padding: 10px 6px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0;
+        background: #142336;
+        border: 1px solid #354356;
+        border-radius: 5px;
+        min-height: 34px;
+      }
+      #motionStage button:hover {
+        background: #293d52;
+      }
+      #motionStage button[aria-pressed="true"] {
+        color: var(--lime);
+        background: #273426;
+        border-color: #abce48;
+      }
+      #motionStage button.primary {
+        background: var(--lime);
+        color: #091321;
+      }
+      #motionStage .pair,
+      #motionStage .four {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      #motionStage .four {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+      }
+      #motionStage .four button {
+        font-size: 12px;
+        padding: 8px 2px;
+      }
+      #motionStage .controlLine {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 0;
+        font-size: 13px;
+        color: #baccdb;
+      }
+      #motionStage input {
+        width: 100%;
+        padding: 0;
+        accent-color: var(--lime);
+        height: 18px;
+        cursor: pointer;
+      }
+      #tempoVal {
+        color: white;
+        font:
+          14px Consolas,
+          monospace;
+      }
+      #motionControls #leaveStage {
+        margin-top: 16px;
+        width: 100%;
+        color: var(--lime);
+        background: #0d1825;
+      }
+      #transport {
+        position: absolute;
+        bottom: 4vh;
+        left: var(--edge);
+        width: min(600px, calc(100% - var(--rail) - 3 * var(--edge)));
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #081420e8;
+        border: 1px solid #31485e;
+        padding: 10px;
+        border-radius: 8px;
+      }
+      #transport button {
+        min-width: 78px;
+      }
+      #transport .mono {
+        white-space: nowrap;
+        color: #bdd2e2;
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      @media (max-height: 650px) {
+        #motionStage button {
+          padding: 6px;
+          min-height: 30px;
+        }
+        #motionControls small {
+          margin-top: 10px;
+        }
+        #motionStage .controlLine {
+          margin: 8px 0;
+        }
+        #motionControls #leaveStage {
+          margin-top: 8px;
+        }
+      }
+      @media (max-width: 960px) {
+        #transport .mono {
+          display: none;
+        }
+        #stageHeader h2 {
+          font-size: 31px;
+        }
+        #stageHeader .eyebrow {
+          font-size: 10px;
+        }
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #motionControls {
+          inset: auto 3vw 1.6vh;
+          transform: none;
+          width: auto;
+          max-height: 39vh;
+          padding: 10px 14px;
+        }
+        #motionControls h3 {
+          font-size: 15px;
+          margin: 0 0 6px;
+        }
+        #motionStage button {
+          padding: 6px 3px;
+          font-size: 12px;
+          min-height: 33px;
+        }
+        #transport {
+          bottom: 42vh;
+          width: 94vw;
+          padding: 5px 8px;
+        }
+        #stageHeader {
+          top: 2vh;
+        }
+        #stageHeader h2 {
+          font-size: 25px;
+          margin: 6px 0;
+        }
+        #motionStage #poseList {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        #motionControls small {
+          margin-top: 9px;
+        }
+        #motionStage .controlLine {
+          margin: 8px 0;
+        }
+        #motionStage #leaveStage {
+          position: static;
+        }
+        #motionStage #poseList {
+          margin-bottom: 0;
+        }
+        #motionStage #levelList + .controlLine + .pair {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        #motionStage #motionControls h3 {
+          display: none;
+        }
+        #motionStage #motionControls small {
+          margin: 6px 0 3px;
+        }
+        #motionStage #motionControls .controlLine {
+          margin: 6px 0;
+        }
+        #motionStage #motionControls #leaveStage {
+          margin-top: 7px;
+        }
+        #motionStage #motionControls button {
+          min-height: 29px;
+          font-size: 11px;
+          padding: 5px 1px;
+        }
+        #motionStage #motionControls {
+          height: 39vh;
+        }
+      }
+      @media (max-width: 430px) {
+        #foot > div:first-child {
+          gap: 15px;
+        }
+        footer button {
+          font-size: 13px;
+          gap: 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="vignette"></div>
+    <div id="shade"></div>
+    <div id="brand">
+      <svg viewBox="0 0 50 32">
+        <path
+          d="M0 30 15 2H25L10 30ZM15 30 30 2H50L45 11H35L25 30ZM30 30 37 16H47L40 30Z"
+        /></svg
+      >夜行 <span>NEON DISTRICT</span>
+    </div>
+    <div id="tools">
+      <button id="sound" aria-label="Toggle sound" title="Sound off">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9H7L13 4V20L7 15H3Z" />
+          <path id="wave" d="M17 10L22 15M22 10L17 15" />
+        </svg></button
+      ><button id="full" aria-label="Fullscreen" title="Fullscreen">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" />
+        </svg>
+      </button>
+    </div>
+    <section id="home">
+      <div class="eyebrow">Mission 01 &nbsp;/&nbsp; Last train</div>
+      <h1>NIGHT<em>RELAY</em></h1>
+      <p>
+        Tail the courier to the station.<br />Stay close. Stay out of sight.
+      </p>
+      <div class="row">
+        <button class="primary big" id="play">
+          Start mission<svg viewBox="0 0 24 24">
+            <path d="M3 12H21M14 5L21 12L14 19" />
+          </svg></button
+        ><button class="big" id="edit">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="7" r="4" />
+            <path d="M4 21V19Q4 14 12 14T20 19V21" /></svg
+          >Characters
+        </button>
+      </div>
+    </section>
+    <footer id="foot">
+      <div>
+        <button id="manual"><kbd>?</kbd> How to play</button
+        ><button id="previewStage"><kbd>M</kbd> Motion studio</button>
+      </div>
+      <div class="mono">23:48 &nbsp; <i>//</i> &nbsp; KASUMI WARD</div>
+    </footer>
+    <section id="studio" class="panel" hidden>
+      <h2>Characters</h2>
+      <div class="row tabs">
+        <button id="agent">Agent</button><button id="courier">Courier</button>
+      </div>
+      <small>Call sign &nbsp; / &nbsp; Hair</small>
+      <div class="row">
+        <input aria-label="Call sign" id="alias" maxlength="14" /><select
+          id="hair"
+          aria-label="Hairstyle"
+        >
+          <option>Crop</option>
+          <option>Bob</option>
+          <option>Ponytail</option>
+        </select>
+      </div>
+      <small>Jacket</small>
+      <div class="row" id="swatches"></div>
+      <small>Face</small>
+      <div class="row">
+        <label class="upload" for="file" tabindex="0">＋ Portrait</label
+        ><input
+          hidden
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          id="file"
+        /><button id="reset">Use visor</button>
+      </div>
+      <div id="fit" hidden>
+        <label
+          ><span>Zoom</span
+          ><input id="zoom" type="range" min="0.7" max="5" step=".01" /></label
+        ><label
+          ><span>Horizontal</span
+          ><input id="panX" type="range" min="-1" max="1" step=".005" /></label
+        ><label
+          ><span>Vertical</span
+          ><input id="panY" type="range" min="-1" max="1" step=".005"
+        /></label>
+      </div>
+      <p id="tip">
+        Use a front-facing photo you have permission to use. Photos stay on this
+        device until you reload.
+      </p>
+      <button id="done" class="primary">Done</button>
+    </section>
+    <div id="rotate" class="mono" hidden>↔ Drag to rotate</div>
+    <section id="help" class="panel" hidden>
+      <h2 id="helpTitle">How to play</h2>
+      <p>
+        Follow the diamond. Keep a gap of 6–16 m. When warned, move to a striped
+        barrier and hold Hide within 3 m, or fall back beyond 16 m. When clear,
+        step sideways into the street.
+      </p>
+      <div class="keys">
+        Move <span><kbd>W A S D</kbd> / <kbd>↑ ← ↓ →</kbd></span>
+      </div>
+      <div class="keys">Run <kbd>Shift</kbd></div>
+      <div class="keys">Hide near cover <kbd>Space</kbd></div>
+      <div class="keys">Pause / resume <kbd>Esc</kbd></div>
+      <p>
+        A full suspicion bar ends the mission. If the gap exceeds 21 m, you have
+        five seconds to catch up.
+      </p>
+      <button class="primary" id="back">Got it</button>
+      <div class="row" id="pauseActions">
+        <button id="restart">Restart</button
+        ><button id="quit">Exit mission</button>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <button id="pause" aria-label="Pause">❚❚</button>
+      <div id="route" class="mono">
+        <span id="area"></span><progress id="progress" max="1"></progress>
+      </div>
+      <div id="meters">
+        <div id="idcard">
+          <canvas id="portrait" width="120" height="160"></canvas
+          ><span id="agentName"></span>
+        </div>
+        <div class="row"><small>Gap</small><b id="gap"></b></div>
+        <div class="row">
+          <small>Suspicion</small><span id="percent"></span>
+        </div>
+        <progress id="risk" max="100"></progress>
+      </div>
+      <div id="marker">
+        <canvas id="badge" width="120" height="160"></canvas
+        ><span id="label"></span>
+      </div>
+      <div id="cover" hidden>COVER</div>
+      <div id="message"></div>
+      <div id="touch">
+        <div>
+          <button data-key="KeyW">▲</button>
+          <div class="row">
+            <button data-key="KeyA">◀</button><button data-key="KeyS">▼</button
+            ><button data-key="KeyD">▶</button>
+          </div>
+        </div>
+        <div class="row">
+          <button data-key="ShiftLeft">Run</button
+          ><button data-key="Space">Hide</button>
+        </div>
+      </div>
+    </div>
+    <section
+      id="motionStage"
+      hidden
+      aria-label="Two adult mannequin motion studio"
+    >
+      <div id="cut"></div>
+      <header id="stageHeader">
+        <div class="eyebrow">Motion studio</div>
+        <h2 id="poseTitle"></h2>
+        <div id="phaseName" class="mono" aria-live="polite"></div>
+      </header>
+      <div id="studioAudio">
+        <button
+          id="stageSound"
+          aria-label="Toggle studio audio"
+          aria-pressed="false"
+          title="Toggle sound (V)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9H7L13 4V20L7 15H3Z" />
+            <path class="silent" d="M17 10L22 15M22 10L17 15" />
+            <path class="waves" d="M17 8Q21 12 17 16M20 5Q26 12 20 19" />
+          </svg>
+          <span id="stageSoundText">Enable sound</span>
+        </button>
+        <button
+          id="mixButton"
+          aria-label="Audio mixer"
+          title="Audio mixer"
+          aria-expanded="false"
+          aria-controls="mixPanel"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4V13M4 18V20M12 4V6M12 11V20M20 4V11M20 16V20" />
+            <circle cx="4" cy="15.5" r="2.4" />
+            <circle cx="12" cy="8.5" r="2.4" />
+            <circle cx="20" cy="13.5" r="2.4" />
+          </svg>
+        </button>
+        <div id="mixPanel" hidden>
+          <strong
+            >Audio mixer<button id="closeMix" aria-label="Close mixer">
+              ×
+            </button></strong
+          >
+          <label
+            >Teal voice<input
+              id="voiceTeal"
+              type="range"
+              min="0"
+              max="100"
+              value="73"
+          /></label>
+          <label
+            >Amber voice<input
+              id="voiceAmber"
+              type="range"
+              min="0"
+              max="100"
+              value="82"
+          /></label>
+          <label
+            >Movement<input
+              id="foley"
+              type="range"
+              min="0"
+              max="100"
+              value="66"
+          /></label>
+        </div>
+      </div>
+      <div id="motionControls">
+        <h3>Partner poses <i></i></h3>
+        <div id="poseList" class="pair"></div>
+        <small>Intensity</small>
+        <div id="levelList" class="four">
+          <button>Idle</button><button>Soft</button><button>Strong</button
+          ><button>Peak</button>
+        </div>
+        <label class="controlLine"
+          >Speed<input
+            id="tempo"
+            aria-label="Playback speed"
+            type="range"
+            min=".25"
+            max="2"
+            step=".05"
+            value="1"
+          /><output id="tempoVal">1.00×</output></label
+        >
+        <div class="pair">
+          <button
+            id="variant"
+            title="Change the hand positions and side motion"
+          >
+            Motion A
+          </button>
+          <button id="contact" title="Lean closer">Lean in</button>
+          <button id="swap">Swap roles</button
+          ><button
+            id="automatic"
+            title="Increase intensity every three cycles and finish"
+          >
+            Auto
+          </button>
+        </div>
+        <small>Camera</small>
+        <div id="viewList" class="four">
+          <button>Orbit</button><button>Side</button><button>Angle</button
+          ><button>Above</button>
+        </div>
+        <label class="controlLine"
+          >Zoom<input
+            aria-label="Camera zoom"
+            id="zoomStage"
+            type="range"
+            min=".72"
+            max="1.65"
+            step=".01"
+            value="1"
+        /></label>
+        <button id="leaveStage">Back to menu</button>
+      </div>
+      <div id="transport">
+        <button id="runMotion" class="primary">Pause</button
+        ><input
+          id="seek"
+          type="range"
+          aria-label="Loop position"
+          min="0"
+          max="1"
+          value="0"
+          step=".001"
+        /><span class="mono">Drag to orbit</span
+        ><button id="settle">Finish</button>
+      </div>
+    </section>
+    <section id="end" hidden>
+      <div class="eyebrow" id="result"></div>
+      <h2 id="reason"></h2>
+      <p id="report"></p>
+      <div class="row">
+        <button class="primary big" id="again">Play again</button
+        ><button class="big" id="menu">Main menu</button>
+      </div>
+    </section>
+    <div id="error" hidden></div>
+    <script>
+      window.onerror = (m) => {
+        document.getElementById("error").hidden = false;
+        document.getElementById("error").textContent =
+          m + " • Please use Chrome or Edge with WebGL 2 enabled.";
+      };
+    </script>
+    <!--build-->
+  </body>
+</html>

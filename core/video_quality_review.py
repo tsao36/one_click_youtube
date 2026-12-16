@@ -442,9 +442,14 @@ def _audit_packaging(project) -> tuple[float, list[dict], list[dict]]:
     if thumb_rel and project.path(thumb_rel).is_file():
         thumb_exists = True
     else:
-        thumb_dir = project.path("thumbnail")
-        if thumb_dir.exists() and any(thumb_dir.glob("*.jpg")) or (thumb_dir.exists() and any(thumb_dir.glob("*.png"))):
-            thumb_exists = True
+        for candidate in ("output/thumbnail.png", "thumbnail.png", "thumbnail.jpg"):
+            if project.path(candidate).is_file():
+                thumb_exists = True
+                break
+        if not thumb_exists:
+            thumb_dir = project.path("thumbnail")
+            if thumb_dir.exists() and (any(thumb_dir.glob("*.jpg")) or any(thumb_dir.glob("*.png"))):
+                thumb_exists = True
 
     if not thumb_exists:
         score -= 2.5
@@ -675,4 +680,16 @@ def review_rendered_video(
         },
     }
     project.write_json("final/quality_review.json", report)
+    if getattr(project.data, "outputs", None) is not None and isinstance(project.data.outputs, dict):
+        project.data.outputs["quality_review"] = {
+            "overall_score": report["overall_score"],
+            "grade": report["grade"],
+            "verdict": report["verdict"],
+            "verdict_label": report["verdict_label"],
+            "checked_at": report["checked_at"],
+            "path": "final/quality_review.json",
+        }
+        save_fn = getattr(project, "save", None)
+        if callable(save_fn):
+            save_fn()
     return report

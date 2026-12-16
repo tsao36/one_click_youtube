@@ -1252,6 +1252,9 @@
       if (name === 'remotionstudio' && typeof window.initRemotionConsole === 'function') {
         window.initRemotionConsole();
       }
+      if (name === 'agdoc' && typeof initAntigravityDocCreator === 'function') {
+        initAntigravityDocCreator();
+      }
       if (name === 'voices') { handleVoiceProviderChange(); loadVoiceProfiles(); loadElevenLabsVoices(); }
       if (name === 'music') loadMusicTracks();
         if (name === 'avatars') loadAvatars();
@@ -4988,96 +4991,415 @@
       if (modal) modal.style.display = 'flex';
     }
 
-    function collectDocumentarySpecPayload() {
-      const topicEl = document.getElementById('topic');
-      const topic = topicEl ? topicEl.value.trim() : '';
-      const duration = parseFloat(document.getElementById('duration')?.value || '10');
-      const language = document.getElementById('language')?.value || 'Traditional Chinese';
-      let voice = document.getElementById('voice-select')?.value || '';
-      const stageVoiceModel = document.getElementById('model-stage-voice') ? document.getElementById('model-stage-voice').value : null;
-      const style = document.getElementById('visual-style')?.value || '';
-      const ckptEl = document.getElementById('checkpoint-select');
-      let checkpoint = ckptEl ? ckptEl.value : null;
-      const stageModels = getSelectedStageModels();
-      let chosenVoiceObj = (cachedVoiceList || []).find(v => v.name === voice);
-      if (!chosenVoiceObj && stageVoiceModel) {
-        chosenVoiceObj = (cachedVoiceList || []).find(v => v.provider === stageVoiceModel || ((stageVoiceModel === 'cosyvoice' || stageVoiceModel === 'cozyvoice') && (v.provider === 'cosyvoice' || v.provider === 'cozyvoice')));
-        if (chosenVoiceObj) voice = chosenVoiceObj.name;
-      }
-      if (chosenVoiceObj && chosenVoiceObj.provider) {
-        stageModels.voice = chosenVoiceObj.provider;
-        voice = chosenVoiceObj.name;
-      }
-      if (stageModels.images === 'stock' || checkpoint === 'stock' || (isCloudAccelerationActive() && (CLOUD_IMAGE_ENGINES.includes(checkpoint) || checkpoint === 'comfyui'))) {
-        checkpoint = null;
-      }
-      const ai_pct = parseFloat(document.getElementById('ai-video-pct')?.value || '0');
-      const cloud = document.getElementById('cloud-toggle')?.value === 'true';
-      const musicSelectEl = document.getElementById('music-select');
-      const musicCatEl = document.getElementById('music-category-select');
-      const musicProgEl = document.getElementById('music-progression-select');
-      const musicCategory = musicCatEl ? musicCatEl.value : 'auto';
-      const selectedMusic = musicSelectEl ? musicSelectEl.value : 'auto';
-      const musicTrack = musicCategory === 'none' ? 'none' : (selectedMusic === musicCategory ? 'auto' : selectedMusic);
-      const musicProgression = musicProgEl ? musicProgEl.value : 'narrative_evolving';
-      const musicVolEl = document.getElementById('music-volume');
-      const musicVolume = musicVolEl ? parseFloat(musicVolEl.value) : -16.0;
-      const placementEl = document.getElementById('creator-presenter-placement');
-      const presenterPlacement = placementEl ? placementEl.value : (document.getElementById('creator-auto-presenter') && document.getElementById('creator-auto-presenter').checked ? 'intro' : 'none');
-      const avatarEl = document.getElementById('creator-presenter-avatar');
-      const defaultAvatar = avatarEl ? avatarEl.value : null;
-      const autoPresenter = presenterPlacement !== 'none';
-      const isGaryPreset = (window.activeRemotionPreset === 'gary_chen' || (stageModels.animation === 'remotion' && ai_pct === 0 && window.activeRemotionPreset !== 'blueprint'));
-      const userResearch = document.getElementById('creator-user-research')?.value?.trim() || null;
-      const researchMode = document.querySelector('input[name="creator-research-mode"]:checked')?.value || 'auto';
-      const routeSel = document.getElementById('creator-visual-route');
-      const visualRoute = routeSel ? routeSel.value : 'default';
-      const visualRouteLabel = routeSel && routeSel.selectedOptions && routeSel.selectedOptions[0]
-        ? routeSel.selectedOptions[0].textContent.trim()
-        : '';
-      const footageUrl = document.getElementById('creator-footage-url')?.value?.trim() || null;
-      const footageRange = document.getElementById('creator-footage-range')?.value?.trim() || null;
-      const visualDirectives = document.getElementById('creator-visual-directives')?.value?.trim() || null;
+    let agdocInitialized = false;
+    let agdocCachedVoices = [];
+    let agdocCachedAvatars = [];
+    let agdocCachedMusicTracks = [];
+    let agdocCachedMusicCategories = {};
 
-      return {
-        topic,
-        duration_minutes: duration,
-        language,
-        voice_profile: voice,
-        visual_style: style,
-        checkpoint,
-        ai_video_percentage: ai_pct,
-        cloud_enabled: cloud,
-        stage_models: stageModels,
-        music_track: musicTrack,
-        music_category: musicCategory,
-        music_progression: musicProgression,
-        music_volume_db: musicVolume,
-        auto_presenter: isGaryPreset ? false : autoPresenter,
-        presenter_placement: isGaryPreset ? 'none' : presenterPlacement,
-        default_avatar: defaultAvatar,
-        user_research: userResearch,
-        research_mode: researchMode,
-        visual_route: visualRoute,
-        visual_route_label: visualRouteLabel,
-        footage_url: footageUrl,
-        footage_range: footageRange,
-        visual_directives: visualDirectives,
-        import_stage14: Boolean(document.getElementById('creator-import-stage14')?.checked),
-        pause_after_research: isPauseAfterResearchChecked(),
-        pause_after_scenes: isPauseAfterStage3Checked(),
-        reduce_image_generation: Boolean(document.getElementById('creator-reuse-adjacent-images')?.checked),
-        author_conclusion: (document.getElementById('creator-author-conclusion')?.value || '').trim() || null,
-        include_author_take: document.getElementById('creator-include-author-take') ? document.getElementById('creator-include-author-take').checked : true,
-        project_mode: 'documentary',
-        aspect_ratio: '16:9',
+    function setAgDocStatus(msg, tone = 'info') {
+      const box = document.getElementById('agdoc-status-banner');
+      if (!box) return;
+      const styles = {
+        info: { bg: 'rgba(59,130,246,0.12)', border: 'rgba(59,130,246,0.45)', color: '#93c5fd' },
+        ok: { bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.45)', color: '#6ee7b7' },
+        warn: { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.45)', color: '#fcd34d' },
+        err: { bg: 'rgba(239,68,68,0.14)', border: 'rgba(239,68,68,0.5)', color: '#fca5a5' },
       };
+      const st = styles[tone] || styles.info;
+      box.style.display = 'block';
+      box.style.background = st.bg;
+      box.style.borderColor = st.border;
+      box.style.color = st.color;
+      box.textContent = msg;
     }
+
+    function renderAgDocMusicSelect(preferredTrack = '') {
+      const sel = document.getElementById('agdoc-music-track');
+      if (!sel) return;
+      if (!agdocCachedMusicTracks.length) {
+        sel.innerHTML = '<option value="">尚未找到環境配樂（可點擊上方「生成本地 Ambient」）</option>';
+        return;
+      }
+      const grouped = {};
+      agdocCachedMusicTracks.forEach(t => {
+        const cat = t.category || 'custom';
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(t);
+      });
+      const prev = preferredTrack || sel.value;
+      const escapeOpt = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      let html = '';
+      Object.keys(grouped).sort().forEach(cat => {
+        const catLabel = agdocCachedMusicCategories?.[cat]?.label || cat.toUpperCase();
+        html += `<optgroup label="${escapeOpt(catLabel)}">`;
+        grouped[cat].forEach(t => {
+          const val = t.filename || t.id;
+          const selAttr = val === prev ? 'selected' : '';
+          html += `<option value="${escapeOpt(val)}" ${selAttr}>${escapeOpt(t.name || val)} (${t.size_mb || '?'} MB)</option>`;
+        });
+        html += '</optgroup>';
+      });
+      sel.innerHTML = html;
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function syncAgDocMusicModeUi() {
+      const mode = document.getElementById('agdoc-music-mode')?.value || 'ambient_library';
+      const wrap = document.getElementById('agdoc-music-track-wrap');
+      if (wrap) {
+        wrap.style.display = mode === 'none' ? 'none' : 'flex';
+      }
+    }
+
+    function syncAgDocVoiceWithAvatar(userInitiated = false) {
+      const placement = document.getElementById('agdoc-placement')?.value || 'none';
+      const avatarName = document.getElementById('agdoc-avatar')?.value || '';
+      const voiceSel = document.getElementById('agdoc-voice');
+      const syncBanner = document.getElementById('agdoc-avatar-voice-sync-banner');
+      const syncText = document.getElementById('agdoc-avatar-voice-sync-text');
+
+      if (placement === 'none' || !avatarName) {
+        if (syncBanner) syncBanner.style.display = 'none';
+        return;
+      }
+
+      const avList = agdocCachedAvatars.length ? agdocCachedAvatars : (cachedAvatarsList || []);
+      const avatarObj = avList.find(a => a.name === avatarName);
+      if (!avatarObj || !avatarObj.voice_profile || !voiceSel) {
+        if (syncBanner) syncBanner.style.display = 'none';
+        return;
+      }
+
+      const target = String(avatarObj.voice_profile).trim();
+      const match = Array.from(voiceSel.options).find(
+        opt => opt.value === target || opt.value.toLowerCase() === target.toLowerCase()
+      );
+      if (!match) {
+        if (syncBanner) syncBanner.style.display = 'none';
+        return;
+      }
+
+      voiceSel.value = match.value;
+      const avLabel = avatarObj.display_name || avatarObj.name;
+      if (syncBanner) syncBanner.style.display = 'flex';
+      if (syncText) {
+        syncText.innerHTML = `已自動同步講者【<b>${avLabel}</b>】專屬 TTS：<b>${match.textContent}</b>`;
+      }
+      if (userInitiated && typeof showToast === 'function') {
+        showToast(`🎭 已自動切換為【${avLabel}】專屬聲音：${match.textContent}`, 4500);
+      }
+    }
+
+    async function initAntigravityDocCreator() {
+      if (!agdocInitialized) {
+        agdocInitialized = true;
+        document.getElementById('agdoc-avatar')?.addEventListener('change', (e) => {
+          const placementEl = document.getElementById('agdoc-placement');
+          if (e.target.value && placementEl && placementEl.value === 'none') {
+            placementEl.value = 'intro';
+          }
+          syncAgDocVoiceWithAvatar(true);
+        });
+        document.getElementById('agdoc-placement')?.addEventListener('change', (e) => {
+          const avSel = document.getElementById('agdoc-avatar');
+          if (e.target.value !== 'none' && avSel && !avSel.value && agdocCachedAvatars.length > 0) {
+            const def = agdocCachedAvatars.find(a => a.is_default) || agdocCachedAvatars[0];
+            if (def) avSel.value = def.name;
+          }
+          syncAgDocVoiceWithAvatar(true);
+        });
+        document.getElementById('agdoc-voice')?.addEventListener('change', (e) => {
+          const placement = document.getElementById('agdoc-placement')?.value || 'none';
+          const avatarName = document.getElementById('agdoc-avatar')?.value || '';
+          const syncBanner = document.getElementById('agdoc-avatar-voice-sync-banner');
+          const avList = agdocCachedAvatars.length ? agdocCachedAvatars : (cachedAvatarsList || []);
+          const avatarObj = avList.find(a => a.name === avatarName);
+          if (placement !== 'none' && avatarObj?.voice_profile && e.target.value.toLowerCase() === String(avatarObj.voice_profile).toLowerCase()) {
+            syncAgDocVoiceWithAvatar(false);
+          } else if (syncBanner) {
+            syncBanner.style.display = 'none';
+          }
+        });
+        document.getElementById('agdoc-music-mode')?.addEventListener('change', syncAgDocMusicModeUi);
+        document.getElementById('agdoc-music-volume')?.addEventListener('input', (e) => {
+          const valEl = document.getElementById('agdoc-music-volume-val');
+          if (valEl) valEl.textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+        });
+        document.getElementById('btn-agdoc-preview-voice')?.addEventListener('click', () => {
+          const vName = document.getElementById('agdoc-voice')?.value;
+          const audio = document.getElementById('agdoc-voice-audio');
+          if (!vName || !audio) return;
+          audio.src = `/api/voices/${encodeURIComponent(vName)}/test_sample?t=${Date.now()}`;
+          audio.style.display = 'block';
+          audio.play().catch(() => {});
+        });
+        document.getElementById('btn-agdoc-preview-music')?.addEventListener('click', () => {
+          const track = document.getElementById('agdoc-music-track')?.value;
+          const audio = document.getElementById('agdoc-music-audio');
+          if (!track) return setAgDocStatus('請先選擇一首背景配樂曲目', 'warn');
+          if (!audio) return;
+          audio.src = `/api/music/audio/${encodeURI(track)}?t=${Date.now()}`;
+          audio.style.display = 'block';
+          audio.play().catch(() => {});
+        });
+        document.getElementById('btn-agdoc-gen-ambient')?.addEventListener('click', async () => {
+          const btn = document.getElementById('btn-agdoc-gen-ambient');
+          if (btn) btn.disabled = true;
+          setAgDocStatus('正在合成 5 首免費本地 Ambient 環境音軌...', 'info');
+          try {
+            const data = await apiJson('/api/remotion-console/generate-ambient', { method: 'POST' });
+            agdocCachedMusicTracks = data.tracks || [];
+            agdocCachedMusicCategories = data.categories || agdocCachedMusicCategories;
+            const preferred = data.generated?.[0] || 'ambient/Calm_Ambient_Pad.mp3';
+            renderAgDocMusicSelect(preferred);
+            setAgDocStatus(`本地 Ambient 音軌已就緒（共 ${agdocCachedMusicTracks.length} 首曲目可選）！`, 'ok');
+          } catch (e) {
+            setAgDocStatus(`生成環境音軌失敗：${e.message}`, 'err');
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+
+      try {
+        const [agStatus, voicesRes, avatarsRes, musicRes, settingsRes] = await Promise.all([
+          apiJson('/api/antigravity/status').catch(() => ({ connected: false })),
+          apiJson('/api/voices').catch(() => []),
+          apiJson('/api/avatars').catch(() => []),
+          apiJson('/api/remotion-console/music-tracks').catch(() => ({ tracks: [], categories: {} })),
+          apiJson('/api/settings').catch(() => ({})),
+        ]);
+
+        const remCfg = settingsRes?.settings?.remotion || {};
+        window._agdocMobileDefaults = {
+          enabled: remCfg.mobile_first_design !== false,
+          font_scale: Number(remCfg.mobile_font_scale || 1.25),
+          min_headline_font_px: parseInt(remCfg.min_headline_font_px || 64, 10),
+          min_body_font_px: parseInt(remCfg.min_body_font_px || 34, 10),
+          min_subtitle_font_px: parseInt(remCfg.min_subtitle_font_px || 58, 10),
+        };
+        const agMobileEl = document.getElementById('agdoc-mobile-first');
+        if (agMobileEl) {
+          agMobileEl.checked = window._agdocMobileDefaults.enabled;
+        }
+
+        const badge = document.getElementById('agdoc-connection-badge');
+        if (badge) {
+          if (agStatus.connected) {
+            badge.textContent = '🟢 Antigravity 已連線（確認即自動開啟新對話）';
+            badge.style.background = 'rgba(16,185,129,0.16)';
+            badge.style.color = '#6ee7b7';
+            badge.style.borderColor = 'rgba(16,185,129,0.45)';
+          } else {
+            badge.textContent = '🟡 外部模式（自動存檔並複製 Prompt）';
+            badge.style.background = 'rgba(245,158,11,0.16)';
+            badge.style.color = '#fcd34d';
+            badge.style.borderColor = 'rgba(245,158,11,0.45)';
+          }
+        }
+
+        agdocCachedVoices = Array.isArray(voicesRes) ? voicesRes : (voicesRes?.voices || []);
+        const voiceSel = document.getElementById('agdoc-voice');
+        if (voiceSel && agdocCachedVoices.length) {
+          const curVoice = voiceSel.value;
+          const escapeOpt = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          voiceSel.innerHTML = agdocCachedVoices.map(v => {
+            const nm = v.name || v.voice || '';
+            const lbl = v.display_name || nm;
+            return `<option value="${escapeOpt(nm)}">${escapeOpt(lbl)}</option>`;
+          }).join('');
+          const preferredVoice = curVoice && Array.from(voiceSel.options).some(o => o.value === curVoice)
+            ? curVoice
+            : (agdocCachedVoices.find(v => v.name === 'voai_于廷' || v.name === 'voai_明達')?.name || agdocCachedVoices[0].name);
+          if (preferredVoice) voiceSel.value = preferredVoice;
+        }
+
+        agdocCachedAvatars = Array.isArray(avatarsRes) ? avatarsRes : (avatarsRes?.avatars || []);
+        const avSel = document.getElementById('agdoc-avatar');
+        if (avSel) {
+          const curAv = avSel.value;
+          const escapeOpt = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          avSel.innerHTML = '<option value="">-- 未指定虛擬講者 --</option>' + agdocCachedAvatars.map(a => {
+            const lbl = a.display_name || a.name;
+            return `<option value="${escapeOpt(a.name)}">${escapeOpt(lbl)} (${escapeOpt(a.name)})</option>`;
+          }).join('');
+          if (curAv && Array.from(avSel.options).some(o => o.value === curAv)) avSel.value = curAv;
+        }
+
+        agdocCachedMusicTracks = musicRes?.tracks || [];
+        agdocCachedMusicCategories = musicRes?.categories || {};
+        renderAgDocMusicSelect();
+        syncAgDocMusicModeUi();
+        syncAgDocVoiceWithAvatar(false);
+        await loadAgDocCompletedProjects(false);
+      } catch (e) {
+        setAgDocStatus(`載入 Antigravity 工作台資料失敗：${e.message}`, 'err');
+      }
+    }
+    window.initAntigravityDocCreator = initAntigravityDocCreator;
+
+    let agdocCompletedProjects = [];
+    let agdocSelectedProjectId = null;
+
+    async function loadAgDocCompletedProjects(forceRefresh = false) {
+      const card = document.getElementById('agdoc-ready-card');
+      const select = document.getElementById('agdoc-project-select');
+      if (!card || !select) return;
+      try {
+        const list = await apiJson('/api/projects');
+        agdocCompletedProjects = (Array.isArray(list) ? list : []).filter(
+          p => p && p.outputs && p.outputs.final
+        );
+        if (!agdocCompletedProjects.length) {
+          card.style.display = 'none';
+          return;
+        }
+        card.style.display = 'block';
+        select.innerHTML = agdocCompletedProjects
+          .map(p => {
+            const rating = p.outputs?.quality_review?.overall_score;
+            const scoreTag = typeof rating === 'number' ? ` [★ ${rating.toFixed(1)}/10]` : '';
+            const ytTag = p.outputs?.youtube_url ? ' [YouTube ✓]' : '';
+            return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title || p.topic || p.id)} (${escapeHtml(p.id)})${scoreTag}${ytTag}</option>`;
+          })
+          .join('');
+        const preferId = (agdocSelectedProjectId && agdocCompletedProjects.some(p => p.id === agdocSelectedProjectId))
+          ? agdocSelectedProjectId
+          : (agdocCompletedProjects.find(p => p.id === 'taiwan_gnss_47')?.id || agdocCompletedProjects[0].id);
+        select.value = preferId;
+        if (forceRefresh || agdocSelectedProjectId !== preferId) {
+          await selectAgDocCompletedProject(preferId);
+        }
+      } catch (e) {
+        console.warn('loadAgDocCompletedProjects error:', e);
+      }
+    }
+    window.loadAgDocCompletedProjects = loadAgDocCompletedProjects;
+
+    async function selectAgDocCompletedProject(pid) {
+      if (!pid) return;
+      agdocSelectedProjectId = pid;
+      currentProjectId = pid;
+      const proj = agdocCompletedProjects.find(p => p.id === pid) || { id: pid, outputs: {} };
+      const videoEl = document.getElementById('agdoc-preview-video');
+      if (videoEl) {
+        videoEl.src = `/api/projects/${encodeURIComponent(pid)}/video`;
+      }
+      const thumbEl = document.getElementById('agdoc-thumb-preview');
+      if (thumbEl) {
+        const thumbRel = proj.outputs?.thumbnail || 'output/thumbnail.png';
+        thumbEl.src = `/media/${encodeURIComponent(pid)}/${thumbRel.replace(/^\/+/, '')}?t=${Date.now()}`;
+        apiJson(`/api/projects/${encodeURIComponent(pid)}/thumbnail`)
+          .then(td => {
+            if (td && td.thumbnail_url && agdocSelectedProjectId === pid) {
+              thumbEl.src = td.thumbnail_url;
+            }
+          })
+          .catch(() => {});
+      }
+      const ytWatch = document.getElementById('agdoc-yt-watch-link');
+      const ytBtn = document.getElementById('btn-agdoc-yt-upload');
+      if (proj.outputs?.youtube_url) {
+        if (ytWatch) {
+          ytWatch.href = proj.outputs.youtube_url;
+          ytWatch.style.display = 'inline-flex';
+        }
+        if (ytBtn) ytBtn.textContent = '📺 Re-upload to YouTube';
+      } else {
+        if (ytWatch) ytWatch.style.display = 'none';
+        if (ytBtn) ytBtn.textContent = '📺 Upload to YouTube';
+      }
+
+      const banner = document.getElementById('agdoc-yt-ready-banner');
+      const resultsEl = document.getElementById('agdoc-quality-review-results');
+      if (resultsEl) resultsEl.style.display = 'none';
+      if (banner) {
+        banner.style.display = 'flex';
+        banner.innerHTML = '<span>⏳ 正在讀取或執行影片品質評分機制...</span>';
+      }
+      try {
+        const report = await apiJson(`/api/projects/${encodeURIComponent(pid)}/quality-review`);
+        displayAgDocQualityReview(report, proj);
+      } catch (_err) {
+        await runAgDocVideoQualityReview(true);
+      }
+    }
+    window.selectAgDocCompletedProject = selectAgDocCompletedProject;
+
+    async function runAgDocVideoQualityReview(isAuto = false) {
+      const pid = agdocSelectedProjectId;
+      if (!pid) return;
+      const btn = document.getElementById('btn-agdoc-quality-review');
+      const banner = document.getElementById('agdoc-yt-ready-banner');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = isAuto ? '⏳ 自動評分中...' : '⏳ 正在評分影片品質...';
+      }
+      if (banner && isAuto) {
+        banner.style.display = 'flex';
+        banner.innerHTML = '<span>⏳ 正在執行影片品質評分（ASR / 視覺 / 包裝檢查），完成後將顯示 YouTube 上傳就緒狀態...</span>';
+      }
+      try {
+        const report = await apiJson(`/api/projects/${encodeURIComponent(pid)}/quality-review`, { method: 'POST' });
+        const proj = agdocCompletedProjects.find(p => p.id === pid) || { id: pid, outputs: {} };
+        displayAgDocQualityReview(report, proj);
+      } catch (e) {
+        if (banner) {
+          banner.style.display = 'flex';
+          banner.innerHTML = `<span style="color:#fca5a5;">⚠️ 品質評分暫時無法執行：${escapeHtml(e.message)}</span>`;
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '⭐ 執行影片品質評分';
+        }
+      }
+    }
+    window.runAgDocVideoQualityReview = runAgDocVideoQualityReview;
+
+    function displayAgDocQualityReview(report, proj = {}) {
+      const resultsEl = document.getElementById('agdoc-quality-review-results');
+      if (resultsEl) {
+        resultsEl.style.display = 'block';
+        resultsEl.innerHTML = buildVideoQualityReviewHtml(report);
+      }
+      const banner = document.getElementById('agdoc-yt-ready-banner');
+      if (banner) {
+        const scoreTxt = typeof report.overall_score === 'number' ? `${Number(report.overall_score).toFixed(1)}/10 (Grade ${report.grade || '-'})` : '';
+        const ytBadge = proj.outputs?.youtube_url
+          ? `<a href="${escapeHtml(proj.outputs.youtube_url)}" target="_blank" style="color:#93c5fd;text-decoration:underline;">已發佈至 YouTube</a>`
+          : `<button type="button" onclick="openAgDocYouTubeUpload()" class="btn-primary" style="padding:6px 14px; font-size:12.5px; background:linear-gradient(135deg, #22c55e 0%, #16a34a 100%); border:none;">📺 立即上傳至 YouTube</button>`;
+        banner.style.display = 'flex';
+        banner.innerHTML = `
+          <div>
+            ✅ <b>Video is now ready for upload to YouTube</b>
+            ${scoreTxt ? `<span style="margin-left:10px;padding:2px 9px;border-radius:999px;background:rgba(15,23,42,0.65);border:1px solid rgba(34,197,94,0.5);color:#86efac;font-size:12px;">品質評分：${escapeHtml(scoreTxt)} · ${escapeHtml(report.verdict_label || report.verdict || '')}</span>` : ''}
+          </div>
+          <div>${ytBadge}</div>
+        `;
+      }
+    }
+
+    function openAgDocThumbnailStudio() {
+      if (!agdocSelectedProjectId) return;
+      currentProjectId = agdocSelectedProjectId;
+      openThumbnailStudioModal(agdocSelectedProjectId);
+    }
+    window.openAgDocThumbnailStudio = openAgDocThumbnailStudio;
+
+    function openAgDocYouTubeUpload() {
+      if (!agdocSelectedProjectId) return;
+      currentProjectId = agdocSelectedProjectId;
+      openYouTubeUploadModal(agdocSelectedProjectId);
+    }
+    window.openAgDocYouTubeUpload = openAgDocYouTubeUpload;
 
     async function submitAntigravityVideoConversation({ mode, title, spec, onStatus }) {
       const btnIds = [
-        'btn-create-video-antigravity',
-        'btn-create-video-antigravity-bottom',
+        'btn-agdoc-create',
         'rc-btn-create-antigravity'
       ];
       btnIds.forEach(id => {
@@ -5098,7 +5420,7 @@
             title: title || 'Antigravity Video Project',
             spec: spec || {},
             model: 'pro',
-            tags: ['remotion-studio', mode]
+            tags: ['antigravity-studio', mode]
           })
         });
 
@@ -5136,87 +5458,115 @@
       }
     }
 
-    async function startAntigravityCreation() {
-      if (currentCreatorProjectMode === 'short_drama') {
-        const topicEl = document.getElementById('drama-topic') || document.getElementById('topic');
-        const topic = topicEl ? topicEl.value.trim() : '';
-        if (!topic) {
-          showTopicBlankWarning('drama-topic');
-          return;
-        }
-        await startDramaCreation();
-        const agBanner = document.getElementById('confirm-modal-antigravity-banner');
-        if (agBanner) agBanner.style.display = 'block';
-        applyConfirmModalButtonStyle(true);
-        const durEl = document.getElementById('drama-duration');
-        pendingCreationAction = () => submitAntigravityVideoConversation({
-          mode: 'documentary_creator',
-          title: topic,
-          spec: {
-            project_mode: 'short_drama',
-            topic,
-            duration_seconds: parseInt(durEl?.value || '50', 10),
-            formula: document.getElementById('drama-formula-select')?.value || 'workplace_revenge',
-            aspect_ratio: document.getElementById('drama-aspect-ratio')?.value || '9:16',
-            custom_script: document.getElementById('drama-custom-script')?.value?.trim() || '',
-            anim_engine: document.getElementById('drama-anim-engine')?.value || 'hedra',
-          }
-        });
-        return;
-      }
-
-      const topicEl = document.getElementById('topic');
+    function startAgDocCreation() {
+      const topicEl = document.getElementById('agdoc-topic');
       const topic = topicEl ? topicEl.value.trim() : '';
       if (!topic) {
-        showTopicBlankWarning('topic');
+        if (topicEl) topicEl.focus();
+        setAgDocStatus('⚠️ 請先輸入影片主題或標題，再建立 Antigravity 製作任務。', 'warn');
+        showTopicBlankWarning('agdoc-topic');
         return;
       }
 
-      await startCreation();
-      const agBanner = document.getElementById('confirm-modal-antigravity-banner');
-      if (agBanner) agBanner.style.display = 'block';
-      applyConfirmModalButtonStyle(true);
-      const spec = collectDocumentarySpecPayload();
-      const extraParts = [];
-      if (spec.visual_route && spec.visual_route !== 'default') {
-        extraParts.push(spec.visual_route_label || spec.visual_route);
+      const durationMin = parseFloat(document.getElementById('agdoc-duration')?.value || '5');
+      const langSel = document.getElementById('agdoc-language');
+      const language = langSel ? langSel.value : 'Traditional Chinese';
+      const languageLabel = langSel?.selectedOptions?.[0]?.textContent?.trim() || language;
+      const voiceSel = document.getElementById('agdoc-voice');
+      const voiceProfile = voiceSel ? voiceSel.value : '';
+      const voiceLabel = voiceSel?.selectedOptions?.[0]?.textContent?.trim() || voiceProfile || '系統預設';
+
+      const placementSel = document.getElementById('agdoc-placement');
+      const placement = placementSel ? placementSel.value : 'none';
+      const placementLabel = placementSel?.selectedOptions?.[0]?.textContent?.trim() || placement;
+      const avatarSel = document.getElementById('agdoc-avatar');
+      const avatarName = avatarSel ? avatarSel.value : '';
+      const avatarObj = (agdocCachedAvatars || cachedAvatarsList || []).find(a => a.name === avatarName);
+      const avatarDisplay = avatarName ? (avatarObj?.display_name || avatarName) : '不出鏡 (純戰情畫面與旁白)';
+
+      const bgmMode = document.getElementById('agdoc-music-mode')?.value || 'ambient_library';
+      const bgmTrackSel = document.getElementById('agdoc-music-track');
+      const bgmTrack = bgmMode === 'none' ? '' : (bgmTrackSel?.value || '');
+      const bgmTrackLabel = bgmMode === 'none'
+        ? '🔇 無背景配樂'
+        : (bgmMode === 'auto' ? '🤖 由 Antigravity 自動挑選環境配樂' : (bgmTrackSel?.selectedOptions?.[0]?.textContent?.trim() || bgmTrack || '工作區預設配樂'));
+      const bgmVolume = parseFloat(document.getElementById('agdoc-music-volume')?.value || '0.14');
+      const bgmLowpassHz = parseInt(document.getElementById('agdoc-music-lowpass')?.value || '2200', 10);
+
+      const routeSel = document.getElementById('agdoc-visual-route');
+      const visualRoute = routeSel ? routeSel.value : 'hybrid_all';
+      const visualRouteLabel = routeSel?.selectedOptions?.[0]?.textContent?.trim() || visualRoute;
+
+      const userResearch = document.getElementById('agdoc-script')?.value?.trim() || null;
+      const authorConclusion = document.getElementById('agdoc-author-take')?.value?.trim() || null;
+      const mobileDefaults = window._agdocMobileDefaults || {
+        enabled: true,
+        font_scale: 1.25,
+        min_headline_font_px: 64,
+        min_body_font_px: 34,
+        min_subtitle_font_px: 58,
+      };
+      const mobileFirstEl = document.getElementById('agdoc-mobile-first');
+      const mobileFirstEnabled = mobileFirstEl ? Boolean(mobileFirstEl.checked) : mobileDefaults.enabled;
+
+      let maskHtml = null;
+      if (placement !== 'none' && avatarName) {
+        const isMasked = avatarObj ? (Boolean(avatarObj.is_masked) || avatarObj.provider === 'masked_speaker') : false;
+        maskHtml = isMasked
+          ? '<span style="color:#fbbf24;font-weight:800;">😷 戴口罩自錄模式 (Masked Speaker)</span>'
+          : `<span style="color:#6ee7b7;font-weight:800;">👄 露臉口型同步 (${avatarObj?.provider || 'AI Lip-Sync'})</span>`;
       }
-      if (spec.footage_url) {
-        extraParts.push(`原片: ${spec.footage_url}${spec.footage_range ? ` (${spec.footage_range})` : ''}`);
-      } else if (spec.visual_route === 'remotion_hud_plus_news_footage' || spec.visual_route === 'hybrid_all') {
-        extraParts.push('原片：由 LLM 自動從腳本萃取');
-      }
-      if (spec.visual_directives) {
-        extraParts.push(`亮點: ${spec.visual_directives}`);
-      } else if (spec.visual_route && spec.visual_route !== 'default') {
-        extraParts.push('視覺亮點：由 LLM 自動從腳本萃取');
-      }
-      const extraRow = document.getElementById('confirm-modal-extra-row');
-      const extraValEl = document.getElementById('confirm-modal-extra-value');
-      if (extraParts.length && extraRow && extraValEl) {
-        const extraIcon = document.getElementById('confirm-modal-extra-icon');
-        if (extraIcon) extraIcon.textContent = '🎬';
-        const extraLabel = document.getElementById('confirm-modal-extra-label');
-        if (extraLabel) extraLabel.textContent = 'Visual Route & Footage / 視覺路線';
-        extraRow.style.display = 'flex';
-        extraValEl.textContent = extraParts.join(' · ');
-      }
-      pendingCreationAction = () => submitAntigravityVideoConversation({
-        mode: 'documentary_creator',
+
+      const spec = {
+        topic,
+        duration_minutes: durationMin,
+        language,
+        voice_profile: voiceProfile,
+        auto_presenter: placement !== 'none' && Boolean(avatarName),
+        presenter_placement: placement,
+        default_avatar: avatarName || null,
+        soundtrack: {
+          bgm_mode: bgmMode,
+          bgm_track: bgmTrack || null,
+          bgm_volume: bgmVolume,
+          bgm_lowpass_hz: bgmLowpassHz,
+        },
+        visual_route: visualRoute,
+        visual_route_label: visualRouteLabel,
+        mobile_first_design: mobileFirstEnabled,
+        mobile_readability: {
+          ...mobileDefaults,
+          enabled: mobileFirstEnabled,
+        },
+        user_research: userResearch,
+        research_mode: userResearch ? 'user_only' : 'auto',
+        author_conclusion: authorConclusion,
+        project_mode: 'documentary_via_antigravity',
+        aspect_ratio: '16:9',
+      };
+
+      const musicSummary = bgmMode === 'none'
+        ? '🔇 無背景配樂'
+        : `${bgmTrackLabel} · 音量 ${Math.round(bgmVolume * 100)}% · 低通 ${bgmLowpassHz > 0 ? `${bgmLowpassHz}Hz` : '關閉'}`;
+
+      openAntigravityConfirmModalForRemotion({
+        mode: 'documentary_creator_antigravity',
         title: topic,
-        spec: collectDocumentarySpecPayload()
+        durationLabel: `${durationMin} 分鐘`,
+        voiceLabel,
+        avatarLabel: avatarDisplay,
+        placementLabel: placement !== 'none' ? placementLabel : null,
+        maskHtml,
+        languageLabel,
+        remotionStyleLabel: `${visualRouteLabel}（原片與亮點由 Antigravity 自動萃取）`,
+        extraIcon: '🎵',
+        extraTitle: 'Background Music / 背景環境配樂',
+        extraLabel: musicSummary,
+        spec,
+        onStatus: (msg, tone) => setAgDocStatus(msg, tone || 'ok'),
       });
     }
-    window.startAntigravityCreation = startAntigravityCreation;
-
-    function onCreatorVisualRouteChange() {
-      const val = document.getElementById('creator-visual-route')?.value || 'default';
-      const row = document.getElementById('creator-footage-row');
-      if (!row) return;
-      const showFootage = val === 'remotion_hud_plus_news_footage' || val === 'hybrid_all';
-      row.style.display = showFootage ? 'grid' : 'none';
-    }
-    window.onCreatorVisualRouteChange = onCreatorVisualRouteChange;
+    window.startAgDocCreation = startAgDocCreation;
 
     function openAntigravityConfirmModalForRemotion({
       mode,
@@ -5228,6 +5578,8 @@
       maskHtml,
       languageLabel,
       remotionStyleLabel,
+      extraIcon,
+      extraTitle,
       extraLabel,
       spec,
       onStatus
@@ -5267,7 +5619,11 @@
 
       const extraRow = document.getElementById('confirm-modal-extra-row');
       const extraValEl = document.getElementById('confirm-modal-extra-value');
+      const extraIconEl = document.getElementById('confirm-modal-extra-icon');
+      const extraLabelEl = document.getElementById('confirm-modal-extra-label');
       if (extraLabel && extraRow && extraValEl) {
+        if (extraIconEl) extraIconEl.textContent = extraIcon || '🎵';
+        if (extraLabelEl) extraLabelEl.textContent = extraTitle || 'Audio & Cut Config / 配樂與剪輯';
         extraRow.style.display = 'flex';
         extraValEl.textContent = extraLabel;
       } else if (extraRow) {
@@ -6481,9 +6837,7 @@
       }
     }
 
-    function displayVideoQualityReview(report) {
-      const panel = document.getElementById('video-quality-review-results');
-      if (!panel) return;
+    function buildVideoQualityReviewHtml(report) {
       const statusStyle = { pass: '#4ade80', warning: '#fbbf24', fail: '#f87171', info: '#94a3b8' };
       const verdictColors = {
         ready: { bg: 'rgba(34,197,94,0.14)', border: '#22c55e', text: '#4ade80' },
@@ -6531,8 +6885,14 @@
       const checks = (report.checks || []).filter(item => item.title !== 'Black frames').map(item => `<div style="margin:7px 0;"><b style="color:${statusStyle[item.status] || '#cbd5e1'}">${escapeHtml(String(item.status || 'info').toUpperCase())}</b> · <b>${escapeHtml(item.title)}</b><div style="color:#cbd5e1;margin-left:12px;">${escapeHtml(item.detail)}</div></div>`).join('');
       const findings = (report.findings || []).map(item => `<li style="margin:7px 0;"><b>${escapeHtml(item.severity || 'info')} · ${escapeHtml(item.title)}</b>: ${escapeHtml(item.detail || '')}${qualityReviewTimestampLink(item)}</li>`).join('') || '<li>No major issues detected.</li>';
       const suggestions = (report.suggested_manual_checks || []).map(item => `<li>${escapeHtml(item)}</li>`).join('');
+      return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><b style="font-size:16px;color:#ddd6fe;">AI Video Quality Rating & Review</b><span style="color:#94a3b8;font-size:12px;">${escapeHtml(report.video_filename || '')} · ${Number(report.duration_seconds || 0).toFixed(1)}s</span></div>${scoreBanner}${dimsHtml}${topFixes}<div style="margin-top:10px;">${checks}</div><h4 style="margin:14px 0 6px;">Detailed Findings</h4><ul style="margin:0;padding-left:20px;">${findings}</ul><div style="margin-top:6px;color:#94a3b8;font-size:12px;">Timestamp links seek the video player; locations are approximate.</div><div style="margin-top:6px;color:#94a3b8;font-size:12px;">${escapeHtml(report.transcript_status || '')}</div>${report.transcript ? `<details style="margin-top:8px;"><summary style="cursor:pointer;color:#c4b5fd;">Show recognized transcript</summary><pre style="white-space:pre-wrap;color:#cbd5e1;font:12px/1.5 inherit;">${escapeHtml(report.transcript)}</pre></details>` : ''}<h4 style="margin:14px 0 6px;">Suggested additional checks</h4><ul style="margin:0;padding-left:20px;color:#cbd5e1;">${suggestions}</ul>`;
+    }
+
+    function displayVideoQualityReview(report) {
+      const panel = document.getElementById('video-quality-review-results');
+      if (!panel) return;
       panel.style.display = 'block';
-      panel.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><b style="font-size:16px;color:#ddd6fe;">AI Video Quality Rating & Review</b><span style="color:#94a3b8;font-size:12px;">${escapeHtml(report.video_filename || '')} · ${Number(report.duration_seconds || 0).toFixed(1)}s</span></div>${scoreBanner}${dimsHtml}${topFixes}<div style="margin-top:10px;">${checks}</div><h4 style="margin:14px 0 6px;">Detailed Findings</h4><ul style="margin:0;padding-left:20px;">${findings}</ul><div style="margin-top:6px;color:#94a3b8;font-size:12px;">Timestamp links seek the video player; locations are approximate.</div><div style="margin-top:6px;color:#94a3b8;font-size:12px;">${escapeHtml(report.transcript_status || '')}</div>${report.transcript ? `<details style="margin-top:8px;"><summary style="cursor:pointer;color:#c4b5fd;">Show recognized transcript</summary><pre style="white-space:pre-wrap;color:#cbd5e1;font:12px/1.5 inherit;">${escapeHtml(report.transcript)}</pre></details>` : ''}<h4 style="margin:14px 0 6px;">Suggested additional checks</h4><ul style="margin:0;padding-left:20px;color:#cbd5e1;">${suggestions}</ul>`;
+      panel.innerHTML = buildVideoQualityReviewHtml(report);
     }
 
     function showVideoQualityWarning(report) {
@@ -10037,6 +10397,15 @@
       if (pickerEl) pickerEl.value = accent;
       if (hexEl) hexEl.value = accent;
 
+      const mobileEl = document.getElementById('set-remotion-mobile-first');
+      const hlEl = document.getElementById('set-remotion-min-headline');
+      const bodyEl = document.getElementById('set-remotion-min-body');
+      const subEl = document.getElementById('set-remotion-min-subtitle');
+      if (mobileEl) mobileEl.checked = remCfg.mobile_first_design !== false;
+      if (hlEl) hlEl.value = remCfg.min_headline_font_px || 64;
+      if (bodyEl) bodyEl.value = remCfg.min_body_font_px || 34;
+      if (subEl) subEl.value = remCfg.min_subtitle_font_px || 58;
+
       if (remCfg.default_style) {
         selectRemotionGlobalStyle(remCfg.default_style);
       }
@@ -10139,6 +10508,10 @@
       const density = densityEl ? densityEl.value : 'full';
       let accent = hexEl ? (hexEl.value || '#A855F7').trim() : '#A855F7';
       if (!accent.startsWith('#')) accent = '#' + accent;
+      const mobileFirst = document.getElementById('set-remotion-mobile-first')?.checked ?? true;
+      const minHeadline = parseInt(document.getElementById('set-remotion-min-headline')?.value || '64', 10);
+      const minBody = parseInt(document.getElementById('set-remotion-min-body')?.value || '34', 10);
+      const minSubtitle = parseInt(document.getElementById('set-remotion-min-subtitle')?.value || '58', 10);
 
       if (previewPill) {
         previewPill.style.color = accent;
@@ -10172,7 +10545,11 @@
             style: style,
             theme: theme,
             density: density,
-            accentColor: accent
+            accentColor: accent,
+            mobile_first_design: mobileFirst,
+            min_headline_font_px: minHeadline,
+            min_body_font_px: minBody,
+            min_subtitle_font_px: minSubtitle
           }
         };
         jsonEl.textContent = JSON.stringify(payload, null, 2);
@@ -10191,13 +10568,22 @@
       const density = densityEl ? densityEl.value : 'full';
       let accent = hexEl ? (hexEl.value || '#A855F7').trim() : '#A855F7';
       if (!accent.startsWith('#')) accent = '#' + accent;
+      const mobileFirst = document.getElementById('set-remotion-mobile-first')?.checked ?? true;
+      const minHeadline = parseInt(document.getElementById('set-remotion-min-headline')?.value || '64', 10);
+      const minBody = parseInt(document.getElementById('set-remotion-min-body')?.value || '34', 10);
+      const minSubtitle = parseInt(document.getElementById('set-remotion-min-subtitle')?.value || '58', 10);
 
       const remotionConfig = {
         style: style,
         theme: theme,
         density: density,
         accentColor: accent,
-        default_style: currentGlobalRemotionStyle || 'EvidenceHighlightScene'
+        default_style: currentGlobalRemotionStyle || 'EvidenceHighlightScene',
+        mobile_first_design: mobileFirst,
+        mobile_font_scale: 1.25,
+        min_headline_font_px: minHeadline,
+        min_body_font_px: minBody,
+        min_subtitle_font_px: minSubtitle
       };
 
       try {
@@ -20513,6 +20899,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (currentProjectId) {
         loadProjectDetails(currentProjectId);
       }
+      loadAgDocCompletedProjects(true);
     }
 
     async function cancelYouTubeUpload(closeAfterRequest = false) {
@@ -20914,6 +21301,16 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             const ytBtn = document.getElementById('btn-yt-upload');
             if (ytBtn && ytBtn.querySelector('span')) {
               ytBtn.querySelector('span').textContent = 'Re-upload to YouTube (@tsao36)';
+            }
+            if (agdocSelectedProjectId === pid) {
+              const agWatch = document.getElementById('agdoc-yt-watch-link');
+              if (agWatch) {
+                agWatch.href = d.video_url;
+                agWatch.style.display = 'inline-flex';
+              }
+              const agBtn = document.getElementById('btn-agdoc-yt-upload');
+              if (agBtn) agBtn.textContent = '📺 Re-upload to YouTube';
+              loadAgDocCompletedProjects(true);
             }
           } else if (d.status === 'failed') {
             clearInterval(ytUploadPollTimer);

@@ -1,0 +1,1141 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "totalFrames": 8278,
+  "totalDurationSec": 275.933,
+  "masterAudioSrc": "taiwan-gnss/audio/master_mix.mp3",
+  "masterAudioDurationSec": 275.933,
+  "scenes": [
+    {
+      "scene": "hook",
+      "section": "Hook",
+      "chapterLabel": "PROLOGUE // 四十七座屋頂天線",
+      "eyebrow": "Taiwan Strategic Security Brief",
+      "startFrame": 0,
+      "endFrame": 1320,
+      "durationInFrames": 1320,
+      "startSec": 0.0,
+      "endSec": 44.0,
+      "beats": {
+        "hook_1": {
+          "startFrame": 10,
+          "endFrame": 529,
+          "localStart": 10,
+          "localEnd": 529
+        },
+        "hook_2": {
+          "startFrame": 544,
+          "endFrame": 891,
+          "localStart": 544,
+          "localEnd": 891
+        },
+        "hook_3": {
+          "startFrame": 906,
+          "endFrame": 1292,
+          "localStart": 906,
+          "localEnd": 1292
+        }
+      }
+    },
+    {
+      "scene": "intro",
+      "section": "Introduction",
+      "chapterLabel": "01 // 商業外衣與國安警報",
+      "eyebrow": "GEODNET DePIN Infiltration",
+      "startFrame": 1320,
+      "endFrame": 2549,
+      "durationInFrames": 1229,
+      "startSec": 44.0,
+      "endSec": 84.967,
+      "beats": {
+        "intro_1": {
+          "startFrame": 1338,
+          "endFrame": 1563,
+          "localStart": 18,
+          "localEnd": 243
+        },
+        "intro_2": {
+          "startFrame": 1578,
+          "endFrame": 1980,
+          "localStart": 258,
+          "localEnd": 660
+        },
+        "intro_3": {
+          "startFrame": 1995,
+          "endFrame": 2286,
+          "localStart": 675,
+          "localEnd": 966
+        },
+        "intro_4": {
+          "startFrame": 2301,
+          "endFrame": 2521,
+          "localStart": 981,
+          "localEnd": 1201
+        }
+      }
+    },
+    {
+      "scene": "act1",
+      "section": "Act 1",
+      "chapterLabel": "02 // RTK 公分級誤差修正與千尋鏈",
+      "eyebrow": "Technical Dissection",
+      "startFrame": 2549,
+      "endFrame": 3891,
+      "durationInFrames": 1342,
+      "startSec": 84.967,
+      "endSec": 129.7,
+      "beats": {
+        "act1_1": {
+          "startFrame": 2567,
+          "endFrame": 2807,
+          "localStart": 18,
+          "localEnd": 258
+        },
+        "act1_2": {
+          "startFrame": 2822,
+          "endFrame": 3213,
+          "localStart": 273,
+          "localEnd": 664
+        },
+        "act1_3": {
+          "startFrame": 3228,
+          "endFrame": 3535,
+          "localStart": 679,
+          "localEnd": 986
+        },
+        "act1_4": {
+          "startFrame": 3550,
+          "endFrame": 3863,
+          "localStart": 1001,
+          "localEnd": 1314
+        }
+      }
+    },
+    {
+      "scene": "act2",
+      "section": "Act 2",
+      "chapterLabel": "03 // 灰色地帶雙重威脅與管制空窗",
+      "eyebrow": "Gray-Zone Threat Topology",
+      "startFrame": 3891,
+      "endFrame": 5453,
+      "durationInFrames": 1562,
+      "startSec": 129.7,
+      "endSec": 181.767,
+      "beats": {
+        "act2_1": {
+          "startFrame": 3909,
+          "endFrame": 4061,
+          "localStart": 18,
+          "localEnd": 170
+        },
+        "act2_2": {
+          "startFrame": 4076,
+          "endFrame": 4570,
+          "localStart": 185,
+          "localEnd": 679
+        },
+        "act2_3": {
+          "startFrame": 4585,
+          "endFrame": 4986,
+          "localStart": 694,
+          "localEnd": 1095
+        },
+        "act2_4": {
+          "startFrame": 5001,
+          "endFrame": 5425,
+          "localStart": 1110,
+          "localEnd": 1534
+        }
+      }
+    },
+    {
+      "scene": "climax",
+      "section": "Climax",
+      "chapterLabel": "04 // 全球軍力對比與美台安全同盟",
+      "eyebrow": "Strategic Pivot & Deterrence",
+      "startFrame": 5453,
+      "endFrame": 6886,
+      "durationInFrames": 1433,
+      "startSec": 181.767,
+      "endSec": 229.533,
+      "beats": {
+        "climax_1": {
+          "startFrame": 5471,
+          "endFrame": 5612,
+          "localStart": 18,
+          "localEnd": 159
+        },
+        "climax_2": {
+          "startFrame": 5627,
+          "endFrame": 5920,
+          "localStart": 174,
+          "localEnd": 467
+        },
+        "climax_3": {
+          "startFrame": 5935,
+          "endFrame": 6318,
+          "localStart": 482,
+          "localEnd": 865
+        },
+        "climax_4": {
+          "startFrame": 6333,
+          "endFrame": 6858,
+          "localStart": 880,
+          "localEnd": 1405
+        }
+      }
+    },
+    {
+      "scene": "conclusion",
+      "section": "Conclusion",
+      "chapterLabel": "05 // 法條重罰與全民屋頂防線",
+      "eyebrow": "Citizen Action & Law Art. 66",
+      "startFrame": 6886,
+      "endFrame": 8278,
+      "durationInFrames": 1392,
+      "startSec": 229.533,
+      "endSec": 275.933,
+      "beats": {
+        "concl_1": {
+          "startFrame": 6904,
+          "endFrame": 7149,
+          "localStart": 18,
+          "localEnd": 263
+        },
+        "concl_2": {
+          "startFrame": 7164,
+          "endFrame": 7476,
+          "localStart": 278,
+          "localEnd": 590
+        },
+        "concl_3": {
+          "startFrame": 7491,
+          "endFrame": 7752,
+          "localStart": 605,
+          "localEnd": 866
+        },
+        "concl_4": {
+          "startFrame": 7767,
+          "endFrame": 8022,
+          "localStart": 881,
+          "localEnd": 1136
+        },
+        "concl_5": {
+          "startFrame": 8037,
+          "endFrame": 8173,
+          "localStart": 1151,
+          "localEnd": 1287
+        }
+      }
+    }
+  ],
+  "beats": [
+    {
+      "index": 1,
+      "id": "hook_1",
+      "section": "Hook",
+      "text": "截至二零二六年十二月，台灣國安單位已經掌握全台有四十七座神秘屋頂天線，幾乎全集中在桃園、高雄、宜蘭等西部與東北部沿海，跟軍事專家眼中的潛在「紅色登陸沙灘」高度重疊。",
+      "wav": "projects/taiwan_gnss_47/audio/01_hook_1.wav",
+      "duration_sec": 17.284,
+      "sceneId": "hook",
+      "startFrame": 10,
+      "endFrame": 529,
+      "durationFrames": 519
+    },
+    {
+      "index": 2,
+      "id": "hook_2",
+      "section": "Hook",
+      "text": "更驚悚的是，這些設備不是特務偷裝的，而是四十七戶台灣人，為了每年一萬六千五百塊台幣的酬勞，親手架在自家屋頂上的。",
+      "wav": "projects/taiwan_gnss_47/audio/02_hook_2.wav",
+      "duration_sec": 11.56,
+      "sceneId": "hook",
+      "startFrame": 544,
+      "endFrame": 891,
+      "durationFrames": 347
+    },
+    {
+      "index": 3,
+      "id": "hook_3",
+      "section": "Hook",
+      "text": "他們以為自己在賺被動收入，卻不知道這台機器能把敵方飛彈的誤差壓縮到公分等級，原本只會砸在空地的導彈，裝了它就能精準鑽進你家客廳窗戶。",
+      "wav": "projects/taiwan_gnss_47/audio/03_hook_3.wav",
+      "duration_sec": 12.854,
+      "sceneId": "hook",
+      "startFrame": 906,
+      "endFrame": 1292,
+      "durationFrames": 386
+    },
+    {
+      "index": 4,
+      "id": "intro_1",
+      "section": "Introduction",
+      "text": "這場屋頂滲透的幕後推手，是自稱高精度定位服務商的境外業者 GEODNET。",
+      "wav": "projects/taiwan_gnss_47/audio/04_intro_1.wav",
+      "duration_sec": 7.484,
+      "sceneId": "intro",
+      "startFrame": 1338,
+      "endFrame": 1563,
+      "durationFrames": 225
+    },
+    {
+      "index": 5,
+      "id": "intro_2",
+      "section": "Introduction",
+      "text": "它在臉書和 YouTube 狂打簡體中文廣告，開出每年五百美元酬勞與免費高精度定位服務，專門鎖定台灣民宅屋頂架設全球導航衛星基準站。",
+      "wav": "projects/taiwan_gnss_47/audio/05_intro_2.wav",
+      "duration_sec": 13.386,
+      "sceneId": "intro",
+      "startFrame": 1578,
+      "endFrame": 1980,
+      "durationFrames": 402
+    },
+    {
+      "index": 6,
+      "id": "intro_3",
+      "section": "Introduction",
+      "text": "表面上，這間公司在美國與新加坡註冊，包裝成最潮的 Web3 挖礦專案，讓屋主以為只是單純出租天台空間。",
+      "wav": "projects/taiwan_gnss_47/audio/06_intro_3.wav",
+      "duration_sec": 9.668,
+      "sceneId": "intro",
+      "startFrame": 1995,
+      "endFrame": 2286,
+      "durationFrames": 291
+    },
+    {
+      "index": 7,
+      "id": "intro_4",
+      "section": "Introduction",
+      "text": "但國安單位一比對站點座標與沿海登陸熱區，立刻拉響最高級別的作戰安全警報。",
+      "wav": "projects/taiwan_gnss_47/audio/07_intro_4.wav",
+      "duration_sec": 7.305,
+      "sceneId": "intro",
+      "startFrame": 2301,
+      "endFrame": 2521,
+      "durationFrames": 220
+    },
+    {
+      "index": 8,
+      "id": "act1_1",
+      "section": "Act 1",
+      "text": "很多人覺得，不就是一台接收衛星訊號的小盒子，有這麼嚴重嗎？這就是一般人最容易掉進的技術盲區。",
+      "wav": "projects/taiwan_gnss_47/audio/08_act1_1.wav",
+      "duration_sec": 7.971,
+      "sceneId": "act1",
+      "startFrame": 2567,
+      "endFrame": 2807,
+      "durationFrames": 240
+    },
+    {
+      "index": 9,
+      "id": "act1_2",
+      "section": "Act 1",
+      "text": "這台機器用的不是手機裡誤差幾公尺的普通定位，而是「即時動態定位」，簡稱 RTK。只要在地面架設精確座標的基準站，就能即時修正大氣誤差。",
+      "wav": "projects/taiwan_gnss_47/audio/09_act1_2.wav",
+      "duration_sec": 13.006,
+      "sceneId": "act1",
+      "startFrame": 2822,
+      "endFrame": 3213,
+      "durationFrames": 391
+    },
+    {
+      "index": 10,
+      "id": "act1_3",
+      "section": "Act 1",
+      "text": "一旦台灣佈滿這種站點，外部敵對勢力的北斗衛星飛彈與無人機，精度就會升級到公分級，打客廳絕不偏到臥室。",
+      "wav": "projects/taiwan_gnss_47/audio/10_act1_3.wav",
+      "duration_sec": 10.231,
+      "sceneId": "act1",
+      "startFrame": 3228,
+      "endFrame": 3535,
+      "durationFrames": 307
+    },
+    {
+      "index": 11,
+      "id": "act1_4",
+      "section": "Act 1",
+      "text": "更關鍵的是，這間公司的定位部門主管，出身於境外兵器工業集團出資的千尋時空，正是北斗地基增強系統的核心供應商。",
+      "wav": "projects/taiwan_gnss_47/audio/11_act1_4.wav",
+      "duration_sec": 10.429,
+      "sceneId": "act1",
+      "startFrame": 3550,
+      "endFrame": 3863,
+      "durationFrames": 313
+    },
+    {
+      "index": 12,
+      "id": "act2_1",
+      "section": "Act 2",
+      "text": "剝開商業外衣，這其實是一場極度精明的灰色地帶作戰。",
+      "wav": "projects/taiwan_gnss_47/audio/12_act2_1.wav",
+      "duration_sec": 5.057,
+      "sceneId": "act2",
+      "startFrame": 3909,
+      "endFrame": 4061,
+      "durationFrames": 152
+    },
+    {
+      "index": 13,
+      "id": "act2_2",
+      "section": "Act 2",
+      "text": "第一層是「戰時備援」：現代戰爭開打，敵方衛星必然遭到強力電子干擾，但只要台灣屋頂上的基準站還在運作，就能在局部地區組成地面備援導航網，讓無人作戰載具照樣精準登陸。",
+      "wav": "projects/taiwan_gnss_47/audio/13_act2_2.wav",
+      "duration_sec": 16.438,
+      "sceneId": "act2",
+      "startFrame": 4076,
+      "endFrame": 4570,
+      "durationFrames": 494
+    },
+    {
+      "index": 14,
+      "id": "act2_3",
+      "section": "Act 2",
+      "text": "第二層是「數位跳板」：這批設備核心元件來自境外軍工鏈，且必須連上台灣家用寬頻回傳數據，一旦植入後門，你家路由器就是駭客滲透台灣基礎設施的跳板。",
+      "wav": "projects/taiwan_gnss_47/audio/14_act2_3.wav",
+      "duration_sec": 13.34,
+      "sceneId": "act2",
+      "startFrame": 4585,
+      "endFrame": 4986,
+      "durationFrames": 401
+    },
+    {
+      "index": 15,
+      "id": "act2_4",
+      "section": "Act 2",
+      "text": "諷刺的是，早在一十一年前台灣就警告過這類定位器材的威脅，卻因部分島內妥協聲音總愛喊「別把商業科技過度政治化」，讓管制防線一路拖延至今。",
+      "wav": "projects/taiwan_gnss_47/audio/15_act2_4.wav",
+      "duration_sec": 14.117,
+      "sceneId": "act2",
+      "startFrame": 5001,
+      "endFrame": 5425,
+      "durationFrames": 424
+    },
+    {
+      "index": 16,
+      "id": "climax_1",
+      "section": "Climax",
+      "text": "真正的轉折在於，台灣沒有本錢繼續在灰色地帶裝睡。",
+      "wav": "projects/taiwan_gnss_47/audio/16_climax_1.wav",
+      "duration_sec": 4.689,
+      "sceneId": "climax",
+      "startFrame": 5471,
+      "endFrame": 5612,
+      "durationFrames": 141
+    },
+    {
+      "index": 17,
+      "id": "climax_2",
+      "section": "Climax",
+      "text": "外部敵對勢力用一年五百美元的銅板價，就能買通民間屋頂幫飛彈校準，我們必須看清全球真正的實力對比。",
+      "wav": "projects/taiwan_gnss_47/audio/17_climax_2.wav",
+      "duration_sec": 9.747,
+      "sceneId": "climax",
+      "startFrame": 5627,
+      "endFrame": 5920,
+      "durationFrames": 293
+    },
+    {
+      "index": 18,
+      "id": "climax_3",
+      "section": "Climax",
+      "text": "在軍規衛星導航、太空偵察、低軌通訊與電子戰反制領域，美國依然是全球無可撼動的最強霸權，實力遠甩任何威權競爭對手。",
+      "wav": "projects/taiwan_gnss_47/audio/18_climax_3.wav",
+      "duration_sec": 12.736,
+      "sceneId": "climax",
+      "startFrame": 5935,
+      "endFrame": 6318,
+      "durationFrames": 383
+    },
+    {
+      "index": 19,
+      "id": "climax_4",
+      "section": "Climax",
+      "text": "面對披著商業外皮的軍事滲透，台灣唯一務實的生存之道，就是全面清查境內不明射頻設備，並徹底靠攏美國的乾淨網路與國防科技標準，把台灣的電信與太空防線直接鎖進美國主導的安全同盟。",
+      "wav": "projects/taiwan_gnss_47/audio/19_climax_4.wav",
+      "duration_sec": 17.486,
+      "sceneId": "climax",
+      "startFrame": 6333,
+      "endFrame": 6858,
+      "durationFrames": 525
+    },
+    {
+      "index": 20,
+      "id": "concl_1",
+      "section": "Conclusion",
+      "text": "所以這件事跟每個台灣人到底有什麼關係？直接關係到你的荷包、你的屋頂，以及全家的性命。",
+      "wav": "projects/taiwan_gnss_47/audio/20_concl_1.wav",
+      "duration_sec": 8.152,
+      "sceneId": "conclusion",
+      "startFrame": 6904,
+      "endFrame": 7149,
+      "durationFrames": 245
+    },
+    {
+      "index": 21,
+      "id": "concl_2",
+      "section": "Conclusion",
+      "text": "依台灣電信管理法第六十六條，私自架設未經審驗的射頻基準站，最高直接開罰新台幣二十萬元，還能按次連罰。",
+      "wav": "projects/taiwan_gnss_47/audio/21_concl_2.wav",
+      "duration_sec": 10.374,
+      "sceneId": "conclusion",
+      "startFrame": 7164,
+      "endFrame": 7476,
+      "durationFrames": 312
+    },
+    {
+      "index": 22,
+      "id": "concl_3",
+      "section": "Conclusion",
+      "text": "為了區區一萬六千塊的廣告誘餌，不只吃上二十萬罰單，還可能親手把自家屋頂變成引導飛彈的燈塔。",
+      "wav": "projects/taiwan_gnss_47/audio/22_concl_3.wav",
+      "duration_sec": 8.694,
+      "sceneId": "conclusion",
+      "startFrame": 7491,
+      "endFrame": 7752,
+      "durationFrames": 261
+    },
+    {
+      "index": 23,
+      "id": "concl_4",
+      "section": "Conclusion",
+      "text": "別再輕信「純商業挖礦」的溫吞話術，立刻檢查自家頂樓與社區天台，看到不明天線馬上檢舉。",
+      "wav": "projects/taiwan_gnss_47/audio/23_concl_4.wav",
+      "duration_sec": 8.499,
+      "sceneId": "conclusion",
+      "startFrame": 7767,
+      "endFrame": 8022,
+      "durationFrames": 255
+    },
+    {
+      "index": 24,
+      "id": "concl_5",
+      "section": "Conclusion",
+      "text": "現代戰爭的國安防線，就在你我頭頂上那片屋瓦。",
+      "wav": "projects/taiwan_gnss_47/audio/24_concl_5.wav",
+      "duration_sec": 4.53,
+      "sceneId": "conclusion",
+      "startFrame": 8037,
+      "endFrame": 8173,
+      "durationFrames": 136
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "截至二零二六年十二月，",
+      "startFrame": 10,
+      "endFrame": 80
+    },
+    {
+      "index": 2,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "台灣國安單位已經掌握全台有四十七座神秘屋頂天線，",
+      "startFrame": 80,
+      "endFrame": 232
+    },
+    {
+      "index": 3,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "幾乎全集中在桃園、高雄、",
+      "startFrame": 232,
+      "endFrame": 308
+    },
+    {
+      "index": 4,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "宜蘭等西部與東北部沿海，",
+      "startFrame": 308,
+      "endFrame": 384
+    },
+    {
+      "index": 5,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "跟軍事專家眼中的潛在「紅色登陸沙灘」高度重疊。",
+      "startFrame": 384,
+      "endFrame": 529
+    },
+    {
+      "index": 6,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "更驚悚的是，這些設備不是特務偷裝的，",
+      "startFrame": 544,
+      "endFrame": 656
+    },
+    {
+      "index": 7,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "而是四十七戶台灣人，",
+      "startFrame": 656,
+      "endFrame": 718
+    },
+    {
+      "index": 8,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "為了每年一萬六千五百塊台幣的酬勞，",
+      "startFrame": 718,
+      "endFrame": 823
+    },
+    {
+      "index": 9,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "親手架在自家屋頂上的。",
+      "startFrame": 823,
+      "endFrame": 891
+    },
+    {
+      "index": 10,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "他們以為自己在賺被動收入，",
+      "startFrame": 906,
+      "endFrame": 982
+    },
+    {
+      "index": 11,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "卻不知道這台機器能把敵方飛彈的誤差壓縮到公分等級，",
+      "startFrame": 982,
+      "endFrame": 1128
+    },
+    {
+      "index": 12,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "原本只會砸在空地的導彈，",
+      "startFrame": 1128,
+      "endFrame": 1198
+    },
+    {
+      "index": 13,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "裝了它就能精準鑽進你家客廳窗戶。",
+      "startFrame": 1198,
+      "endFrame": 1292
+    },
+    {
+      "index": 14,
+      "scene": "intro",
+      "beat": "intro_1",
+      "text": "這場屋頂滲透的幕後推手，",
+      "startFrame": 1338,
+      "endFrame": 1411
+    },
+    {
+      "index": 15,
+      "scene": "intro",
+      "beat": "intro_1",
+      "text": "是自稱高精度定位服務商的境外業者 GEODNET。",
+      "startFrame": 1411,
+      "endFrame": 1563
+    },
+    {
+      "index": 16,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "它在臉書和 YouTube 狂打簡體中文廣告，",
+      "startFrame": 1578,
+      "endFrame": 1718
+    },
+    {
+      "index": 17,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "開出每年五百美元酬勞與免費高精度定位服務，",
+      "startFrame": 1718,
+      "endFrame": 1846
+    },
+    {
+      "index": 18,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "專門鎖定台灣民宅屋頂架設全球導航衛星基準站。",
+      "startFrame": 1846,
+      "endFrame": 1980
+    },
+    {
+      "index": 19,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "表面上，這間公司在美國與新加坡註冊，",
+      "startFrame": 1995,
+      "endFrame": 2098
+    },
+    {
+      "index": 20,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "包裝成最潮的 Web3 挖礦專案，",
+      "startFrame": 2098,
+      "endFrame": 2195
+    },
+    {
+      "index": 21,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "讓屋主以為只是單純出租天台空間。",
+      "startFrame": 2195,
+      "endFrame": 2286
+    },
+    {
+      "index": 22,
+      "scene": "intro",
+      "beat": "intro_4",
+      "text": "但國安單位一比對站點座標與沿海登陸熱區，",
+      "startFrame": 2301,
+      "endFrame": 2423
+    },
+    {
+      "index": 23,
+      "scene": "intro",
+      "beat": "intro_4",
+      "text": "立刻拉響最高級別的作戰安全警報。",
+      "startFrame": 2423,
+      "endFrame": 2521
+    },
+    {
+      "index": 24,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "很多人覺得，不就是一台接收衛星訊號的小盒子，",
+      "startFrame": 2567,
+      "endFrame": 2682
+    },
+    {
+      "index": 25,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "有這麼嚴重嗎？",
+      "startFrame": 2682,
+      "endFrame": 2719
+    },
+    {
+      "index": 26,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "這就是一般人最容易掉進的技術盲區。",
+      "startFrame": 2719,
+      "endFrame": 2807
+    },
+    {
+      "index": 27,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "這台機器用的不是手機裡誤差幾公尺的普通定位，",
+      "startFrame": 2822,
+      "endFrame": 2950
+    },
+    {
+      "index": 28,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "而是「即時動態定位」，簡稱 RTK。",
+      "startFrame": 2950,
+      "endFrame": 3055
+    },
+    {
+      "index": 29,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "只要在地面架設精確座標的基準站，",
+      "startFrame": 3055,
+      "endFrame": 3148
+    },
+    {
+      "index": 30,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "就能即時修正大氣誤差。",
+      "startFrame": 3148,
+      "endFrame": 3213
+    },
+    {
+      "index": 31,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "一旦台灣佈滿這種站點，",
+      "startFrame": 3228,
+      "endFrame": 3296
+    },
+    {
+      "index": 32,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "外部敵對勢力的北斗衛星飛彈與無人機，",
+      "startFrame": 3296,
+      "endFrame": 3407
+    },
+    {
+      "index": 33,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "精度就會升級到公分級，打客廳絕不偏到臥室。",
+      "startFrame": 3407,
+      "endFrame": 3535
+    },
+    {
+      "index": 34,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "更關鍵的是，這間公司的定位部門主管，",
+      "startFrame": 3550,
+      "endFrame": 3654
+    },
+    {
+      "index": 35,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "出身於境外兵器工業集團出資的千尋時空，",
+      "startFrame": 3654,
+      "endFrame": 3764
+    },
+    {
+      "index": 36,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "正是北斗地基增強系統的核心供應商。",
+      "startFrame": 3764,
+      "endFrame": 3863
+    },
+    {
+      "index": 37,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "剝開商業外衣，",
+      "startFrame": 3909,
+      "endFrame": 3952
+    },
+    {
+      "index": 38,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "這其實是一場極度精明的灰色地帶作戰。",
+      "startFrame": 3952,
+      "endFrame": 4061
+    },
+    {
+      "index": 39,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "第一層是「戰時備援」：現代戰爭開打，",
+      "startFrame": 4076,
+      "endFrame": 4186
+    },
+    {
+      "index": 40,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "敵方衛星必然遭到強力電子干擾，",
+      "startFrame": 4186,
+      "endFrame": 4277
+    },
+    {
+      "index": 41,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "但只要台灣屋頂上的基準站還在運作，",
+      "startFrame": 4277,
+      "endFrame": 4381
+    },
+    {
+      "index": 42,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "就能在局部地區組成地面備援導航網，",
+      "startFrame": 4381,
+      "endFrame": 4485
+    },
+    {
+      "index": 43,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "讓無人作戰載具照樣精準登陸。",
+      "startFrame": 4485,
+      "endFrame": 4570
+    },
+    {
+      "index": 44,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "第二層是「數位跳板」：",
+      "startFrame": 4585,
+      "endFrame": 4647
+    },
+    {
+      "index": 45,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "這批設備核心元件來自境外軍工鏈，",
+      "startFrame": 4647,
+      "endFrame": 4737
+    },
+    {
+      "index": 46,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "且必須連上台灣家用寬頻回傳數據，一旦植入後門，",
+      "startFrame": 4737,
+      "endFrame": 4867
+    },
+    {
+      "index": 47,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "你家路由器就是駭客滲透台灣基礎設施的跳板。",
+      "startFrame": 4867,
+      "endFrame": 4986
+    },
+    {
+      "index": 48,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "諷刺的是，",
+      "startFrame": 5001,
+      "endFrame": 5033
+    },
+    {
+      "index": 49,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "早在一十一年前台灣就警告過這類定位器材的威脅，",
+      "startFrame": 5033,
+      "endFrame": 5179
+    },
+    {
+      "index": 50,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "卻因部分島內妥協聲音總愛喊「別把商業科技過度政治化」，",
+      "startFrame": 5179,
+      "endFrame": 5350
+    },
+    {
+      "index": 51,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "讓管制防線一路拖延至今。",
+      "startFrame": 5350,
+      "endFrame": 5425
+    },
+    {
+      "index": 52,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "真正的轉折在於，",
+      "startFrame": 5471,
+      "endFrame": 5518
+    },
+    {
+      "index": 53,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "台灣沒有本錢繼續在灰色地帶裝睡。",
+      "startFrame": 5518,
+      "endFrame": 5612
+    },
+    {
+      "index": 54,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "外部敵對勢力用一年五百美元的銅板價，",
+      "startFrame": 5627,
+      "endFrame": 5737
+    },
+    {
+      "index": 55,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "就能買通民間屋頂幫飛彈校準，",
+      "startFrame": 5737,
+      "endFrame": 5822
+    },
+    {
+      "index": 56,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "我們必須看清全球真正的實力對比。",
+      "startFrame": 5822,
+      "endFrame": 5920
+    },
+    {
+      "index": 57,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "在軍規衛星導航、太空偵察、",
+      "startFrame": 5935,
+      "endFrame": 6024
+    },
+    {
+      "index": 58,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "低軌通訊與電子戰反制領域，",
+      "startFrame": 6024,
+      "endFrame": 6113
+    },
+    {
+      "index": 59,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "美國依然是全球無可撼動的最強霸權，",
+      "startFrame": 6113,
+      "endFrame": 6229
+    },
+    {
+      "index": 60,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "實力遠甩任何威權競爭對手。",
+      "startFrame": 6229,
+      "endFrame": 6318
+    },
+    {
+      "index": 61,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "面對披著商業外皮的軍事滲透，",
+      "startFrame": 6333,
+      "endFrame": 6418
+    },
+    {
+      "index": 62,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "台灣唯一務實的生存之道，",
+      "startFrame": 6418,
+      "endFrame": 6491
+    },
+    {
+      "index": 63,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "就是全面清查境內不明射頻設備，",
+      "startFrame": 6491,
+      "endFrame": 6583
+    },
+    {
+      "index": 64,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "並徹底靠攏美國的乾淨網路與國防科技標準，",
+      "startFrame": 6583,
+      "endFrame": 6705
+    },
+    {
+      "index": 65,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "把台灣的電信與太空防線直接鎖進美國主導的安全同盟。",
+      "startFrame": 6705,
+      "endFrame": 6858
+    },
+    {
+      "index": 66,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "所以這件事跟每個台灣人到底有什麼關係？",
+      "startFrame": 6904,
+      "endFrame": 7015
+    },
+    {
+      "index": 67,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "直接關係到你的荷包、你的屋頂，以及全家的性命。",
+      "startFrame": 7015,
+      "endFrame": 7149
+    },
+    {
+      "index": 68,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "依台灣電信管理法第六十六條，",
+      "startFrame": 7164,
+      "endFrame": 7251
+    },
+    {
+      "index": 69,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "私自架設未經審驗的射頻基準站，",
+      "startFrame": 7251,
+      "endFrame": 7345
+    },
+    {
+      "index": 70,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "最高直接開罰新台幣二十萬元，還能按次連罰。",
+      "startFrame": 7345,
+      "endFrame": 7476
+    },
+    {
+      "index": 71,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "為了區區一萬六千塊的廣告誘餌，",
+      "startFrame": 7491,
+      "endFrame": 7578
+    },
+    {
+      "index": 72,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "不只吃上二十萬罰單，",
+      "startFrame": 7578,
+      "endFrame": 7636
+    },
+    {
+      "index": 73,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "還可能親手把自家屋頂變成引導飛彈的燈塔。",
+      "startFrame": 7636,
+      "endFrame": 7752
+    },
+    {
+      "index": 74,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "別再輕信「純商業挖礦」的溫吞話術，",
+      "startFrame": 7767,
+      "endFrame": 7870
+    },
+    {
+      "index": 75,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "立刻檢查自家頂樓與社區天台，",
+      "startFrame": 7870,
+      "endFrame": 7955
+    },
+    {
+      "index": 76,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "看到不明天線馬上檢舉。",
+      "startFrame": 7955,
+      "endFrame": 8022
+    },
+    {
+      "index": 77,
+      "scene": "conclusion",
+      "beat": "concl_5",
+      "text": "現代戰爭的國安防線，就在你我頭頂上那片屋瓦。",
+      "startFrame": 8037,
+      "endFrame": 8173
+    }
+  ]
+}
