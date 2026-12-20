@@ -77,6 +77,11 @@ function openStage(preview = false) {
   stage.open(preview);
 }
 $("previewStage").onclick = () => openStage(true);
+$("unrealCreator").onclick = () => {
+  if (location.hostname === "127.0.0.1" && location.pathname === "/studio")
+    window.open("/#creator", "_blank", "noopener");
+  else $("unrealInfo").hidden = !$("unrealInfo").hidden;
+};
 function screen(m) {
   mode = m;
   routeAudio();

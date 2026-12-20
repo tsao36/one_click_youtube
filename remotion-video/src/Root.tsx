@@ -102,6 +102,11 @@ import {
 } from "./hou-2028/Hou2028Video";
 import { Hou2028Thumbnail } from "./hou-2028/Hou2028Thumbnail";
 import {
+  ChinaAiBlackmarketVideo,
+  CHINA_BLACKMARKET_TOTAL_FRAMES,
+} from "./china-ai-blackmarket/ChinaAiBlackmarketVideo";
+import { ChinaAiBlackmarketThumbnail } from "./china-ai-blackmarket/ChinaAiBlackmarketThumbnail";
+import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
 } from "./data-journalism/DataJournalismVideo";
@@ -144,6 +149,19 @@ export const RemotionRoot: React.FC = () => {
       <Still
         id="Hou2028Thumbnail"
         component={Hou2028Thumbnail}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="ChinaAiBlackmarketVideo"
+        component={ChinaAiBlackmarketVideo}
+        durationInFrames={CHINA_BLACKMARKET_TOTAL_FRAMES}
+        defaultProps={{ hasPresenterVideo: true }}
+        {...videoDimensions}
+      />
+      <Still
+        id="ChinaAiBlackmarketThumbnail"
+        component={ChinaAiBlackmarketThumbnail}
         width={1280}
         height={720}
       />

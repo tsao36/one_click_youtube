@@ -150,7 +150,8 @@ export const profiles = [
 ];
 
 export class StudioAudio {
-  constructor(context, controls) {
+  constructor(context, controls, clips = []) {
+    this.clips = clips;
     this.ctx = context;
     this.live = new Set();
     this.controls = controls;
@@ -227,18 +228,16 @@ export class StudioAudio {
         (side ? 1 : 0.86) *
         (0.72 + 0.46 * energy) *
         (1 + 0.12 * noise());
-      this.play(
-        vocal(this.ctx, id, duration, energy, tone, inhale),
-        id,
-        volume,
-        side ? pan : -pan,
-      );
-      this.ready[id] = this.ctx.currentTime + duration + 0.045;
+      const sound =
+        this.clips[id] ?? vocal(this.ctx, id, duration, energy, tone, inhale);
+      this.play(sound, id, volume, side ? pan : -pan);
+      this.ready[id] = this.ctx.currentTime + sound.duration + 0.045;
     };
     const foley = (kind, gain) => {
       if (Number(this.controls[2].value) === 0) return;
       this.play(
-        movement(this.ctx, kind, p.pose, energy),
+        this.clips[kind === "cloth" ? 2 : 3] ??
+          movement(this.ctx, kind, p.pose, energy),
         2,
         gain * (0.4 + 0.66 * energy) * (1 + 0.12 * noise()),
         pan * 0.26 * noise(),

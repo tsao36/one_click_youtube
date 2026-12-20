@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { poses, MotionPlayer, strengths } from "./motion.js";
 import { StudioAudio } from "./studio-audio.js";
 import lines from "./dialogue.json";
+import { installCues } from "./cue-import.js";
 
 const v = (...a) => new T.Vector3(...a),
   up = v(0, 1, 0);
@@ -268,6 +269,7 @@ export function createStage(renderer, leave, createRig = mannequin) {
   const player = new MotionPlayer(),
     scene = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.04, 50);
+  const { clips, stopPreview } = installCues();
   let mixer,
     audible = false;
   // Spoken lines own the vocal channels until completion. Preserve the
@@ -345,6 +347,7 @@ export function createStage(renderer, leave, createRig = mannequin) {
     stopLine();
   };
   function setMixer(open) {
+    if (!open) stopPreview();
     $("mixPanel").hidden = !open;
     $("mixButton").setAttribute("aria-expanded", String(open));
   }
@@ -476,6 +479,7 @@ export function createStage(renderer, leave, createRig = mannequin) {
     { passive: false },
   );
   function key(e) {
+    if (e.key !== "Escape" && $("cuePanel").contains(e.target)) return;
     if (e.key === "Escape" && !$("mixPanel").hidden) setMixer(false);
     else if (e.key === "Escape") $("leaveStage").click();
     else if (e.code === "KeyV" && !e.repeat) $("stageSound").click();
@@ -585,14 +589,14 @@ export function createStage(renderer, leave, createRig = mannequin) {
     render,
     key,
     setSound(context) {
+      if (!context) stopPreview();
       audible = !!context;
       if (audible)
-        mixer ??= new StudioAudio(context, [
-          $("voiceTeal"),
-          $("voiceAmber"),
-          $("foley"),
-          $("speechLevel"),
-        ]);
+        mixer ??= new StudioAudio(
+          context,
+          [$("voiceTeal"), $("voiceAmber"), $("foley"), $("speechLevel")],
+          clips,
+        );
       else {
         stopLine();
         mixer?.stop();
@@ -609,6 +613,7 @@ export function createStage(renderer, leave, createRig = mannequin) {
       sync();
     },
     pause() {
+      stopPreview();
       stopLine(false);
       mixer?.stop();
       if (!player.paused && player.state !== "rest") $("runMotion").click();

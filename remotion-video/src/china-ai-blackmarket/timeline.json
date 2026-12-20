@@ -1,0 +1,1364 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "totalFrames": 8756,
+  "totalDurationSec": 291.867,
+  "masterAudioSrc": "china-ai-blackmarket/audio/master_mix.mp3",
+  "masterAudioDurationSec": 291.867,
+  "scenes": [
+    {
+      "scene": "hook",
+      "section": "Hook",
+      "chapterLabel": "PROLOGUE // 320萬美元的B300黑市",
+      "eyebrow": "BLACK MARKET SURGE",
+      "startFrame": 0,
+      "endFrame": 1258,
+      "durationInFrames": 1258,
+      "startSec": 0.0,
+      "endSec": 41.933,
+      "beats": {
+        "hook_1": {
+          "startFrame": 8,
+          "endFrame": 562,
+          "localStart": 8,
+          "localEnd": 562,
+          "b300CmdSplit": 361
+        },
+        "hook_2": {
+          "startFrame": 572,
+          "endFrame": 886,
+          "localStart": 572,
+          "localEnd": 886
+        },
+        "hook_3": {
+          "startFrame": 896,
+          "endFrame": 995,
+          "localStart": 896,
+          "localEnd": 995
+        },
+        "hook_4": {
+          "startFrame": 1005,
+          "endFrame": 1238,
+          "localStart": 1005,
+          "localEnd": 1238
+        }
+      }
+    },
+    {
+      "scene": "intro",
+      "section": "Introduction",
+      "chapterLabel": "01 // 2026.11華盛頓算力封鎖",
+      "eyebrow": "OVERSEAS RENTAL LOCKDOWN",
+      "startFrame": 1258,
+      "endFrame": 2413,
+      "durationInFrames": 1155,
+      "startSec": 41.933,
+      "endSec": 80.433,
+      "beats": {
+        "intro_1": {
+          "startFrame": 1270,
+          "endFrame": 1446,
+          "localStart": 12,
+          "localEnd": 188
+        },
+        "intro_2": {
+          "startFrame": 1456,
+          "endFrame": 1872,
+          "localStart": 198,
+          "localEnd": 614
+        },
+        "intro_3": {
+          "startFrame": 1882,
+          "endFrame": 2393,
+          "localStart": 624,
+          "localEnd": 1135,
+          "tencentSplit": 670
+        }
+      }
+    },
+    {
+      "scene": "act1",
+      "section": "Act 1",
+      "chapterLabel": "02 // DeepSeek R1迷思與算力現實",
+      "eyebrow": "THE COMPUTE REALITY CHECK",
+      "startFrame": 2413,
+      "endFrame": 3854,
+      "durationInFrames": 1441,
+      "startSec": 80.433,
+      "endSec": 128.467,
+      "beats": {
+        "act1_1": {
+          "startFrame": 2425,
+          "endFrame": 2516,
+          "localStart": 12,
+          "localEnd": 103
+        },
+        "act1_2": {
+          "startFrame": 2526,
+          "endFrame": 2860,
+          "localStart": 113,
+          "localEnd": 447
+        },
+        "act1_3": {
+          "startFrame": 2870,
+          "endFrame": 3057,
+          "localStart": 457,
+          "localEnd": 644
+        },
+        "act1_4": {
+          "startFrame": 3067,
+          "endFrame": 3487,
+          "localStart": 654,
+          "localEnd": 1074,
+          "codeGapSplit": 926
+        },
+        "act1_5": {
+          "startFrame": 3497,
+          "endFrame": 3834,
+          "localStart": 1084,
+          "localEnd": 1421
+        }
+      }
+    },
+    {
+      "scene": "act2",
+      "section": "Act 2",
+      "chapterLabel": "03 // 國產晶片的四大硬傷與折衷",
+      "eyebrow": "CLUSTERS & HYBRID INFERENCE",
+      "startFrame": 3854,
+      "endFrame": 6071,
+      "durationInFrames": 2217,
+      "startSec": 128.467,
+      "endSec": 202.367,
+      "beats": {
+        "act2_1": {
+          "startFrame": 3866,
+          "endFrame": 4132,
+          "localStart": 12,
+          "localEnd": 278
+        },
+        "act2_2": {
+          "startFrame": 4142,
+          "endFrame": 4305,
+          "localStart": 288,
+          "localEnd": 451
+        },
+        "act2_3": {
+          "startFrame": 4315,
+          "endFrame": 4529,
+          "localStart": 461,
+          "localEnd": 675
+        },
+        "act2_4": {
+          "startFrame": 4539,
+          "endFrame": 4656,
+          "localStart": 685,
+          "localEnd": 802
+        },
+        "act2_5": {
+          "startFrame": 4666,
+          "endFrame": 5226,
+          "localStart": 812,
+          "localEnd": 1372,
+          "clusterSplit": 1013
+        },
+        "act2_6": {
+          "startFrame": 5236,
+          "endFrame": 5617,
+          "localStart": 1382,
+          "localEnd": 1763
+        },
+        "act2_7": {
+          "startFrame": 5627,
+          "endFrame": 6051,
+          "localStart": 1773,
+          "localEnd": 2197,
+          "gapYearsSplit": 1913
+        }
+      }
+    },
+    {
+      "scene": "climax",
+      "section": "Climax",
+      "chapterLabel": "04 // 模型蒸餾斷鏈與拒絕當炮灰",
+      "eyebrow": "DISTILLATION BAN & VERDICT",
+      "startFrame": 6071,
+      "endFrame": 7553,
+      "durationInFrames": 1482,
+      "startSec": 202.367,
+      "endSec": 251.767,
+      "beats": {
+        "climax_1": {
+          "startFrame": 6083,
+          "endFrame": 6254,
+          "localStart": 12,
+          "localEnd": 183
+        },
+        "climax_2": {
+          "startFrame": 6264,
+          "endFrame": 6618,
+          "localStart": 193,
+          "localEnd": 547
+        },
+        "climax_3": {
+          "startFrame": 6628,
+          "endFrame": 7012,
+          "localStart": 557,
+          "localEnd": 941,
+          "distillBanSplit": 681
+        },
+        "climax_4": {
+          "startFrame": 7022,
+          "endFrame": 7344,
+          "localStart": 951,
+          "localEnd": 1273
+        },
+        "climax_5": {
+          "startFrame": 7354,
+          "endFrame": 7533,
+          "localStart": 1283,
+          "localEnd": 1462
+        }
+      }
+    },
+    {
+      "scene": "conclusion",
+      "section": "Conclusion",
+      "chapterLabel": "05 // 夾縫中的務實與無奈自白",
+      "eyebrow": "TRAPPED BETWEEN POWERS",
+      "startFrame": 7553,
+      "endFrame": 8756,
+      "durationInFrames": 1203,
+      "startSec": 251.767,
+      "endSec": 291.867,
+      "beats": {
+        "concl_1": {
+          "startFrame": 7565,
+          "endFrame": 7880,
+          "localStart": 12,
+          "localEnd": 327
+        },
+        "concl_2": {
+          "startFrame": 7890,
+          "endFrame": 8187,
+          "localStart": 337,
+          "localEnd": 634
+        },
+        "concl_3": {
+          "startFrame": 8197,
+          "endFrame": 8486,
+          "localStart": 644,
+          "localEnd": 933
+        },
+        "concl_4": {
+          "startFrame": 8496,
+          "endFrame": 8681,
+          "localStart": 943,
+          "localEnd": 1128,
+          "punchlineSplit": 985
+        }
+      }
+    }
+  ],
+  "beats": [
+    {
+      "index": 1,
+      "id": "hook_1",
+      "section": "Hook",
+      "text": "在新加坡一棟白色殖民風格的前修道院裡，幾名出差的中國AI初創公司創始人正喝著冰啤酒。其中一人給了在場所有人一條建議：只要能弄到一台配備英偉達B300晶片的伺服器，不管怎樣，一定拿下。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/01_hook_1.wav",
+      "duration_sec": 18.452,
+      "sceneId": "hook",
+      "startFrame": 8,
+      "endFrame": 562,
+      "durationFrames": 554
+    },
+    {
+      "index": 2,
+      "id": "hook_2",
+      "section": "Hook",
+      "text": "這台伺服器在海外售價約50萬美元，但在2026年12月初的中國國內市場，價格已經飆升到320萬美元。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/02_hook_2.wav",
+      "duration_sec": 10.453,
+      "sceneId": "hook",
+      "startFrame": 572,
+      "endFrame": 886,
+      "durationFrames": 314
+    },
+    {
+      "index": 3,
+      "id": "hook_3",
+      "section": "Hook",
+      "text": "他們自嘲，這利潤簡直堪比販毒。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/03_hook_3.wav",
+      "duration_sec": 3.292,
+      "sceneId": "hook",
+      "startFrame": 896,
+      "endFrame": 995,
+      "durationFrames": 99
+    },
+    {
+      "index": 4,
+      "id": "hook_4",
+      "section": "Hook",
+      "text": "為什麼中國的AI企業寧願付出超過六倍的代價去搶購美國晶片，也不願轉向本土替代品？",
+      "wav": "projects/china_ai_chip_blackmarket/audio/04_hook_4.wav",
+      "duration_sec": 7.763,
+      "sceneId": "hook",
+      "startFrame": 1005,
+      "endFrame": 1238,
+      "durationFrames": 233
+    },
+    {
+      "index": 5,
+      "id": "intro_1",
+      "section": "Introduction",
+      "text": "這場算力恐慌的導火線，來自2026年11月華盛頓的新一輪封鎖。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/05_intro_1.wav",
+      "duration_sec": 5.84,
+      "sceneId": "intro",
+      "startFrame": 1270,
+      "endFrame": 1446,
+      "durationFrames": 176
+    },
+    {
+      "index": 6,
+      "id": "intro_2",
+      "section": "Introduction",
+      "text": "在英偉達執行長黃仁勛捲入爭議事件後，美國迅速收緊了對黑市與海外算力的管控，徹底堵住了中國企業從東南亞數據中心合法租用先進晶片的漏洞。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/06_intro_2.wav",
+      "duration_sec": 13.842,
+      "sceneId": "intro",
+      "startFrame": 1456,
+      "endFrame": 1872,
+      "durationFrames": 416
+    },
+    {
+      "index": 7,
+      "id": "intro_3",
+      "section": "Introduction",
+      "text": "衝擊立刻浮現。騰訊總裁劉熾平在財報電話會議上罕見坦言，這項限制讓中國的所有人都倒退了，全中國的先進算力縮水，騰訊開發下一代AI模型的時間恐怕也將被迫拉長。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/07_intro_3.wav",
+      "duration_sec": 17.032,
+      "sceneId": "intro",
+      "startFrame": 1882,
+      "endFrame": 2393,
+      "durationFrames": 511
+    },
+    {
+      "index": 8,
+      "id": "act1_1",
+      "section": "Act 1",
+      "text": "這與一年多前的市場預期截然不同。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/08_act1_1.wav",
+      "duration_sec": 3.02,
+      "sceneId": "act1",
+      "startFrame": 2425,
+      "endFrame": 2516,
+      "durationFrames": 91
+    },
+    {
+      "index": 9,
+      "id": "act1_2",
+      "section": "Act 1",
+      "text": "2025年1月，DeepSeek發布R1模型，證明中國能以極少算力媲美美國頂尖模型，一度讓英偉達股價單日暴跌百分之十七。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/09_act1_2.wav",
+      "duration_sec": 11.121,
+      "sceneId": "act1",
+      "startFrame": 2526,
+      "endFrame": 2860,
+      "durationFrames": 334
+    },
+    {
+      "index": 10,
+      "id": "act1_3",
+      "section": "Act 1",
+      "text": "當時連黃仁勛都公開宣稱，中國只落後幾納秒，終將贏得這場競賽。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/10_act1_3.wav",
+      "duration_sec": 6.229,
+      "sceneId": "act1",
+      "startFrame": 2870,
+      "endFrame": 3057,
+      "durationFrames": 187
+    },
+    {
+      "index": 11,
+      "id": "act1_4",
+      "section": "Act 1",
+      "text": "但現實並未照著劇本走。多位中國AI高管私下承認，中國模型在日常任務上確實與美國不相上下，但一碰到編寫複雜代碼等高難度任務，差距立刻顯現。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/11_act1_4.wav",
+      "duration_sec": 13.992,
+      "sceneId": "act1",
+      "startFrame": 3067,
+      "endFrame": 3487,
+      "durationFrames": 420
+    },
+    {
+      "index": 12,
+      "id": "act1_5",
+      "section": "Act 1",
+      "text": "就連DeepSeek創始人梁文鋒在2026年6月的內部講話中也直言，團隊清楚方向也懂訓練，真正卡住脖子的，依然是算力資源。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/12_act1_5.wav",
+      "duration_sec": 11.214,
+      "sceneId": "act1",
+      "startFrame": 3497,
+      "endFrame": 3834,
+      "durationFrames": 337
+    },
+    {
+      "index": 13,
+      "id": "act2_1",
+      "section": "Act 2",
+      "text": "既然美國晶片買不到也租不到，為什麼不直接用國產晶片？實測過的創業者給出了四個殘酷的理由。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/13_act2_1.wav",
+      "duration_sec": 8.854,
+      "sceneId": "act2",
+      "startFrame": 3866,
+      "endFrame": 4132,
+      "durationFrames": 266
+    },
+    {
+      "index": 14,
+      "id": "act2_2",
+      "section": "Act 2",
+      "text": "第一，雖然前期採購成本較低，但國產晶片經常出故障。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/14_act2_2.wav",
+      "duration_sec": 5.414,
+      "sceneId": "act2",
+      "startFrame": 4142,
+      "endFrame": 4305,
+      "durationFrames": 163
+    },
+    {
+      "index": 15,
+      "id": "act2_3",
+      "section": "Act 2",
+      "text": "第二，軟體生態極度不成熟，讓現有AI軟體順利運行是一場工程惡夢。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/15_act2_3.wav",
+      "duration_sec": 7.114,
+      "sceneId": "act2",
+      "startFrame": 4315,
+      "endFrame": 4529,
+      "durationFrames": 214
+    },
+    {
+      "index": 16,
+      "id": "act2_4",
+      "section": "Act 2",
+      "text": "第三，性能較好的國產晶片根本產能不足。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/16_act2_4.wav",
+      "duration_sec": 3.894,
+      "sceneId": "act2",
+      "startFrame": 4539,
+      "endFrame": 4656,
+      "durationFrames": 117
+    },
+    {
+      "index": 17,
+      "id": "act2_5",
+      "section": "Act 2",
+      "text": "第四，也是最致命的物理瓶頸：許多公司試圖靠堆砌數量來彌補單卡性能，但讓10塊晶片幹1塊晶片的活，與讓10萬塊晶片幹1萬塊晶片的活完全是兩回事，大規模集群的高效通信是極難跨越的工程鴻溝。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/17_act2_5.wav",
+      "duration_sec": 18.635,
+      "sceneId": "act2",
+      "startFrame": 4666,
+      "endFrame": 5226,
+      "durationFrames": 560
+    },
+    {
+      "index": 18,
+      "id": "act2_6",
+      "section": "Act 2",
+      "text": "為了求生，部分企業開始採取折衷方案：用珍貴的英偉達晶片處理複雜的「讀取與理解」，再把相對簡單的「生成答案」交給國產晶片。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/18_act2_6.wav",
+      "duration_sec": 12.695,
+      "sceneId": "act2",
+      "startFrame": 5236,
+      "endFrame": 5617,
+      "durationFrames": 381
+    },
+    {
+      "index": 19,
+      "id": "act2_7",
+      "section": "Act 2",
+      "text": "儘管DeepSeek近期也推出了支援華為晶片的軟體，但業界普遍評估，國產晶片要追上英偉達目前的水平至少還需三到五年，而底層製造瓶頸更可能需要一二十年才能解開。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/19_act2_7.wav",
+      "duration_sec": 14.126,
+      "sceneId": "act2",
+      "startFrame": 5627,
+      "endFrame": 6051,
+      "durationFrames": 424
+    },
+    {
+      "index": 20,
+      "id": "climax_1",
+      "section": "Climax",
+      "text": "雪上加霜的是，硬體之外的另一條捷徑也在2026年被封死了。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/20_climax_1.wav",
+      "duration_sec": 5.694,
+      "sceneId": "climax",
+      "startFrame": 6083,
+      "endFrame": 6254,
+      "durationFrames": 171
+    },
+    {
+      "index": 21,
+      "id": "climax_2",
+      "section": "Climax",
+      "text": "過去中國科技大廠曾花費數億美元獲取美國頂尖模型的使用權，透過「模型蒸餾」技術，用美國模型生成的數據低成本訓練自家產品。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/21_climax_2.wav",
+      "duration_sec": 11.779,
+      "sceneId": "climax",
+      "startFrame": 6264,
+      "endFrame": 6618,
+      "durationFrames": 354
+    },
+    {
+      "index": 22,
+      "id": "climax_3",
+      "section": "Climax",
+      "text": "然而，隨著美國將工業級蒸餾定性為國安威脅，Anthropic與OpenAI今年大幅收緊了訪問限制，直接拖慢了中國新模型的發布節奏。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/22_climax_3.wav",
+      "duration_sec": 12.789,
+      "sceneId": "climax",
+      "startFrame": 6628,
+      "endFrame": 7012,
+      "durationFrames": 384
+    },
+    {
+      "index": 23,
+      "id": "climax_4",
+      "section": "Climax",
+      "text": "面對漫長的國產替代陣痛期，一位算力基建創業者說出了業界最真實的心聲：如果沒有政府補貼，他絕不會碰國產晶片。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/23_climax_4.wav",
+      "duration_sec": 10.73,
+      "sceneId": "climax",
+      "startFrame": 7022,
+      "endFrame": 7344,
+      "durationFrames": 322
+    },
+    {
+      "index": 24,
+      "id": "climax_5",
+      "section": "Climax",
+      "text": "他說，我們沒必要為了國產晶片的進步，去當炮灰或墊腳石。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/24_climax_5.wav",
+      "duration_sec": 5.966,
+      "sceneId": "climax",
+      "startFrame": 7354,
+      "endFrame": 7533,
+      "durationFrames": 179
+    },
+    {
+      "index": 25,
+      "id": "concl_1",
+      "section": "Conclusion",
+      "text": "對這群曾經夢想結合美國技術資本與中國人才市場、與矽谷巨頭抗衡的創業者來說，如今的處境是四面受困。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/25_concl_1.wav",
+      "duration_sec": 10.483,
+      "sceneId": "conclusion",
+      "startFrame": 7565,
+      "endFrame": 7880,
+      "durationFrames": 315
+    },
+    {
+      "index": 26,
+      "id": "concl_2",
+      "section": "Conclusion",
+      "text": "他們對北京既戒慎恐懼又不得不依賴其補貼與訂單，同時又被華盛頓視為潛在的國家安全威脅。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/26_concl_2.wav",
+      "duration_sec": 9.893,
+      "sceneId": "conclusion",
+      "startFrame": 7890,
+      "endFrame": 8187,
+      "durationFrames": 297
+    },
+    {
+      "index": 27,
+      "id": "concl_3",
+      "section": "Conclusion",
+      "text": "當被問到對這一切新限制的感受時，一位在新加坡喝著咖啡的創業者先說，我們中國人很務實，不會情緒化。",
+      "wav": "projects/china_ai_chip_blackmarket/audio/27_concl_3.wav",
+      "duration_sec": 9.615,
+      "sceneId": "conclusion",
+      "startFrame": 8197,
+      "endFrame": 8486,
+      "durationFrames": 289
+    },
+    {
+      "index": 28,
+      "id": "concl_4",
+      "section": "Conclusion",
+      "text": "停頓了幾秒後，他補了一句：我們當然會有情緒，但我們能怎麼辦呢？",
+      "wav": "projects/china_ai_chip_blackmarket/audio/28_concl_4.wav",
+      "duration_sec": 6.147,
+      "sceneId": "conclusion",
+      "startFrame": 8496,
+      "endFrame": 8681,
+      "durationFrames": 185
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "在新加坡一棟白色殖民風格的前修道院裡，",
+      "startFrame": 8,
+      "endFrame": 124
+    },
+    {
+      "index": 2,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "幾名出差的中國AI初創公司創始人正喝",
+      "startFrame": 124,
+      "endFrame": 234
+    },
+    {
+      "index": 3,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "著冰啤酒。",
+      "startFrame": 234,
+      "endFrame": 264
+    },
+    {
+      "index": 4,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "其中一人給了在場所有人一條建議：",
+      "startFrame": 264,
+      "endFrame": 361
+    },
+    {
+      "index": 5,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "只要能弄到一台配備英偉達B300晶片",
+      "startFrame": 361,
+      "endFrame": 471
+    },
+    {
+      "index": 6,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "的伺服器，",
+      "startFrame": 471,
+      "endFrame": 501
+    },
+    {
+      "index": 7,
+      "scene": "hook",
+      "beat": "hook_1",
+      "text": "不管怎樣，一定拿下。",
+      "startFrame": 501,
+      "endFrame": 562
+    },
+    {
+      "index": 8,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "這台伺服器在海外售價約50萬美元，",
+      "startFrame": 572,
+      "endFrame": 679
+    },
+    {
+      "index": 9,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "但在2026年12月初的中國國內市場，",
+      "startFrame": 679,
+      "endFrame": 798
+    },
+    {
+      "index": 10,
+      "scene": "hook",
+      "beat": "hook_2",
+      "text": "價格已經飆升到320萬美元。",
+      "startFrame": 798,
+      "endFrame": 886
+    },
+    {
+      "index": 11,
+      "scene": "hook",
+      "beat": "hook_3",
+      "text": "他們自嘲，這利潤簡直堪比販毒。",
+      "startFrame": 896,
+      "endFrame": 995
+    },
+    {
+      "index": 12,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "為什麼中國的AI企業寧願付出超過六倍",
+      "startFrame": 1005,
+      "endFrame": 1110
+    },
+    {
+      "index": 13,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "的代價去搶購美國晶片，",
+      "startFrame": 1110,
+      "endFrame": 1174
+    },
+    {
+      "index": 14,
+      "scene": "hook",
+      "beat": "hook_4",
+      "text": "也不願轉向本土替代品？",
+      "startFrame": 1174,
+      "endFrame": 1238
+    },
+    {
+      "index": 15,
+      "scene": "intro",
+      "beat": "intro_1",
+      "text": "這場算力恐慌的導火線，",
+      "startFrame": 1270,
+      "endFrame": 1332
+    },
+    {
+      "index": 16,
+      "scene": "intro",
+      "beat": "intro_1",
+      "text": "來自2026年11月華盛頓的新一輪封鎖。",
+      "startFrame": 1332,
+      "endFrame": 1446
+    },
+    {
+      "index": 17,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "在英偉達執行長黃仁勛捲入爭議事件後，",
+      "startFrame": 1456,
+      "endFrame": 1569
+    },
+    {
+      "index": 18,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "美國迅速收緊了對黑市與海外算力的管控，",
+      "startFrame": 1569,
+      "endFrame": 1689
+    },
+    {
+      "index": 19,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "徹底堵住了中國企業從東南亞數據中心合",
+      "startFrame": 1689,
+      "endFrame": 1802
+    },
+    {
+      "index": 20,
+      "scene": "intro",
+      "beat": "intro_2",
+      "text": "法租用先進晶片的漏洞。",
+      "startFrame": 1802,
+      "endFrame": 1872
+    },
+    {
+      "index": 21,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "衝擊立刻浮現。",
+      "startFrame": 1882,
+      "endFrame": 1928
+    },
+    {
+      "index": 22,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "騰訊總裁劉熾平在財報電話會議上罕見坦言，",
+      "startFrame": 1928,
+      "endFrame": 2061
+    },
+    {
+      "index": 23,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "這項限制讓中國的所有人都倒退了，",
+      "startFrame": 2061,
+      "endFrame": 2167
+    },
+    {
+      "index": 24,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "全中國的先進算力縮水，",
+      "startFrame": 2167,
+      "endFrame": 2240
+    },
+    {
+      "index": 25,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "騰訊開發下一代AI模型的時間恐怕也將",
+      "startFrame": 2240,
+      "endFrame": 2359
+    },
+    {
+      "index": 26,
+      "scene": "intro",
+      "beat": "intro_3",
+      "text": "被迫拉長。",
+      "startFrame": 2359,
+      "endFrame": 2393
+    },
+    {
+      "index": 27,
+      "scene": "act1",
+      "beat": "act1_1",
+      "text": "這與一年多前的市場預期截然不同。",
+      "startFrame": 2425,
+      "endFrame": 2516
+    },
+    {
+      "index": 28,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "2025年1月，",
+      "startFrame": 2526,
+      "endFrame": 2571
+    },
+    {
+      "index": 29,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "DeepSeek發布R1模型，",
+      "startFrame": 2571,
+      "endFrame": 2655
+    },
+    {
+      "index": 30,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "證明中國能以極少算力媲美美國頂尖模型，",
+      "startFrame": 2655,
+      "endFrame": 2761
+    },
+    {
+      "index": 31,
+      "scene": "act1",
+      "beat": "act1_2",
+      "text": "一度讓英偉達股價單日暴跌百分之十七。",
+      "startFrame": 2761,
+      "endFrame": 2860
+    },
+    {
+      "index": 32,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "當時連黃仁勛都公開宣稱，",
+      "startFrame": 2870,
+      "endFrame": 2945
+    },
+    {
+      "index": 33,
+      "scene": "act1",
+      "beat": "act1_3",
+      "text": "中國只落後幾納秒，終將贏得這場競賽。",
+      "startFrame": 2945,
+      "endFrame": 3057
+    },
+    {
+      "index": 34,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "但現實並未照著劇本走。",
+      "startFrame": 3067,
+      "endFrame": 3135
+    },
+    {
+      "index": 35,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "多位中國AI高管私下承認，",
+      "startFrame": 3135,
+      "endFrame": 3215
+    },
+    {
+      "index": 36,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "中國模型在日常任務上確實與美國不相上下，",
+      "startFrame": 3215,
+      "endFrame": 3339
+    },
+    {
+      "index": 37,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "但一碰到編寫複雜代碼等高難度任務，",
+      "startFrame": 3339,
+      "endFrame": 3444
+    },
+    {
+      "index": 38,
+      "scene": "act1",
+      "beat": "act1_4",
+      "text": "差距立刻顯現。",
+      "startFrame": 3444,
+      "endFrame": 3487
+    },
+    {
+      "index": 39,
+      "scene": "act1",
+      "beat": "act1_5",
+      "text": "就連DeepSeek創始人梁文鋒在",
+      "startFrame": 3497,
+      "endFrame": 3591
+    },
+    {
+      "index": 40,
+      "scene": "act1",
+      "beat": "act1_5",
+      "text": "2026年6月的內部講話中也直言，",
+      "startFrame": 3591,
+      "endFrame": 3685
+    },
+    {
+      "index": 41,
+      "scene": "act1",
+      "beat": "act1_5",
+      "text": "團隊清楚方向也懂訓練，",
+      "startFrame": 3685,
+      "endFrame": 3746
+    },
+    {
+      "index": 42,
+      "scene": "act1",
+      "beat": "act1_5",
+      "text": "真正卡住脖子的，依然是算力資源。",
+      "startFrame": 3746,
+      "endFrame": 3834
+    },
+    {
+      "index": 43,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "既然美國晶片買不到也租不到，",
+      "startFrame": 3866,
+      "endFrame": 3951
+    },
+    {
+      "index": 44,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "為什麼不直接用國產晶片？",
+      "startFrame": 3951,
+      "endFrame": 4024
+    },
+    {
+      "index": 45,
+      "scene": "act2",
+      "beat": "act2_1",
+      "text": "實測過的創業者給出了四個殘酷的理由。",
+      "startFrame": 4024,
+      "endFrame": 4132
+    },
+    {
+      "index": 46,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "第一，雖然前期採購成本較低，",
+      "startFrame": 4142,
+      "endFrame": 4233
+    },
+    {
+      "index": 47,
+      "scene": "act2",
+      "beat": "act2_2",
+      "text": "但國產晶片經常出故障。",
+      "startFrame": 4233,
+      "endFrame": 4305
+    },
+    {
+      "index": 48,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "第二，軟體生態極度不成熟，",
+      "startFrame": 4315,
+      "endFrame": 4402
+    },
+    {
+      "index": 49,
+      "scene": "act2",
+      "beat": "act2_3",
+      "text": "讓現有AI軟體順利運行是一場工程惡夢。",
+      "startFrame": 4402,
+      "endFrame": 4529
+    },
+    {
+      "index": 50,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "第三，",
+      "startFrame": 4539,
+      "endFrame": 4557
+    },
+    {
+      "index": 51,
+      "scene": "act2",
+      "beat": "act2_4",
+      "text": "性能較好的國產晶片根本產能不足。",
+      "startFrame": 4557,
+      "endFrame": 4656
+    },
+    {
+      "index": 52,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "第四，也是最致命的物理瓶頸：",
+      "startFrame": 4666,
+      "endFrame": 4751
+    },
+    {
+      "index": 53,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "許多公司試圖靠堆砌數量來彌補單卡性能，",
+      "startFrame": 4751,
+      "endFrame": 4867
+    },
+    {
+      "index": 54,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "但讓10塊晶片幹1塊晶片的活，",
+      "startFrame": 4867,
+      "endFrame": 4958
+    },
+    {
+      "index": 55,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "與讓10萬塊晶片幹1萬塊晶片的活完全",
+      "startFrame": 4958,
+      "endFrame": 5068
+    },
+    {
+      "index": 56,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "是兩回事，",
+      "startFrame": 5068,
+      "endFrame": 5098
+    },
+    {
+      "index": 57,
+      "scene": "act2",
+      "beat": "act2_5",
+      "text": "大規模集群的高效通信是極難跨越的工程鴻溝。",
+      "startFrame": 5098,
+      "endFrame": 5226
+    },
+    {
+      "index": 58,
+      "scene": "act2",
+      "beat": "act2_6",
+      "text": "為了求生，部分企業開始採取折衷方案：",
+      "startFrame": 5236,
+      "endFrame": 5350
+    },
+    {
+      "index": 59,
+      "scene": "act2",
+      "beat": "act2_6",
+      "text": "用珍貴的英偉達晶片處理複雜的「讀取與理解」，",
+      "startFrame": 5350,
+      "endFrame": 5490
+    },
+    {
+      "index": 60,
+      "scene": "act2",
+      "beat": "act2_6",
+      "text": "再把相對簡單的「生成答案」交給國產晶片。",
+      "startFrame": 5490,
+      "endFrame": 5617
+    },
+    {
+      "index": 61,
+      "scene": "act2",
+      "beat": "act2_7",
+      "text": "儘管DeepSeek近期也推出了支援",
+      "startFrame": 5627,
+      "endFrame": 5724
+    },
+    {
+      "index": 62,
+      "scene": "act2",
+      "beat": "act2_7",
+      "text": "華為晶片的軟體，",
+      "startFrame": 5724,
+      "endFrame": 5767
+    },
+    {
+      "index": 63,
+      "scene": "act2",
+      "beat": "act2_7",
+      "text": "但業界普遍評估，",
+      "startFrame": 5767,
+      "endFrame": 5810
+    },
+    {
+      "index": 64,
+      "scene": "act2",
+      "beat": "act2_7",
+      "text": "國產晶片要追上英偉達目前的水平至少還",
+      "startFrame": 5810,
+      "endFrame": 5907
+    },
+    {
+      "index": 65,
+      "scene": "act2",
+      "beat": "act2_7",
+      "text": "需三到五年，",
+      "startFrame": 5907,
+      "endFrame": 5939
+    },
+    {
+      "index": 66,
+      "scene": "act2",
+      "beat": "act2_7",
+      "text": "而底層製造瓶頸更可能需要一二十年才能解開。",
+      "startFrame": 5939,
+      "endFrame": 6051
+    },
+    {
+      "index": 67,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "雪上加霜的是，",
+      "startFrame": 6083,
+      "endFrame": 6124
+    },
+    {
+      "index": 68,
+      "scene": "climax",
+      "beat": "climax_1",
+      "text": "硬體之外的另一條捷徑也在2026年被封死了。",
+      "startFrame": 6124,
+      "endFrame": 6254
+    },
+    {
+      "index": 69,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "過去中國科技大廠曾花費數億美元獲取美",
+      "startFrame": 6264,
+      "endFrame": 6372
+    },
+    {
+      "index": 70,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "國頂尖模型的使用權，",
+      "startFrame": 6372,
+      "endFrame": 6432
+    },
+    {
+      "index": 71,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "透過「模型蒸餾」技術，",
+      "startFrame": 6432,
+      "endFrame": 6498
+    },
+    {
+      "index": 72,
+      "scene": "climax",
+      "beat": "climax_2",
+      "text": "用美國模型生成的數據低成本訓練自家產品。",
+      "startFrame": 6498,
+      "endFrame": 6618
+    },
+    {
+      "index": 73,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "然而，",
+      "startFrame": 6628,
+      "endFrame": 6646
+    },
+    {
+      "index": 74,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "隨著美國將工業級蒸餾定性為國安威脅，",
+      "startFrame": 6646,
+      "endFrame": 6752
+    },
+    {
+      "index": 75,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "Anthropic與OpenAI今年",
+      "startFrame": 6752,
+      "endFrame": 6858
+    },
+    {
+      "index": 76,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "大幅收緊了訪問限制，",
+      "startFrame": 6858,
+      "endFrame": 6917
+    },
+    {
+      "index": 77,
+      "scene": "climax",
+      "beat": "climax_3",
+      "text": "直接拖慢了中國新模型的發布節奏。",
+      "startFrame": 6917,
+      "endFrame": 7012
+    },
+    {
+      "index": 78,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "面對漫長的國產替代陣痛期，",
+      "startFrame": 7022,
+      "endFrame": 7101
+    },
+    {
+      "index": 79,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "一位算力基建創業者說出了業界最真實的心聲：",
+      "startFrame": 7101,
+      "endFrame": 7229
+    },
+    {
+      "index": 80,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "如果沒有政府補貼，",
+      "startFrame": 7229,
+      "endFrame": 7284
+    },
+    {
+      "index": 81,
+      "scene": "climax",
+      "beat": "climax_4",
+      "text": "他絕不會碰國產晶片。",
+      "startFrame": 7284,
+      "endFrame": 7344
+    },
+    {
+      "index": 82,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "他說，我們沒必要為了國產晶片的進步，",
+      "startFrame": 7354,
+      "endFrame": 7473
+    },
+    {
+      "index": 83,
+      "scene": "climax",
+      "beat": "climax_5",
+      "text": "去當炮灰或墊腳石。",
+      "startFrame": 7473,
+      "endFrame": 7533
+    },
+    {
+      "index": 84,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "對這群曾經夢想結合美國技術資本與中國",
+      "startFrame": 7565,
+      "endFrame": 7683
+    },
+    {
+      "index": 85,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "人才市場、",
+      "startFrame": 7683,
+      "endFrame": 7716
+    },
+    {
+      "index": 86,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "與矽谷巨頭抗衡的創業者來說，",
+      "startFrame": 7716,
+      "endFrame": 7808
+    },
+    {
+      "index": 87,
+      "scene": "conclusion",
+      "beat": "concl_1",
+      "text": "如今的處境是四面受困。",
+      "startFrame": 7808,
+      "endFrame": 7880
+    },
+    {
+      "index": 88,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "他們對北京既戒慎恐懼又不得不依賴其補",
+      "startFrame": 7890,
+      "endFrame": 8017
+    },
+    {
+      "index": 89,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "貼與訂單，",
+      "startFrame": 8017,
+      "endFrame": 8052
+    },
+    {
+      "index": 90,
+      "scene": "conclusion",
+      "beat": "concl_2",
+      "text": "同時又被華盛頓視為潛在的國家安全威脅。",
+      "startFrame": 8052,
+      "endFrame": 8187
+    },
+    {
+      "index": 91,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "當被問到對這一切新限制的感受時，",
+      "startFrame": 8197,
+      "endFrame": 8293
+    },
+    {
+      "index": 92,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "一位在新加坡喝著咖啡的創業者先說，",
+      "startFrame": 8293,
+      "endFrame": 8395
+    },
+    {
+      "index": 93,
+      "scene": "conclusion",
+      "beat": "concl_3",
+      "text": "我們中國人很務實，不會情緒化。",
+      "startFrame": 8395,
+      "endFrame": 8486
+    },
+    {
+      "index": 94,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "停頓了幾秒後，他補了一句：",
+      "startFrame": 8496,
+      "endFrame": 8574
+    },
+    {
+      "index": 95,
+      "scene": "conclusion",
+      "beat": "concl_4",
+      "text": "我們當然會有情緒，但我們能怎麼辦呢？",
+      "startFrame": 8574,
+      "endFrame": 8681
+    }
+  ]
+}
