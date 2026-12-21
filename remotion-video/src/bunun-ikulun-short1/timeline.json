@@ -1,0 +1,324 @@
+{
+  "projectId": "bunun_ikulun_short1",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1486,
+  "totalDurationSec": 49.5333,
+  "masterAudioSrc": "bunun-ikulun-short1/audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s1_hook",
+      "section": "地底神秘種族",
+      "audioFile": "s1_hook.wav",
+      "audioStartFrame": 8,
+      "audioEndFrame": 218,
+      "audioDurationSec": 6.98,
+      "startFrame": 0,
+      "endFrame": 222,
+      "durationInFrames": 222,
+      "beatSplits": [
+        0.42
+      ]
+    },
+    {
+      "scene": "s2_biology",
+      "section": "只聞香氣果腹",
+      "audioFile": "s2_biology.wav",
+      "audioStartFrame": 226,
+      "audioEndFrame": 517,
+      "audioDurationSec": 9.7,
+      "startFrame": 222,
+      "endFrame": 521,
+      "durationInFrames": 299,
+      "beatSplits": [
+        0.44
+      ]
+    },
+    {
+      "scene": "s3_bond",
+      "section": "珍貴種子之約",
+      "audioFile": "s3_bond.wav",
+      "audioStartFrame": 525,
+      "audioEndFrame": 686,
+      "audioDurationSec": 5.34,
+      "startFrame": 521,
+      "endFrame": 690,
+      "durationInFrames": 169,
+      "beatSplits": []
+    },
+    {
+      "scene": "s4_mystery_turn",
+      "section": "信任徹底破裂",
+      "audioFile": "s4_mystery_turn.wav",
+      "audioStartFrame": 694,
+      "audioEndFrame": 980,
+      "audioDurationSec": 9.52,
+      "startFrame": 690,
+      "endFrame": 984,
+      "durationInFrames": 294,
+      "beatSplits": [
+        0.28
+      ]
+    },
+    {
+      "scene": "s5_sealed",
+      "section": "入口永遠封死",
+      "audioFile": "s5_sealed.wav",
+      "audioStartFrame": 988,
+      "audioEndFrame": 1135,
+      "audioDurationSec": 4.9,
+      "startFrame": 984,
+      "endFrame": 1139,
+      "durationInFrames": 155,
+      "beatSplits": []
+    },
+    {
+      "scene": "s6_cta_teaser",
+      "section": "更多布農傳說",
+      "audioFile": "s6_cta_teaser.wav",
+      "audioStartFrame": 1143,
+      "audioEndFrame": 1466,
+      "audioDurationSec": 10.74,
+      "startFrame": 1139,
+      "endFrame": 1486,
+      "durationInFrames": 347,
+      "beatSplits": [
+        0.36,
+        0.7
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "scene": "s1_hook",
+      "text": "你知道在台灣布農族\n和邵族的古老傳說裡",
+      "rawText": "你知道在台灣布農族和邵族的古老傳說裡",
+      "startFrame": 8,
+      "endFrame": 110,
+      "startSec": 0.267,
+      "endSec": 3.667
+    },
+    {
+      "index": 2,
+      "scene": "s1_hook",
+      "text": "台灣地底曾經住著",
+      "rawText": "台灣地底曾經住著",
+      "startFrame": 110,
+      "endFrame": 151,
+      "startSec": 3.667,
+      "endSec": 5.033
+    },
+    {
+      "index": 3,
+      "scene": "s1_hook",
+      "text": "一群超神秘的\n「伊庫倫人」嗎？",
+      "rawText": "一群超神秘的「伊庫倫人」嗎？",
+      "startFrame": 151,
+      "endFrame": 218,
+      "startSec": 5.033,
+      "endSec": 7.267
+    },
+    {
+      "index": 4,
+      "scene": "s2_biology",
+      "text": "他們皮膚白皙\n長著尾巴",
+      "rawText": "他們皮膚白皙長著尾巴",
+      "startFrame": 226,
+      "endFrame": 284,
+      "startSec": 7.533,
+      "endSec": 9.467
+    },
+    {
+      "index": 5,
+      "scene": "s2_biology",
+      "text": "而且生理結構\n跟我們完全不同",
+      "rawText": "而且生理結構跟我們完全不同",
+      "startFrame": 284,
+      "endFrame": 360,
+      "startSec": 9.467,
+      "endSec": 12.0
+    },
+    {
+      "index": 6,
+      "scene": "s2_biology",
+      "text": "他們不吃實體食物",
+      "rawText": "他們不吃實體食物",
+      "startFrame": 360,
+      "endFrame": 407,
+      "startSec": 12.0,
+      "endSec": 13.567
+    },
+    {
+      "index": 7,
+      "scene": "s2_biology",
+      "text": "只要吸食剛煮熟飯菜的",
+      "rawText": "只要吸食剛煮熟飯菜的",
+      "startFrame": 407,
+      "endFrame": 465,
+      "startSec": 13.567,
+      "endSec": 15.5
+    },
+    {
+      "index": 8,
+      "scene": "s2_biology",
+      "text": "蒸氣跟香氣就能吃飽",
+      "rawText": "蒸氣跟香氣就能吃飽",
+      "startFrame": 465,
+      "endFrame": 517,
+      "startSec": 15.5,
+      "endSec": 17.233
+    },
+    {
+      "index": 9,
+      "scene": "s3_bond",
+      "text": "原本他們跟地面上的\n族人關係非常好",
+      "rawText": "原本他們跟地面上的族人關係非常好",
+      "startFrame": 525,
+      "endFrame": 617,
+      "startSec": 17.5,
+      "endSec": 20.567
+    },
+    {
+      "index": 10,
+      "scene": "s3_bond",
+      "text": "甚至把珍貴的種子\n送給人類",
+      "rawText": "甚至把珍貴的種子送給人類",
+      "startFrame": 617,
+      "endFrame": 686,
+      "startSec": 20.567,
+      "endSec": 22.867
+    },
+    {
+      "index": 11,
+      "scene": "s4_mystery_turn",
+      "text": "但結果為什麼現在\n完全找不到他們了？",
+      "rawText": "但結果為什麼現在完全找不到他們了？",
+      "startFrame": 694,
+      "endFrame": 774,
+      "startSec": 23.133,
+      "endSec": 25.8
+    },
+    {
+      "index": 12,
+      "scene": "s4_mystery_turn",
+      "text": "傳說中",
+      "rawText": "傳說中",
+      "startFrame": 774,
+      "endFrame": 789,
+      "startSec": 25.8,
+      "endSec": 26.3
+    },
+    {
+      "index": 13,
+      "scene": "s4_mystery_turn",
+      "text": "因為有族人忘記約定",
+      "rawText": "因為有族人忘記約定",
+      "startFrame": 789,
+      "endFrame": 834,
+      "startSec": 26.3,
+      "endSec": 27.8
+    },
+    {
+      "index": 14,
+      "scene": "s4_mystery_turn",
+      "text": "不但魯莽闖進地底",
+      "rawText": "不但魯莽闖進地底",
+      "startFrame": 834,
+      "endFrame": 874,
+      "startSec": 27.8,
+      "endSec": 29.133
+    },
+    {
+      "index": 15,
+      "scene": "s4_mystery_turn",
+      "text": "還用錯誤的方式\n餵食他們",
+      "rawText": "還用錯誤的方式餵食他們",
+      "startFrame": 874,
+      "endFrame": 929,
+      "startSec": 29.133,
+      "endSec": 30.967
+    },
+    {
+      "index": 16,
+      "scene": "s4_mystery_turn",
+      "text": "徹底打破了雙方的信任",
+      "rawText": "徹底打破了雙方的信任",
+      "startFrame": 929,
+      "endFrame": 980,
+      "startSec": 30.967,
+      "endSec": 32.667
+    },
+    {
+      "index": 17,
+      "scene": "s5_sealed",
+      "text": "伊庫倫人一氣之下",
+      "rawText": "伊庫倫人一氣之下",
+      "startFrame": 988,
+      "endFrame": 1039,
+      "startSec": 32.933,
+      "endSec": 34.633
+    },
+    {
+      "index": 18,
+      "scene": "s5_sealed",
+      "text": "把地底入口永遠封死",
+      "rawText": "把地底入口永遠封死",
+      "startFrame": 1039,
+      "endFrame": 1097,
+      "startSec": 34.633,
+      "endSec": 36.567
+    },
+    {
+      "index": 19,
+      "scene": "s5_sealed",
+      "text": "從此人間蒸發",
+      "rawText": "從此人間蒸發",
+      "startFrame": 1097,
+      "endFrame": 1135,
+      "startSec": 36.567,
+      "endSec": 37.833
+    },
+    {
+      "index": 20,
+      "scene": "s6_cta_teaser",
+      "text": "想知道布農族\n還流傳著哪些超狂傳說",
+      "rawText": "想知道布農族還流傳著哪些超狂傳說",
+      "startFrame": 1143,
+      "endFrame": 1237,
+      "startSec": 38.1,
+      "endSec": 41.233
+    },
+    {
+      "index": 21,
+      "scene": "s6_cta_teaser",
+      "text": "像是會自己排隊\n走進家門的薪柴",
+      "rawText": "像是會自己排隊走進家門的薪柴",
+      "startFrame": 1237,
+      "endFrame": 1319,
+      "startSec": 41.233,
+      "endSec": 43.967
+    },
+    {
+      "index": 22,
+      "scene": "s6_cta_teaser",
+      "text": "和為了取火被燙紅\n嘴腳的靈鳥嗎？",
+      "rawText": "和為了取火被燙紅嘴腳的靈鳥嗎？",
+      "startFrame": 1319,
+      "endFrame": 1401,
+      "startSec": 43.967,
+      "endSec": 46.7
+    },
+    {
+      "index": 23,
+      "scene": "s6_cta_teaser",
+      "text": "點擊下方連結\n看完整解析",
+      "rawText": "點擊下方連結看完整解析",
+      "startFrame": 1401,
+      "endFrame": 1466,
+      "startSec": 46.7,
+      "endSec": 48.867
+    }
+  ]
+}

@@ -55,6 +55,284 @@ def _ensure_youtube_title_prefix(title: str) -> str:
     return title
 
 
+def _is_short_project(project: Project) -> bool:
+    """Return True when a project is a vertical YouTube Short (9:16)."""
+    settings = getattr(project, "settings", None) or getattr(project.data, "settings", None) or {}
+    if settings.get("project_mode") == "shorts_via_antigravity":
+        return True
+    short_purpose = str(settings.get("short_purpose") or "").strip().lower()
+    if short_purpose in ("standalone", "lure_for_long"):
+        return True
+    vid = settings.get("video") or {}
+    ar = str(settings.get("aspect_ratio") or vid.get("aspect_ratio") or "").strip()
+    if ar == "9:16":
+        return True
+    explicit_landscape = ar == "16:9"
+    try:
+        w = int(vid.get("width") or 0)
+        h = int(vid.get("height") or 0)
+        if w > 0 and h > w:
+            return True
+        if w > h > 0:
+            explicit_landscape = True
+    except (TypeError, ValueError):
+        pass
+
+    # Fallback: probe rendered MP4 dimensions/duration when metadata didn't explicitly declare 16:9
+    if not explicit_landscape:
+        try:
+            final_abs = _resolve_final_video_path(project)
+            if final_abs and final_abs.exists():
+                from core.ffmpeg import probe as ffprobe_media
+
+                info = ffprobe_media(final_abs)
+                dur = float((info.get("format") or {}).get("duration") or 0.0)
+                for st in info.get("streams") or []:
+                    if st.get("codec_type") == "video":
+                        sw = int(st.get("width") or 0)
+                        sh = int(st.get("height") or 0)
+                        if sw > 0 and sh > sw and (dur <= 0.0 or dur <= 185.0):
+                            return True
+                        break
+        except Exception as exc:
+            log.debug("Short probe fallback skipped for %s: %s", getattr(project, "id", "?"), exc)
+    return False
+
+
+def _format_youtube_title(title: str, *, is_short: bool = False) -> str:
+    """Format title cleanly for long-form documentaries vs. vertical Shorts."""
+    if not is_short:
+        return _ensure_youtube_title_prefix(title)
+    clean = normalize_to_taiwan_mandarin(str(title or "").strip())
+    clean = re.sub(r"^(?:5\s*分鐘瞭解\s*[:：]\s*)+", "", clean, flags=re.IGNORECASE).strip()
+    if not re.search(r"#shorts\b", clean, flags=re.IGNORECASE):
+        if len(clean) + 8 <= 100:
+            clean = f"{clean} #Shorts".strip()
+        else:
+            clean = f"{clean[:90].rstrip()} #Shorts"
+    if len(clean) > 100:
+        if re.search(r"#shorts\b", clean, flags=re.IGNORECASE):
+            base = re.sub(r"\s*#shorts\b", "", clean, flags=re.IGNORECASE).strip()
+            clean = f"{base[:91].rstrip()} #Shorts"
+        else:
+            clean = clean[:97].rstrip() + "..."
+    return clean
+
+
+def parse_youtube_video_id(value: str) -> str:
+    """Extract an 11-character YouTube video ID from a URL or raw ID."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    if re.fullmatch(r"[A-Za-z0-9_-]{11}", raw):
+        return raw
+    patterns = [
+        r"(?:youtube\.com/watch\?.*?v=)([A-Za-z0-9_-]{11})",
+        r"(?:youtu\.be/)([A-Za-z0-9_-]{11})",
+        r"(?:youtube\.com/shorts/)([A-Za-z0-9_-]{11})",
+        r"(?:studio\.youtube\.com/video/)([A-Za-z0-9_-]{11})",
+        r"(?:youtube\.com/embed/)([A-Za-z0-9_-]{11})",
+    ]
+    for pat in patterns:
+        m = re.search(pat, raw)
+        if m:
+            return m.group(1)
+    return ""
+
+
+_SHORT_MATCH_STOPWORDS_ZH = {
+    "台灣", "中國", "美國", "為何", "為什麼", "什麼", "如何", "怎麼",
+    "揭密", "揭開", "真相", "解析", "完整", "分鐘", "瞭解", "了解",
+    "上集", "下集", "短片", "影片", "故事", "傳說", "背後", "其實",
+    "竟然", "這個", "這些", "我們", "他們", "真的", "不是", "只是",
+    "可以", "就是", "因為", "所以", "如果", "沒有", "自己", "問題",
+    "世界", "歷史", "可能", "需要", "發現", "大家", "到底", "怎麼樣",
+}
+
+_SHORT_MATCH_STOPWORDS_EN = {
+    "project", "short", "short1", "short2", "short3", "shorts",
+    "video", "youtube", "ep1", "ep2", "ep3", "test", "final", "temp",
+    "the", "and", "for", "with", "from", "that", "this", "what", "why",
+    "how", "into", "over", "about", "part", "new", "old", "via",
+}
+
+
+def _extract_title_match_features(text: str, project_id: str = "") -> dict[str, set[str]]:
+    """Extract normalized quoted phrases, CJK n-grams, and ASCII/slug keywords for title matching."""
+    raw = str(text or "").replace("臺", "台")
+    raw = re.sub(r"#shorts\b", " ", raw, flags=re.IGNORECASE)
+
+    quoted: set[str] = set()
+    for grp in re.findall(r"[「『《]([^」』》]{2,16})[」』》]", raw):
+        q = re.sub(r"[\s\W_]+", "", grp).lower()
+        if len(q) >= 2 and q not in _SHORT_MATCH_STOPWORDS_ZH and q not in _SHORT_MATCH_STOPWORDS_EN:
+            quoted.add(q)
+
+    # CJK contiguous runs -> 3-grams and filtered 2-grams
+    ngrams3: set[str] = set()
+    ngrams2: set[str] = set()
+    for run in re.findall(r"[\u4e00-\u9fff]+", raw):
+        if len(run) >= 3:
+            for i in range(len(run) - 2):
+                g3 = run[i : i + 3]
+                if g3 not in _SHORT_MATCH_STOPWORDS_ZH:
+                    ngrams3.add(g3)
+        if len(run) >= 2:
+            for i in range(len(run) - 1):
+                g2 = run[i : i + 2]
+                if g2 not in _SHORT_MATCH_STOPWORDS_ZH:
+                    ngrams2.add(g2)
+
+    # ASCII / alphanumeric tokens from title + project_id slug
+    ascii_tokens: set[str] = set()
+    for src in (raw.lower(), str(project_id or "").lower().replace("_", " ").replace("-", " ")):
+        for tok in re.findall(r"[a-z][a-z0-9]{2,}", src):
+            if tok not in _SHORT_MATCH_STOPWORDS_EN and not re.fullmatch(r"ep\d+", tok) and not re.fullmatch(r"short\d*", tok):
+                ascii_tokens.add(tok)
+
+    return {
+        "quoted": quoted,
+        "ngrams3": ngrams3,
+        "ngrams2": ngrams2,
+        "ascii": ascii_tokens,
+    }
+
+
+def suggest_linked_long_video_for_short(
+    project: Project,
+    title_override: Optional[str] = None,
+    min_score: float = 6.0,
+) -> Optional[dict[str, Any]]:
+    """Suggest the best matching long-form video project for a Short based on title/topic/ID similarity."""
+    from core.project_manager import PROJECTS_DIR
+
+    if not PROJECTS_DIR.is_dir():
+        return None
+
+    short_title = str(
+        title_override
+        or getattr(project.data, "title", None)
+        or getattr(project.data, "topic", None)
+        or project.id
+    ).strip()
+    raw_topic = str(getattr(project.data, "topic", None) or "").strip()
+    short_text = f"{short_title} {raw_topic}" if raw_topic and raw_topic not in short_title else short_title
+    src_feat = _extract_title_match_features(short_text, project.id)
+    if not any(src_feat.values()):
+        return None
+
+    best: Optional[dict[str, Any]] = None
+    for pdir in PROJECTS_DIR.iterdir():
+        if not pdir.is_dir() or pdir.name.startswith(".deleted_") or pdir.name == "specs":
+            continue
+        if pdir.name == project.id:
+            continue
+        pj = pdir / "project.json"
+        if not pj.is_file():
+            continue
+        try:
+            data = json.loads(pj.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+
+        s = data.get("settings") if isinstance(data.get("settings"), dict) else {}
+        out = data.get("outputs") if isinstance(data.get("outputs"), dict) else {}
+        if not (out.get("final") or out.get("youtube_video_id")):
+            continue
+
+        mode = str(s.get("project_mode") or "").strip().lower()
+        aspect = str(s.get("aspect_ratio") or (s.get("video") or {}).get("aspect_ratio") or "").strip()
+        if aspect == "9:16" or mode in ("shorts_via_antigravity", "short_drama"):
+            continue
+
+        cand_title = str(data.get("title") or data.get("topic") or pdir.name).strip()
+        cand_topic = str(data.get("topic") or "").strip()
+        cand_text = f"{cand_title} {cand_topic}" if cand_topic and cand_topic not in cand_title else cand_title
+        cand_feat = _extract_title_match_features(cand_text, pdir.name)
+
+        shared_quoted = sorted(src_feat["quoted"] & cand_feat["quoted"])
+        shared_g3 = sorted(src_feat["ngrams3"] & cand_feat["ngrams3"])
+        shared_g2 = sorted(src_feat["ngrams2"] & cand_feat["ngrams2"])
+        shared_ascii = sorted(src_feat["ascii"] & cand_feat["ascii"])
+
+        # Drop 2-grams already covered inside a matched 3-gram or quoted phrase
+        covered_by_longer = set(shared_quoted) | set(shared_g3)
+        novel_g2 = [g for g in shared_g2 if not any(g in longer for longer in covered_by_longer)]
+
+        score = (
+            min(3, len(shared_quoted)) * 6.0
+            + min(3, len(shared_g3)) * 6.0
+            + min(4, len(novel_g2)) * 2.5
+            + min(3, len(shared_ascii)) * 5.0
+        )
+        if score < min_score:
+            continue
+
+        yt_vid = parse_youtube_video_id(str(out.get("youtube_video_id") or out.get("youtube_url") or ""))
+        if yt_vid:
+            score += 0.5
+        yt_url = str(out.get("youtube_url") or (f"https://www.youtube.com/watch?v={yt_vid}" if yt_vid else "")).strip()
+
+        matched_terms: list[str] = []
+        for term in (*shared_quoted, *shared_g3, *shared_ascii, *novel_g2):
+            if term not in matched_terms:
+                matched_terms.append(term)
+            if len(matched_terms) >= 5:
+                break
+
+        candidate = {
+            "project_id": pdir.name,
+            "title": cand_title,
+            "youtube_video_id": yt_vid,
+            "youtube_url": yt_url,
+            "score": round(score, 2),
+            "matched_terms": matched_terms,
+        }
+        if best is None or candidate["score"] > best["score"]:
+            best = candidate
+
+    return best
+
+
+def get_short_funnel_info(project: Project) -> dict[str, Any]:
+    """Return resolved Short purpose and linked long-form video metadata."""
+    settings = getattr(project.data, "settings", None) or {}
+    raw_purpose = str(settings.get("short_purpose") or "").strip().lower()
+    short_purpose = raw_purpose if raw_purpose in ("standalone", "lure_for_long") else ""
+    linked_pid = str(settings.get("linked_long_project_id") or "").strip()
+    linked_url = str(settings.get("linked_long_video_url") or "").strip()
+    linked_vid = parse_youtube_video_id(str(settings.get("linked_long_video_id") or "") or linked_url)
+    linked_title = str(settings.get("linked_long_video_title") or "").strip()
+
+    if linked_pid:
+        try:
+            target = Project(linked_pid)
+            t_out = target.data.outputs or {}
+            if not linked_vid:
+                linked_vid = parse_youtube_video_id(
+                    str(t_out.get("youtube_video_id") or t_out.get("youtube_url") or "")
+                )
+            if not linked_url:
+                linked_url = str(t_out.get("youtube_url") or "").strip()
+            if not linked_title:
+                linked_title = str(target.data.title or target.data.topic or target.id).strip()
+        except Exception:
+            pass
+
+    if linked_vid and not linked_url:
+        linked_url = f"https://www.youtube.com/watch?v={linked_vid}"
+
+    return {
+        "short_purpose": short_purpose,
+        "linked_long_project_id": linked_pid,
+        "linked_long_video_id": linked_vid,
+        "linked_long_video_title": linked_title,
+        "linked_long_video_url": linked_url,
+    }
+
+
 def _read_project_script_text(project: Project) -> str:
     for cand_path in [
         project.path("script", "script.txt"),
@@ -1007,8 +1285,9 @@ def ensure_luring_youtube_title(project: Project, force_refresh: bool = False) -
             title = luring_title[:92] + "..."
         else:
             title = luring_title or raw_title or f"Video: {project.id}"
-        title = _ensure_youtube_title_prefix(normalize_to_taiwan_mandarin(title))
-        formatted_candidates = [_ensure_youtube_title_prefix(c) for c in title_candidates]
+        is_short = _is_short_project(project)
+        title = _format_youtube_title(normalize_to_taiwan_mandarin(title), is_short=is_short)
+        formatted_candidates = [_format_youtube_title(c, is_short=is_short) for c in title_candidates]
         return {
             "project_id": project.id,
             "title": title,
@@ -1112,13 +1391,21 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
     else:
         luring_title, title_candidates = generate_luring_youtube_title(project, raw_title, script_text=script_text)
 
+    is_short = _is_short_project(project)
+    funnel = get_short_funnel_info(project) if is_short else {
+        "short_purpose": "",
+        "linked_long_project_id": "",
+        "linked_long_video_id": "",
+        "linked_long_video_title": "",
+        "linked_long_video_url": "",
+    }
     if len(luring_title) > 95:
         title = luring_title[:92] + "..."
     else:
         title = luring_title or raw_title or f"Video: {project.id}"
     title = normalize_to_taiwan_mandarin(title)
-    title = _ensure_youtube_title_prefix(title)
-    title_candidates = [_ensure_youtube_title_prefix(c) for c in title_candidates]
+    title = _format_youtube_title(title, is_short=is_short)
+    title_candidates = [_format_youtube_title(c, is_short=is_short) for c in title_candidates]
 
     # 2. Build Chapter Markers aligned with Video Black Frames (Universal Framework)
     # YouTube requires chapters to start at 00:00 and have at least 3 chapters.
@@ -1199,7 +1486,14 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         desc_lines.append(f"本影片深入解析「{topic_tc}」的核心脈絡與重點細節。")
 
     desc_lines.append("")
-    if len(chapters) >= 3 and settings.get("auto_generate_chapters", True):
+    if is_short and funnel["short_purpose"] == "lure_for_long" and funnel["linked_long_video_url"]:
+        desc_lines.append(
+            f"🎬 完整解析長片：{funnel['linked_long_video_title'] or '點擊觀看完整影片'}"
+        )
+        desc_lines.append(funnel["linked_long_video_url"])
+        desc_lines.append("")
+
+    if not is_short and len(chapters) >= 3 and settings.get("auto_generate_chapters", True):
         desc_lines.append("⏱️ 時間軸與章節導覽（Chapters）：")
         desc_lines.extend(chapters)
         desc_lines.append("")
@@ -1223,12 +1517,29 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         desc_lines.append(comment_cta)
         desc_lines.append("")
 
-    desc_lines.append(f"🔔 歡迎訂閱頻道掌握最新深度影片：{channel_url}")
-    desc_lines.append(f"頻道專屬製作：{channel_handle}")
+    from core.end_message import get_end_message_config, resolve_end_message_assets
+    em_cfg = get_end_message_config(project)
+    em_assets = resolve_end_message_assets(project, em_cfg)
+    rec_info = em_assets.get("recommended_video") or {}
+    ch_info = em_assets.get("channel") or {}
+    subscribe_url = ch_info.get("subscribe_url") or (
+        f"{channel_url}&sub_confirmation=1" if "?" in channel_url else f"{channel_url}?sub_confirmation=1"
+    )
+    rec_url = str(rec_info.get("youtube_url") or "").strip()
+    rec_title = str(rec_info.get("title") or "").strip()
+    if rec_url and rec_url != channel_url and rec_url not in "\n".join(desc_lines):
+        desc_lines.append(f"👉 推薦延伸觀看：{rec_title or '精選影片'}")
+        desc_lines.append(rec_url)
+        desc_lines.append("")
+
+    desc_lines.append(f"🔔 歡迎訂閱頻道掌握最新深度影片：{subscribe_url}")
+    desc_lines.append(f"頻道專屬製作：{ch_info.get('handle') or channel_handle}")
     desc_lines.append("")
 
     # Add 3-5 focused hashtags (YouTube displays top 3 above title and ignores all if >15)
-    hashtags_list = seo_hashtags or select_youtube_hashtags(cleaned_tags, max_hashtags=YOUTUBE_MAX_HASHTAGS, topic_context=f"{clean_topic} {clean_luring}")
+    hashtags_list = list(seo_hashtags or select_youtube_hashtags(cleaned_tags, max_hashtags=YOUTUBE_MAX_HASHTAGS, topic_context=f"{clean_topic} {clean_luring}"))
+    if is_short and not any(h.lower() == "#shorts" for h in hashtags_list):
+        hashtags_list = ["#Shorts", *hashtags_list]
     hashtags = " ".join(hashtags_list[:YOUTUBE_MAX_HASHTAGS])
     if hashtags:
         desc_lines.append(hashtags)
@@ -1244,11 +1555,11 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
     if has_video:
         file_size_mb = round(final_abs.stat().st_size / (1024 * 1024), 2)
 
-    # 7. Locate or Auto-Generate Styled YouTube Thumbnail (縮圖)
+    # 7. Locate or Auto-Generate Styled YouTube Thumbnail (縮圖 — skipped for Shorts)
     thumbnail_path = None
     thumbnail_rel = "output/thumbnail.png"
     styled_thumb = project.path("output", "thumbnail.png")
-    needs_render = _thumbnail_needs_render(project, final_abs=final_abs)
+    needs_render = False if is_short else _thumbnail_needs_render(project, final_abs=final_abs)
     thumbnail_pending = False
 
     if needs_render:
@@ -1264,13 +1575,20 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
     if styled_thumb.exists():
         thumbnail_path = str(styled_thumb)
         thumbnail_rel = project.rel(styled_thumb)
-    elif scenes:
+    elif not is_short and scenes:
         from generators.thumbnail_generator import get_scene_visual_path
         sc1 = scenes[0]
         vis = get_scene_visual_path(project, sc1)
         if vis and vis.exists():
             thumbnail_path = str(vis)
             thumbnail_rel = project.rel(vis)
+
+    suggested_long: Optional[dict[str, Any]] = None
+    if is_short and not funnel["linked_long_project_id"]:
+        try:
+            suggested_long = suggest_linked_long_video_for_short(project, title_override=title)
+        except Exception as exc:
+            log.debug("Auto long-video match note for %s: %s", project.id, exc)
 
     return {
         "project_id": project.id,
@@ -1285,10 +1603,26 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "seo_hook": seo_hook,
         "seo_tiers": seo_tiers,
         "autocomplete_hits": autocomplete_hits,
-        "privacy_status": settings.get("default_privacy", "public"),
+        "privacy_status": (
+            "unlisted"
+            if (is_short and funnel["short_purpose"] == "lure_for_long")
+            else settings.get("default_privacy", "public")
+        ),
         "category_id": settings.get("default_category_id", "28"),
         "allow_comments": allow_comments,
         "self_declared_made_for_kids": not allow_comments,
+        "is_short": is_short,
+        "short_purpose": funnel["short_purpose"],
+        "linked_long_project_id": funnel["linked_long_project_id"],
+        "linked_long_video_id": funnel["linked_long_video_id"],
+        "linked_long_video_title": funnel["linked_long_video_title"],
+        "linked_long_video_url": funnel["linked_long_video_url"],
+        "suggested_long_project_id": (suggested_long or {}).get("project_id", ""),
+        "suggested_long_video_id": (suggested_long or {}).get("youtube_video_id", ""),
+        "suggested_long_video_title": (suggested_long or {}).get("title", ""),
+        "suggested_long_video_url": (suggested_long or {}).get("youtube_url", ""),
+        "suggested_long_match_score": (suggested_long or {}).get("score", 0.0),
+        "suggested_long_match_terms": (suggested_long or {}).get("matched_terms", []),
         "video_path": str(final_abs) if has_video else None,
         "video_exists": has_video,
         "file_size_mb": file_size_mb,
@@ -1297,9 +1631,17 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "thumbnail_rel": thumbnail_rel,
         "thumbnail_config": project.data.settings.get("thumbnail_config") or {},
         "thumbnail_pending": thumbnail_pending,
+        "upload_thumbnail_default": not is_short,
         "target_channel": channel_handle,
         "target_channel_url": channel_url,
-        "chapters_count": len(chapters),
+        "chapters_count": 0 if is_short else len(chapters),
+        "end_message_enabled": False if is_short else bool(em_cfg.get("enabled")),
+        "end_message_applied": bool((project.data.outputs.get("end_message_applied") or {}).get("enabled")),
+        "end_message_recommended_title": rec_title,
+        "end_message_recommended_project_id": rec_info.get("project_id", ""),
+        "end_message_recommended_url": rec_url,
+        "end_message_channel_handle": ch_info.get("handle") or channel_handle,
+        "end_message_subscribe_url": subscribe_url,
     }
 
 
@@ -1314,12 +1656,39 @@ def _upload_video_worker(
     thumbnail_path: Optional[str],
     allow_comments: bool,
     cancel_event: threading.Event,
+    apply_end_message: Optional[bool] = None,
 ) -> None:
     """Background worker that performs the resumable video upload to YouTube."""
     global active_uploads
+
+    if cancel_event.is_set():
+        _mark_upload_cancelled(project_id)
+        return
+
+    try:
+        project = Project(project_id)
+    except Exception as pe:
+        with _upload_lock:
+            active_uploads[project_id] = {
+                "status": "failed",
+                "progress_percent": 0,
+                "error": f"Failed to load project '{project_id}': {pe}",
+                "completed_at": datetime.now().isoformat(),
+            }
+        return
+
+    is_short = _is_short_project(project)
+    funnel = get_short_funnel_info(project) if is_short else {
+        "short_purpose": "",
+        "linked_long_project_id": "",
+        "linked_long_video_id": "",
+        "linked_long_video_title": "",
+        "linked_long_video_url": "",
+    }
+
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
     # and strictly packed within YouTube's 500-char tag budget & <=5 hashtag policy.
-    title = _ensure_youtube_title_prefix(title)
+    title = _format_youtube_title(title, is_short=is_short)
     description = normalize_to_taiwan_mandarin(description)
     tags = pack_youtube_tags(
         tags or [],
@@ -1346,17 +1715,48 @@ def _upload_video_worker(
             }
         return
 
+    # Ensure styled End Message scene (底圖 + populated Recommended Video & Subscribe) is appended before upload
+    # Never append an End Message outro scene to vertical YouTube Shorts.
     try:
-        project = Project(project_id)
-    except Exception as pe:
-        with _upload_lock:
-            active_uploads[project_id] = {
-                "status": "failed",
-                "progress_percent": 0,
-                "error": f"Failed to load project '{project_id}': {pe}",
-                "completed_at": datetime.now().isoformat(),
-            }
-        return
+        from core.end_message import (
+            append_end_message_to_final_video,
+            get_end_message_config,
+            normalize_end_message_config,
+        )
+        em_cfg_cur = get_end_message_config(project)
+        should_apply_em = (
+            False
+            if is_short
+            else (bool(apply_end_message) if apply_end_message is not None else bool(em_cfg_cur.get("enabled")))
+        )
+        if is_short and apply_end_message:
+            log.info("Skipping End Message scene append for YouTube Short %s", project_id)
+        if should_apply_em:
+            if not em_cfg_cur.get("enabled"):
+                lang = (project.data.settings.get("video") or {}).get("language")
+                with project.lock:
+                    project.data.settings["end_message"] = normalize_end_message_config(
+                        {**(project.data.settings.get("end_message") or {}), "enabled": True},
+                        language=lang,
+                    )
+                    project.save()
+            with _upload_lock:
+                active_uploads[project_id] = {
+                    "status": "preparing_end_message",
+                    "progress_percent": 0,
+                    "bytes_uploaded": 0,
+                    "total_bytes": None,
+                    "allow_comments": bool(allow_comments),
+                    "started_at": datetime.now().isoformat(),
+                    "completed_at": None,
+                    "error": None,
+                }
+            if cancel_event.is_set():
+                _mark_upload_cancelled(project_id)
+                return
+            append_end_message_to_final_video(project)
+    except Exception as em_err:
+        log.warning("Could not append end message before YouTube upload for '%s': %s", project_id, em_err)
 
     final_rel = project.data.outputs.get("final") or f"final/{project_id}.mp4"
     video_abs = project.abs(final_rel)
@@ -1484,8 +1884,11 @@ def _upload_video_worker(
         video_url = f"https://www.youtube.com/watch?v={video_id}"
         log.info("YouTube upload completed! Video ID: %s | URL: %s", video_id, video_url)
 
-        # Upload thumbnail if requested
-        if upload_thumbnail and thumbnail_path and Path(thumbnail_path).exists():
+        # Upload thumbnail if requested (skipped for YouTube Shorts)
+        effective_upload_thumbnail = bool(upload_thumbnail) and not is_short
+        if is_short and upload_thumbnail:
+            log.info("Skipping custom thumbnail upload for YouTube Short %s", project_id)
+        if effective_upload_thumbnail and thumbnail_path and Path(thumbnail_path).exists():
             thumb_media = None
             try:
                 log.info("Setting custom thumbnail for video %s from %s...", video_id, thumbnail_path)
@@ -1549,6 +1952,16 @@ def _upload_video_worker(
                 "total_bytes": file_size,
                 "video_id": video_id,
                 "video_url": video_url,
+                "studio_edit_url": f"https://studio.youtube.com/video/{video_id}/edit",
+                "studio_editor_url": f"https://studio.youtube.com/video/{video_id}/editor",
+                "end_message_applied": bool((project.data.outputs.get("end_message_applied") or {}).get("enabled")),
+                "recommended_video_title": (project.data.outputs.get("end_message_applied") or {}).get("recommended_video_title", ""),
+                "is_short": is_short,
+                "short_purpose": funnel["short_purpose"],
+                "linked_long_project_id": funnel["linked_long_project_id"],
+                "linked_long_video_id": funnel["linked_long_video_id"],
+                "linked_long_video_title": funnel["linked_long_video_title"],
+                "linked_long_video_url": funnel["linked_long_video_url"],
                 "channel_title": channel_info.get("title", ""),
                 "channel_handle": channel_info.get("handle", ""),
                 "allow_comments": bool(allow_comments),
@@ -1590,6 +2003,7 @@ def start_video_upload(
     upload_thumbnail: bool = True,
     thumbnail_path: Optional[str] = None,
     allow_comments: bool = True,
+    apply_end_message: Optional[bool] = None,
 ) -> dict[str, Any]:
     """Start asynchronous upload of final video to YouTube."""
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
@@ -1600,7 +2014,7 @@ def start_video_upload(
     with _upload_lock:
 
         current = active_uploads.get(project_id)
-        if current and current.get("status") in ("starting", "uploading"):
+        if current and current.get("status") in ("starting", "preparing_end_message", "uploading"):
             return {"status": "already_uploading", "details": current}
 
         active_uploads[project_id] = {
@@ -1628,6 +2042,7 @@ def start_video_upload(
             thumbnail_path,
             bool(allow_comments),
             cancel_event,
+            apply_end_message,
         ),
         daemon=True,
     )

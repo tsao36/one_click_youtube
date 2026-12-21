@@ -1,10 +1,15 @@
-"""End message scene configuration, typography, phrase splitting, and TTS synthesis."""
+"""End message scene configuration, typography, phrase splitting, asset resolution, TTS synthesis, and universal MP4 append."""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import shutil
+import time
+import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from core.config import ROOT, load_providers
 from core.logging_setup import log
@@ -17,11 +22,19 @@ from generators.voice_generator import (
     synthesize,
     voice_fingerprint,
 )
-from rendering.ffmpeg_utils import duration as media_duration
+from rendering.ffmpeg_utils import duration as media_duration, probe as media_probe, run_ffmpeg
 
 END_MESSAGE_SCENE_ID = 20000
 END_MESSAGE_AUDIO_REL = "audio/end_message.wav"
 END_MESSAGE_META_REL = "audio/end_message_meta.json"
+DEFAULT_BACKDROP_REL = "data/end_message/default_backdrop.jpg"
+DEFAULT_BACKDROP_PATH = ROOT / "data" / "end_message" / "default_backdrop.jpg"
+CHANNEL_AVATAR_CACHE_PATH = ROOT / "data" / "youtube" / "channel_avatar.png"
+END_MESSAGE_BASE_BACKUP_SUFFIX = ".__base_no_end_message.mp4"
+END_MESSAGE_STYLES = ("template_backdrop", "minimal")
+DEFAULT_CHANNEL_TITLE = "曹曹瞭事"
+DEFAULT_CHANNEL_HANDLE = "@tsaotsao64"
+DEFAULT_CHANNEL_URL = "https://www.youtube.com/@tsaotsao64"
 
 DEFAULT_END_MESSAGE_ZH = (
     "感謝您的收看\n"
@@ -142,20 +155,37 @@ def normalize_end_message_config(
         text = default_end_message_text(language)
     font_raw = src.get("font")
     font = str(font_raw).strip() if isinstance(font_raw, str) and font_raw.strip() else "jf-openhuninn-2.1"
+    style_raw = str(src.get("style") or "template_backdrop").strip().lower()
+    style = style_raw if style_raw in END_MESSAGE_STYLES else "template_backdrop"
+    backdrop_raw = src.get("backdrop_image")
+    if isinstance(backdrop_raw, str) and backdrop_raw.strip():
+        backdrop_image = backdrop_raw.strip()
+    else:
+        backdrop_image = DEFAULT_BACKDROP_REL if style == "template_backdrop" else ""
     text_color = sanitize_hex_color(src.get("text_color"), "#111111")
     bg_color = sanitize_hex_color(src.get("bg_color"), "#FFFFFF")
+    accent_color = sanitize_hex_color(src.get("accent_color"), "#F3D34A")
     try:
         font_size = int(src.get("font_size", 54))
     except (TypeError, ValueError):
         font_size = 54
     font_size = max(24, min(120, font_size))
+    recommended_project_id = str(src.get("recommended_project_id") or "").strip()
+    recommended_video_title = str(src.get("recommended_video_title") or "").strip()
+    recommended_video_url = str(src.get("recommended_video_url") or "").strip()
     return {
         "enabled": enabled,
+        "style": style,
+        "backdrop_image": backdrop_image,
         "text": text,
         "font": font,
         "text_color": text_color,
         "bg_color": bg_color,
+        "accent_color": accent_color,
         "font_size": font_size,
+        "recommended_project_id": recommended_project_id,
+        "recommended_video_title": recommended_video_title,
+        "recommended_video_url": recommended_video_url,
     }
 
 
@@ -322,11 +352,19 @@ def resolve_project_tts_profile(project: Any) -> tuple[str, dict[str, Any], str]
             except Exception as exc:
                 log.debug("End message avatar voice lookup note: %s", exc)
 
-    # 2. Check explicit project voice_profile
+    # 2. Check explicit project voice_profile (top-level or nested under settings["voice"]["profile"])
     if not chosen_name:
-        explicit = data_settings.get("voice_profile") or cfg.get("voice_profile")
-        if explicit and explicit not in _PROVIDER_NAMES and (not vp_names or explicit in vp_names):
-            chosen_name = str(explicit)
+        voice_dict_data = data_settings.get("voice") if isinstance(data_settings.get("voice"), dict) else {}
+        voice_dict_cfg = cfg.get("voice") if isinstance(cfg.get("voice"), dict) else {}
+        for explicit in (
+            data_settings.get("voice_profile"),
+            cfg.get("voice_profile"),
+            voice_dict_data.get("profile"),
+            voice_dict_cfg.get("profile"),
+        ):
+            if explicit and explicit not in _PROVIDER_NAMES and (not vp_names or explicit in vp_names):
+                chosen_name = str(explicit)
+                break
 
     # 3. Check actual completed scene audio metadata if project setting wasn't specific
     if not chosen_name:
@@ -437,3 +475,680 @@ def ensure_end_message_audio(project: Project, force: bool = False) -> dict[str,
         dur, voice_name, meta["provider"],
     )
     return meta
+
+
+
+def _build_subscribe_url(channel_url: str | None, channel_handle: str | None = None) -> str:
+    """Ensure subscribe URL includes ?sub_confirmation=1 so clicking prompts subscription."""
+    raw = str(channel_url or "").strip()
+    if not raw and channel_handle:
+        handle = str(channel_handle).strip()
+        if not handle.startswith("@"):
+            handle = f"@{handle}"
+        raw = f"https://www.youtube.com/{handle}"
+    if not raw:
+        raw = DEFAULT_CHANNEL_URL
+    if "sub_confirmation=" in raw:
+        return raw
+    sep = "&" if "?" in raw else "?"
+    return f"{raw}{sep}sub_confirmation=1"
+
+
+def _find_project_thumbnail(proj_dir: Path) -> tuple[Path | None, str]:
+    """Find best thumbnail image inside a project directory."""
+    candidates = [
+        ("output/thumbnail.png", proj_dir / "output" / "thumbnail.png"),
+        ("thumbnail.png", proj_dir / "thumbnail.png"),
+    ]
+    for rel, path in candidates:
+        try:
+            if path.is_file() and path.stat().st_size > 1000:
+                return path, rel
+        except OSError:
+            continue
+    images_dir = proj_dir / "images"
+    if images_dir.is_dir():
+        for ext in ("*.png", "*.jpg", "*.jpeg", "*.webp"):
+            for path in sorted(images_dir.glob(ext)):
+                try:
+                    if path.is_file() and path.stat().st_size > 1000:
+                        return path, f"images/{path.name}"
+                except OSError:
+                    continue
+    return None, ""
+
+
+def list_recommended_video_candidates(exclude_project_id: str | None = None) -> list[dict[str, Any]]:
+    """List candidate projects to populate the Recommended Video end-screen slot."""
+    from core.project_manager import PROJECTS_DIR
+
+    items: list[dict[str, Any]] = []
+    if not PROJECTS_DIR.is_dir():
+        return items
+
+    for pdir in PROJECTS_DIR.iterdir():
+        if not pdir.is_dir() or pdir.name.startswith(".deleted_") or pdir.name == "specs":
+            continue
+        if exclude_project_id and pdir.name == exclude_project_id:
+            continue
+        pj = pdir / "project.json"
+        if not pj.is_file():
+            continue
+        try:
+            data = json.loads(pj.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        outputs = data.get("outputs") if isinstance(data.get("outputs"), dict) else {}
+        yt_vid = str(outputs.get("youtube_video_id") or "").strip()
+        yt_url = str(outputs.get("youtube_url") or (f"https://www.youtube.com/watch?v={yt_vid}" if yt_vid else "")).strip()
+        thumb_path, thumb_rel = _find_project_thumbnail(pdir)
+        if not thumb_path and not yt_vid:
+            continue
+        title = str(data.get("title") or data.get("topic") or pdir.name).strip()
+        uploaded_at = str(outputs.get("youtube_uploaded_at") or "").strip()
+        updated_at = str(data.get("updated_at") or data.get("created_at") or "").strip()
+        items.append({
+            "project_id": pdir.name,
+            "title": title,
+            "thumbnail_path": str(thumb_path) if thumb_path else "",
+            "thumbnail_rel": thumb_rel,
+            "youtube_video_id": yt_vid,
+            "youtube_url": yt_url,
+            "uploaded_at": uploaded_at,
+            "updated_at": updated_at,
+            "_has_yt": 1 if yt_vid else 0,
+            "_has_thumb": 1 if thumb_path else 0,
+        })
+
+    items.sort(
+        key=lambda x: (x["_has_yt"], x["_has_thumb"], x["uploaded_at"] or x["updated_at"]),
+        reverse=True,
+    )
+    for row in items:
+        row.pop("_has_yt", None)
+        row.pop("_has_thumb", None)
+    return items
+
+
+def _resolve_backdrop_path(cfg: dict[str, Any]) -> Path | None:
+    if cfg.get("style", "template_backdrop") == "minimal":
+        return None
+    raw = str(cfg.get("backdrop_image") or DEFAULT_BACKDROP_REL).strip()
+    if raw:
+        cand = Path(raw)
+        if not cand.is_absolute():
+            cand = ROOT / raw
+        try:
+            if cand.is_file():
+                return cand
+        except OSError:
+            pass
+    if DEFAULT_BACKDROP_PATH.is_file():
+        return DEFAULT_BACKDROP_PATH
+    return None
+
+
+def _resolve_channel_info_and_avatar(project: Any) -> dict[str, Any]:
+    """Resolve non-empty channel branding & local avatar path without blocking on OAuth/network."""
+    settings = getattr(project, "settings", None) if isinstance(getattr(project, "settings", None), dict) else {}
+    data = getattr(project, "data", None)
+    data_settings = getattr(data, "settings", None) if data is not None and isinstance(getattr(data, "settings", None), dict) else {}
+    yt_cfg = data_settings.get("youtube") or settings.get("youtube") or {}
+
+    cached_ch: dict[str, Any] = {}
+    try:
+        import core.youtube_uploader as ytu
+        with ytu._channel_info_lock:
+            cd = ytu._channel_info_cache.get("data")
+            if isinstance(cd, dict):
+                cached_ch = dict(cd)
+    except Exception:
+        cached_ch = {}
+
+    title = str(cached_ch.get("title") or yt_cfg.get("channel_title") or DEFAULT_CHANNEL_TITLE).strip() or DEFAULT_CHANNEL_TITLE
+    handle = str(cached_ch.get("handle") or yt_cfg.get("channel_handle") or DEFAULT_CHANNEL_HANDLE).strip() or DEFAULT_CHANNEL_HANDLE
+    if handle and not handle.startswith("@"):
+        handle = f"@{handle}"
+    raw_url = str(yt_cfg.get("channel_url") or "").strip()
+    if cached_ch.get("handle"):
+        ch_handle = str(cached_ch["handle"]).strip()
+        if not ch_handle.startswith("@"):
+            ch_handle = f"@{ch_handle}"
+        channel_url = f"https://www.youtube.com/{ch_handle}"
+    elif raw_url:
+        channel_url = raw_url
+    else:
+        channel_url = f"https://www.youtube.com/{handle}"
+    subscribe_url = _build_subscribe_url(channel_url, handle)
+
+    avatar_path: Path | None = None
+    # 1. Cached YouTube channel avatar file
+    if CHANNEL_AVATAR_CACHE_PATH.is_file() and CHANNEL_AVATAR_CACHE_PATH.stat().st_size > 500:
+        avatar_path = CHANNEL_AVATAR_CACHE_PATH
+    elif cached_ch.get("avatar_url"):
+        try:
+            CHANNEL_AVATAR_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            req = urllib.request.Request(
+                str(cached_ch["avatar_url"]),
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                img_bytes = resp.read()
+                if len(img_bytes) > 500:
+                    CHANNEL_AVATAR_CACHE_PATH.write_bytes(img_bytes)
+                    avatar_path = CHANNEL_AVATAR_CACHE_PATH
+        except Exception as exc:
+            log.debug("Could not cache YouTube channel avatar: %s", exc)
+
+    # 2. Project default_avatar portrait
+    if avatar_path is None:
+        av_name = str(data_settings.get("default_avatar") or settings.get("default_avatar") or "").strip()
+        if av_name:
+            cand = ROOT / "data" / "avatars" / av_name / "portrait.png"
+            if cand.is_file():
+                avatar_path = cand
+
+    # 3. Well-known channel owner portraits in data/avatars/
+    if avatar_path is None:
+        for preferred in ("tsaotsao", "newtsao", "nerd_tsao"):
+            cand = ROOT / "data" / "avatars" / preferred / "portrait.png"
+            if cand.is_file():
+                avatar_path = cand
+                break
+
+    # 4. Any portrait.png inside data/avatars/
+    if avatar_path is None:
+        av_root = ROOT / "data" / "avatars"
+        if av_root.is_dir():
+            for cand in sorted(av_root.glob("*/portrait.png")):
+                if cand.is_file():
+                    avatar_path = cand
+                    break
+
+    return {
+        "title": title,
+        "handle": handle,
+        "channel_url": channel_url,
+        "subscribe_url": subscribe_url,
+        "avatar_path": avatar_path,
+    }
+
+
+def resolve_end_message_assets(
+    project: Any,
+    cfg: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Resolve backdrop, recommended video, and subscribe channel assets so slots are never empty."""
+    em_cfg = cfg if isinstance(cfg, dict) else get_end_message_config(project)
+    pid = getattr(project, "id", None)
+    data = getattr(project, "data", None)
+    data_settings = getattr(data, "settings", None) if data is not None and isinstance(getattr(data, "settings", None), dict) else {}
+    settings = getattr(project, "settings", None) if isinstance(getattr(project, "settings", None), dict) else {}
+
+    backdrop_path = _resolve_backdrop_path(em_cfg)
+    candidates = list_recommended_video_candidates(exclude_project_id=pid)
+
+    chosen: dict[str, Any] | None = None
+    wanted_pid = str(em_cfg.get("recommended_project_id") or "").strip()
+    if wanted_pid:
+        chosen = next((c for c in candidates if c["project_id"] == wanted_pid), None)
+
+    if chosen is None:
+        linked_pid = str(data_settings.get("linked_long_project_id") or settings.get("linked_long_project_id") or "").strip()
+        if linked_pid:
+            chosen = next((c for c in candidates if c["project_id"] == linked_pid), None)
+
+    if chosen is None and candidates:
+        chosen = next((c for c in candidates if c.get("thumbnail_path")), candidates[0])
+
+    rec_title = str(em_cfg.get("recommended_video_title") or "").strip()
+    rec_url = str(em_cfg.get("recommended_video_url") or "").strip()
+    rec_thumb: Path | None = None
+    rec_pid = ""
+    rec_vid = ""
+
+    if chosen:
+        rec_pid = chosen["project_id"]
+        rec_vid = chosen.get("youtube_video_id") or ""
+        if not rec_title:
+            rec_title = chosen.get("title") or rec_pid
+        if not rec_url:
+            rec_url = chosen.get("youtube_url") or ""
+        tp = chosen.get("thumbnail_path")
+        if tp and Path(tp).is_file():
+            rec_thumb = Path(tp)
+
+    # Final fallback: never leave recommended video card empty
+    if rec_thumb is None and hasattr(project, "dir") and project.dir:
+        own_thumb, _ = _find_project_thumbnail(Path(project.dir))
+        if own_thumb is not None:
+            rec_thumb = own_thumb
+    if not rec_title:
+        rec_title = "精選推薦影片"
+
+    channel = _resolve_channel_info_and_avatar(project)
+    if not rec_url:
+        rec_url = channel["channel_url"]
+
+    return {
+        "backdrop_path": backdrop_path,
+        "recommended_video": {
+            "project_id": rec_pid,
+            "title": rec_title,
+            "youtube_video_id": rec_vid,
+            "youtube_url": rec_url,
+            "thumbnail_path": rec_thumb,
+        },
+        "channel": channel,
+    }
+
+
+def _file_stamp(path: Path | str | None) -> str:
+    if not path:
+        return ""
+    p = Path(path)
+    try:
+        if p.is_file():
+            st = p.stat()
+            return f"{p.resolve()}:{st.st_size}:{int(st.st_mtime)}"
+    except OSError:
+        pass
+    return ""
+
+
+def end_message_config_fingerprint(
+    cfg: dict[str, Any],
+    assets: dict[str, Any],
+    audio_meta: dict[str, Any] | None = None,
+) -> str:
+    """Compute a stable SHA-256 fingerprint for end message config + resolved assets + audio."""
+    rec = (assets or {}).get("recommended_video") or {}
+    ch = (assets or {}).get("channel") or {}
+    payload = {
+        "v": 2,
+        "cfg": cfg,
+        "backdrop": _file_stamp((assets or {}).get("backdrop_path")),
+        "rec_pid": rec.get("project_id", ""),
+        "rec_title": rec.get("title", ""),
+        "rec_thumb": _file_stamp(rec.get("thumbnail_path")),
+        "ch_title": ch.get("title", ""),
+        "ch_handle": ch.get("handle", ""),
+        "ch_avatar": _file_stamp(ch.get("avatar_path")),
+        "audio_hash": (audio_meta or {}).get("narration_hash", ""),
+        "audio_voice": (audio_meta or {}).get("voice", ""),
+        "audio_dur": round(float((audio_meta or {}).get("duration") or 0.0), 3),
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:24]
+
+
+def resolve_project_final_mp4(project: Project) -> Path | None:
+    """Resolve the active final MP4 path for a project."""
+    outputs = getattr(project.data, "outputs", None) or {}
+    final_rel = outputs.get("final") or f"final/{project.id}.mp4"
+    cand = Path(str(final_rel))
+    if not cand.is_absolute():
+        cand = project.abs(str(final_rel)) or (project.dir / str(final_rel))
+    if cand and cand.is_file():
+        return cand
+    ext = outputs.get("external_archive_path")
+    if ext:
+        ext_p = Path(str(ext))
+        if ext_p.is_file():
+            return ext_p
+    fallback = project.path("final", f"{project.id}.mp4")
+    if fallback.is_file():
+        return fallback
+    return None
+
+
+def should_use_mp4_append_mode(project: Project) -> bool:
+    """Return True when end message should be appended directly to the rendered final MP4."""
+    final_mp4 = resolve_project_final_mp4(project)
+    if final_mp4 is None or not final_mp4.is_file():
+        return False
+    data_settings = project.data.settings if isinstance(project.data.settings, dict) else {}
+    mode = str(data_settings.get("project_mode") or "documentary").strip().lower()
+    if mode not in ("documentary", "short_drama"):
+        return True
+    scenes = project.active_scenes() if hasattr(project, "active_scenes") else []
+    if not scenes:
+        return True
+    try:
+        from rendering.ffmpeg_renderer import scene_has_real_image
+        if any(not scene_has_real_image(project, sc) for sc in scenes):
+            return True
+    except Exception:
+        return True
+    return False
+
+
+def _parse_fps(rate_str: str | None, default: int = 30) -> int:
+    if not rate_str:
+        return default
+    s = str(rate_str).strip()
+    if "/" in s:
+        try:
+            num, den = s.split("/", 1)
+            fnum, fden = float(num), float(den)
+            if fden > 0 and fnum > 0:
+                return max(15, min(60, int(round(fnum / fden))))
+        except Exception:
+            return default
+    try:
+        val = float(s)
+        if val > 0:
+            return max(15, min(60, int(round(val))))
+    except Exception:
+        pass
+    return default
+
+
+def _probe_video_specs(video_path: Path) -> dict[str, Any]:
+    info = media_probe(video_path)
+    streams = info.get("streams") or []
+    fmt = info.get("format") or {}
+    vstream = next((s for s in streams if s.get("codec_type") == "video"), {})
+    astream = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    w = int(vstream.get("width") or 1920)
+    h = int(vstream.get("height") or 1080)
+    fps = _parse_fps(vstream.get("r_frame_rate") or vstream.get("avg_frame_rate"), default=30)
+    dur = float(fmt.get("duration") or vstream.get("duration") or 0.0)
+    return {
+        "width": w - (w % 2),
+        "height": h - (h % 2),
+        "fps": fps,
+        "duration": dur,
+        "has_audio": astream is not None,
+    }
+
+
+def _bump_thumbnail_if_newer(project: Project, final_mp4: Path, was_newer: bool) -> None:
+    if not was_newer:
+        return
+    thumb = project.path("output", "thumbnail.png")
+    if thumb.is_file():
+        try:
+            target_t = max(time.time(), final_mp4.stat().st_mtime + 1.0)
+            os.utime(thumb, (target_t, target_t))
+        except OSError:
+            pass
+
+
+def restore_base_video_without_end_message(project: Project) -> Path | None:
+    """Restore the clean pre-end-message base MP4 if a backup exists."""
+    outputs = project.data.outputs if isinstance(project.data.outputs, dict) else {}
+    prev = outputs.get("end_message_applied") if isinstance(outputs.get("end_message_applied"), dict) else {}
+    backup_raw = prev.get("base_backup_path")
+    backup_path = Path(str(backup_raw)) if backup_raw else project.path("final", f"{project.id}{END_MESSAGE_BASE_BACKUP_SUFFIX}")
+    if not backup_path.is_file():
+        if "end_message_applied" in outputs:
+            with project.lock:
+                project.data.outputs.pop("end_message_applied", None)
+                project.save()
+        return None
+
+    final_mp4 = resolve_project_final_mp4(project) or project.path("final", f"{project.id}.mp4")
+    thumb = project.path("output", "thumbnail.png")
+    thumb_was_newer = bool(
+        thumb.is_file() and final_mp4.is_file() and thumb.stat().st_mtime >= final_mp4.stat().st_mtime - 1.0
+    )
+
+    final_mp4.parent.mkdir(parents=True, exist_ok=True)
+    tmp_restore = final_mp4.with_name(f".restore_{project.id}_{int(time.time())}.mp4")
+    shutil.copy2(str(backup_path), str(tmp_restore))
+    os.replace(str(tmp_restore), str(final_mp4))
+    _bump_thumbnail_if_newer(project, final_mp4, thumb_was_newer)
+
+    try:
+        base_dur = float(media_duration(final_mp4) or 0.0)
+    except Exception:
+        base_dur = 0.0
+
+    with project.lock:
+        project.data.outputs.pop("end_message_applied", None)
+        if base_dur > 0:
+            project.data.total_duration_seconds = round(base_dur, 2)
+        project.save()
+
+    log.info("Restored base video without end message for project '%s'", project.id)
+    return final_mp4
+
+
+def append_end_message_to_final_video(
+    project: Project,
+    force: bool = False,
+    progress_cb: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Append the rendered End Message video card directly onto any finished MP4 (idempotent)."""
+    say = progress_cb or (lambda msg: None)
+    final_mp4 = resolve_project_final_mp4(project)
+    if final_mp4 is None or not final_mp4.is_file():
+        raise FileNotFoundError(f"Final video not found for project '{project.id}'")
+
+    cfg = get_end_message_config(project)
+    if not cfg["enabled"]:
+        restored = restore_base_video_without_end_message(project)
+        return {"applied": False, "restored": bool(restored), "final_path": str(final_mp4)}
+
+    thumb = project.path("output", "thumbnail.png")
+    thumb_was_newer = bool(thumb.is_file() and thumb.stat().st_mtime >= final_mp4.stat().st_mtime - 1.0)
+
+    # Probe source video FIRST before spending time synthesizing TTS (fails fast on corrupt/dummy files)
+    specs = _probe_video_specs(final_mp4)
+    w, h, fps = specs["width"], specs["height"], specs["fps"]
+
+    say("Synthesizing end message voice narration...")
+    audio_meta: dict[str, Any] | None = None
+    try:
+        audio_meta = ensure_end_message_audio(project)
+    except Exception as tts_err:
+        log.warning("End message TTS synthesis failed for '%s' (%s); falling back to silent end screen hold", project.id, tts_err)
+
+    assets = resolve_end_message_assets(project, cfg)
+    sig = end_message_config_fingerprint(cfg, assets, audio_meta)
+
+    prev = project.data.outputs.get("end_message_applied") if isinstance(project.data.outputs.get("end_message_applied"), dict) else {}
+    base_backup = project.path("final", f"{project.id}{END_MESSAGE_BASE_BACKUP_SUFFIX}")
+    st = final_mp4.stat()
+    already_modified = bool(
+        prev.get("enabled")
+        and prev.get("final_size") == st.st_size
+        and abs(float(prev.get("final_mtime") or 0.0) - st.st_mtime) < 2.0
+        and base_backup.is_file()
+    )
+
+    if already_modified and prev.get("config_hash") == sig and not force:
+        return {
+            "applied": True,
+            "cached": True,
+            "final_path": str(final_mp4),
+            "config_hash": sig,
+            "recommended_video_title": assets["recommended_video"]["title"],
+            "channel_handle": assets["channel"]["handle"],
+        }
+
+    # Ensure we always concatenate onto the clean base video (never double-append!)
+    if not already_modified:
+        base_backup.parent.mkdir(parents=True, exist_ok=True)
+        tmp_bak = base_backup.with_suffix(".tmp.mp4")
+        shutil.copy2(str(final_mp4), str(tmp_bak))
+        os.replace(str(tmp_bak), str(base_backup))
+    else:
+        specs = _probe_video_specs(base_backup)
+        w, h, fps = specs["width"], specs["height"], specs["fps"]
+
+    wav_path = project.path("audio", "end_message.wav")
+    has_em_audio = wav_path.is_file() and wav_path.stat().st_size > 1000
+    audio_dur = float((audio_meta or {}).get("duration") or 0.0)
+    if audio_dur <= 0.0 and has_em_audio:
+        try:
+            audio_dur = float(media_duration(wav_path) or 0.0)
+        except Exception:
+            audio_dur = 0.0
+    lead_in = 0.35
+    tail_hold = 1.5
+    card_seconds = max(5.5, (audio_dur if audio_dur > 0 else 4.0) + lead_in + tail_hold)
+
+    temp_dir = project.path("temp")
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    silent_clip = temp_dir / "end_message_video.mp4"
+    seg_mp4 = temp_dir / "end_message_segment.mp4"
+    joined_tmp = final_mp4.with_name(f".em_join_{project.id}_{int(time.time())}.mp4")
+
+    from rendering import ken_burns
+    say("Rendering styled end message scene...")
+    ken_burns.render_end_message_card(
+        text=cfg["text"],
+        output=silent_clip,
+        seconds=card_seconds,
+        width=w,
+        height=h,
+        fps=fps,
+        font_name=cfg["font"],
+        text_color=cfg["text_color"],
+        bg_color=cfg["bg_color"],
+        accent_color=cfg["accent_color"],
+        font_size=int(cfg["font_size"]),
+        audio_lead_in=lead_in,
+        audio_duration=audio_dur if audio_dur > 0 else None,
+        style=cfg["style"],
+        backdrop_image=assets["backdrop_path"],
+        recommended_video=assets["recommended_video"],
+        channel_info=assets["channel"],
+    )
+
+    say("Mixing end message audio...")
+    if has_em_audio:
+        delay_ms = int(round(lead_in * 1000))
+        af = (
+            f"adelay={delay_ms}|{delay_ms},"
+            f"apad=whole_dur={card_seconds:.4f},"
+            f"atrim=0:{card_seconds:.4f},"
+            f"loudnorm=I=-14:TP=-1.5:LRA=11,"
+            f"aresample=48000,"
+            f"aformat=sample_fmts=fltp:channel_layouts=stereo"
+        )
+        run_ffmpeg([
+            "-i", str(silent_clip),
+            "-i", str(wav_path),
+            "-map", "0:v:0",
+            "-map", "1:a:0",
+            "-af", af,
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ar", "48000",
+            "-ac", "2",
+            "-t", f"{card_seconds:.4f}",
+            str(seg_mp4),
+        ])
+    else:
+        run_ffmpeg([
+            "-i", str(silent_clip),
+            "-f", "lavfi",
+            "-i", "anullsrc=r=48000:cl=stereo",
+            "-map", "0:v:0",
+            "-map", "1:a:0",
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ar", "48000",
+            "-ac", "2",
+            "-shortest",
+            str(seg_mp4),
+        ])
+
+    say("Appending end message scene to final video...")
+    v_norm = f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p"
+    a_norm = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS"
+
+    if specs["has_audio"]:
+        fc = (
+            f"[0:v]{v_norm},setpts=PTS-STARTPTS[v0];"
+            f"[0:a]{a_norm}[a0];"
+            f"[1:v]{v_norm},setpts=PTS-STARTPTS[v1];"
+            f"[1:a]{a_norm}[a1];"
+            f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
+        )
+        run_ffmpeg([
+            "-i", str(base_backup),
+            "-i", str(seg_mp4),
+            "-filter_complex", fc,
+            "-map", "[v]",
+            "-map", "[a]",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "19",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-movflags", "+faststart",
+            str(joined_tmp),
+        ])
+    else:
+        base_dur_s = max(0.1, float(specs["duration"] or 0.1))
+        fc = (
+            f"[0:v]{v_norm},setpts=PTS-STARTPTS[v0];"
+            f"[2:a]{a_norm},atrim=0:{base_dur_s:.4f}[a0];"
+            f"[1:v]{v_norm},setpts=PTS-STARTPTS[v1];"
+            f"[1:a]{a_norm}[a1];"
+            f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
+        )
+        run_ffmpeg([
+            "-i", str(base_backup),
+            "-i", str(seg_mp4),
+            "-f", "lavfi",
+            "-i", "anullsrc=r=48000:cl=stereo",
+            "-filter_complex", fc,
+            "-map", "[v]",
+            "-map", "[a]",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "19",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-movflags", "+faststart",
+            str(joined_tmp),
+        ])
+
+    os.replace(str(joined_tmp), str(final_mp4))
+    _bump_thumbnail_if_newer(project, final_mp4, thumb_was_newer)
+
+    new_st = final_mp4.stat()
+    try:
+        new_dur = float(media_duration(final_mp4) or (specs["duration"] + card_seconds))
+    except Exception:
+        new_dur = float(specs["duration"] + card_seconds)
+
+    applied_meta = {
+        "enabled": True,
+        "config_hash": sig,
+        "base_backup_path": str(base_backup),
+        "final_size": new_st.st_size,
+        "final_mtime": new_st.st_mtime,
+        "card_seconds": round(card_seconds, 2),
+        "total_duration_seconds": round(new_dur, 2),
+        "recommended_project_id": assets["recommended_video"]["project_id"],
+        "recommended_video_title": assets["recommended_video"]["title"],
+        "channel_handle": assets["channel"]["handle"],
+        "applied_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+    }
+    with project.lock:
+        project.data.outputs["end_message_applied"] = applied_meta
+        project.data.total_duration_seconds = round(new_dur, 2)
+        project.save()
+
+    log.info(
+        "Appended styled end message (%.2fs) to final video for '%s' (total=%.2fs, rec='%s')",
+        card_seconds, project.id, new_dur, assets["recommended_video"]["title"],
+    )
+    return {
+        "applied": True,
+        "cached": False,
+        "final_path": str(final_mp4),
+        **applied_meta,
+    }

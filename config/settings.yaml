@@ -19,7 +19,9 @@ hook:
   ban_clickbait: true            # 避免誇大標題
   include_in_total_duration: true # Hook 納入總片長，不得額外增加影片長度
 end_message:
-  enabled: false
+  enabled: true
+  style: template_backdrop
+  backdrop_image: data/end_message/default_backdrop.jpg
   text: |-
     感謝您的收看
     如果這支影片對您有所啟發
@@ -28,8 +30,9 @@ end_message:
     也請記得訂閱頻道並開啟小鈴鐺
     第一時間獲取後續的精彩更新
   font: jf-openhuninn-2.1
-  text_color: "#111111"
-  bg_color: "#FFFFFF"
+  text_color: "#FFFFFF"
+  bg_color: "#4B9D91"
+  accent_color: "#F3D34A"
   font_size: 54
 script:
   speech_rate_wpm: 250

@@ -102,10 +102,25 @@ import {
 } from "./hou-2028/Hou2028Video";
 import { Hou2028Thumbnail } from "./hou-2028/Hou2028Thumbnail";
 import {
+  Hou2028Short1Video,
+  HOU_2028_SHORT1_TOTAL_FRAMES,
+} from "./hou-2028-short1/Hou2028Short1Video";
+import { Hou2028Short1Thumbnail } from "./hou-2028-short1/Hou2028Short1Thumbnail";
+import {
   ChinaAiBlackmarketVideo,
   CHINA_BLACKMARKET_TOTAL_FRAMES,
 } from "./china-ai-blackmarket/ChinaAiBlackmarketVideo";
 import { ChinaAiBlackmarketThumbnail } from "./china-ai-blackmarket/ChinaAiBlackmarketThumbnail";
+import {
+  ChinaAiBlackmarketShort1Video,
+  CHINA_AI_SHORT1_TOTAL_FRAMES,
+} from "./china-ai-blackmarket-short1/ChinaAiBlackmarketShort1Video";
+import { ChinaAiBlackmarketShort1Thumbnail } from "./china-ai-blackmarket-short1/ChinaAiBlackmarketShort1Thumbnail";
+import {
+  BununIkulunShort1Video,
+  BUNUN_IKULUN_SHORT1_TOTAL_FRAMES,
+} from "./bunun-ikulun-short1/BununIkulunShort1Video";
+import { BununIkulunShort1Thumbnail } from "./bunun-ikulun-short1/BununIkulunShort1Thumbnail";
 import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
@@ -153,6 +168,20 @@ export const RemotionRoot: React.FC = () => {
         height={720}
       />
       <Composition
+        id="Hou2028Short1Video"
+        component={Hou2028Short1Video}
+        durationInFrames={HOU_2028_SHORT1_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="Hou2028Short1Thumbnail"
+        component={Hou2028Short1Thumbnail}
+        width={1280}
+        height={720}
+      />
+      <Composition
         id="ChinaAiBlackmarketVideo"
         component={ChinaAiBlackmarketVideo}
         durationInFrames={CHINA_BLACKMARKET_TOTAL_FRAMES}
@@ -162,6 +191,34 @@ export const RemotionRoot: React.FC = () => {
       <Still
         id="ChinaAiBlackmarketThumbnail"
         component={ChinaAiBlackmarketThumbnail}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="ChinaAiBlackmarketShort1Video"
+        component={ChinaAiBlackmarketShort1Video}
+        durationInFrames={CHINA_AI_SHORT1_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="ChinaAiBlackmarketShort1Thumbnail"
+        component={ChinaAiBlackmarketShort1Thumbnail}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="BununIkulunShort1Video"
+        component={BununIkulunShort1Video}
+        durationInFrames={BUNUN_IKULUN_SHORT1_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="BununIkulunShort1Thumbnail"
+        component={BununIkulunShort1Thumbnail}
         width={1280}
         height={720}
       />

@@ -98,10 +98,16 @@ class Project:
                         "id", "topic", "title", "created_at", "updated_at", "started_at", "completed_at",
                         "total_duration_seconds", "stage_durations", "state", "activity", "outputs"
                     )}
-                    # Expose creation mode so each Stage Studio lists only its own projects.
-                    item["project_mode"] = (
-                        (data.get("settings") or {}).get("project_mode") or "documentary"
-                    )
+                    # Expose creation mode and Shorts funnel metadata so each Studio shows the right controls.
+                    settings = data.get("settings") or {}
+                    vid_cfg = settings.get("video") or {}
+                    item["project_mode"] = settings.get("project_mode") or "documentary"
+                    item["aspect_ratio"] = settings.get("aspect_ratio") or vid_cfg.get("aspect_ratio") or "16:9"
+                    item["short_purpose"] = settings.get("short_purpose") or ""
+                    item["linked_long_project_id"] = settings.get("linked_long_project_id") or ""
+                    item["linked_long_video_id"] = settings.get("linked_long_video_id") or ""
+                    item["linked_long_video_title"] = settings.get("linked_long_video_title") or ""
+                    item["linked_long_video_url"] = settings.get("linked_long_video_url") or ""
                     out.append(item)
                 except Exception:  # corrupt file should not break listing
                     continue

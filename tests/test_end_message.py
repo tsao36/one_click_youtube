@@ -335,3 +335,196 @@ def test_api_end_message_endpoints_and_fonts_mount(tmp_path: Path):
             assert rerender_resp.status_code == 200
             assert rerender_resp.json()["status"] == "started"
             mock_q.assert_called_once()
+
+
+
+def test_default_backdrop_renders_non_empty_end_screen_slots(tmp_path: Path):
+    from core.end_message import DEFAULT_BACKDROP_PATH
+    from rendering.ken_burns import render_end_message_frame
+
+    assert DEFAULT_BACKDROP_PATH.is_file(), "Missing data/end_message/default_backdrop.jpg"
+
+    rec_thumb = tmp_path / "rec_thumb.png"
+    Image.new("RGB", (640, 360), (220, 60, 40)).save(rec_thumb)
+    av_img = tmp_path / "avatar.png"
+    Image.new("RGB", (256, 256), (40, 120, 220)).save(av_img)
+
+    frame = render_end_message_frame(
+        text=DEFAULT_END_MESSAGE_ZH,
+        width=960,
+        height=540,
+        phrase_index=1,
+        style="template_backdrop",
+        backdrop_image=DEFAULT_BACKDROP_PATH,
+        recommended_video={
+            "project_id": "demo_rec",
+            "title": "精選深度影片測試標題",
+            "thumbnail_path": rec_thumb,
+        },
+        channel_info={
+            "title": "曹曹瞭事",
+            "handle": "@tsaotsao64",
+            "avatar_path": av_img,
+        },
+    )
+    assert frame.size == (960, 540)
+    # Bottom-left recommended thumbnail area should match red-orange thumbnail (NOT pale mint placeholder ~216,236,234)
+    bl_rgb = frame.getpixel((int(0.18 * 960), int(0.76 * 540)))
+    assert bl_rgb[0] > 180 and bl_rgb[2] < 90, f"Expected populated red thumbnail, got {bl_rgb}"
+    # Bottom-right subscribe avatar center should match blue avatar (NOT pale mint placeholder)
+    br_rgb = frame.getpixel((int(0.8716 * 960), int(0.78 * 540)))
+    assert br_rgb[2] > 170 and br_rgb[0] < 90, f"Expected populated blue avatar, got {br_rgb}"
+
+
+def test_resolve_tts_profile_reads_nested_voice_profile():
+    fake_p = MagicMock()
+    fake_p.settings = {"video": {"language": "Traditional Chinese"}, "voice": {"profile": "voai_明達"}}
+    fake_p.data = ProjectData(id="p_nested", topic="T", created_at="2026-12-20T00:00:00", settings=fake_p.settings)
+    fake_p.active_scenes.return_value = []
+    fake_p.is_avatar_enabled.return_value = False
+
+    fake_profiles = [
+        {"name": "default_local", "provider": "bluemagpie", "is_default": True},
+        {"name": "voai_明達", "provider": "voai", "is_default": False},
+    ]
+    with patch("core.end_message.list_profiles", return_value=fake_profiles), \
+         patch("core.end_message.load_profile", side_effect=lambda n: next(x for x in fake_profiles if x["name"] == n)):
+        name, _, prov = resolve_project_tts_profile(fake_p)
+    assert name == "voai_明達"
+    assert prov == "voai"
+
+
+def test_resolve_end_message_assets_and_youtube_links(tmp_path: Path):
+    from core.end_message import resolve_end_message_assets
+    import core.youtube_uploader as yu
+
+    other_dir = tmp_path / "rec_proj"
+    (other_dir / "output").mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (640, 360), (20, 80, 120)).save(other_dir / "output" / "thumbnail.png")
+    (other_dir / "project.json").write_text(
+        json.dumps({
+            "id": "rec_proj",
+            "title": "推薦影片ABC",
+            "updated_at": "2026-12-20T12:00:00",
+            "outputs": {
+                "youtube_video_id": "VID_ABC123",
+                "youtube_url": "https://www.youtube.com/watch?v=VID_ABC123",
+                "youtube_uploaded_at": "2026-12-20T12:00:00",
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    cur_dir = tmp_path / "cur_proj"
+    cur_dir.mkdir(parents=True, exist_ok=True)
+    cur_proj = _make_mock_project(
+        cur_dir,
+        settings={
+            "project_mode": "explainer_video",
+            "youtube": {"channel_handle": "@tsaotsao64", "channel_url": "https://www.youtube.com/@tsaotsao64"},
+            "end_message": {"enabled": True, "style": "template_backdrop"},
+        },
+    )
+    cur_proj.id = "cur_proj"
+
+    with patch("core.project_manager.PROJECTS_DIR", tmp_path):
+        assets = resolve_end_message_assets(cur_proj)
+        assert assets["backdrop_path"] is not None
+        assert assets["recommended_video"]["project_id"] == "rec_proj"
+        assert assets["recommended_video"]["title"] == "推薦影片ABC"
+        assert assets["recommended_video"]["youtube_url"] == "https://www.youtube.com/watch?v=VID_ABC123"
+        assert "sub_confirmation=1" in assets["channel"]["subscribe_url"]
+
+        meta = yu.generate_youtube_metadata(cur_proj, defer_slow=True)
+        assert "sub_confirmation=1" in meta["description"]
+        assert "https://www.youtube.com/watch?v=VID_ABC123" in meta["description"]
+        assert meta["end_message_recommended_title"] == "推薦影片ABC"
+
+
+def test_append_end_message_to_final_video_idempotent_and_restore(tmp_path: Path):
+    import os
+    import time
+    from core.end_message import append_end_message_to_final_video, should_use_mp4_append_mode
+    from rendering.ffmpeg_utils import duration as ff_dur, run_ffmpeg
+
+    final_mp4 = tmp_path / "final" / "test_append.mp4"
+    final_mp4.parent.mkdir(parents=True, exist_ok=True)
+    run_ffmpeg([
+        "-f", "lavfi", "-i", "color=c=0x1e293b:s=640x360:d=1.2:r=24",
+        "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+        "-t", "1.2", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "128k", str(final_mp4),
+    ])
+    thumb = tmp_path / "output" / "thumbnail.png"
+    thumb.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (640, 360), (200, 150, 20)).save(thumb)
+    future_t = time.time() + 2
+    os.utime(thumb, (future_t, future_t))
+
+    proj = _make_mock_project(
+        tmp_path,
+        settings={
+            "project_mode": "explainer_video",
+            "end_message": {"enabled": True, "style": "template_backdrop", "text": "感謝您的收看\n歡迎訂閱"},
+        },
+    )
+    proj.id = "test_append"
+    proj.data.outputs["final"] = "final/test_append.mp4"
+
+    assert should_use_mp4_append_mode(proj) is True
+
+    wav_path = tmp_path / "audio" / "end_message.wav"
+    _write_dummy_wav(wav_path, duration_sec=1.5, sample_rate=48000)
+
+    with patch("core.end_message.ensure_end_message_audio", return_value={"duration": 1.5, "narration_hash": "h1", "voice": "v1"}):
+        res1 = append_end_message_to_final_video(proj)
+        assert res1["applied"] is True and res1["cached"] is False
+        dur_after = ff_dur(final_mp4)
+        assert dur_after > 5.0
+        # Custom thumbnail mtime must remain >= MP4 mtime so uploader doesn't overwrite it
+        assert thumb.stat().st_mtime >= final_mp4.stat().st_mtime - 0.1
+
+        # Second call with unchanged config is a cached no-op (never double-appends!)
+        res2 = append_end_message_to_final_video(proj)
+        assert res2["applied"] is True and res2["cached"] is True
+        assert ff_dur(final_mp4) == pytest.approx(dur_after, abs=0.2)
+
+    # Disabling restores exact original ~1.2s base video
+    proj.data.settings["end_message"]["enabled"] = False
+    res3 = append_end_message_to_final_video(proj)
+    assert res3["applied"] is False and res3["restored"] is True
+    assert ff_dur(final_mp4) == pytest.approx(1.2, abs=0.25)
+
+
+def test_api_end_message_preview_and_backdrop_endpoints(tmp_path: Path):
+    from fastapi.testclient import TestClient
+    import api_server
+
+    client = TestClient(api_server.app)
+
+    bd_resp = client.get("/api/end_message/backdrop")
+    assert bd_resp.status_code == 200
+    assert bd_resp.headers["content-type"].startswith("image/")
+    assert len(bd_resp.content) > 10000
+
+    with patch("api_server.PROJECTS_DIR", tmp_path), \
+         patch("core.project_manager.PROJECTS_DIR", tmp_path):
+        create_resp = client.post(
+            "/api/projects",
+            json={
+                "topic": "End Message Preview API Test",
+                "duration_minutes": 0.5,
+                "start_now": False,
+                "end_message": {"enabled": True, "style": "template_backdrop"},
+            },
+        )
+        assert create_resp.status_code == 200
+        pid = create_resp.json()["project_id"]
+
+        prev_resp = client.post(
+            f"/api/projects/{pid}/end_message/preview",
+            json={"enabled": True, "style": "template_backdrop", "phrase_index": 1},
+        )
+        assert prev_resp.status_code == 200
+        assert prev_resp.headers["content-type"] == "image/png"
+        assert prev_resp.content[:8] == b"\x89PNG\r\n\x1a\n"

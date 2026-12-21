@@ -1,0 +1,367 @@
+{
+  "projectId": "hou_2028_winner_short1",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1715,
+  "totalDurationSec": 57.1667,
+  "masterAudioSrc": "hou-2028-short1/audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s1_hook",
+      "section": "2028最大黑馬",
+      "audioFile": "s1_hook.wav",
+      "audioStartFrame": 8,
+      "audioEndFrame": 328,
+      "audioDurationSec": 10.66,
+      "startFrame": 0,
+      "endFrame": 332,
+      "durationInFrames": 332,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s2_zheng_deadend",
+      "section": "鄭麗文必敗死局",
+      "audioFile": "s2_zheng_deadend.wav",
+      "audioStartFrame": 336,
+      "audioEndFrame": 600,
+      "audioDurationSec": 8.8,
+      "startFrame": 332,
+      "endFrame": 604,
+      "durationInFrames": 272,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s3_lu_chiang",
+      "section": "盧秀燕與蔣萬安",
+      "audioFile": "s3_lu_chiang.wav",
+      "audioStartFrame": 608,
+      "audioEndFrame": 938,
+      "audioDurationSec": 11.0,
+      "startFrame": 604,
+      "endFrame": 942,
+      "durationInFrames": 338,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s4_hou_strategy",
+      "section": "侯友宜韜光養晦",
+      "audioFile": "s4_hou_strategy.wav",
+      "audioStartFrame": 946,
+      "audioEndFrame": 1245,
+      "audioDurationSec": 9.96,
+      "startFrame": 942,
+      "endFrame": 1249,
+      "durationInFrames": 307,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s5_survivor",
+      "section": "最後還沒倒下的人",
+      "audioFile": "s5_survivor.wav",
+      "audioStartFrame": 1253,
+      "audioEndFrame": 1485,
+      "audioDurationSec": 7.72,
+      "startFrame": 1249,
+      "endFrame": 1489,
+      "durationInFrames": 240,
+      "beatSplits": [
+        0.46
+      ]
+    },
+    {
+      "scene": "s6_cta_teaser",
+      "section": "台灣未來的安全閥",
+      "audioFile": "s6_cta_teaser.wav",
+      "audioStartFrame": 1493,
+      "audioEndFrame": 1693,
+      "audioDurationSec": 6.64,
+      "startFrame": 1489,
+      "endFrame": 1715,
+      "durationInFrames": 226,
+      "beatSplits": [
+        0.48
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "scene": "s1_hook",
+      "text": "所有名嘴都在看鄭麗文",
+      "rawText": "所有名嘴都在看鄭麗文",
+      "startFrame": 8,
+      "endFrame": 84,
+      "startSec": 0.267,
+      "endSec": 2.8
+    },
+    {
+      "index": 2,
+      "scene": "s1_hook",
+      "text": "盧秀燕內戰",
+      "rawText": "盧秀燕內戰",
+      "startFrame": 84,
+      "endFrame": 122,
+      "startSec": 2.8,
+      "endSec": 4.067
+    },
+    {
+      "index": 3,
+      "scene": "s1_hook",
+      "text": "或猜蔣萬安接班",
+      "rawText": "或猜蔣萬安接班",
+      "startFrame": 122,
+      "endFrame": 175,
+      "startSec": 4.067,
+      "endSec": 5.833
+    },
+    {
+      "index": 4,
+      "scene": "s1_hook",
+      "text": "但全看錯了！",
+      "rawText": "但全看錯了！",
+      "startFrame": 175,
+      "endFrame": 213,
+      "startSec": 5.833,
+      "endSec": 7.1
+    },
+    {
+      "index": 5,
+      "scene": "s1_hook",
+      "text": "2028藍營黑馬",
+      "rawText": "2028藍營黑馬",
+      "startFrame": 213,
+      "endFrame": 274,
+      "startSec": 7.1,
+      "endSec": 9.133
+    },
+    {
+      "index": 6,
+      "scene": "s1_hook",
+      "text": "極可能是侯友宜",
+      "rawText": "極可能是侯友宜",
+      "startFrame": 274,
+      "endFrame": 328,
+      "startSec": 9.133,
+      "endSec": 10.933
+    },
+    {
+      "index": 7,
+      "scene": "s2_zheng_deadend",
+      "text": "鄭麗文走極端妥協\n與親外部勢力路線",
+      "rawText": "鄭麗文走極端妥協與親外部勢力路線",
+      "startFrame": 336,
+      "endFrame": 444,
+      "startSec": 11.2,
+      "endSec": 14.8
+    },
+    {
+      "index": 8,
+      "scene": "s2_zheng_deadend",
+      "text": "九合一選舉就被檢驗",
+      "rawText": "九合一選舉就被檢驗",
+      "startFrame": 444,
+      "endFrame": 505,
+      "startSec": 14.8,
+      "endSec": 16.833
+    },
+    {
+      "index": 9,
+      "scene": "s2_zheng_deadend",
+      "text": "候選人紛紛切割",
+      "rawText": "候選人紛紛切割",
+      "startFrame": 505,
+      "endFrame": 552,
+      "startSec": 16.833,
+      "endSec": 18.4
+    },
+    {
+      "index": 10,
+      "scene": "s2_zheng_deadend",
+      "text": "註定走入死胡同",
+      "rawText": "註定走入死胡同",
+      "startFrame": 552,
+      "endFrame": 600,
+      "startSec": 18.4,
+      "endSec": 20.0
+    },
+    {
+      "index": 11,
+      "scene": "s3_lu_chiang",
+      "text": "盧秀燕丟了台中",
+      "rawText": "盧秀燕丟了台中",
+      "startFrame": 608,
+      "endFrame": 662,
+      "startSec": 20.267,
+      "endSec": 22.067
+    },
+    {
+      "index": 12,
+      "scene": "s3_lu_chiang",
+      "text": "不敢跟黨機器硬碰硬",
+      "rawText": "不敢跟黨機器硬碰硬",
+      "startFrame": 662,
+      "endFrame": 731,
+      "startSec": 22.067,
+      "endSec": 24.367
+    },
+    {
+      "index": 13,
+      "scene": "s3_lu_chiang",
+      "text": "蔣萬安在台北驚險連任",
+      "rawText": "蔣萬安在台北驚險連任",
+      "startFrame": 731,
+      "endFrame": 808,
+      "startSec": 24.367,
+      "endSec": 26.933
+    },
+    {
+      "index": 14,
+      "scene": "s3_lu_chiang",
+      "text": "承諾做好做滿",
+      "rawText": "承諾做好做滿",
+      "startFrame": 808,
+      "endFrame": 854,
+      "startSec": 26.933,
+      "endSec": 28.467
+    },
+    {
+      "index": 15,
+      "scene": "s3_lu_chiang",
+      "text": "2028衝出去只是砲灰",
+      "rawText": "2028衝出去只是砲灰",
+      "startFrame": 854,
+      "endFrame": 938,
+      "startSec": 28.467,
+      "endSec": 31.267
+    },
+    {
+      "index": 16,
+      "scene": "s4_hou_strategy",
+      "text": "反觀侯友宜把\n新北交棒李四川",
+      "rawText": "反觀侯友宜把新北交棒李四川",
+      "startFrame": 946,
+      "endFrame": 1046,
+      "startSec": 31.533,
+      "endSec": 34.867
+    },
+    {
+      "index": 17,
+      "scene": "s4_hou_strategy",
+      "text": "無官職包袱又握最大票倉",
+      "rawText": "無官職包袱又握最大票倉",
+      "startFrame": 1046,
+      "endFrame": 1130,
+      "startSec": 34.867,
+      "endSec": 37.667
+    },
+    {
+      "index": 18,
+      "scene": "s4_hou_strategy",
+      "text": "卸任後徹底韜光養晦",
+      "rawText": "卸任後徹底韜光養晦",
+      "startFrame": 1130,
+      "endFrame": 1199,
+      "startSec": 37.667,
+      "endSec": 39.967
+    },
+    {
+      "index": 19,
+      "scene": "s4_hou_strategy",
+      "text": "靜待戰場清理",
+      "rawText": "靜待戰場清理",
+      "startFrame": 1199,
+      "endFrame": 1245,
+      "startSec": 39.967,
+      "endSec": 41.5
+    },
+    {
+      "index": 20,
+      "scene": "s5_survivor",
+      "text": "2028藍營共主",
+      "rawText": "2028藍營共主",
+      "startFrame": 1253,
+      "endFrame": 1309,
+      "startSec": 41.767,
+      "endSec": 43.633
+    },
+    {
+      "index": 21,
+      "scene": "s5_survivor",
+      "text": "不屬於聲音最大的人",
+      "rawText": "不屬於聲音最大的人",
+      "startFrame": 1309,
+      "endFrame": 1372,
+      "startSec": 43.633,
+      "endSec": 45.733
+    },
+    {
+      "index": 22,
+      "scene": "s5_survivor",
+      "text": "而是最後還沒倒下",
+      "rawText": "而是最後還沒倒下",
+      "startFrame": 1372,
+      "endFrame": 1428,
+      "startSec": 45.733,
+      "endSec": 47.6
+    },
+    {
+      "index": 23,
+      "scene": "s5_survivor",
+      "text": "主打務實親美的人",
+      "rawText": "主打務實親美的人",
+      "startFrame": 1428,
+      "endFrame": 1485,
+      "startSec": 47.6,
+      "endSec": 49.5
+    },
+    {
+      "index": 24,
+      "scene": "s6_cta_teaser",
+      "text": "這直接牽動台灣防衛",
+      "rawText": "這直接牽動台灣防衛",
+      "startFrame": 1493,
+      "endFrame": 1551,
+      "startSec": 49.767,
+      "endSec": 51.7
+    },
+    {
+      "index": 25,
+      "scene": "s6_cta_teaser",
+      "text": "半導體與你的荷包",
+      "rawText": "半導體與你的荷包",
+      "startFrame": 1551,
+      "endFrame": 1603,
+      "startSec": 51.7,
+      "endSec": 53.433
+    },
+    {
+      "index": 26,
+      "scene": "s6_cta_teaser",
+      "text": "想看完整推演",
+      "rawText": "想看完整推演",
+      "startFrame": 1603,
+      "endFrame": 1642,
+      "startSec": 53.433,
+      "endSec": 54.733
+    },
+    {
+      "index": 27,
+      "scene": "s6_cta_teaser",
+      "text": "點擊下方連結觀看！",
+      "rawText": "點擊下方連結觀看！",
+      "startFrame": 1642,
+      "endFrame": 1693,
+      "startSec": 54.733,
+      "endSec": 56.433
+    }
+  ]
+}

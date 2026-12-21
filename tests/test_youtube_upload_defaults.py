@@ -134,6 +134,7 @@ def test_upload_video_worker_sets_self_declared_made_for_kids(tmp_path, monkeypa
             thumbnail_path=None,
             allow_comments=True,
             cancel_event=threading.Event(),
+            apply_end_message=False,
         )
 
         assert len(captured_bodies) == 1
@@ -152,6 +153,7 @@ def test_upload_video_worker_sets_self_declared_made_for_kids(tmp_path, monkeypa
             thumbnail_path=None,
             allow_comments=False,
             cancel_event=threading.Event(),
+            apply_end_message=False,
         )
 
         assert len(captured_bodies) == 2
@@ -192,3 +194,116 @@ def test_api_youtube_upload_forwards_allow_comments(monkeypatch):
     )
     assert resp_false.status_code == 200
     assert captured_calls[-1]["allow_comments"] is False
+
+
+def test_youtube_upload_modal_has_short_linked_long_dropdown():
+    html = Path("ui/index.html").read_text(encoding="utf-8")
+    js = Path("ui/app.js").read_text(encoding="utf-8")
+    assert 'id="yt-modal-short-link-box"' in html
+    assert 'id="yt-modal-linked-long-project"' in html
+    assert 'id="btn-yt-modal-auto-match-long"' in html
+    assert 'onchange="onYouTubeModalLinkedLongChange()"' in html
+    assert "async function onYouTubeModalLinkedLongChange(opts = {})" in js
+    assert "async function autoSelectYouTubeModalLinkedLong(" in js
+    assert "async function ensureYouTubeModalLongProjectsLoaded(" in js
+    assert "/short_funnel" in js
+
+
+def test_short_funnel_persists_and_updates_youtube_metadata():
+    long_p = Project.create("test_long_target_for_short")
+    short_p = Project.create("test_short_for_modal_link")
+    try:
+        long_p.data.title = "測試目標五分鐘長片"
+        long_p.data.outputs["youtube_video_id"] = "LONGVID0999"
+        long_p.data.outputs["youtube_url"] = "https://www.youtube.com/watch?v=LONGVID0999"
+        long_p.save()
+
+        short_p.data.title = "測試短影音標題"
+        short_p.data.settings["project_mode"] = "shorts_via_antigravity"
+        short_p.data.settings["aspect_ratio"] = "9:16"
+        short_p.save()
+
+        client = TestClient(api_server.app)
+        resp = client.post(
+            f"/api/projects/{short_p.id}/short_funnel",
+            json={
+                "short_purpose": "lure_for_long",
+                "linked_long_project_id": long_p.id,
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["short_purpose"] == "lure_for_long"
+        assert body["linked_long_project_id"] == long_p.id
+        assert body["linked_long_video_id"] == "LONGVID0999"
+        assert body["linked_long_video_title"] == "測試目標五分鐘長片"
+
+        reloaded = Project(short_p.id)
+        meta = yu.generate_youtube_metadata(reloaded, defer_slow=True)
+        assert meta["is_short"] is True
+        assert meta["short_purpose"] == "lure_for_long"
+        assert meta["linked_long_project_id"] == long_p.id
+        assert meta["linked_long_video_title"] == "測試目標五分鐘長片"
+        assert meta["privacy_status"] == "unlisted"
+    finally:
+        Project.delete_project(short_p.id)
+        Project.delete_project(long_p.id)
+
+
+def test_suggest_linked_long_video_for_short_by_title(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import patch
+
+    long_dir = tmp_path / "bunun_long_demo"
+    long_dir.mkdir(parents=True, exist_ok=True)
+    (long_dir / "project.json").write_text(
+        json.dumps({
+            "id": "bunun_long_demo",
+            "title": "【上集】失落的黃金時代：布農族大洪水、火種契約與台灣地底文明「伊庫倫人」",
+            "settings": {"project_mode": "explainer_video", "aspect_ratio": "16:9"},
+            "outputs": {"final": "final/bunun_long_demo.mp4", "youtube_video_id": "ABCD1234567"},
+        }, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    unrelated_dir = tmp_path / "unrelated_demo"
+    unrelated_dir.mkdir(parents=True, exist_ok=True)
+    (unrelated_dir / "project.json").write_text(
+        json.dumps({
+            "id": "unrelated_demo",
+            "title": "為什麼機場 Wi-Fi 明明滿格卻這麼慢？",
+            "settings": {"project_mode": "documentary", "aspect_ratio": "16:9"},
+            "outputs": {"final": "final/unrelated_demo.mp4"},
+        }, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    short_p = Project.create("test_bunun_short_match")
+    unrelated_short = Project.create("test_pizza_short_nomatch")
+    try:
+        short_p.data.title = "台灣地底曾住著「只聞香氣果腹」的長尾神秘種族？布農族與邵族共有的地底人傳說 #Shorts"
+        short_p.data.settings["project_mode"] = "shorts_via_antigravity"
+        short_p.data.settings["aspect_ratio"] = "9:16"
+        short_p.save()
+
+        unrelated_short.data.title = "義大利拿坡里披薩到底為什麼要窯烤90秒？ #Shorts"
+        unrelated_short.data.settings["project_mode"] = "shorts_via_antigravity"
+        unrelated_short.data.settings["aspect_ratio"] = "9:16"
+        unrelated_short.save()
+
+        with patch("core.project_manager.PROJECTS_DIR", tmp_path):
+            hit = yu.suggest_linked_long_video_for_short(short_p)
+            assert hit is not None
+            assert hit["project_id"] == "bunun_long_demo"
+            assert hit["score"] >= 6.0
+            assert hit["matched_terms"]
+
+            meta = yu.generate_youtube_metadata(short_p, defer_slow=True)
+            assert meta["suggested_long_project_id"] == "bunun_long_demo"
+            assert "伊庫倫人" in meta["suggested_long_video_title"]
+
+            miss = yu.suggest_linked_long_video_for_short(unrelated_short)
+            assert miss is None
+    finally:
+        Project.delete_project(short_p.id)
+        Project.delete_project(unrelated_short.id)

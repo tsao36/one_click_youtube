@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Local-First AI Video Creator</title>
-  <link rel="stylesheet" href="/styles.css?v=20261214_remove_scene_overlay_v1">
+  <link rel="stylesheet" href="/styles.css?v=20261220_end_message_v2">
 </head>
 <body>
   <header>
@@ -109,8 +109,10 @@
         <div class="nav-group-items">
           <button type="button" class="nav-tab active" aria-current="page" data-tab="creator" data-ui-click="static_017">Documentary Creator</button>
           <button type="button" class="nav-tab" data-tab="agdoc" onclick="switchTab('agdoc')">Documentary Creator via Antigravity</button>
+          <button type="button" class="nav-tab" data-tab="agshorts" onclick="switchTab('agshorts')">Shorts Studio via Antigravity</button>
           <button type="button" class="nav-tab" data-tab="drama" data-ui-click="static_018">Short Drama Studio</button>
           <button type="button" class="nav-tab" data-tab="remotion" data-ui-click="static_299">Remotion Video</button>
+          <button type="button" class="nav-tab" data-tab="explainer" onclick="switchTab('explainer')">Explainer Video</button>
         </div>
       </details>
       <details class="nav-group" open>
@@ -853,6 +855,548 @@
     </div>
   </div>
 
+  <!-- TAB: SHORTS STUDIO VIA ANTIGRAVITY (STREAMLINED 9:16 SHORTS WORKSPACE) -->
+  <div id="tab-agshorts" class="tab-content">
+    <div class="card" style="border: 1.5px solid rgba(244, 114, 182, 0.45); box-shadow: 0 8px 32px rgba(236, 72, 153, 0.12);">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(244,114,182,0.28); padding-bottom:14px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:24px;">⚡</span>
+          <div>
+            <div style="font-size:18px; font-weight:800; color:#fce7f3;">Shorts Studio via Antigravity</div>
+            <div style="font-size:12px; color:#f9a8d4; margin-top:2px;">只需貼上短影片腳本並選擇 TTS 音色，立即產生給 Antigravity 的 9:16 YouTube Shorts 完整製作指令</div>
+          </div>
+        </div>
+        <span id="agshorts-connection-badge" class="badge" style="background:rgba(99,102,241,0.18); color:#c7d2fe; border:1px solid rgba(139,92,246,0.45); font-size:12px;">⏳ 檢查 Antigravity 連線中...</span>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; padding:8px 12px; border-radius:8px; background:rgba(15,23,42,0.55); border:1px solid rgba(244,114,182,0.22); font-size:12px; color:#cbd5e1;">
+        <span style="color:#f9a8d4; font-weight:700;">⚡ 自動工作流指令：</span>
+        <span class="badge" style="background:rgba(236,72,153,0.16); color:#fbcfe8;">1. 製作 9:16 1080×1920 Shorts</span>
+        <span>→</span>
+        <span class="badge" style="background:rgba(245,158,11,0.16); color:#fde68a;">2. 產出高點擊率縮圖</span>
+        <span>→</span>
+        <span class="badge" style="background:rgba(139,92,246,0.18); color:#ddd6fe;">3. 執行 AI 影片品質評分</span>
+        <span>→</span>
+        <span class="badge" style="background:rgba(34,197,94,0.16); color:#86efac;">4. 顯示 Ready &amp; YouTube 一鍵上傳</span>
+      </div>
+
+      <!-- 1. TTS Voice Profile & Optional Title -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agshorts-voice" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span>Voice Profile / TTS 旁白聲音</span>
+            <button type="button" id="btn-agshorts-preview-voice" class="btn-sec" style="padding:2px 8px; font-size:11px; height:auto;">🔊 試聽</button>
+          </label>
+          <select id="agshorts-voice" style="width:100%; box-sizing:border-box;"></select>
+          <audio id="agshorts-voice-audio" controls style="display:none; width:100%; margin-top:6px; height:30px;"></audio>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agshorts-title">Video Title / 影片標題（選填）</label>
+          <input type="text" id="agshorts-title" placeholder="留白將自動擷取腳本第一行作為標題" style="width:100%; box-sizing:border-box;">
+        </div>
+      </div>
+
+      <!-- 1b. Short Purpose / 導流設定 (Standalone vs. Lure for 5-Min Video) -->
+      <div style="margin-bottom:14px; padding:12px 14px; border-radius:10px; background:rgba(15,23,42,0.62); border:1px solid rgba(244,114,182,0.28);">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="agshorts-purpose" style="font-weight:700; color:#f9a8d4;">🎯 短影音定位（Short Purpose）</label>
+          <select id="agshorts-purpose" onchange="onAgShortsPurposeChange()" style="width:100%; box-sizing:border-box;">
+            <option value="standalone">🎯 獨立短片（Standalone Short — 獨立看完、可直接公開發佈）</option>
+            <option value="lure_for_long">🪝 5 分鐘長片導流（Lure Short — 片尾導向下方面板「相關影片」，上傳預設不公開並直達 Studio 綁定）</option>
+          </select>
+        </div>
+
+        <div id="agshorts-long-target-box" style="display:none; margin-top:12px; padding-top:12px; border-top:1px dashed rgba(245,158,11,0.35);">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+            <div class="form-group" style="margin-bottom:0; min-width:0;">
+              <label for="agshorts-long-project" style="font-size:12px; color:#fde68a;">選擇目標 5 分鐘長片專案（選填）</label>
+              <select id="agshorts-long-project" onchange="onAgShortsLongProjectSelect('agshorts')" style="width:100%; box-sizing:border-box; font-size:12.5px;">
+                <option value="">-- 尚未指定 / 手動輸入長片資訊 --</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0; min-width:0;">
+              <label for="agshorts-long-title" style="font-size:12px; color:#fde68a;">目標長片標題（上傳後自動複製供 Studio 搜尋）</label>
+              <input type="text" id="agshorts-long-title" placeholder="例如：布農族三大神秘傳說完整解析" style="width:100%; box-sizing:border-box; font-size:12.5px;">
+            </div>
+            <div class="form-group" style="margin-bottom:0; min-width:0;">
+              <label for="agshorts-long-url" style="font-size:12px; color:#fde68a;">目標長片 YouTube 網址 / ID（選填）</label>
+              <input type="text" id="agshorts-long-url" placeholder="https://www.youtube.com/watch?v=..." style="width:100%; box-sizing:border-box; font-size:12.5px;">
+            </div>
+          </div>
+          <div style="font-size:11.5px; color:#fcd34d; margin-top:8px; line-height:1.45;">
+            💡 YouTube Data API 不開放自動設定 Shorts「相關影片」。選擇此模式後，上傳會自動預設為 <b>Unlisted（不公開）</b>，並在完成畫面提供「一鍵複製長片標題 ＋ 直開 YouTube Studio 編輯頁」按鈕。
+          </div>
+        </div>
+
+        <div id="agshorts-purpose-hint" style="display:none; margin-top:10px; padding:8px 12px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:12px; line-height:1.45;"></div>
+      </div>
+
+      <!-- 2. Short Video Script -->
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="agshorts-script" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>📜 短影片旁白腳本（Short Video Script）</span>
+          <span id="agshorts-script-stats" class="badge" style="background:rgba(16,185,129,0.16); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4); font-size:11px;">0 字 · 預估 ~0s</span>
+        </label>
+        <textarea id="agshorts-script" rows="10" placeholder="直接貼上要給 TTS 朗讀的短影片逐字腳本（建議 150–260 字，約 35–60 秒）..." style="width:100%; box-sizing:border-box; font-size:13px; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height:1.55; background:rgba(5, 8, 15, 0.88); border:1px solid rgba(244, 114, 182, 0.35); border-radius:var(--radius); padding:10px 12px; color:#f8fafc; resize:vertical;"></textarea>
+      </div>
+
+      <!-- 3. Status & Action -->
+      <div id="agshorts-status-banner" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; border:1px solid rgba(99,102,241,0.45); background:rgba(99,102,241,0.12); font-size:12.5px; color:#e0e7ff; white-space:pre-wrap; line-height:1.45;"></div>
+
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:12px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--border-subtle);">
+        <button type="button" id="btn-agshorts-create" onclick="startAgShortsCreation()" class="btn-primary" style="padding:13px 32px; font-size:15px; font-weight:800; letter-spacing:0.02em; background:linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%); border:none; box-shadow:0 0 18px rgba(236, 72, 153, 0.4);">
+          🌌 Generate Antigravity Script
+        </button>
+      </div>
+    </div>
+
+    <!-- Generated Antigravity Script Output Card -->
+    <div id="agshorts-output-card" class="card" style="display:none; margin-top:18px; border:1.5px solid rgba(129,140,248,0.48); box-shadow:0 8px 28px rgba(99,102,241,0.14);">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(129,140,248,0.28); padding-bottom:12px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">📋</span>
+          <div>
+            <div style="font-size:16px; font-weight:800; color:#e0e7ff;">Antigravity Shorts 製作指令（Generated Script）</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:2px;">設定檔：<code id="agshorts-spec-path" style="color:#a5b4fc;">--</code></div>
+          </div>
+        </div>
+        <button type="button" id="btn-agshorts-copy-prompt" class="btn-primary" style="padding:8px 16px; font-size:13px; font-weight:700; background:linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border:none;">
+          📋 Copy Antigravity Script
+        </button>
+      </div>
+      <textarea id="agshorts-prompt-output" readonly rows="12" style="width:100%; box-sizing:border-box; font-size:12.5px; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height:1.5; background:rgba(5, 8, 15, 0.9); border:1px solid rgba(129, 140, 248, 0.35); border-radius:var(--radius); padding:10px 12px; color:#e2e8f0; resize:vertical;"></textarea>
+    </div>
+
+    <!-- Completed Antigravity Shorts: Quality Rating + High-CTR Thumbnail + YouTube Upload -->
+    <div id="agshorts-ready-card" class="card" style="display:none; margin-top:18px; border:1.5px solid rgba(34,197,94,0.45); box-shadow:0 8px 28px rgba(16,185,129,0.12);">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(34,197,94,0.25); padding-bottom:12px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">🎬</span>
+          <div>
+            <div style="font-size:16px; font-weight:800; color:#d1fae5;">完成專案品質評分與 YouTube 發佈控制台</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:2px;">同步套用 5 分鐘影片高品質評分機制、高點擊率縮圖與 YouTube 上傳精靈</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select id="agshorts-project-select" onchange="selectAgShortsCompletedProject(this.value)" style="min-width:260px; max-width:420px; font-size:13px;"></select>
+          <button type="button" class="btn-secondary" onclick="loadAgShortsCompletedProjects(true)" style="padding:7px 12px; font-size:12.5px;">🔄 重新整理</button>
+        </div>
+      </div>
+
+      <div id="agshorts-yt-ready-banner" style="display:none; margin-bottom:14px; padding:11px 16px; border-radius:10px; border:1px solid rgba(34,197,94,0.5); background:rgba(34,197,94,0.12); color:#bbf7d0; font-size:14px; font-weight:700; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;"></div>
+
+      <!-- Funnel Config for Completed Short -->
+      <div id="agshorts-funnel-bar" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:10px; background:rgba(15,23,42,0.62); border:1px solid rgba(245,158,11,0.35);">
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;">
+          <div class="form-group" style="margin-bottom:0; min-width:190px; flex:0.8;">
+            <label for="agshorts-ready-purpose" style="font-size:11.5px; color:#fcd34d; font-weight:700;">短片定位</label>
+            <select id="agshorts-ready-purpose" onchange="onAgShortsReadyPurposeChange()" style="width:100%; font-size:12.5px;">
+              <option value="standalone">🎯 獨立短片 (Public)</option>
+              <option value="lure_for_long">🪝 長片導流 (Unlisted → Studio 綁定)</option>
+            </select>
+          </div>
+          <div id="agshorts-ready-long-wrap" style="display:none; flex:2; min-width:260px; align-items:flex-end; gap:10px; flex-wrap:wrap;">
+            <div class="form-group" style="margin-bottom:0; flex:1; min-width:180px;">
+              <label for="agshorts-ready-long-project" style="font-size:11.5px; color:#fde68a;">目標長片專案</label>
+              <select id="agshorts-ready-long-project" onchange="onAgShortsLongProjectSelect('agshorts-ready')" style="width:100%; font-size:12.5px;">
+                <option value="">-- 手動輸入 / 尚未指定 --</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0; flex:1.2; min-width:200px;">
+              <label for="agshorts-ready-long-title" style="font-size:11.5px; color:#fde68a;">目標長片標題</label>
+              <input type="text" id="agshorts-ready-long-title" placeholder="輸入目標 5 分鐘長片標題" style="width:100%; box-sizing:border-box; font-size:12.5px;">
+            </div>
+          </div>
+          <button type="button" id="btn-agshorts-save-funnel" onclick="saveAgShortsReadyFunnel()" class="btn-secondary" style="font-size:12.5px; padding:7px 14px; border-color:rgba(245,158,11,0.55); color:#fde68a; white-space:nowrap;">
+            💾 儲存綁定
+          </button>
+          <a id="agshorts-yt-studio-link" href="#" target="_blank" onclick="return onAgShortsOpenStudioLinkClick(event)" class="btn-secondary" style="display:none; font-size:12.5px; padding:7px 14px; border-color:rgba(56,189,248,0.55); color:#bae6fd; text-decoration:none; white-space:nowrap;">
+            🔗 前往 YouTube Studio 綁定相關影片
+          </a>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; align-items:start;">
+        <div>
+          <div style="font-size:12px; color:#94a3b8; font-weight:600; margin-bottom:6px;">成品影片預覽 (Final Shorts Render)</div>
+          <video id="agshorts-preview-video" controls preload="metadata" style="width:100%; max-height:420px; border-radius:10px; background:#020617; border:1px solid var(--border-subtle);"></video>
+        </div>
+
+        <div>
+          <div style="font-size:12px; color:#94a3b8; font-weight:600; margin-bottom:6px;">高點擊率 YouTube 縮圖 / 封面 (High-CTR Thumbnail)</div>
+          <img id="agshorts-thumb-preview" alt="YouTube Thumbnail Preview" style="width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:10px; background:#020617; border:1px solid var(--border-subtle); display:block;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button type="button" id="btn-agshorts-quality-review" onclick="runAgShortsVideoQualityReview(false)" class="btn-secondary" style="font-size:13px; border-color:rgba(139,92,246,0.55); color:#ddd6fe;">
+              ⭐ 執行影片品質評分
+            </button>
+            <button type="button" id="btn-agshorts-thumb-studio" onclick="openAgShortsThumbnailStudio()" class="btn-secondary" style="font-size:13px; border-color:rgba(245,158,11,0.5); color:#fde68a;">
+              🎨 編輯 / 重繪縮圖
+            </button>
+            <button type="button" id="btn-agshorts-yt-upload" onclick="openAgShortsYouTubeUpload()" class="btn-primary" style="font-size:13px; font-weight:700; background:linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border:none;">
+              📺 Upload to YouTube
+            </button>
+            <a id="agshorts-yt-watch-link" href="#" target="_blank" class="btn-secondary" style="display:none; font-size:13px; border-color:rgba(34,197,94,0.55); color:#86efac; text-decoration:none;">
+              ↗ 開啟已上傳 YouTube 影片
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div id="agshorts-quality-review-results" style="display:none; margin-top:16px; padding:14px 16px; border-radius:10px; background:rgba(15,23,42,0.62); border:1px solid rgba(139,92,246,0.35);"></div>
+    </div>
+  </div>
+
+  <!-- TAB: EXPLAINER VIDEO (132 THREE.JS / CANVAS TEMPLATES) -->
+  <div id="tab-explainer" class="tab-content">
+    <div class="card ev-main-card">
+      <div class="card-title ev-header">
+        <div class="ev-header-brand">
+          <span class="ev-header-icon">🎬</span>
+          <div>
+            <div class="ev-header-title">Explainer Video Studio</div>
+            <div class="ev-header-sub">132 deterministic Three.js / WebGL / Canvas templates · Customize title, TTS voice, duration, font size, captions, transitions &amp; audio</div>
+          </div>
+        </div>
+        <div class="ev-badges">
+          <span id="ev-engine-badge" class="badge ev-badge-info">⏳ Checking engine...</span>
+          <span id="ev-connection-badge" class="badge ev-badge-info">⏳ Checking Antigravity...</span>
+        </div>
+      </div>
+
+      <!-- 1. Core Video Parameters -->
+      <section class="ev-section">
+        <div class="ev-section-title">1. Core Settings / 基本設定</div>
+        <div class="ev-grid-core">
+          <div class="form-group ev-span-2" style="margin-bottom:0;">
+            <label for="ev-title">Video Title / 影片標題</label>
+            <input type="text" id="ev-title" placeholder="e.g., How $1M vs $1B Actually Looks in Physical Scale" style="width:100%;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-language">Narration Language / 旁白語言</label>
+            <select id="ev-language" style="width:100%;">
+              <option value="Traditional Chinese" selected>Traditional Chinese (繁體中文)</option>
+              <option value="English">English</option>
+              <option value="Simplified Chinese">Simplified Chinese (簡體中文)</option>
+              <option value="Japanese">Japanese (日本語)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Aspect Ratio / 畫面比例</label>
+            <input type="hidden" id="ev-aspect" value="16:9">
+            <div class="ev-aspect-toggle" role="group" aria-label="Aspect ratio">
+              <button type="button" class="ev-aspect-btn active" data-aspect="16:9">16:9 YouTube</button>
+              <button type="button" class="ev-aspect-btn" data-aspect="9:16">9:16 Shorts</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ev-grid-timing">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-duration">Duration (seconds) / 目標片長（秒）</label>
+            <div class="ev-duration-row">
+              <input type="number" id="ev-duration" min="5" max="600" step="1" value="30" class="ev-num-input">
+              <div class="ev-pill-group" id="ev-duration-presets">
+                <button type="button" class="ev-preset-pill" data-duration="15">15s</button>
+                <button type="button" class="ev-preset-pill" data-duration="25">25s</button>
+                <button type="button" class="ev-preset-pill active" data-duration="30">30s</button>
+                <button type="button" class="ev-preset-pill" data-duration="45">45s</button>
+                <button type="button" class="ev-preset-pill" data-duration="60">60s</button>
+                <button type="button" class="ev-preset-pill" data-duration="90">90s</button>
+                <button type="button" class="ev-preset-pill" data-duration="180">3m</button>
+                <button type="button" class="ev-preset-pill" data-duration="300">5m</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-fps">Frame Rate / FPS</label>
+            <select id="ev-fps" style="width:100%;">
+              <option value="24">24 fps (Cinema)</option>
+              <option value="30" selected>30 fps (Standard)</option>
+              <option value="60">60 fps (Smooth Motion)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Visual Style Catalog Browser (132 Templates) -->
+      <section class="ev-section">
+        <div class="ev-section-header">
+          <div class="ev-section-title" style="margin-bottom:0;">2. Visual Style Template / 視覺風格模板 <span id="ev-style-count-pill" class="ev-count-pill">Loading...</span></div>
+          <input type="text" id="ev-style-search" class="ev-search-input" placeholder="Search style, channel, @handle, tech...">
+        </div>
+
+        <div id="ev-station-bar" class="ev-station-bar" role="tablist" aria-label="Style categories"></div>
+
+        <div id="ev-selected-style-bar" class="ev-selected-style-bar">
+          <div class="ev-selected-empty">Loading explainer-video catalog...</div>
+        </div>
+
+        <div id="ev-style-spec-drawer" class="ev-spec-drawer" style="display:none;">
+          <div class="ev-spec-drawer-head">
+            <span id="ev-spec-drawer-title">STYLE.md Specification</span>
+            <button type="button" id="btn-ev-close-spec" class="btn-sec" style="padding:3px 10px; font-size:12px;">Close</button>
+          </div>
+          <pre id="ev-spec-drawer-body" class="ev-spec-pre"></pre>
+        </div>
+
+        <div id="ev-style-grid" class="ev-style-grid"></div>
+      </section>
+
+      <!-- 3. Voiceover + Typography Customization Grid -->
+      <div class="ev-two-col">
+        <!-- Voiceover & TTS Profile -->
+        <section class="ev-panel">
+          <div class="ev-panel-title">🎙️ Voiceover &amp; TTS Profile / 旁白與音色</div>
+          <div class="form-group">
+            <label for="ev-tts-engine">TTS Engine / 語音引擎</label>
+            <select id="ev-tts-engine" style="width:100%;">
+              <option value="webapp_voice_profile" selected>Webapp Voice Profile (Local / Configured TTS)</option>
+              <option value="edge_tts">explainer-video edge-tts (Free Neural TTS)</option>
+              <option value="none">None (Music / Foley Only)</option>
+            </select>
+          </div>
+
+          <div id="ev-voice-profile-wrap" class="form-group">
+            <label for="ev-voice-profile" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span>TTS Voice Profile / 音色設定檔</span>
+              <button type="button" id="btn-ev-preview-voice" class="btn-sec" style="padding:2px 9px; font-size:11px; height:auto;">🔊 試聽</button>
+            </label>
+            <select id="ev-voice-profile" style="width:100%;"></select>
+            <audio id="ev-voice-audio" controls style="display:none; width:100%; margin-top:6px; height:30px;"></audio>
+          </div>
+
+          <div id="ev-edge-voice-wrap" class="form-group" style="display:none;">
+            <label for="ev-edge-voice">edge-tts Neural Voice</label>
+            <select id="ev-edge-voice" style="width:100%;"></select>
+          </div>
+
+          <div id="ev-speech-rate-wrap" class="form-group" style="margin-bottom:0;">
+            <label for="ev-speech-rate" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Speech Rate / 語速調整</span>
+              <span id="ev-speech-rate-val" class="ev-slider-val">+0%</span>
+            </label>
+            <input type="range" id="ev-speech-rate" min="-20" max="30" step="5" value="0" class="ev-range">
+          </div>
+        </section>
+
+        <!-- Typography & Font Size -->
+        <section class="ev-panel">
+          <div class="ev-panel-title">🔤 Typography &amp; Font Size / 字體大小與排版</div>
+          <div class="ev-pill-group" id="ev-font-presets" style="margin-bottom:10px;">
+            <button type="button" class="ev-preset-pill" data-scale="0.85" data-hl="56" data-body="28" data-sub="42">Compact 0.85x</button>
+            <button type="button" class="ev-preset-pill" data-scale="1.0" data-hl="64" data-body="32" data-sub="48">Standard 1.0x</button>
+            <button type="button" class="ev-preset-pill active" data-scale="1.25" data-hl="72" data-body="36" data-sub="58">Large / Mobile 1.25x</button>
+            <button type="button" class="ev-preset-pill" data-scale="1.5" data-hl="92" data-body="44" data-sub="70">XL 1.5x</button>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label for="ev-font-scale" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Global Font Scale / 全域字級縮放</span>
+              <span id="ev-font-scale-val" class="ev-slider-val">1.25x</span>
+            </label>
+            <input type="range" id="ev-font-scale" min="0.75" max="1.80" step="0.05" value="1.25" class="ev-range">
+          </div>
+
+          <div class="ev-font-inputs">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="ev-font-headline">Headline (px)</label>
+              <input type="number" id="ev-font-headline" min="36" max="140" value="72" class="ev-num-input">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="ev-font-body">Body / Label (px)</label>
+              <input type="number" id="ev-font-body" min="20" max="72" value="36" class="ev-num-input">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="ev-font-subtitle">Caption (px)</label>
+              <input type="number" id="ev-font-subtitle" min="24" max="96" value="58" class="ev-num-input">
+            </div>
+          </div>
+
+          <label class="ev-check-row" style="margin-top:10px;">
+            <input type="checkbox" id="ev-mobile-first" checked>
+            <span>📱 Mobile-First High-Readability Rules (ensure crisp legibility on phones)</span>
+          </label>
+
+          <div id="ev-font-preview" class="ev-font-preview" aria-live="polite">
+            <div class="ev-prev-label">Live Scaled Preview (1920×1080 canvas ratio)</div>
+            <div id="ev-prev-headline" class="ev-prev-headline">$1B in Physical Scale</div>
+            <div id="ev-prev-body" class="ev-prev-body">1,000 cubes · 25 floors of pure data storytelling</div>
+            <div id="ev-prev-caption" class="ev-prev-caption">Sample caption subtitle line</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. Audio, Captions, Transitions, QA & Output Options -->
+      <section class="ev-section">
+        <div class="ev-section-title">3. Captions, Transitions, Audio &amp; QA Options / 字幕、轉場、音效與輸出選項</div>
+        <div class="ev-grid-options">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-caption-style">Caption Style / 字幕樣式</label>
+            <select id="ev-caption-style" style="width:100%;"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-cut-transition">Cut Transition / 轉場效果</label>
+            <select id="ev-cut-transition" style="width:100%;"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-bgm-style">Background Music (BGM)</label>
+            <select id="ev-bgm-style" style="width:100%;"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-readcheck-qa">Readcheck QA Gate / 排版檢查</label>
+            <select id="ev-readcheck-qa" style="width:100%;">
+              <option value="both" selected>Both Aspects (16:9 + 9:16)</option>
+              <option value="target_only">Target Aspect Only</option>
+              <option value="skip">Skip QA Gate</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="ev-bgm-track-wrap" class="form-group" style="display:none; margin-top:12px;">
+          <label for="ev-bgm-track">Webapp Ambient Music Track (data/music/)</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="ev-bgm-track" style="flex:1; min-width:0;"></select>
+            <button type="button" id="btn-ev-preview-music" class="btn-sec" style="padding:6px 12px; font-size:12px;">🔊 試聽</button>
+          </div>
+          <audio id="ev-music-audio" controls style="display:none; width:100%; margin-top:6px; height:30px;"></audio>
+        </div>
+
+        <div class="ev-grid-audio-sub">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ev-bgm-gain" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>BGM Volume / 配樂音量</span>
+              <span id="ev-bgm-gain-val" class="ev-slider-val">28%</span>
+            </label>
+            <input type="range" id="ev-bgm-gain" min="0.05" max="0.50" step="0.01" value="0.28" class="ev-range">
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Accent Color Override / 強調色覆寫（選填）</label>
+            <div class="ev-accent-row">
+              <label class="ev-check-row" style="margin:0;">
+                <input type="checkbox" id="ev-accent-enabled">
+                <span>Override</span>
+              </label>
+              <input type="color" id="ev-accent-color" value="#38bdf8" disabled class="ev-color-input">
+              <code id="ev-accent-hex" class="ev-accent-hex">#38bdf8</code>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Sound &amp; Outputs / 音效與輸出</label>
+            <div class="ev-checks-inline">
+              <label class="ev-check-row"><input type="checkbox" id="ev-foley-enabled" checked><span>Procedural Foley SFX (-14 LUFS)</span></label>
+              <label class="ev-check-row"><input type="checkbox" id="ev-out-poster" checked><span>Poster (.webp)</span></label>
+              <label class="ev-check-row"><input type="checkbox" id="ev-out-srt" checked><span>Subtitles (.srt)</span></label>
+              <label class="ev-check-row"><input type="checkbox" id="ev-out-webp"><span>Animated Preview (.webp)</span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Script & Director Notes -->
+      <section class="ev-section">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="ev-script" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span>4. Narration Script or Topic Brief / 旁白腳本或主題說明</span>
+            <span id="ev-script-stats" class="badge ev-stats-badge">0 words · ~0s</span>
+          </label>
+          <textarea id="ev-script" rows="7" class="ev-textarea" placeholder="Paste your full narration script (lock verbatim below) OR describe the topic, key facts, and angle for Antigravity to write a retention-first hook + scenes..."></textarea>
+          <label class="ev-check-row" style="margin-top:8px;">
+            <input type="checkbox" id="ev-lock-script" checked>
+            <span>🔒 Lock Verbatim Script (do not rewrite or drop sentences when narration is provided)</span>
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ev-director-notes">Director Notes / 導演備註（選填）</label>
+          <textarea id="ev-director-notes" rows="2" class="ev-textarea" placeholder="Optional visual cues, camera pacing requests, data callouts, or branding instructions..."></textarea>
+        </div>
+      </section>
+
+      <!-- 6. Status & Primary Actions -->
+      <div id="ev-status-banner" class="ev-status-banner" style="display:none;"></div>
+
+      <div class="ev-action-bar">
+        <button type="button" id="btn-ev-render-demo" class="btn-sec ev-btn-demo">
+          🎬 Render Style Demo Locally
+        </button>
+        <button type="button" id="btn-ev-create" class="btn-primary ev-btn-create">
+          🌌 Create Explainer Video (Antigravity)
+        </button>
+      </div>
+    </div>
+
+    <!-- Generated Antigravity Spec / Prompt Output -->
+    <div id="ev-output-card" class="card ev-output-card" style="display:none;">
+      <div class="card-title ev-output-head">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#e0e7ff;">📋 Generated Antigravity Explainer Video Script</div>
+          <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Saved spec: <code id="ev-spec-path" style="color:#7dd3fc;">--</code></div>
+        </div>
+        <button type="button" id="btn-ev-copy-prompt" class="btn-primary" style="padding:8px 16px; font-size:13px; font-weight:700;">
+          📋 Copy Antigravity Script
+        </button>
+      </div>
+      <textarea id="ev-prompt-output" readonly rows="12" class="ev-textarea ev-prompt-textarea"></textarea>
+    </div>
+
+    <!-- Local Style Demo Render Result -->
+    <div id="ev-demo-result-card" class="card ev-demo-card" style="display:none;">
+      <div class="card-title ev-output-head">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#bae6fd;">🎞️ Local Style Demo Render</div>
+          <div id="ev-demo-job-meta" style="font-size:12px; color:#94a3b8; margin-top:2px;">Preparing render...</div>
+        </div>
+        <span id="ev-demo-status-badge" class="badge ev-badge-info">queued</span>
+      </div>
+      <div id="ev-demo-note" class="ev-demo-note" style="display:none;"></div>
+      <div id="ev-demo-media" class="ev-demo-media" style="display:none;">
+        <div>
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Rendered MP4</div>
+          <video id="ev-demo-video" controls preload="metadata" style="width:100%; max-height:420px; border-radius:10px; background:#020617; border:1px solid var(--border-subtle);"></video>
+        </div>
+        <div id="ev-demo-poster-wrap">
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Poster WebP</div>
+          <img id="ev-demo-poster" alt="Rendered style demo poster" style="width:100%; border-radius:10px; background:#020617; border:1px solid var(--border-subtle); display:block;">
+        </div>
+      </div>
+      <pre id="ev-demo-logs" class="ev-spec-pre" style="margin-top:10px; max-height:180px;"></pre>
+    </div>
+
+    <!-- Completed Explainer Video Projects Console -->
+    <div id="ev-ready-card" class="card ev-ready-card" style="display:none;">
+      <div class="card-title ev-output-head">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#d1fae5;">🎬 Completed Explainer Projects &amp; YouTube Publishing</div>
+          <div style="font-size:12px; color:#94a3b8; margin-top:2px;">Review quality scores, customize thumbnails, and upload directly to YouTube</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select id="ev-project-select" style="min-width:240px; max-width:380px; font-size:13px;"></select>
+          <button type="button" id="btn-ev-refresh-projects" class="btn-sec" style="padding:7px 12px; font-size:12.5px;">🔄 Refresh</button>
+        </div>
+      </div>
+      <div id="ev-yt-ready-banner" class="ev-yt-ready-banner" style="display:none;"></div>
+      <div class="ev-two-col" style="margin-top:12px;">
+        <div>
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Final Video Preview</div>
+          <video id="ev-preview-video" controls preload="metadata" style="width:100%; max-height:360px; border-radius:10px; background:#020617; border:1px solid var(--border-subtle);"></video>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">YouTube Thumbnail (1280×720)</div>
+          <img id="ev-thumb-preview" alt="YouTube thumbnail preview" style="width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:10px; background:#020617; border:1px solid var(--border-subtle); display:block;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button type="button" id="btn-ev-quality-review" class="btn-sec" style="font-size:13px;">⭐ Quality Review</button>
+            <button type="button" id="btn-ev-thumb-studio" class="btn-sec" style="font-size:13px;">🎨 Thumbnail Studio</button>
+            <button type="button" id="btn-ev-yt-upload" class="btn-primary" style="font-size:13px; background:linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border:none;">📺 Upload to YouTube</button>
+          </div>
+        </div>
+      </div>
+      <div id="ev-quality-review-results" style="display:none; margin-top:14px; padding:12px 14px; border-radius:10px; background:rgba(15,23,42,0.62); border:1px solid rgba(139,92,246,0.35);"></div>
+    </div>
+  </div>
+
   <!-- TAB: DOCUMENTARY CREATOR -->
   <div id="tab-creator" class="tab-content active">
     <div class="card">
@@ -1000,6 +1544,7 @@
         <div id="creator-end-message-body" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(236, 72, 153, 0.3);">
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
             <span style="font-size: 11.5px; color: #cbd5e1; font-weight: 600;">快速主題 (Presets):</span>
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'editorial_teal')" style="font-size: 11px; padding: 4px 10px; background: #4B9D91; color: #FFFFFF; border-color: #F3D34A; font-weight: 700;">✨ 專屬底圖 (Editorial Teal)</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'classic_white')" style="font-size: 11px; padding: 4px 10px; background: #ffffff; color: #111111; border-color: #cbd5e1;">Classic White</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'cinema_dark')" style="font-size: 11px; padding: 4px 10px; background: #0B0F19; color: #F8FAFC; border-color: #334155;">Cinema Dark</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('creator-end-message', 'warm_cream')" style="font-size: 11px; padding: 4px 10px; background: #FAF7F2; color: #1C1917; border-color: #d6d3d1;">Warm Cream</button>
@@ -3399,6 +3944,7 @@
           <span>預設為新專案啟用片尾感謝與訂閱場景 (Enable by Default)</span>
         </label>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'editorial_teal')" style="font-size: 11px; padding: 3px 9px; background: #4B9D91; color: #FFFFFF; border-color: #F3D34A; font-weight: 700;">✨ 專屬底圖</button>
           <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'classic_white')" style="font-size: 11px; padding: 3px 9px; background: #ffffff; color: #111111; border-color: #cbd5e1;">Classic White</button>
           <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'cinema_dark')" style="font-size: 11px; padding: 3px 9px; background: #0B0F19; color: #F8FAFC; border-color: #334155;">Cinema Dark</button>
           <button type="button" class="btn-sec" onclick="applyEndMessageTheme('set-em', 'warm_cream')" style="font-size: 11px; padding: 3px 9px; background: #FAF7F2; color: #1C1917; border-color: #d6d3d1;">Warm Cream</button>
@@ -4566,6 +5112,7 @@
                   <span id="yt-modal-channel-title" style="font-size:14px; font-weight:700; color:#fff;">tsao36</span>
                   <span id="yt-modal-channel-handle" style="font-size:12px; color:#60a5fa; font-weight:600;">@tsao36</span>
                   <span style="background:#064e3b; color:#34d399; font-size: 12px; font-weight:700; padding:2px 6px; border-radius:4px;">Verified</span>
+                  <span id="yt-modal-short-badge" style="display:none; background:rgba(245,158,11,0.20); border:1px solid rgba(245,158,11,0.55); color:#fde68a; font-size:12px; font-weight:800; padding:2px 8px; border-radius:4px;">⚡ YouTube Shorts 自動偵測</span>
                 </div>
                 <div id="yt-modal-video-meta-summary" style="font-size: 12px; color:var(--text-muted); margin-top:2px;">
                   Source Video: wifi_eapol.mp4 (27.6 MB)
@@ -4575,6 +5122,11 @@
             <div>
               <a href="https://www.youtube.com/@tsao36" target="_blank" style="font-size: 12px; color:#93c5fd; text-decoration:none;">Visit Channel ↗</a>
             </div>
+          </div>
+
+          <!-- Auto-detected Shorts Notice -->
+          <div id="yt-modal-short-auto-note" style="display:none; margin-bottom:14px; padding:9px 14px; border-radius:8px; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.38); color:#bae6fd; font-size:12px; line-height:1.45;">
+            ⚡ <b>已自動偵測為 YouTube Shorts (9:16 直式短影片)</b>：已自動略過 Shorts 不適用的長片選項（1280×720 專屬縮圖、片尾感謝與訂閱場景、影片章節時間軸、片尾畫面按鈕）。
           </div>
 
           <!-- Video Title -->
@@ -4588,6 +5140,29 @@
             </div>
             <input type="text" id="yt-modal-title" maxlength="100" style="width:100%; box-sizing:border-box; font-size:13px; font-weight:600;" data-ui-input="static_227">
           </div>
+
+          <!-- Short-to-Long Video Link Selector (shown only for YouTube Shorts) -->
+          <div id="yt-modal-short-link-box" style="display:none; margin-bottom:14px; padding:11px 14px; border-radius:8px; background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.42);">
+            <div class="form-group" style="margin-bottom:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <label for="yt-modal-linked-long-project" style="font-weight:700; font-size:12.5px; color:#fde68a; margin:0;">
+                  🪝 連結目標 5 分鐘長片專案（Linked Long Video — 與 Shorts Studio 相同選項）
+                </label>
+                <button type="button" id="btn-yt-modal-auto-match-long" onclick="autoSelectYouTubeModalLinkedLong(true)" class="btn-sec" style="font-size:11px; padding:3px 9px; border-color:rgba(245,158,11,0.55); color:#fde68a; font-weight:700; cursor:pointer;">
+                  ✨ 依標題自動配對
+                </button>
+              </div>
+              <select id="yt-modal-linked-long-project" onchange="onYouTubeModalLinkedLongChange()" style="width:100%; box-sizing:border-box; font-size:12.5px;">
+                <option value="">-- 尚未指定 / 獨立短片（不連結長片）--</option>
+              </select>
+            </div>
+            <div id="yt-modal-short-link-status" style="font-size:11.5px; color:#fde68a; margin-top:6px; line-height:1.45;">
+              選擇目標長片後會自動切換為 <b>lure_for_long</b>（上傳預設 <b>Unlisted</b>，完成後直達 Studio 綁定「相關影片」）。
+            </div>
+          </div>
+
+          <!-- Lure Short Notice Banner -->
+          <div id="yt-modal-lure-banner" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.5); color:#fde68a; font-size:12.5px; line-height:1.45;"></div>
 
           <!-- Privacy & Category Row -->
           <div class="form-grid" style="margin-bottom:14px;">
@@ -4631,11 +5206,11 @@
           <!-- Description with Chapters -->
           <div class="form-group" style="margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <label style="font-weight:600; font-size:12px;">Description & Video Chapters (Auto-Generated)</label>
+              <label id="yt-modal-description-label" style="font-weight:600; font-size:12px;">Description & Video Chapters (Auto-Generated)</label>
               <button class="btn-sec" data-ui-click="static_228" style="font-size: 12px; padding:3px 8px;">🔄 Refresh from Scenes</button>
             </div>
             <textarea id="yt-modal-description" rows="9" style="width:100%; box-sizing:border-box; font-size:12px; font-family:monospace; line-height:1.4;"></textarea>
-            <div style="font-size: 12px; color:#94a3b8; margin-top:3px;">
+            <div id="yt-modal-chapters-hint" style="font-size: 12px; color:#94a3b8; margin-top:3px;">
               💡 Timestamps starting at <code>00:00</code> are automatically converted into YouTube player chapters.
             </div>
           </div>
@@ -4656,7 +5231,7 @@
           </div>
 
           <!-- Thumbnail Option (Styled Traditional Mandarin 縮圖) -->
-          <div style="background:#080d16; border:1px solid rgba(0, 230, 38, 0.35); border-radius:8px; padding:12px 14px; margin-bottom:16px;">
+          <div id="yt-modal-thumb-box" style="background:#080d16; border:1px solid rgba(0, 230, 38, 0.35); border-radius:8px; padding:12px 14px; margin-bottom:16px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
               <div style="display:flex; align-items:center; gap:10px;">
                 <input type="checkbox" id="yt-modal-upload-thumb" checked style="width:18px; height:18px; cursor:pointer;">
@@ -4678,6 +5253,26 @@
             <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
               <img id="yt-modal-thumb-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90' viewBox='0 0 160 90'%3E%3Crect width='160' height='90' fill='%231e293b'/%3E%3C/svg%3E" data-ui-click="static_230" title="Click to customize YouTube thumbnail (縮圖)" style="width:240px; height:135px; object-fit:cover; border-radius:6px; border:1px solid #00e626; cursor:pointer; display:none; box-shadow:0 4px 14px rgba(0,0,0,0.5);">
               <div id="yt-modal-thumb-copy-summary" style="flex:1; min-width:180px; font-size:12px; color:#cbd5e1; line-height:1.6;"></div>
+            </div>
+          </div>
+
+          <!-- End Message Scene Option (專屬底圖 + 自動填入推薦影片與訂閱頭像) -->
+          <div id="yt-modal-end-message-box" style="background:#080d16; border:1px solid rgba(236, 72, 153, 0.45); border-radius:8px; padding:12px 14px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:220px;">
+                <input type="checkbox" id="yt-modal-apply-end-message" checked style="width:18px; height:18px; accent-color:#ec4899; cursor:pointer;">
+                <div>
+                  <label for="yt-modal-apply-end-message" style="font-size:13px; font-weight:700; cursor:pointer; color:#fbcfe8; display:block;">
+                    🎬 上傳前確認套用片尾感謝與訂閱場景（專屬底圖 · 永不留空）
+                  </label>
+                  <div id="yt-modal-end-message-summary" style="font-size:11px; color:#94a3b8; margin-top:2px; line-height:1.45;">
+                    自動填入推薦影片縮圖標題與頻道訂閱頭像，未附加時將於上傳前自動合成並接上。
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn-sec" onclick="openEndMessageModal()" style="font-size:12px; padding:6px 12px; border-color:#ec4899; color:#fbcfe8; font-weight:700; cursor:pointer;">
+                🎨 編輯片尾場景
+              </button>
             </div>
           </div>
         </div>
@@ -4724,6 +5319,19 @@
             <a id="yt-modal-studio-btn" href="#" target="_blank" class="button btn-sec" style="text-decoration:none; display:flex; align-items:center; gap:6px;">
               📊 Manage in YouTube Studio
             </a>
+            <a id="yt-modal-endscreen-btn" href="#" target="_blank" class="button btn-sec" style="text-decoration:none; display:flex; align-items:center; gap:6px; border-color:#ec4899; color:#fbcfe8;">
+              🎬 設定可點擊片尾畫面 (End Screen)
+            </a>
+          </div>
+
+          <div id="yt-modal-related-handoff" style="display:none; margin:18px auto 0 auto; max-width:560px; padding:14px 16px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.5); text-align:left;">
+            <div style="font-size:13.5px; font-weight:800; color:#fde68a; margin-bottom:6px;">🪝 最後一步：綁定「相關影片（Related video）」</div>
+            <div id="yt-modal-related-target-desc" style="font-size:12px; color:#fef3c7; line-height:1.5; margin-bottom:10px;">
+              請在 YouTube Studio 右側「相關影片」欄位貼上目標長片標題、選取並儲存後，再將影片改為公開。
+            </div>
+            <button type="button" id="btn-yt-modal-attach-related" class="btn-primary" style="width:100%; justify-content:center; padding:10px 16px; font-size:13px; font-weight:800; background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border:none; color:#0f172a;">
+              🔗 複製長片標題並開啟 YouTube Studio 綁定相關影片
+            </button>
           </div>
         </div>
 
@@ -5801,10 +6409,27 @@
             </div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'editorial_teal')" style="font-size:11px; padding:3px 9px; background:#4B9D91; color:#FFFFFF; border-color:#F3D34A; font-weight:700;">✨ 專屬底圖</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'classic_white')" style="font-size:11px; padding:3px 9px; background:#ffffff; color:#111111; border-color:#cbd5e1;">Classic White</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'cinema_dark')" style="font-size:11px; padding:3px 9px; background:#0B0F19; color:#F8FAFC; border-color:#334155;">Cinema Dark</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'warm_cream')" style="font-size:11px; padding:3px 9px; background:#FAF7F2; color:#1C1917; border-color:#d6d3d1;">Warm Cream</button>
             <button type="button" class="btn-sec" onclick="applyEndMessageTheme('em', 'midnight_navy')" style="font-size:11px; padding:3px 9px; background:#0F172A; color:#E2E8F0; border-color:#38bdf8;">Midnight Navy</button>
+          </div>
+        </div>
+
+        <div class="em-pair-grid">
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-size:12px; font-weight:700; color:#cbd5e1;">推薦影片（左下角 End Screen 永不留空）</label>
+            <select id="em-recommended-project" onchange="refreshEndMessageServerPreview()" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+              <option value="">✨ 自動選擇最新推薦影片（永不留空）</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-size:12px; font-weight:700; color:#cbd5e1;">視覺樣式 (Style)</label>
+            <select id="em-style" onchange="updateEndMessagePreview('em'); refreshEndMessageServerPreview();" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+              <option value="template_backdrop" selected>✨ 專屬底圖拼貼風 (Editorial Backdrop)</option>
+              <option value="minimal">🎨 純色簡約風 (Minimal Solid Color)</option>
+            </select>
           </div>
         </div>
 
@@ -5870,12 +6495,14 @@
               <span style="font-size:12px; font-weight:700; color:#f9a8d4;">👁️ 16:9 即時畫面預覽 (點擊切換下一句)</span>
               <button type="button" class="btn-sec" onclick="cycleEndMessagePreviewPhrase('em')" style="font-size:11px; padding:2px 9px;">▶ 預覽逐句切換</button>
             </div>
-            <div id="em-preview" class="end-message-preview-stage" onclick="cycleEndMessagePreviewPhrase('em')" style="background-color:#FFFFFF; color:#111111;">
+            <div id="em-preview" class="end-message-preview-stage has-backdrop-img" onclick="cycleEndMessagePreviewPhrase('em')" style="background-color:#4B9D91; color:#FFFFFF;">
+              <img id="em-preview-img" class="end-message-preview-img" src="/api/end_message/backdrop" alt="片尾場景即時預覽">
               <span class="end-message-preview-hint" id="em-preview-badge">1 / 6</span>
               <div class="end-message-preview-text" id="em-preview-text" style="font-family:'jf-openhuninn-2.1', sans-serif; font-size:20px;">感謝您的收看</div>
               <div class="end-message-preview-yt-guide end-message-preview-yt-video">推薦影片區 (YT End Screen)</div>
               <div class="end-message-preview-yt-guide end-message-preview-yt-sub">訂閱按鈕</div>
             </div>
+            <div id="em-assets-summary" style="font-size:11.5px; color:#94a3b8; margin-top:7px; line-height:1.5;"></div>
           </div>
         </div>
       </div>
@@ -5897,9 +6524,10 @@
 
   <script src="/api.js?v=20261214_voices_v1"></script>
   <script src="/events.js?v=20261214_remove_scene_overlay_v1"></script>
-  <script src="/app.js?v=20261214_remove_scene_overlay_v1"></script>
+  <script src="/app.js?v=20261220_short_auto_match_v4"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
   <script src="/storage_manager.js?v=20261216_storage_v1"></script>
+  <script src="/explainer_video.js?v=20261220_explainer_v1"></script>
 
   <!-- Formula Manager Modal -->
   <div id="formula-manager-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">

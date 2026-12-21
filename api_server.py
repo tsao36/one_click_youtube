@@ -63,6 +63,7 @@ from api_routes.media import (
     serve_voice_file_from,
 )
 from api_routes.antigravity import router as antigravity_router
+from api_routes.explainer import router as explainer_router
 from api_routes.remotion import router as remotion_router
 from api_routes.remotion_console import router as remotion_console_router
 from api_routes.remotion_projects import router as remotion_projects_router
@@ -82,6 +83,8 @@ from core.youtube_uploader import (
     start_video_upload,
     get_upload_status,
     cancel_video_upload,
+    get_short_funnel_info,
+    parse_youtube_video_id,
 )
 from agents.trend_researcher import discover_trending_topic, load_topic_queue, save_topic_queue
 from agents.history_researcher import discover_dynasty_topic
@@ -109,6 +112,7 @@ app.include_router(remotion_projects_router)
 app.include_router(rendering_router)
 app.include_router(storage_router)
 app.include_router(video_summary_router)
+app.include_router(explainer_router)
 
 
 def get_project(project_id: str) -> Project:
@@ -246,6 +250,7 @@ class YouTubeUploadRequest(BaseModel):
     upload_thumbnail: bool = True
     thumbnail_path: Optional[str] = None
     allow_comments: bool = True
+    apply_end_message: Optional[bool] = None
 
 
 class YouTubeAuthCodeRequest(BaseModel):
@@ -5413,6 +5418,19 @@ class EndMessageConfigRequest(BaseModel):
     text_color: Optional[str] = None
     bg_color: Optional[str] = None
     font_size: Optional[int] = None
+    style: Optional[str] = None
+    accent_color: Optional[str] = None
+    backdrop_image: Optional[str] = None
+    recommended_project_id: Optional[str] = None
+    phrase_index: Optional[int] = 0
+
+
+@app.get("/api/end_message/backdrop")
+def get_end_message_default_backdrop():
+    from core.end_message import DEFAULT_BACKDROP_PATH
+    if not DEFAULT_BACKDROP_PATH.is_file():
+        raise HTTPException(status_code=404, detail="Default end message backdrop not found")
+    return FileResponse(str(DEFAULT_BACKDROP_PATH), media_type="image/jpeg")
 
 
 @app.get("/api/projects/{project_id}/end_message")
@@ -5421,15 +5439,23 @@ def get_project_end_message_endpoint(project_id: str):
         raise HTTPException(status_code=404, detail="Project not found")
     p = get_project(project_id)
     from core.end_message import (
+        DEFAULT_BACKDROP_PATH,
         END_MESSAGE_FONT_PRESETS,
         get_end_message_config,
+        list_recommended_video_candidates,
         load_end_message_audio_meta,
+        resolve_end_message_assets,
         resolve_project_tts_profile,
+        should_use_mp4_append_mode,
     )
     cfg = get_end_message_config(p)
     voice_name, _, provider = resolve_project_tts_profile(p)
     wav_path = p.path("audio", "end_message.wav")
     audio_meta = load_end_message_audio_meta(p)
+    assets = resolve_end_message_assets(p, cfg)
+    rec = assets["recommended_video"]
+    ch = assets["channel"]
+    candidates = list_recommended_video_candidates(exclude_project_id=p.id)
     return {
         "project_id": p.id,
         "end_message": cfg,
@@ -5438,7 +5464,105 @@ def get_project_end_message_endpoint(project_id: str):
         "audio_ready": bool(wav_path.is_file() and wav_path.stat().st_size > 1000),
         "audio_duration": float(audio_meta.get("duration") or 0.0),
         "fonts": END_MESSAGE_FONT_PRESETS,
+        "backdrop_ready": bool(assets["backdrop_path"] and Path(assets["backdrop_path"]).is_file()) or DEFAULT_BACKDROP_PATH.is_file(),
+        "use_mp4_append_mode": should_use_mp4_append_mode(p),
+        "applied_info": p.data.outputs.get("end_message_applied"),
+        "assets": {
+            "backdrop_ready": bool(assets["backdrop_path"]),
+            "recommended_video": {
+                "project_id": rec.get("project_id", ""),
+                "title": rec.get("title", ""),
+                "youtube_url": rec.get("youtube_url", ""),
+                "has_thumbnail": bool(rec.get("thumbnail_path")),
+            },
+            "channel": {
+                "title": ch.get("title", ""),
+                "handle": ch.get("handle", ""),
+                "subscribe_url": ch.get("subscribe_url", ""),
+                "has_avatar": bool(ch.get("avatar_path")),
+            },
+        },
+        "candidates": [
+            {
+                "project_id": c["project_id"],
+                "title": c["title"],
+                "youtube_url": c["youtube_url"],
+                "has_youtube": bool(c.get("youtube_video_id")),
+            }
+            for c in candidates
+        ],
     }
+
+
+@app.post("/api/projects/{project_id}/end_message/preview")
+def preview_project_end_message_endpoint(project_id: str, req: EndMessageConfigRequest):
+    if not (PROJECTS_DIR / project_id).exists():
+        raise HTTPException(status_code=404, detail="Project not found")
+    p = get_project(project_id)
+    import io
+    from fastapi.responses import Response
+    from core.end_message import (
+        normalize_end_message_config,
+        resolve_end_message_assets,
+        split_end_message_phrases,
+    )
+    from rendering.ken_burns import render_end_message_frame
+
+    existing = dict(p.data.settings.get("end_message") or {})
+    existing["enabled"] = bool(req.enabled)
+    if req.text is not None:
+        existing["text"] = req.text
+    if req.font is not None and str(req.font).strip():
+        existing["font"] = str(req.font).strip()
+    if req.text_color is not None and str(req.text_color).strip():
+        existing["text_color"] = str(req.text_color).strip()
+    if req.bg_color is not None and str(req.bg_color).strip():
+        existing["bg_color"] = str(req.bg_color).strip()
+    if req.accent_color is not None and str(req.accent_color).strip():
+        existing["accent_color"] = str(req.accent_color).strip()
+    if req.style is not None and str(req.style).strip():
+        existing["style"] = str(req.style).strip()
+    if req.backdrop_image is not None:
+        existing["backdrop_image"] = str(req.backdrop_image).strip()
+    if req.recommended_project_id is not None:
+        existing["recommended_project_id"] = str(req.recommended_project_id).strip()
+    if req.font_size is not None:
+        existing["font_size"] = int(req.font_size)
+
+    lang = (p.data.settings.get("video") or {}).get("language")
+    cfg = normalize_end_message_config(existing, language=lang)
+    assets = resolve_end_message_assets(p, cfg)
+    phrases = split_end_message_phrases(cfg["text"])
+    p_idx = int(req.phrase_index or 0)
+    if phrases:
+        p_idx = max(0, min(len(phrases), p_idx))
+
+    # Match project orientation (9:16 portrait vs 16:9 landscape)
+    aspect = str((p.data.settings.get("aspect_ratio") or (p.data.settings.get("video") or {}).get("aspect_ratio") or "16:9")).strip()
+    if aspect == "9:16":
+        pw, ph = 540, 960
+    else:
+        pw, ph = 960, 540
+
+    img = render_end_message_frame(
+        text=cfg["text"],
+        width=pw,
+        height=ph,
+        phrase_index=p_idx,
+        phrases=phrases,
+        font_name=cfg["font"],
+        text_color=cfg["text_color"],
+        bg_color=cfg["bg_color"],
+        accent_color=cfg["accent_color"],
+        font_size=int(cfg["font_size"]),
+        style=cfg["style"],
+        backdrop_image=assets["backdrop_path"],
+        recommended_video=assets["recommended_video"],
+        channel_info=assets["channel"],
+    )
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(content=buf.getvalue(), media_type="image/png")
 
 
 @app.post("/api/projects/{project_id}/save_end_message_config")
@@ -5458,6 +5582,14 @@ def save_end_message_config_endpoint(project_id: str, req: EndMessageConfigReque
         existing["text_color"] = str(req.text_color).strip()
     if req.bg_color is not None and str(req.bg_color).strip():
         existing["bg_color"] = str(req.bg_color).strip()
+    if req.accent_color is not None and str(req.accent_color).strip():
+        existing["accent_color"] = str(req.accent_color).strip()
+    if req.style is not None and str(req.style).strip():
+        existing["style"] = str(req.style).strip()
+    if req.backdrop_image is not None:
+        existing["backdrop_image"] = str(req.backdrop_image).strip()
+    if req.recommended_project_id is not None:
+        existing["recommended_project_id"] = str(req.recommended_project_id).strip()
     if req.font_size is not None:
         existing["font_size"] = int(req.font_size)
 
@@ -5498,6 +5630,10 @@ def rerender_end_message_and_video_endpoint(
             **({"font": req.font} if req.font is not None else {}),
             **({"text_color": req.text_color} if req.text_color is not None else {}),
             **({"bg_color": req.bg_color} if req.bg_color is not None else {}),
+            **({"accent_color": req.accent_color} if req.accent_color is not None else {}),
+            **({"style": req.style} if req.style is not None else {}),
+            **({"backdrop_image": req.backdrop_image} if req.backdrop_image is not None else {}),
+            **({"recommended_project_id": req.recommended_project_id} if req.recommended_project_id is not None else {}),
             **({"font_size": req.font_size} if req.font_size is not None else {}),
         },
         language=(p.data.settings.get("video") or {}).get("language"),
@@ -5511,6 +5647,10 @@ def rerender_end_message_and_video_endpoint(
             text_color=req.text_color,
             bg_color=req.bg_color,
             font_size=req.font_size,
+            style=req.style,
+            accent_color=req.accent_color,
+            backdrop_image=req.backdrop_image,
+            recommended_project_id=req.recommended_project_id,
         )
 
     if not queue_pipeline_job(p, background_tasks, do_work):
@@ -6751,6 +6891,7 @@ def youtube_upload(project_id: str, req: YouTubeUploadRequest):
         upload_thumbnail=req.upload_thumbnail,
         thumbnail_path=req.thumbnail_path,
         allow_comments=req.allow_comments,
+        apply_end_message=req.apply_end_message,
     )
 
 
@@ -6763,6 +6904,62 @@ def youtube_upload_status(project_id: str):
 def youtube_upload_cancel(project_id: str):
     get_project(project_id)
     return cancel_video_upload(project_id)
+
+
+class ShortFunnelConfigRequest(BaseModel):
+    short_purpose: str = "standalone"
+    linked_long_project_id: Optional[str] = ""
+    linked_long_video_id: Optional[str] = ""
+    linked_long_video_title: Optional[str] = ""
+    linked_long_video_url: Optional[str] = ""
+
+
+@app.post("/api/projects/{project_id}/short_funnel")
+def update_short_funnel(project_id: str, req: ShortFunnelConfigRequest):
+    """Configure whether a Short is standalone or lures viewers to a 5-min YouTube video."""
+    p = get_project(project_id)
+    raw_purpose = str(req.short_purpose or "").strip().lower()
+    purpose = "lure_for_long" if raw_purpose == "lure_for_long" else "standalone"
+
+    with p.lock:
+        if p.data.settings is None:
+            p.data.settings = {}
+        p.data.settings["short_purpose"] = purpose
+        if purpose == "standalone":
+            p.data.settings["linked_long_project_id"] = ""
+            p.data.settings["linked_long_video_id"] = ""
+            p.data.settings["linked_long_video_title"] = ""
+            p.data.settings["linked_long_video_url"] = ""
+        else:
+            linked_pid = str(req.linked_long_project_id or "").strip()
+            linked_url = str(req.linked_long_video_url or "").strip()
+            linked_vid = parse_youtube_video_id(str(req.linked_long_video_id or "") or linked_url)
+            linked_title = str(req.linked_long_video_title or "").strip()
+
+            if linked_pid:
+                try:
+                    target = get_project(linked_pid)
+                    t_out = target.data.outputs or {}
+                    if not linked_vid:
+                        linked_vid = parse_youtube_video_id(
+                            str(t_out.get("youtube_video_id") or t_out.get("youtube_url") or "")
+                        )
+                    if not linked_url:
+                        linked_url = str(t_out.get("youtube_url") or "").strip()
+                    if not linked_title:
+                        linked_title = str(target.data.title or target.data.topic or target.id).strip()
+                except Exception:
+                    pass
+            if linked_vid and not linked_url:
+                linked_url = f"https://www.youtube.com/watch?v={linked_vid}"
+
+            p.data.settings["linked_long_project_id"] = linked_pid
+            p.data.settings["linked_long_video_id"] = linked_vid
+            p.data.settings["linked_long_video_title"] = linked_title
+            p.data.settings["linked_long_video_url"] = linked_url
+        p.save()
+
+    return {"ok": True, "project_id": p.id, **get_short_funnel_info(p)}
 
 
 # ---------------- YouTube Thumbnail (縮圖) Studio ----------------

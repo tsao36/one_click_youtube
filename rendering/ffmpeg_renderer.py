@@ -260,8 +260,10 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
         bg_stamp = bg.stat().st_mtime_ns if bg and bg.exists() else 0
         return hashlib.md5(f"phase_turn_layout_v8|{txt}|{bg}|{bg_stamp}|{slot.clip_length:.3f}|{w}x{h}@{fps}|{motion_key}".encode()).hexdigest()[:10]
     if sc.visual_type == "end_message":
-        from core.end_message import get_end_message_config
+        from core.end_message import end_message_config_fingerprint, get_end_message_config, resolve_end_message_assets
         em_cfg = (getattr(sc, "meta", None) or {}).get("end_message") or get_end_message_config(project)
+        em_assets = resolve_end_message_assets(project, em_cfg)
+        asset_fp = end_message_config_fingerprint(em_cfg, em_assets)
         lead_s = max(0.0, float(slot.audio_start - slot.start))
         adur_s = float(sc.audio_duration or slot.audio_length or 0.0)
         em_payload = json.dumps(
@@ -270,7 +272,10 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
                 "font": em_cfg.get("font", ""),
                 "text_color": em_cfg.get("text_color", ""),
                 "bg_color": em_cfg.get("bg_color", ""),
+                "accent_color": em_cfg.get("accent_color", ""),
+                "style": em_cfg.get("style", "template_backdrop"),
                 "font_size": em_cfg.get("font_size", 54),
+                "asset_fp": asset_fp,
                 "clip_length": round(slot.clip_length, 3),
                 "lead": round(lead_s, 3),
                 "adur": round(adur_s, 3),
@@ -280,7 +285,7 @@ def _clip_key(sc: Scene, slot: Slot, w: int, h: int, fps: int, project: Project,
             sort_keys=True,
             ensure_ascii=False,
         )
-        return hashlib.md5(f"end_message_v1|{em_payload}".encode("utf-8")).hexdigest()[:10]
+        return hashlib.md5(f"end_message_v2|{em_payload}".encode("utf-8")).hexdigest()[:10]
     is_drama = bool(
         settings.get("project_mode") == "short_drama"
         or (hasattr(project, "data") and project.data and project.data.settings.get("project_mode") == "short_drama")
@@ -351,8 +356,9 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
             return out
 
         if sc.visual_type == "end_message":
-            from core.end_message import get_end_message_config
+            from core.end_message import get_end_message_config, resolve_end_message_assets
             em_cfg = (getattr(sc, "meta", None) or {}).get("end_message") or get_end_message_config(project)
+            em_assets = resolve_end_message_assets(project, em_cfg)
             ken_burns.render_end_message_card(
                 em_cfg.get("text") or sc.narration,
                 tmp_out,
@@ -361,11 +367,16 @@ def render_scene_clip(project: Project, sc: Scene, slot: Slot, w: int, h: int, f
                 h,
                 fps,
                 font_name=em_cfg.get("font", "jf-openhuninn-2.1"),
-                text_color=em_cfg.get("text_color", "#111111"),
-                bg_color=em_cfg.get("bg_color", "#FFFFFF"),
+                text_color=em_cfg.get("text_color", "#FFFFFF"),
+                bg_color=em_cfg.get("bg_color", "#4B9D91"),
+                accent_color=em_cfg.get("accent_color", "#F3D34A"),
                 font_size=int(em_cfg.get("font_size", 54)),
                 audio_lead_in=max(0.0, float(slot.audio_start - slot.start)),
                 audio_duration=float(sc.audio_duration or slot.audio_length or 0.0),
+                style=em_cfg.get("style", "template_backdrop"),
+                backdrop_image=em_assets["backdrop_path"],
+                recommended_video=em_assets["recommended_video"],
+                channel_info=em_assets["channel"],
                 encoder_args=INTERMEDIATE,
             )
             tmp_out.replace(out)

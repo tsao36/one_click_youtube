@@ -1883,15 +1883,28 @@ class BasePipeline:
         text_color: Optional[str] = None,
         bg_color: Optional[str] = None,
         font_size: Optional[int] = None,
+        style: Optional[str] = None,
+        accent_color: Optional[str] = None,
+        backdrop_image: Optional[str] = None,
+        recommended_project_id: Optional[str] = None,
     ) -> None:
-        """Update end message scene config, synthesize end-message TTS if enabled, and re-render the final video."""
-        from core.end_message import ensure_end_message_audio, normalize_end_message_config
+        """Update end message scene config, synthesize end-message TTS if enabled, and update the final video.
+
+        Automatically uses universal MP4 append mode for Remotion / Explainer / Shorts / projects
+        without local scene images, and falls back to full FFmpeg re-render for documentary projects.
+        """
+        from core.end_message import (
+            append_end_message_to_final_video,
+            ensure_end_message_audio,
+            normalize_end_message_config,
+            should_use_mp4_append_mode,
+        )
 
         with self._lock:
             self._cancel_flag = False
             self.p.data.state = "running"
             self.p.data.error = None
-            self.p.data.activity = "Applying end message scene settings & preparing video re-render..."
+            self.p.data.activity = "Applying end message scene settings & preparing video update..."
 
             existing = dict(self.p.data.settings.get("end_message") or {})
             existing["enabled"] = bool(enabled)
@@ -1903,6 +1916,14 @@ class BasePipeline:
                 existing["text_color"] = str(text_color).strip()
             if bg_color is not None and str(bg_color).strip():
                 existing["bg_color"] = str(bg_color).strip()
+            if accent_color is not None and str(accent_color).strip():
+                existing["accent_color"] = str(accent_color).strip()
+            if style is not None and str(style).strip():
+                existing["style"] = str(style).strip()
+            if backdrop_image is not None:
+                existing["backdrop_image"] = str(backdrop_image).strip()
+            if recommended_project_id is not None:
+                existing["recommended_project_id"] = str(recommended_project_id).strip()
             if font_size is not None:
                 existing["font_size"] = int(font_size)
 
@@ -1910,16 +1931,35 @@ class BasePipeline:
             normalized = normalize_end_message_config(existing, language=lang)
             self.p.data.settings["end_message"] = normalized
 
-            if getattr(self.p, "project_mode", "documentary") != "short_drama":
-                self.ensure_consistent_project_voice()
+            use_append_mode = should_use_mp4_append_mode(self.p)
+            if not use_append_mode:
+                if getattr(self.p, "project_mode", "documentary") != "short_drama":
+                    self.ensure_consistent_project_voice()
 
-            (self.p.path("subtitles", "subtitles.srt")).unlink(missing_ok=True)
-            (self.p.path("subtitles", "subtitles.ass")).unlink(missing_ok=True)
-            self.p.set_stage("subtitles", Status.PENDING)
-            self.p.set_stage("render", Status.PENDING)
+                (self.p.path("subtitles", "subtitles.srt")).unlink(missing_ok=True)
+                (self.p.path("subtitles", "subtitles.ass")).unlink(missing_ok=True)
+                self.p.set_stage("subtitles", Status.PENDING)
+                self.p.set_stage("render", Status.PENDING)
             self.p.save()
 
         try:
+            if use_append_mode:
+                append_end_message_to_final_video(
+                    self.p,
+                    force=True,
+                    progress_cb=lambda msg: self.p.activity(msg),
+                )
+                with self.p.lock:
+                    self.p.data.state = "completed"
+                    self.p.data.completed_at = now()
+                    self.p.data.activity = (
+                        "End message scene appended & final video updated!"
+                        if normalized["enabled"]
+                        else "End message scene removed & base video restored!"
+                    )
+                    self.p.save()
+                return
+
             if normalized["enabled"]:
                 self.p.activity("Synthesizing end message voice narration with project TTS...")
                 ensure_end_message_audio(self.p)

@@ -369,3 +369,98 @@ def test_mobile_first_directive_can_be_disabled_explicitly():
         {"mobile_first_design": False, "duration_minutes": 5},
     )
     assert "Mobile-First Large-Font Design" not in prompt_off
+
+
+def test_shorts_studio_antigravity_fallback_prompt(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    script_text = "你知道台灣其實有一座世界級的海底資料中心嗎？這三分鐘其實用 45 秒就能講完。"
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "shorts_studio_antigravity",
+            "title": "台灣海底資料中心 Shorts",
+            "spec": {
+                "topic": "台灣海底資料中心 Shorts",
+                "script": script_text,
+                "user_research": script_text,
+                "voice_profile": "voai_于廷",
+                "aspect_ratio": "9:16",
+                "resolution": "1080x1920",
+                "max_duration_seconds": 60,
+                "project_mode": "shorts_via_antigravity",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "fallback_prompt"
+    assert data["connected"] is False
+
+    spec_path = Path(data["spec_path"])
+    assert spec_path.exists()
+    saved = json.loads(spec_path.read_text(encoding="utf-8"))
+    assert saved["mode"] == "shorts_studio_antigravity"
+    assert saved["spec"]["script"] == script_text
+    assert saved["spec"]["voice_profile"] == "voai_于廷"
+    assert saved["spec"]["aspect_ratio"] == "9:16"
+
+    prompt = data["prompt"]
+    assert str(spec_path.name) in prompt
+    assert "voai_于廷" in prompt
+    assert "嚴禁改寫、刪減或更動任何旁白句子" in prompt
+    assert "9:16" in prompt
+    assert "1080×1920" in prompt
+    assert "#Shorts" in prompt
+    assert "output/thumbnail.png" in prompt
+    assert "quality-review" in prompt
+    assert "completed" in prompt
+    assert "Mobile-First Large-Font Design" in prompt
+
+
+def test_shorts_studio_antigravity_connected(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.setenv("ANTIGRAVITY_LS_ADDRESS", "127.0.0.1:51235")
+    monkeypatch.setenv("ANTIGRAVITY_CSRF_TOKEN", "csrf-shorts-test")
+    monkeypatch.setenv("ANTIGRAVITY_PROJECT_ID", "proj-shorts")
+
+    captured = {}
+
+    def fake_urlopen(req, timeout=15):
+        captured["url"] = req.full_url
+        captured["body"] = json.loads(req.data.decode("utf-8"))
+        return _FakeHttpResponse({"conversationId": "conv-shorts-001"})
+
+    client = TestClient(app)
+    with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+        resp = client.post(
+            "/api/antigravity/create-video-conversation",
+            json={
+                "mode": "shorts_studio_antigravity",
+                "title": "AI 晶片 45 秒重點",
+                "spec": {
+                    "script": "今天 45 秒帶你看懂 AI 晶片為什麼這麼缺。",
+                    "voice_profile": "voai_明達",
+                    "aspect_ratio": "9:16",
+                    "resolution": "1080x1920",
+                    "max_duration_seconds": 60,
+                },
+                "model": "pro",
+                "tags": ["antigravity-studio", "shorts_studio_antigravity"],
+            },
+        )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "created"
+    assert data["connected"] is True
+    assert data["conversation_id"] == "conv-shorts-001"
+    assert data["prompt"]
+    assert captured["url"] == "http://127.0.0.1:51235/product.v1.ConversationService/CreateConversation"
+    sent_prompt = captured["body"]["prompt"][0]["text"]
+    assert sent_prompt == data["prompt"]
+    assert "voai_明達" in sent_prompt
+    assert "YouTube Shorts" in sent_prompt

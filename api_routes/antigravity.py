@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/antigravity", tags=["antigravity"])
 
 
 class CreateAntigravityVideoRequest(BaseModel):
-    mode: str = Field(..., description="documentary_creator | remotion_data_journalism | remotion_dual_host")
+    mode: str = Field(..., description="documentary_creator | documentary_creator_antigravity | shorts_studio_antigravity | remotion_data_journalism | remotion_dual_host | explainer_video")
     title: str = Field(..., min_length=1)
     spec: dict[str, Any] = Field(default_factory=dict)
     model: str = "pro"

@@ -1,0 +1,358 @@
+{
+  "projectId": "china_ai_chip_blackmarket_short1",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1694,
+  "totalDurationSec": 56.4667,
+  "masterAudioSrc": "china-ai-blackmarket-short1/audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s1_hook",
+      "section": "6倍天價黑市",
+      "audioFile": "s1_hook.wav",
+      "audioStartFrame": 8,
+      "audioEndFrame": 317,
+      "audioDurationSec": 10.28,
+      "startFrame": 0,
+      "endFrame": 321,
+      "durationInFrames": 321,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s2_blockade",
+      "section": "東南亞算力封鎖",
+      "audioFile": "s2_blockade.wav",
+      "audioStartFrame": 325,
+      "audioEndFrame": 575,
+      "audioDurationSec": 8.32,
+      "startFrame": 321,
+      "endFrame": 579,
+      "durationInFrames": 258,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s3_four_flaws",
+      "section": "國產晶片四大硬傷",
+      "audioFile": "s3_four_flaws.wav",
+      "audioStartFrame": 583,
+      "audioEndFrame": 897,
+      "audioDurationSec": 10.46,
+      "startFrame": 579,
+      "endFrame": 901,
+      "durationInFrames": 322,
+      "beatSplits": [
+        0.35,
+        0.72
+      ]
+    },
+    {
+      "scene": "s4_distillation",
+      "section": "模型蒸餾斷鏈",
+      "audioFile": "s4_distillation.wav",
+      "audioStartFrame": 905,
+      "audioEndFrame": 1169,
+      "audioDurationSec": 8.78,
+      "startFrame": 901,
+      "endFrame": 1173,
+      "durationInFrames": 272,
+      "beatSplits": [
+        0.48
+      ]
+    },
+    {
+      "scene": "s5_cannon_fodder",
+      "section": "拒當國產炮灰",
+      "audioFile": "s5_cannon_fodder.wav",
+      "audioStartFrame": 1177,
+      "audioEndFrame": 1430,
+      "audioDurationSec": 8.42,
+      "startFrame": 1173,
+      "endFrame": 1434,
+      "durationInFrames": 261,
+      "beatSplits": [
+        0.45
+      ]
+    },
+    {
+      "scene": "s6_cta_teaser",
+      "section": "完整深度解析",
+      "audioFile": "s6_cta_teaser.wav",
+      "audioStartFrame": 1438,
+      "audioEndFrame": 1672,
+      "audioDurationSec": 7.78,
+      "startFrame": 1434,
+      "endFrame": 1694,
+      "durationInFrames": 260,
+      "beatSplits": [
+        0.48
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "scene": "s1_hook",
+      "text": "海外原價50萬美元",
+      "rawText": "海外原價50萬美元",
+      "startFrame": 8,
+      "endFrame": 64,
+      "startSec": 0.267,
+      "endSec": 2.133
+    },
+    {
+      "index": 2,
+      "scene": "s1_hook",
+      "text": "的輝達B300伺服器",
+      "rawText": "的輝達B300伺服器",
+      "startFrame": 64,
+      "endFrame": 126,
+      "startSec": 2.133,
+      "endSec": 4.2
+    },
+    {
+      "index": 3,
+      "scene": "s1_hook",
+      "text": "在中國黑市竟飆到\n320萬美元！",
+      "rawText": "在中國黑市竟飆到320萬美元！",
+      "startFrame": 126,
+      "endFrame": 213,
+      "startSec": 4.2,
+      "endSec": 7.1
+    },
+    {
+      "index": 4,
+      "scene": "s1_hook",
+      "text": "連AI新創創辦人都自嘲",
+      "rawText": "連AI新創創辦人都自嘲",
+      "startFrame": 213,
+      "endFrame": 281,
+      "startSec": 7.1,
+      "endSec": 9.367
+    },
+    {
+      "index": 5,
+      "scene": "s1_hook",
+      "text": "利潤堪比販毒",
+      "rawText": "利潤堪比販毒",
+      "startFrame": 281,
+      "endFrame": 317,
+      "startSec": 9.367,
+      "endSec": 10.567
+    },
+    {
+      "index": 6,
+      "scene": "s2_blockade",
+      "text": "美國封鎖升級",
+      "rawText": "美國封鎖升級",
+      "startFrame": 325,
+      "endFrame": 366,
+      "startSec": 10.833,
+      "endSec": 12.2
+    },
+    {
+      "index": 7,
+      "scene": "s2_blockade",
+      "text": "徹底堵死從東南亞",
+      "rawText": "徹底堵死從東南亞",
+      "startFrame": 366,
+      "endFrame": 420,
+      "startSec": 12.2,
+      "endSec": 14.0
+    },
+    {
+      "index": 8,
+      "scene": "s2_blockade",
+      "text": "資料中心租借算力的漏洞",
+      "rawText": "資料中心租借算力的漏洞",
+      "startFrame": 420,
+      "endFrame": 494,
+      "startSec": 14.0,
+      "endSec": 16.467
+    },
+    {
+      "index": 9,
+      "scene": "s2_blockade",
+      "text": "全中國先進算力瞬間大縮水",
+      "rawText": "全中國先進算力瞬間大縮水",
+      "startFrame": 494,
+      "endFrame": 575,
+      "startSec": 16.467,
+      "endSec": 19.167
+    },
+    {
+      "index": 10,
+      "scene": "s3_four_flaws",
+      "text": "買不到為何不用國產晶片？",
+      "rawText": "買不到為何不用國產晶片？",
+      "startFrame": 583,
+      "endFrame": 658,
+      "startSec": 19.433,
+      "endSec": 21.933
+    },
+    {
+      "index": 11,
+      "scene": "s3_four_flaws",
+      "text": "實測創業者揭露\n四大硬傷常故障",
+      "rawText": "實測創業者揭露四大硬傷常故障",
+      "startFrame": 658,
+      "endFrame": 754,
+      "startSec": 21.933,
+      "endSec": 25.133
+    },
+    {
+      "index": 12,
+      "scene": "s3_four_flaws",
+      "text": "軟體像惡夢",
+      "rawText": "軟體像惡夢",
+      "startFrame": 754,
+      "endFrame": 788,
+      "startSec": 25.133,
+      "endSec": 26.267
+    },
+    {
+      "index": 13,
+      "scene": "s3_four_flaws",
+      "text": "產能不足",
+      "rawText": "產能不足",
+      "startFrame": 788,
+      "endFrame": 815,
+      "startSec": 26.267,
+      "endSec": 27.167
+    },
+    {
+      "index": 14,
+      "scene": "s3_four_flaws",
+      "text": "大規模叢集更是根本跑不動",
+      "rawText": "大規模叢集更是根本跑不動",
+      "startFrame": 815,
+      "endFrame": 897,
+      "startSec": 27.167,
+      "endSec": 29.9
+    },
+    {
+      "index": 15,
+      "scene": "s4_distillation",
+      "text": "雪上加霜的是",
+      "rawText": "雪上加霜的是",
+      "startFrame": 905,
+      "endFrame": 939,
+      "startSec": 30.167,
+      "endSec": 31.3
+    },
+    {
+      "index": 16,
+      "scene": "s4_distillation",
+      "text": "靠美國頂尖模型做",
+      "rawText": "靠美國頂尖模型做",
+      "startFrame": 939,
+      "endFrame": 984,
+      "startSec": 31.3,
+      "endSec": 32.8
+    },
+    {
+      "index": 17,
+      "scene": "s4_distillation",
+      "text": "「模型蒸餾」\n的捷徑也被封死",
+      "rawText": "「模型蒸餾」的捷徑也被封死",
+      "startFrame": 984,
+      "endFrame": 1046,
+      "startSec": 32.8,
+      "endSec": 34.867
+    },
+    {
+      "index": 18,
+      "scene": "s4_distillation",
+      "text": "OpenAI與",
+      "rawText": "OpenAI與",
+      "startFrame": 1046,
+      "endFrame": 1085,
+      "startSec": 34.867,
+      "endSec": 36.167
+    },
+    {
+      "index": 19,
+      "scene": "s4_distillation",
+      "text": "Anthropic\n全面收緊限制",
+      "rawText": "Anthropic全面收緊限制",
+      "startFrame": 1085,
+      "endFrame": 1169,
+      "startSec": 36.167,
+      "endSec": 38.967
+    },
+    {
+      "index": 20,
+      "scene": "s5_cannon_fodder",
+      "text": "算力基建創業者坦言",
+      "rawText": "算力基建創業者坦言",
+      "startFrame": 1177,
+      "endFrame": 1239,
+      "startSec": 39.233,
+      "endSec": 41.3
+    },
+    {
+      "index": 21,
+      "scene": "s5_cannon_fodder",
+      "text": "沒有政府補貼\n絕不碰國產晶片",
+      "rawText": "沒有政府補貼絕不碰國產晶片",
+      "startFrame": 1239,
+      "endFrame": 1328,
+      "startSec": 41.3,
+      "endSec": 44.267
+    },
+    {
+      "index": 22,
+      "scene": "s5_cannon_fodder",
+      "text": "我們沒必要為了\n國產進步去當炮灰",
+      "rawText": "我們沒必要為了國產進步去當炮灰",
+      "startFrame": 1328,
+      "endFrame": 1430,
+      "startSec": 44.267,
+      "endSec": 47.667
+    },
+    {
+      "index": 23,
+      "scene": "s6_cta_teaser",
+      "text": "從DeepSeek",
+      "rawText": "從DeepSeek",
+      "startFrame": 1438,
+      "endFrame": 1496,
+      "startSec": 47.933,
+      "endSec": 49.867
+    },
+    {
+      "index": 24,
+      "scene": "s6_cta_teaser",
+      "text": "困境到中國AI夾縫求生",
+      "rawText": "困境到中國AI夾縫求生",
+      "startFrame": 1496,
+      "endFrame": 1568,
+      "startSec": 49.867,
+      "endSec": 52.267
+    },
+    {
+      "index": 25,
+      "scene": "s6_cta_teaser",
+      "text": "想看完整深度解析",
+      "rawText": "想看完整深度解析",
+      "startFrame": 1568,
+      "endFrame": 1620,
+      "startSec": 52.267,
+      "endSec": 54.0
+    },
+    {
+      "index": 26,
+      "scene": "s6_cta_teaser",
+      "text": "點擊下方連結觀看！",
+      "rawText": "點擊下方連結觀看！",
+      "startFrame": 1620,
+      "endFrame": 1672,
+      "startSec": 54.0,
+      "endSec": 55.733
+    }
+  ]
+}

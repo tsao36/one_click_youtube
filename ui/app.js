@@ -1255,6 +1255,12 @@
       if (name === 'agdoc' && typeof initAntigravityDocCreator === 'function') {
         initAntigravityDocCreator();
       }
+      if (name === 'agshorts' && typeof initAntigravityShortsStudio === 'function') {
+        initAntigravityShortsStudio();
+      }
+      if (name === 'explainer' && typeof window.initExplainerVideoStudio === 'function') {
+        window.initExplainerVideoStudio();
+      }
       if (name === 'voices') { handleVoiceProviderChange(); loadVoiceProfiles(); loadElevenLabsVoices(); }
       if (name === 'music') loadMusicTracks();
         if (name === 'avatars') loadAvatars();
@@ -5572,6 +5578,592 @@
       });
     }
     window.startAgDocCreation = startAgDocCreation;
+
+    let agshortsInitialized = false;
+    let agshortsCachedVoices = [];
+    let agshortsCompletedProjects = [];
+    let agshortsLongProjects = [];
+    let agshortsSelectedProjectId = null;
+
+    function isAgShortProjectItem(p) {
+      if (!p) return false;
+      return p.aspect_ratio === '9:16' || p.project_mode === 'shorts_via_antigravity' || p.settings?.aspect_ratio === '9:16';
+    }
+
+    function populateAgShortsLongSelect(selectId, selectedPid = '') {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const cur = selectedPid || sel.value || '';
+      const opts = ['<option value="">-- 尚未指定 / 手動輸入長片資訊 --</option>'].concat(
+        agshortsLongProjects.map(p => {
+          const ytTag = p.outputs?.youtube_video_id ? ' [YouTube ✓]' : '';
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title || p.topic || p.id)} (${escapeHtml(p.id)})${ytTag}</option>`;
+        })
+      );
+      sel.innerHTML = opts.join('');
+      if (cur && Array.from(sel.options).some(o => o.value === cur)) {
+        sel.value = cur;
+      }
+    }
+
+    function checkAgShortsPurposeScriptMismatch() {
+      const hint = document.getElementById('agshorts-purpose-hint');
+      if (!hint) return;
+      const purpose = document.getElementById('agshorts-purpose')?.value || 'standalone';
+      const script = document.getElementById('agshorts-script')?.value || '';
+      const hasLinkCue = /(點擊下方|下方連結|完整解析|完整影片|點下面連結)/.test(script);
+      if (purpose === 'standalone' && hasLinkCue) {
+        hint.style.display = 'block';
+        hint.textContent = '⚠️ 偵測到腳本含導流語句（「點擊下方連結／完整解析」），但目前定位為「獨立短片」。若要導流至 5 分鐘長片，建議切換為「5 分鐘長片導流（Lure Short）」。';
+      } else {
+        hint.style.display = 'none';
+        hint.textContent = '';
+      }
+    }
+    window.checkAgShortsPurposeScriptMismatch = checkAgShortsPurposeScriptMismatch;
+
+    function onAgShortsPurposeChange() {
+      const purpose = document.getElementById('agshorts-purpose')?.value || 'standalone';
+      const box = document.getElementById('agshorts-long-target-box');
+      if (box) box.style.display = (purpose === 'lure_for_long') ? 'block' : 'none';
+      checkAgShortsPurposeScriptMismatch();
+    }
+    window.onAgShortsPurposeChange = onAgShortsPurposeChange;
+
+    function onAgShortsReadyPurposeChange() {
+      const purpose = document.getElementById('agshorts-ready-purpose')?.value || 'standalone';
+      const wrap = document.getElementById('agshorts-ready-long-wrap');
+      if (wrap) wrap.style.display = (purpose === 'lure_for_long') ? 'flex' : 'none';
+    }
+    window.onAgShortsReadyPurposeChange = onAgShortsReadyPurposeChange;
+
+    function onAgShortsLongProjectSelect(prefix) {
+      const sel = document.getElementById(`${prefix}-long-project`);
+      const titleEl = document.getElementById(`${prefix}-long-title`);
+      const urlEl = document.getElementById(`${prefix}-long-url`);
+      if (!sel) return;
+      const target = agshortsLongProjects.find(p => p.id === sel.value);
+      if (!target) return;
+      if (titleEl) titleEl.value = target.title || target.topic || target.id;
+      if (urlEl) urlEl.value = target.outputs?.youtube_url || '';
+    }
+    window.onAgShortsLongProjectSelect = onAgShortsLongProjectSelect;
+
+    async function openYouTubeStudioRelatedHandoff(studioUrl, targetTitle) {
+      const cleanTitle = String(targetTitle || '').trim();
+      let copied = false;
+      if (cleanTitle && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(cleanTitle);
+          copied = true;
+        } catch (_) {}
+      }
+      if (!copied && cleanTitle) {
+        const ta = document.createElement('textarea');
+        ta.value = cleanTitle;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      if (typeof showToast === 'function') {
+        showToast(
+          copied
+            ? `📋 已複製目標長片標題「${cleanTitle}」，請在 YouTube Studio 貼上綁定「相關影片」！`
+            : '🔗 正在開啟 YouTube Studio 編輯頁，請在「相關影片」選擇目標長片。',
+          7000
+        );
+      }
+      if (studioUrl) window.open(studioUrl, '_blank', 'noopener');
+    }
+    window.openYouTubeStudioRelatedHandoff = openYouTubeStudioRelatedHandoff;
+
+    function onAgShortsOpenStudioLinkClick(ev) {
+      if (ev) ev.preventDefault();
+      const proj = agshortsCompletedProjects.find(p => p.id === agshortsSelectedProjectId);
+      const vid = proj?.outputs?.youtube_video_id;
+      if (!vid) return false;
+      const targetTitle = document.getElementById('agshorts-ready-long-title')?.value || proj?.linked_long_video_title || '';
+      openYouTubeStudioRelatedHandoff(`https://studio.youtube.com/video/${vid}/edit`, targetTitle);
+      return false;
+    }
+    window.onAgShortsOpenStudioLinkClick = onAgShortsOpenStudioLinkClick;
+
+    async function saveAgShortsReadyFunnel() {
+      const pid = agshortsSelectedProjectId;
+      if (!pid) return;
+      const purpose = document.getElementById('agshorts-ready-purpose')?.value || 'standalone';
+      const linkedPid = document.getElementById('agshorts-ready-long-project')?.value || '';
+      const linkedTitle = document.getElementById('agshorts-ready-long-title')?.value?.trim() || '';
+      const longProj = agshortsLongProjects.find(p => p.id === linkedPid);
+      const btn = document.getElementById('btn-agshorts-save-funnel');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiJson(`/api/projects/${encodeURIComponent(pid)}/short_funnel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            short_purpose: purpose,
+            linked_long_project_id: purpose === 'lure_for_long' ? linkedPid : '',
+            linked_long_video_id: purpose === 'lure_for_long' ? (longProj?.outputs?.youtube_video_id || '') : '',
+            linked_long_video_title: purpose === 'lure_for_long' ? linkedTitle : '',
+            linked_long_video_url: purpose === 'lure_for_long' ? (longProj?.outputs?.youtube_url || '') : '',
+          }),
+        });
+        const local = agshortsCompletedProjects.find(p => p.id === pid);
+        if (local) {
+          local.short_purpose = res.short_purpose;
+          local.linked_long_project_id = res.linked_long_project_id;
+          local.linked_long_video_id = res.linked_long_video_id;
+          local.linked_long_video_title = res.linked_long_video_title;
+          local.linked_long_video_url = res.linked_long_video_url;
+        }
+        const studioLink = document.getElementById('agshorts-yt-studio-link');
+        if (studioLink) {
+          const hasYt = Boolean(local?.outputs?.youtube_video_id);
+          studioLink.style.display = (hasYt && res.short_purpose === 'lure_for_long') ? 'inline-flex' : 'none';
+          if (hasYt) studioLink.href = `https://studio.youtube.com/video/${local.outputs.youtube_video_id}/edit`;
+        }
+        if (typeof showToast === 'function') {
+          showToast(
+            res.short_purpose === 'lure_for_long'
+              ? '✅ 已儲存為「長片導流 Short」（上傳將預設不公開，完成後引導綁定相關影片）'
+              : '✅ 已儲存為「獨立短片」（上傳將預設公開）',
+            5000
+          );
+        }
+      } catch (e) {
+        if (typeof showToast === 'function') showToast(`儲存綁定失敗：${e.message}`, 6000);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    window.saveAgShortsReadyFunnel = saveAgShortsReadyFunnel;
+
+    function setAgShortsStatus(msg, tone = 'info') {
+      const box = document.getElementById('agshorts-status-banner');
+      if (!box) return;
+      const styles = {
+        info: { bg: 'rgba(59,130,246,0.12)', border: 'rgba(59,130,246,0.45)', color: '#93c5fd' },
+        ok: { bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.45)', color: '#6ee7b7' },
+        warn: { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.45)', color: '#fcd34d' },
+        err: { bg: 'rgba(239,68,68,0.14)', border: 'rgba(239,68,68,0.5)', color: '#fca5a5' },
+      };
+      const st = styles[tone] || styles.info;
+      box.style.display = 'block';
+      box.style.background = st.bg;
+      box.style.borderColor = st.border;
+      box.style.color = st.color;
+      box.textContent = msg;
+    }
+
+    function updateAgShortsScriptStats() {
+      const scriptEl = document.getElementById('agshorts-script');
+      const badge = document.getElementById('agshorts-script-stats');
+      if (!scriptEl || !badge) return;
+      const text = scriptEl.value.trim();
+      if (!text) {
+        badge.textContent = '0 字 · 預估 ~0s';
+        badge.style.background = 'rgba(16,185,129,0.16)';
+        badge.style.color = '#6ee7b7';
+        badge.style.borderColor = 'rgba(16,185,129,0.4)';
+        return;
+      }
+      const cjkMatches = text.match(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || [];
+      const nonCjkText = text.replace(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, ' ');
+      const words = nonCjkText.split(/\s+/).filter(Boolean);
+      const totalCount = cjkMatches.length + words.length;
+      const estSeconds = Math.round(cjkMatches.length / 4.2 + words.length / 2.5);
+      badge.textContent = `${totalCount} 字 · 預估 ~${estSeconds}s${estSeconds > 60 ? ' (超過 60s)' : ''}`;
+      if (estSeconds > 60) {
+        badge.style.background = 'rgba(245,158,11,0.18)';
+        badge.style.color = '#fcd34d';
+        badge.style.borderColor = 'rgba(245,158,11,0.48)';
+      } else {
+        badge.style.background = 'rgba(16,185,129,0.16)';
+        badge.style.color = '#6ee7b7';
+        badge.style.borderColor = 'rgba(16,185,129,0.4)';
+      }
+    }
+
+    function deriveAgShortsTitle(scriptText, explicitTitle) {
+      const cleanExplicit = String(explicitTitle || '').trim();
+      if (cleanExplicit) return cleanExplicit;
+      const lines = String(scriptText || '').split(/\r?\n/);
+      for (const rawLine of lines) {
+        const cleaned = rawLine.replace(/^\s*(?:#+|>|\*+|-+|\d+[.)、])\s*/, '').trim();
+        if (cleaned) return cleaned.slice(0, 60);
+      }
+      return 'YouTube Shorts Project';
+    }
+
+    async function initAntigravityShortsStudio() {
+      if (!agshortsInitialized) {
+        agshortsInitialized = true;
+        document.getElementById('btn-agshorts-preview-voice')?.addEventListener('click', () => {
+          const vName = document.getElementById('agshorts-voice')?.value;
+          const audio = document.getElementById('agshorts-voice-audio');
+          if (!vName || !audio) return;
+          audio.src = `/api/voices/${encodeURIComponent(vName)}/test_sample?t=${Date.now()}`;
+          audio.style.display = 'block';
+          audio.play().catch(() => {});
+        });
+        document.getElementById('agshorts-script')?.addEventListener('input', () => {
+          updateAgShortsScriptStats();
+          checkAgShortsPurposeScriptMismatch();
+        });
+        document.getElementById('btn-agshorts-copy-prompt')?.addEventListener('click', async () => {
+          const outEl = document.getElementById('agshorts-prompt-output');
+          const text = outEl ? outEl.value : '';
+          if (!text) return;
+          let copied = false;
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+              await navigator.clipboard.writeText(text);
+              copied = true;
+            } catch (_) {}
+          }
+          if (!copied && outEl) {
+            outEl.focus();
+            outEl.select();
+            try { copied = document.execCommand('copy'); } catch (_) {}
+          }
+          if (copied) {
+            setAgShortsStatus('📋 已複製 Antigravity Shorts 製作指令到剪貼簿！', 'ok');
+            if (typeof showToast === 'function') showToast('📋 已複製 Antigravity Script！', 4000);
+          } else {
+            setAgShortsStatus('⚠️ 無法自動複製，請手動選取下方指令文字後複製。', 'warn');
+          }
+        });
+      }
+
+      updateAgShortsScriptStats();
+
+      try {
+        const [agStatus, voicesRes] = await Promise.all([
+          apiJson('/api/antigravity/status').catch(() => ({ connected: false })),
+          apiJson('/api/voices').catch(() => []),
+        ]);
+
+        const badge = document.getElementById('agshorts-connection-badge');
+        if (badge) {
+          if (agStatus.connected) {
+            badge.textContent = '🟢 Antigravity 已連線（建立即自動開啟新對話）';
+            badge.style.background = 'rgba(16,185,129,0.16)';
+            badge.style.color = '#6ee7b7';
+            badge.style.borderColor = 'rgba(16,185,129,0.45)';
+          } else {
+            badge.textContent = '🟡 外部模式（自動存檔並顯示/複製 Script）';
+            badge.style.background = 'rgba(245,158,11,0.16)';
+            badge.style.color = '#fcd34d';
+            badge.style.borderColor = 'rgba(245,158,11,0.45)';
+          }
+        }
+
+        agshortsCachedVoices = Array.isArray(voicesRes) ? voicesRes : (voicesRes?.voices || []);
+        const voiceSel = document.getElementById('agshorts-voice');
+        if (voiceSel && agshortsCachedVoices.length) {
+          const curVoice = voiceSel.value;
+          const escapeOpt = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          voiceSel.innerHTML = agshortsCachedVoices.map(v => {
+            const nm = v.name || v.voice || '';
+            const lbl = v.display_name || nm;
+            return `<option value="${escapeOpt(nm)}">${escapeOpt(lbl)}</option>`;
+          }).join('');
+          const preferredVoice = curVoice && Array.from(voiceSel.options).some(o => o.value === curVoice)
+            ? curVoice
+            : (agshortsCachedVoices.find(v => v.name === 'voai_于廷' || v.name === 'voai_明達')?.name || agshortsCachedVoices[0].name);
+          if (preferredVoice) voiceSel.value = preferredVoice;
+        }
+
+        await loadAgShortsCompletedProjects(false);
+      } catch (e) {
+        setAgShortsStatus(`載入 Shorts Studio 資料失敗：${e.message}`, 'err');
+      }
+    }
+    window.initAntigravityShortsStudio = initAntigravityShortsStudio;
+
+    async function startAgShortsCreation() {
+      const scriptEl = document.getElementById('agshorts-script');
+      const script = scriptEl ? scriptEl.value.trim() : '';
+      if (!script) {
+        if (scriptEl) scriptEl.focus();
+        setAgShortsStatus('⚠️ 請先輸入短影片腳本，再產生 Antigravity 製作指令。', 'warn');
+        return;
+      }
+
+      const title = deriveAgShortsTitle(script, document.getElementById('agshorts-title')?.value);
+      const voiceSel = document.getElementById('agshorts-voice');
+      const voiceProfile = voiceSel ? voiceSel.value : '';
+      const shortPurpose = document.getElementById('agshorts-purpose')?.value || 'standalone';
+      const linkedLongProjectId = shortPurpose === 'lure_for_long' ? (document.getElementById('agshorts-long-project')?.value || '') : '';
+      const linkedLongTitle = shortPurpose === 'lure_for_long' ? (document.getElementById('agshorts-long-title')?.value?.trim() || '') : '';
+      const linkedLongUrl = shortPurpose === 'lure_for_long' ? (document.getElementById('agshorts-long-url')?.value?.trim() || '') : '';
+      const linkedLongObj = agshortsLongProjects.find(p => p.id === linkedLongProjectId);
+
+      const btn = document.getElementById('btn-agshorts-create');
+      if (btn) {
+        btn.dataset.origHtml = btn.dataset.origHtml || btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '⏳ 正在產生 Antigravity Script...';
+      }
+
+      try {
+        const res = await apiJson('/api/antigravity/create-video-conversation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'shorts_studio_antigravity',
+            title,
+            spec: {
+              topic: title,
+              script,
+              user_research: script,
+              voice_profile: voiceProfile,
+              aspect_ratio: '9:16',
+              resolution: '1080x1920',
+              max_duration_seconds: 60,
+              duration_minutes: 1,
+              language: 'Traditional Chinese',
+              project_mode: 'shorts_via_antigravity',
+              short_purpose: shortPurpose,
+              linked_long_project_id: linkedLongProjectId,
+              linked_long_video_id: linkedLongObj?.outputs?.youtube_video_id || '',
+              linked_long_video_title: linkedLongTitle || (linkedLongObj ? (linkedLongObj.title || linkedLongObj.topic || '') : ''),
+              linked_long_video_url: linkedLongUrl || (linkedLongObj?.outputs?.youtube_url || ''),
+              mobile_first_design: true,
+            },
+            model: 'pro',
+            tags: ['antigravity-studio', 'shorts_studio_antigravity'],
+          }),
+        });
+
+        const outputCard = document.getElementById('agshorts-output-card');
+        const promptOut = document.getElementById('agshorts-prompt-output');
+        const specPathEl = document.getElementById('agshorts-spec-path');
+        if (promptOut) promptOut.value = res.prompt || '';
+        if (specPathEl) specPathEl.textContent = res.spec_path || '--';
+        if (outputCard) {
+          outputCard.style.display = 'block';
+          outputCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        let copied = false;
+        if (res.prompt && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(res.prompt);
+            copied = true;
+          } catch (_) {}
+        }
+
+        if (res.status === 'created') {
+          const msg = `🌌 已在 Antigravity 建立新對話${res.conversation_id ? ` (${res.conversation_id})` : ''}，並已於下方顯示完整製作指令${copied ? '（亦已複製到剪貼簿）' : ''}！\n設定檔：${res.spec_path}`;
+          setAgShortsStatus(msg, 'ok');
+          if (typeof showToast === 'function') showToast(msg, 8000);
+        } else {
+          const note = `${res.reason || '已儲存設定檔並產生 Antigravity 製作指令'}${copied ? '（Script 已自動複製到剪貼簿！）' : ''}\n設定檔：${res.spec_path}`;
+          setAgShortsStatus(note, 'warn');
+          if (typeof showToast === 'function') {
+            showToast(`📋 ${copied ? '已儲存設定檔並複製 Antigravity Script！' : '已產生 Antigravity Script，請於下方複製！'}`, 8000);
+          }
+        }
+      } catch (err) {
+        const msg = `產生 Antigravity Shorts Script 失敗：${err.message}`;
+        setAgShortsStatus(msg, 'err');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+        }
+      }
+    }
+    window.startAgShortsCreation = startAgShortsCreation;
+
+    async function loadAgShortsCompletedProjects(forceRefresh = false) {
+      const card = document.getElementById('agshorts-ready-card');
+      const select = document.getElementById('agshorts-project-select');
+      if (!card || !select) return;
+      try {
+        const list = await apiJson('/api/projects');
+        const allItems = Array.isArray(list) ? list : [];
+        agshortsLongProjects = allItems.filter(
+          p => p && !isAgShortProjectItem(p) && ((p.outputs && p.outputs.final) || (p.outputs && p.outputs.youtube_video_id))
+        );
+        populateAgShortsLongSelect('agshorts-long-project');
+        populateAgShortsLongSelect('agshorts-ready-long-project');
+        agshortsCompletedProjects = allItems.filter(
+          p => p && p.outputs && p.outputs.final
+        );
+        if (!agshortsCompletedProjects.length) {
+          card.style.display = 'none';
+          return;
+        }
+        card.style.display = 'block';
+        select.innerHTML = agshortsCompletedProjects
+          .map(p => {
+            const rating = p.outputs?.quality_review?.overall_score;
+            const scoreTag = typeof rating === 'number' ? ` [★ ${rating.toFixed(1)}/10]` : '';
+            const ytTag = p.outputs?.youtube_url ? ' [YouTube ✓]' : '';
+            const isShort = p.aspect_ratio === '9:16' || p.project_mode === 'shorts_via_antigravity' || p.settings?.aspect_ratio === '9:16';
+            const shortTag = isShort ? '[9:16 Shorts] ' : '';
+            return `<option value="${escapeHtml(p.id)}">${shortTag}${escapeHtml(p.title || p.topic || p.id)} (${escapeHtml(p.id)})${scoreTag}${ytTag}</option>`;
+          })
+          .join('');
+        const preferShorts = agshortsCompletedProjects.find(
+          p => p.project_mode === 'shorts_via_antigravity' || p.aspect_ratio === '9:16' || p.settings?.aspect_ratio === '9:16'
+        );
+        const preferId = (agshortsSelectedProjectId && agshortsCompletedProjects.some(p => p.id === agshortsSelectedProjectId))
+          ? agshortsSelectedProjectId
+          : (preferShorts?.id || agshortsCompletedProjects[0].id);
+        select.value = preferId;
+        if (forceRefresh || agshortsSelectedProjectId !== preferId) {
+          await selectAgShortsCompletedProject(preferId);
+        }
+      } catch (e) {
+        console.warn('loadAgShortsCompletedProjects error:', e);
+      }
+    }
+    window.loadAgShortsCompletedProjects = loadAgShortsCompletedProjects;
+
+    async function selectAgShortsCompletedProject(pid) {
+      if (!pid) return;
+      agshortsSelectedProjectId = pid;
+      currentProjectId = pid;
+      const proj = agshortsCompletedProjects.find(p => p.id === pid) || { id: pid, outputs: {} };
+      const videoEl = document.getElementById('agshorts-preview-video');
+      if (videoEl) {
+        videoEl.src = `/api/projects/${encodeURIComponent(pid)}/video`;
+      }
+      const thumbEl = document.getElementById('agshorts-thumb-preview');
+      if (thumbEl) {
+        const thumbRel = proj.outputs?.thumbnail || 'output/thumbnail.png';
+        thumbEl.src = `/media/${encodeURIComponent(pid)}/${thumbRel.replace(/^\/+/, '')}?t=${Date.now()}`;
+        apiJson(`/api/projects/${encodeURIComponent(pid)}/thumbnail`)
+          .then(td => {
+            if (td && td.thumbnail_url && agshortsSelectedProjectId === pid) {
+              thumbEl.src = td.thumbnail_url;
+            }
+          })
+          .catch(() => {});
+      }
+      const ytWatch = document.getElementById('agshorts-yt-watch-link');
+      const ytStudio = document.getElementById('agshorts-yt-studio-link');
+      const ytBtn = document.getElementById('btn-agshorts-yt-upload');
+      const funnelBar = document.getElementById('agshorts-funnel-bar');
+      const isShortProj = isAgShortProjectItem(proj);
+      const shortPurpose = proj.short_purpose === 'lure_for_long' ? 'lure_for_long' : 'standalone';
+      if (funnelBar) {
+        funnelBar.style.display = isShortProj ? 'block' : 'none';
+        if (isShortProj) {
+          const pSel = document.getElementById('agshorts-ready-purpose');
+          if (pSel) pSel.value = shortPurpose;
+          populateAgShortsLongSelect('agshorts-ready-long-project', proj.linked_long_project_id || '');
+          const tEl = document.getElementById('agshorts-ready-long-title');
+          if (tEl) tEl.value = proj.linked_long_video_title || '';
+          onAgShortsReadyPurposeChange();
+        }
+      }
+      if (proj.outputs?.youtube_url) {
+        if (ytWatch) {
+          ytWatch.href = proj.outputs.youtube_url;
+          ytWatch.style.display = 'inline-flex';
+        }
+        if (ytBtn) ytBtn.textContent = '📺 Re-upload to YouTube';
+        if (ytStudio) {
+          ytStudio.style.display = (isShortProj && shortPurpose === 'lure_for_long' && proj.outputs?.youtube_video_id) ? 'inline-flex' : 'none';
+          if (proj.outputs?.youtube_video_id) ytStudio.href = `https://studio.youtube.com/video/${proj.outputs.youtube_video_id}/edit`;
+        }
+      } else {
+        if (ytWatch) ytWatch.style.display = 'none';
+        if (ytStudio) ytStudio.style.display = 'none';
+        if (ytBtn) ytBtn.textContent = '📺 Upload to YouTube';
+      }
+
+      const banner = document.getElementById('agshorts-yt-ready-banner');
+      const resultsEl = document.getElementById('agshorts-quality-review-results');
+      if (resultsEl) resultsEl.style.display = 'none';
+      if (banner) {
+        banner.style.display = 'flex';
+        banner.innerHTML = '<span>⏳ 正在讀取或執行影片品質評分機制...</span>';
+      }
+      try {
+        const report = await apiJson(`/api/projects/${encodeURIComponent(pid)}/quality-review`);
+        displayAgShortsQualityReview(report, proj);
+      } catch (_err) {
+        await runAgShortsVideoQualityReview(true);
+      }
+    }
+    window.selectAgShortsCompletedProject = selectAgShortsCompletedProject;
+
+    async function runAgShortsVideoQualityReview(isAuto = false) {
+      const pid = agshortsSelectedProjectId;
+      if (!pid) return;
+      const btn = document.getElementById('btn-agshorts-quality-review');
+      const banner = document.getElementById('agshorts-yt-ready-banner');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = isAuto ? '⏳ 自動評分中...' : '⏳ 正在評分影片品質...';
+      }
+      if (banner && isAuto) {
+        banner.style.display = 'flex';
+        banner.innerHTML = '<span>⏳ 正在執行影片品質評分（ASR / 視覺 / 包裝檢查），完成後將顯示 YouTube 上傳就緒狀態...</span>';
+      }
+      try {
+        const report = await apiJson(`/api/projects/${encodeURIComponent(pid)}/quality-review`, { method: 'POST' });
+        const proj = agshortsCompletedProjects.find(p => p.id === pid) || { id: pid, outputs: {} };
+        displayAgShortsQualityReview(report, proj);
+      } catch (e) {
+        if (banner) {
+          banner.style.display = 'flex';
+          banner.innerHTML = `<span style="color:#fca5a5;">⚠️ 品質評分暫時無法執行：${escapeHtml(e.message)}</span>`;
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '⭐ 執行影片品質評分';
+        }
+      }
+    }
+    window.runAgShortsVideoQualityReview = runAgShortsVideoQualityReview;
+
+    function displayAgShortsQualityReview(report, proj = {}) {
+      const resultsEl = document.getElementById('agshorts-quality-review-results');
+      if (resultsEl) {
+        resultsEl.style.display = 'block';
+        resultsEl.innerHTML = buildVideoQualityReviewHtml(report);
+      }
+      const banner = document.getElementById('agshorts-yt-ready-banner');
+      if (banner) {
+        const scoreTxt = typeof report.overall_score === 'number' ? `${Number(report.overall_score).toFixed(1)}/10 (Grade ${report.grade || '-'})` : '';
+        const ytBadge = proj.outputs?.youtube_url
+          ? `<a href="${escapeHtml(proj.outputs.youtube_url)}" target="_blank" style="color:#93c5fd;text-decoration:underline;">已發佈至 YouTube</a>`
+          : `<button type="button" onclick="openAgShortsYouTubeUpload()" class="btn-primary" style="padding:6px 14px; font-size:12.5px; background:linear-gradient(135deg, #22c55e 0%, #16a34a 100%); border:none;">📺 立即上傳至 YouTube</button>`;
+        banner.style.display = 'flex';
+        banner.innerHTML = `
+          <div>
+            ✅ <b>Video is now ready for upload to YouTube</b>
+            ${scoreTxt ? `<span style="margin-left:10px;padding:2px 9px;border-radius:999px;background:rgba(15,23,42,0.65);border:1px solid rgba(34,197,94,0.5);color:#86efac;font-size:12px;">品質評分：${escapeHtml(scoreTxt)} · ${escapeHtml(report.verdict_label || report.verdict || '')}</span>` : ''}
+          </div>
+          <div>${ytBadge}</div>
+        `;
+      }
+    }
+
+    function openAgShortsThumbnailStudio() {
+      if (!agshortsSelectedProjectId) return;
+      currentProjectId = agshortsSelectedProjectId;
+      openThumbnailStudioModal(agshortsSelectedProjectId);
+    }
+    window.openAgShortsThumbnailStudio = openAgShortsThumbnailStudio;
+
+    function openAgShortsYouTubeUpload() {
+      if (!agshortsSelectedProjectId) return;
+      currentProjectId = agshortsSelectedProjectId;
+      openYouTubeUploadModal(agshortsSelectedProjectId);
+    }
+    window.openAgShortsYouTubeUpload = openAgShortsYouTubeUpload;
 
     function openAntigravityConfirmModalForRemotion({
       mode,
@@ -19638,6 +20230,21 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (titleInput) {
         titleInput.addEventListener('input', () => {
           ytModalTitleUserEdited = true;
+          if (_ytModalTitleMatchTimer) clearTimeout(_ytModalTitleMatchTimer);
+          _ytModalTitleMatchTimer = setTimeout(() => {
+            const box = document.getElementById('yt-modal-short-link-box');
+            const sel = document.getElementById('yt-modal-linked-long-project');
+            if (
+              currentYouTubeMetadata?.is_short &&
+              !ytModalShortLinkUserEdited &&
+              box &&
+              box.style.display !== 'none' &&
+              sel &&
+              !sel.value
+            ) {
+              autoSelectYouTubeModalLinkedLong(false);
+            }
+          }, 450);
         });
       }
       const descInput = document.getElementById('yt-modal-description');
@@ -19873,6 +20480,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       ytModalTitleUserEdited = false;
       ytModalDescUserEdited = false;
       ytModalTagsUserEdited = false;
+      ytModalShortLinkUserEdited = false;
 
       const modal = document.getElementById('youtube-upload-modal');
       if (modal) modal.style.display = 'flex';
@@ -19961,6 +20569,36 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         updateTagsCounter();
         document.getElementById('yt-modal-privacy').value = meta.privacy_status || 'public';
         document.getElementById('yt-modal-category').value = meta.category_id || '28';
+        const shortLinkBox = document.getElementById('yt-modal-short-link-box');
+        const shortLinkSel = document.getElementById('yt-modal-linked-long-project');
+        const shortLinkStatus = document.getElementById('yt-modal-short-link-status');
+        if (shortLinkBox) {
+          if (meta.is_short) {
+            shortLinkBox.style.display = 'block';
+            const wantedLongPid = meta.linked_long_project_id || '';
+            await ensureYouTubeModalLongProjectsLoaded(
+              wantedLongPid,
+              meta.linked_long_video_title || meta.suggested_long_video_title || ''
+            );
+            if (sessionId !== ytModalSessionId) return;
+            if (wantedLongPid) {
+              if (shortLinkSel) shortLinkSel.value = wantedLongPid;
+              if (shortLinkStatus) {
+                shortLinkStatus.textContent = `已連結目標長片：${meta.linked_long_video_title || wantedLongPid}（上傳後可直達 Studio 綁定「相關影片」）`;
+              }
+            } else {
+              if (shortLinkStatus) {
+                shortLinkStatus.textContent = '選擇目標長片後會自動切換為 lure_for_long（上傳預設 Unlisted，完成後直達 Studio 綁定「相關影片」）。';
+              }
+              const autoMatched = await autoSelectYouTubeModalLinkedLong(false);
+              if (sessionId !== ytModalSessionId) return;
+              if (!autoMatched && shortLinkSel) shortLinkSel.value = '';
+            }
+          } else {
+            shortLinkBox.style.display = 'none';
+          }
+        }
+        updateYouTubeModalLureBanner(meta);
         const modalAllowCommentsEl = document.getElementById('yt-modal-allow-comments');
         if (modalAllowCommentsEl) modalAllowCommentsEl.checked = meta.allow_comments !== false;
         if (status && status.studio_upload_defaults_url) {
@@ -19968,20 +20606,34 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           if (modalStudioLink) modalStudioLink.href = status.studio_upload_defaults_url;
         }
 
-        // Summary
-        document.getElementById('yt-modal-video-meta-summary').textContent =
-          `Source Video: ${pid}.mp4 (${meta.file_size_mb || 0} MB, ${meta.total_duration_seconds || 0}s, ${meta.chapters_count || 0} chapters)`;
+        // Apply Shorts auto-detection mode (hides & unchecks options not used by YouTube Shorts)
+        applyYouTubeModalShortMode(meta, pid);
 
-        // Thumbnail Preview (Styled 1280x720 Traditional Mandarin YouTube Thumbnail)
+        // End Message Scene option (專屬底圖 + 推薦影片與訂閱頭像永不留空 — long-form only)
+        const emSummary = document.getElementById('yt-modal-end-message-summary');
+        if (emSummary && !meta.is_short) {
+          const appliedTag = meta.end_message_applied
+            ? '<span style="color:#34d399; font-weight:700;">✅ 已附加至目前影片</span>'
+            : '<span style="color:#fbbf24; font-weight:700;">⏳ 上傳前將自動合成並接上片尾</span>';
+          const recTxt = meta.end_message_recommended_title
+            ? escapeHtml(meta.end_message_recommended_title)
+            : '自動選取最新影片';
+          const chTxt = escapeHtml(meta.end_message_channel_handle || '@tsaotsao64');
+          emSummary.innerHTML = `${appliedTag} · 推薦影片：<b>${recTxt}</b> · 訂閱：<b>${chTxt}</b>`;
+        }
+
+        // Thumbnail Preview (Styled 1280x720 Traditional Mandarin YouTube Thumbnail — long-form only)
         const thumbPrev = document.getElementById('yt-modal-thumb-preview');
-        if (meta.thumbnail_path && meta.thumbnail_path.length > 0) {
+        if (!meta.is_short && meta.thumbnail_path && meta.thumbnail_path.length > 0) {
           thumbPrev.style.display = 'block';
           const relPath = meta.thumbnail_rel || 'output/thumbnail.png';
           thumbPrev.src = `/media/${pid}/${relPath}?t=${Date.now()}`;
           _renderYouTubeThumbCopySummary(meta.thumbnail_config, Boolean(meta.thumbnail_pending));
-        } else {
+        } else if (!meta.is_short) {
           thumbPrev.style.display = 'none';
           _renderYouTubeThumbCopySummary(meta.thumbnail_config, Boolean(meta.thumbnail_pending));
+        } else if (thumbPrev) {
+          thumbPrev.style.display = 'none';
         }
 
         document.getElementById('yt-modal-ready-view').style.display = 'block';
@@ -20009,6 +20661,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                     dEl.value = res.title + dEl.value.slice(initialTitle.length);
                   }
                   if (titleAiStatus) titleAiStatus.textContent = '✨ 已套用 AI 爆款標題';
+                  const selNow = document.getElementById('yt-modal-linked-long-project');
+                  if (currentYouTubeMetadata?.is_short && !ytModalShortLinkUserEdited && selNow && !selNow.value) {
+                    autoSelectYouTubeModalLinkedLong(false);
+                  }
                 } else if (titleAiStatus) {
                   titleAiStatus.textContent = '';
                 }
@@ -20023,8 +20679,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             });
         }
 
-        // Progressive enrichment #2: Styled 1280x720 thumbnail render (non-blocking)
-        if (meta.thumbnail_pending) {
+        // Progressive enrichment #2: Styled 1280x720 thumbnail render (non-blocking, long-form only)
+        if (!meta.is_short && meta.thumbnail_pending) {
           apiJson(`/api/projects/${pid}/youtube_metadata/thumbnail`, { method: 'POST' })
             .then((res) => {
               if (sessionId !== ytModalSessionId) return;
@@ -20965,6 +21621,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         const meta = await apiJson(`/api/projects/${currentProjectId}/youtube_metadata?fast=1`);
 
         currentYouTubeMetadata = meta;
+        applyYouTubeModalShortMode(meta, currentProjectId);
         document.getElementById('yt-modal-description').value = meta.description || '';
         document.getElementById('yt-modal-tags').value = (meta.tags || []).join(', ');
         updateTagsCounter();
@@ -21201,15 +21858,370 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
+    let ytModalShortLinkUserEdited = false;
+    let _ytModalTitleMatchTimer = null;
+
+    const _SHORT_MATCH_STOPWORDS_ZH = new Set([
+      '台灣', '中國', '美國', '為何', '為什麼', '什麼', '如何', '怎麼',
+      '揭密', '揭開', '真相', '解析', '完整', '分鐘', '瞭解', '了解',
+      '上集', '下集', '短片', '影片', '故事', '傳說', '背後', '其實',
+      '竟然', '這個', '這些', '我們', '他們', '真的', '不是', '只是',
+      '可以', '就是', '因為', '所以', '如果', '沒有', '自己', '問題',
+      '世界', '歷史', '可能', '需要', '發現', '大家', '到底', '怎麼樣',
+    ]);
+    const _SHORT_MATCH_STOPWORDS_EN = new Set([
+      'project', 'short', 'short1', 'short2', 'short3', 'shorts',
+      'video', 'youtube', 'ep1', 'ep2', 'ep3', 'test', 'final', 'temp',
+      'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'why',
+      'how', 'into', 'over', 'about', 'part', 'new', 'old', 'via',
+    ]);
+
+    function _extractTitleMatchFeatures(text, projectId = '') {
+      const raw = String(text || '').replace(/臺/g, '台').replace(/#shorts\b/gi, ' ');
+      const quoted = new Set();
+      const qRe = /[「『《]([^」』》]{2,16})[」』》]/g;
+      let m;
+      while ((m = qRe.exec(raw)) !== null) {
+        const q = m[1].replace(/[\s\W_]+/g, '').toLowerCase();
+        if (q.length >= 2 && !_SHORT_MATCH_STOPWORDS_ZH.has(q) && !_SHORT_MATCH_STOPWORDS_EN.has(q)) {
+          quoted.add(q);
+        }
+      }
+      const ngrams3 = new Set();
+      const ngrams2 = new Set();
+      const cjkRuns = raw.match(/[\u4e00-\u9fff]+/g) || [];
+      for (const run of cjkRuns) {
+        if (run.length >= 3) {
+          for (let i = 0; i <= run.length - 3; i++) {
+            const g3 = run.slice(i, i + 3);
+            if (!_SHORT_MATCH_STOPWORDS_ZH.has(g3)) ngrams3.add(g3);
+          }
+        }
+        if (run.length >= 2) {
+          for (let i = 0; i <= run.length - 2; i++) {
+            const g2 = run.slice(i, i + 2);
+            if (!_SHORT_MATCH_STOPWORDS_ZH.has(g2)) ngrams2.add(g2);
+          }
+        }
+      }
+      const ascii = new Set();
+      for (const src of [raw.toLowerCase(), String(projectId || '').toLowerCase().replace(/[_-]+/g, ' ')]) {
+        const toks = src.match(/[a-z][a-z0-9]{2,}/g) || [];
+        for (const tok of toks) {
+          if (!_SHORT_MATCH_STOPWORDS_EN.has(tok) && !/^ep\d+$/.test(tok) && !/^short\d*$/.test(tok)) {
+            ascii.add(tok);
+          }
+        }
+      }
+      return { quoted, ngrams3, ngrams2, ascii };
+    }
+
+    function findBestLongVideoByTitle(titleText, shortPid = '', minScore = 6.0) {
+      if (!Array.isArray(agshortsLongProjects) || !agshortsLongProjects.length) return null;
+      const src = _extractTitleMatchFeatures(titleText, shortPid);
+      if (!src.quoted.size && !src.ngrams3.size && !src.ngrams2.size && !src.ascii.size) return null;
+
+      let best = null;
+      for (const p of agshortsLongProjects) {
+        if (!p || !p.id || p.id === shortPid) continue;
+        const candTitle = String(p.title || p.topic || p.id);
+        const candTopic = String(p.topic || '');
+        const candText = (candTopic && !candTitle.includes(candTopic)) ? `${candTitle} ${candTopic}` : candTitle;
+        const cand = _extractTitleMatchFeatures(candText, p.id);
+
+        const sharedQuoted = [...src.quoted].filter(x => cand.quoted.has(x));
+        const sharedG3 = [...src.ngrams3].filter(x => cand.ngrams3.has(x));
+        const sharedG2 = [...src.ngrams2].filter(x => cand.ngrams2.has(x));
+        const sharedAscii = [...src.ascii].filter(x => cand.ascii.has(x));
+        const longer = [...sharedQuoted, ...sharedG3];
+        const novelG2 = sharedG2.filter(g => !longer.some(l => l.includes(g)));
+
+        let score = (
+          Math.min(3, sharedQuoted.length) * 6.0 +
+          Math.min(3, sharedG3.length) * 6.0 +
+          Math.min(4, novelG2.length) * 2.5 +
+          Math.min(3, sharedAscii.length) * 5.0
+        );
+        if (score < minScore) continue;
+        if (p.outputs?.youtube_video_id) score += 0.5;
+
+        const matchedTerms = [];
+        for (const t of [...sharedQuoted, ...sharedG3, ...sharedAscii, ...novelG2]) {
+          if (!matchedTerms.includes(t)) matchedTerms.push(t);
+          if (matchedTerms.length >= 5) break;
+        }
+        if (!best || score > best.score) {
+          best = {
+            project_id: p.id,
+            title: candTitle,
+            score,
+            matchedTerms,
+          };
+        }
+      }
+      return best;
+    }
+
+    async function autoSelectYouTubeModalLinkedLong(showFeedback = false) {
+      const pid = currentProjectId;
+      const sel = document.getElementById('yt-modal-linked-long-project');
+      const statusEl = document.getElementById('yt-modal-short-link-status');
+      const titleInput = document.getElementById('yt-modal-title');
+      if (!pid || !sel) return false;
+
+      if (!Array.isArray(agshortsLongProjects) || !agshortsLongProjects.length) {
+        await ensureYouTubeModalLongProjectsLoaded(sel.value || '', '');
+      }
+
+      const curTitle = (titleInput?.value || '').trim();
+      const metaTitle = (currentYouTubeMetadata?.title || '').trim();
+      const combinedTitle = (curTitle && metaTitle && curTitle !== metaTitle)
+        ? `${curTitle} ${metaTitle}`
+        : (curTitle || metaTitle);
+
+      let match = findBestLongVideoByTitle(combinedTitle, pid);
+      if (!match && currentYouTubeMetadata?.suggested_long_project_id) {
+        const sPid = currentYouTubeMetadata.suggested_long_project_id;
+        if (Array.from(sel.options).some(o => o.value === sPid)) {
+          match = {
+            project_id: sPid,
+            title: currentYouTubeMetadata.suggested_long_video_title || sPid,
+            score: Number(currentYouTubeMetadata.suggested_long_match_score || 6.0),
+            matchedTerms: Array.isArray(currentYouTubeMetadata.suggested_long_match_terms)
+              ? currentYouTubeMetadata.suggested_long_match_terms
+              : [],
+          };
+        }
+      }
+
+      if (!match) {
+        if (showFeedback && statusEl) {
+          statusEl.textContent = '未找到與標題高度相符的長片（維持獨立短片），可手動從下拉選單選擇。';
+        }
+        return false;
+      }
+
+      if (!Array.from(sel.options).some(o => o.value === match.project_id)) {
+        const opt = document.createElement('option');
+        opt.value = match.project_id;
+        opt.textContent = `${match.title} (${match.project_id})`;
+        sel.appendChild(opt);
+      }
+      sel.value = match.project_id;
+      await onYouTubeModalLinkedLongChange({ autoMatched: true, matchedTerms: match.matchedTerms });
+      return true;
+    }
+    window.autoSelectYouTubeModalLinkedLong = autoSelectYouTubeModalLinkedLong;
+
+    function applyYouTubeModalShortMode(meta, pid = '') {
+      const isShort = Boolean(meta && meta.is_short);
+      const shortBadge = document.getElementById('yt-modal-short-badge');
+      if (shortBadge) shortBadge.style.display = isShort ? 'inline-block' : 'none';
+
+      const shortAutoNote = document.getElementById('yt-modal-short-auto-note');
+      if (shortAutoNote) shortAutoNote.style.display = isShort ? 'block' : 'none';
+
+      const summaryEl = document.getElementById('yt-modal-video-meta-summary');
+      if (summaryEl && meta) {
+        const displayPid = pid || meta.project_id || currentProjectId || '';
+        summaryEl.textContent = isShort
+          ? `⚡ YouTube Short (9:16): ${displayPid}.mp4 (${meta.file_size_mb || 0} MB, ${meta.total_duration_seconds || 0}s)`
+          : `Source Video: ${displayPid}.mp4 (${meta.file_size_mb || 0} MB, ${meta.total_duration_seconds || 0}s, ${meta.chapters_count || 0} chapters)`;
+      }
+
+      const descLabel = document.getElementById('yt-modal-description-label');
+      if (descLabel) {
+        descLabel.textContent = isShort
+          ? 'Shorts Description (Auto-Generated)'
+          : 'Description & Video Chapters (Auto-Generated)';
+      }
+
+      const chaptersHint = document.getElementById('yt-modal-chapters-hint');
+      if (chaptersHint) chaptersHint.style.display = isShort ? 'none' : 'block';
+
+      const thumbBox = document.getElementById('yt-modal-thumb-box');
+      if (thumbBox) thumbBox.style.display = isShort ? 'none' : 'block';
+      const uploadThumbChk = document.getElementById('yt-modal-upload-thumb');
+      if (uploadThumbChk) {
+        uploadThumbChk.checked = isShort ? false : (meta?.upload_thumbnail_default !== false);
+      }
+
+      const emBox = document.getElementById('yt-modal-end-message-box');
+      if (emBox) emBox.style.display = isShort ? 'none' : 'block';
+      const emApplyChk = document.getElementById('yt-modal-apply-end-message');
+      if (emApplyChk) {
+        emApplyChk.checked = isShort ? false : (meta?.end_message_enabled !== false);
+      }
+
+      const doUploadSpan = document.querySelector('#btn-modal-do-upload span');
+      if (doUploadSpan) {
+        doUploadSpan.textContent = isShort
+          ? '🚀 Upload Short to @tsao36 Now'
+          : '🚀 Upload to @tsao36 Now';
+      }
+    }
+    window.applyYouTubeModalShortMode = applyYouTubeModalShortMode;
+
+    function updateYouTubeModalLureBanner(meta) {
+      const lureBanner = document.getElementById('yt-modal-lure-banner');
+      if (!lureBanner) return;
+      if (meta && meta.is_short && meta.short_purpose === 'lure_for_long') {
+        lureBanner.style.display = 'block';
+        const tgt = meta.linked_long_video_title
+          ? `「${escapeHtml(meta.linked_long_video_title)}」`
+          : '（尚未指定，上傳後可於 Studio 選取）';
+        lureBanner.innerHTML = `🪝 <b>長片導流 Short 模式</b>：已自動將隱私權設為 <b>Unlisted（不公開）</b>，目標長片為 ${tgt}。上傳完成後會提供直達 YouTube Studio 綁定「相關影片」的一鍵按鈕。`;
+      } else {
+        lureBanner.style.display = 'none';
+        lureBanner.innerHTML = '';
+      }
+    }
+
+    async function ensureYouTubeModalLongProjectsLoaded(selectedPid = '', fallbackTitle = '') {
+      const sel = document.getElementById('yt-modal-linked-long-project');
+      if (!sel) return;
+      if (!Array.isArray(agshortsLongProjects) || !agshortsLongProjects.length) {
+        try {
+          const list = await apiJson('/api/projects');
+          const allItems = Array.isArray(list) ? list : [];
+          agshortsLongProjects = allItems.filter(
+            p => p && !isAgShortProjectItem(p) && ((p.outputs && p.outputs.final) || (p.outputs && p.outputs.youtube_video_id))
+          );
+        } catch (e) {
+          console.warn('ensureYouTubeModalLongProjectsLoaded error:', e);
+        }
+      }
+      const opts = ['<option value="">-- 尚未指定 / 獨立短片（不連結長片）--</option>'].concat(
+        (agshortsLongProjects || []).map(p => {
+          const ytTag = p.outputs?.youtube_video_id ? ' [YouTube ✓]' : '';
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title || p.topic || p.id)} (${escapeHtml(p.id)})${ytTag}</option>`;
+        })
+      );
+      sel.innerHTML = opts.join('');
+      if (selectedPid && !Array.from(sel.options).some(o => o.value === selectedPid)) {
+        const opt = document.createElement('option');
+        opt.value = selectedPid;
+        opt.textContent = `${fallbackTitle || selectedPid} (${selectedPid})`;
+        sel.appendChild(opt);
+      }
+      sel.value = selectedPid || '';
+    }
+
+    async function onYouTubeModalLinkedLongChange(opts = {}) {
+      const pid = currentProjectId;
+      const sel = document.getElementById('yt-modal-linked-long-project');
+      const statusEl = document.getElementById('yt-modal-short-link-status');
+      const privacySel = document.getElementById('yt-modal-privacy');
+      if (!pid || !sel) return;
+
+      const isAuto = Boolean(opts && opts.autoMatched);
+      if (!isAuto) {
+        ytModalShortLinkUserEdited = true;
+      }
+      const matchedTerms = Array.isArray(opts?.matchedTerms) ? opts.matchedTerms.filter(Boolean) : [];
+
+      const linkedPid = sel.value || '';
+      const longProj = (agshortsLongProjects || []).find(p => p.id === linkedPid);
+      const purpose = linkedPid ? 'lure_for_long' : 'standalone';
+      const linkedTitle = longProj ? (longProj.title || longProj.topic || longProj.id) : '';
+      const linkedVideoId = longProj?.outputs?.youtube_video_id || '';
+      const linkedUrl = longProj?.outputs?.youtube_url || '';
+
+      sel.disabled = true;
+      if (statusEl) statusEl.textContent = '⏳ 正在儲存長片連結設定...';
+      try {
+        const res = await apiJson(`/api/projects/${encodeURIComponent(pid)}/short_funnel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            short_purpose: purpose,
+            linked_long_project_id: purpose === 'lure_for_long' ? linkedPid : '',
+            linked_long_video_id: purpose === 'lure_for_long' ? linkedVideoId : '',
+            linked_long_video_title: purpose === 'lure_for_long' ? linkedTitle : '',
+            linked_long_video_url: purpose === 'lure_for_long' ? linkedUrl : '',
+          }),
+        });
+        if (!currentYouTubeMetadata) currentYouTubeMetadata = { is_short: true };
+        currentYouTubeMetadata.short_purpose = res.short_purpose;
+        currentYouTubeMetadata.linked_long_project_id = res.linked_long_project_id;
+        currentYouTubeMetadata.linked_long_video_id = res.linked_long_video_id;
+        currentYouTubeMetadata.linked_long_video_title = res.linked_long_video_title;
+        currentYouTubeMetadata.linked_long_video_url = res.linked_long_video_url;
+
+        if (privacySel) {
+          privacySel.value = (res.short_purpose === 'lure_for_long') ? 'unlisted' : 'public';
+        }
+        updateYouTubeModalLureBanner(currentYouTubeMetadata);
+
+        const emSummary = document.getElementById('yt-modal-end-message-summary');
+        if (emSummary) {
+          const appliedTag = currentYouTubeMetadata.end_message_applied
+            ? '<span style="color:#34d399; font-weight:700;">✅ 已附加至目前影片</span>'
+            : '<span style="color:#fbbf24; font-weight:700;">⏳ 上傳前將自動合成並接上片尾</span>';
+          const recTxt = res.linked_long_video_title
+            ? escapeHtml(res.linked_long_video_title)
+            : escapeHtml(currentYouTubeMetadata.end_message_recommended_title || '自動選取最新影片');
+          const chTxt = escapeHtml(currentYouTubeMetadata.end_message_channel_handle || '@tsaotsao64');
+          emSummary.innerHTML = `${appliedTag} · 推薦影片：<b>${recTxt}</b> · 訂閱：<b>${chTxt}</b>`;
+        }
+
+        if (statusEl) {
+          if (res.short_purpose === 'lure_for_long') {
+            const labelTitle = res.linked_long_video_title || res.linked_long_project_id;
+            if (isAuto) {
+              const kw = matchedTerms.length ? ` · 關鍵詞：${matchedTerms.slice(0, 4).join('、')}` : '';
+              statusEl.textContent = `✨ 依標題自動配對目標長片：${labelTitle}${kw}（隱私權已設為 Unlisted）`;
+            } else {
+              statusEl.textContent = `✅ 已連結目標長片：${labelTitle}（隱私權已設為 Unlisted）`;
+            }
+          } else {
+            statusEl.textContent = '✅ 已設為獨立短片（不連結長片，隱私權已設為 Public）';
+          }
+        }
+
+        // Keep Shorts Studio controls in sync if same project is selected
+        if (agshortsSelectedProjectId === pid) {
+          const pEl = document.getElementById('agshorts-ready-purpose');
+          const lEl = document.getElementById('agshorts-ready-long-project');
+          const tEl = document.getElementById('agshorts-ready-long-title');
+          if (pEl) pEl.value = res.short_purpose;
+          if (typeof onAgShortsReadyPurposeChange === 'function') onAgShortsReadyPurposeChange();
+          if (lEl) lEl.value = res.linked_long_project_id || '';
+          if (tEl) tEl.value = res.linked_long_video_title || '';
+        }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `⚠️ 儲存失敗：${e.message}`;
+        if (typeof showToast === 'function') showToast(`儲存長片連結失敗：${e.message}`, 6000);
+      } finally {
+        sel.disabled = false;
+      }
+    }
+    window.onYouTubeModalLinkedLongChange = onYouTubeModalLinkedLongChange;
+
     async function executeYouTubeUpload() {
       if (!currentProjectId) return;
+      const shortLinkBox = document.getElementById('yt-modal-short-link-box');
+      const shortLinkSel = document.getElementById('yt-modal-linked-long-project');
+      if (
+        currentYouTubeMetadata?.is_short &&
+        shortLinkBox &&
+        shortLinkBox.style.display !== 'none' &&
+        shortLinkSel &&
+        (shortLinkSel.value || '') !== (currentYouTubeMetadata.linked_long_project_id || '')
+      ) {
+        await onYouTubeModalLinkedLongChange();
+      }
       const title = document.getElementById('yt-modal-title').value.trim();
       const desc = document.getElementById('yt-modal-description').value.trim();
       const tagsRaw = document.getElementById('yt-modal-tags').value.trim();
       const privacy = document.getElementById('yt-modal-privacy').value;
       const cat = document.getElementById('yt-modal-category').value;
-      const uploadThumb = document.getElementById('yt-modal-upload-thumb').checked;
+      const isShort = Boolean(currentYouTubeMetadata?.is_short);
+      const uploadThumbEl = document.getElementById('yt-modal-upload-thumb');
+      const uploadThumb = isShort ? false : Boolean(uploadThumbEl?.checked);
       const allowComments = document.getElementById('yt-modal-allow-comments')?.checked ?? true;
+      const applyEndMessageEl = document.getElementById('yt-modal-apply-end-message');
+      const applyEndMessage = isShort ? false : (applyEndMessageEl ? applyEndMessageEl.checked : null);
 
       if (!title) return alert("Please provide a video title.");
 
@@ -21243,8 +22255,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           privacy_status: privacy,
           category_id: cat,
           upload_thumbnail: uploadThumb,
-          thumbnail_path: currentYouTubeMetadata ? currentYouTubeMetadata.thumbnail_path : null,
+          thumbnail_path: isShort ? null : (currentYouTubeMetadata ? currentYouTubeMetadata.thumbnail_path : null),
           allow_comments: allowComments,
+          apply_end_message: applyEndMessage,
         };
 
         const d = await apiJson(`/api/projects/${currentProjectId}/youtube_upload`, {
@@ -21277,7 +22290,15 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           if (d.status === 'starting') {
             consecutiveIdleResponses = 0;
             document.getElementById('yt-upload-bytes-info').textContent = 'Connecting to YouTube...';
+          } else if (d.status === 'preparing_end_message') {
+            consecutiveIdleResponses = 0;
+            const subTxt = document.getElementById('yt-upload-status-subtext');
+            if (subTxt) subTxt.textContent = '🎬 正在合成並附加片尾感謝與訂閱場景（專屬底圖 + 推薦影片與訂閱頭像）...';
+            document.getElementById('yt-upload-bytes-info').textContent = 'Rendering & appending End Message scene...';
           } else if (d.status === 'uploading') {
+            consecutiveIdleResponses = 0;
+            const subTxt = document.getElementById('yt-upload-status-subtext');
+            if (subTxt) subTxt.textContent = 'Sending video stream via Google Resumable Media Protocol';
             consecutiveIdleResponses = 0;
             const pct = d.progress_percent || 0;
             document.getElementById('yt-upload-progress-bar').style.width = `${pct}%`;
@@ -21295,7 +22316,35 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             document.getElementById('yt-modal-complete-view').style.display = 'block';
             document.getElementById('yt-complete-url-display').textContent = d.video_url;
             document.getElementById('yt-modal-watch-btn').href = d.video_url;
-            document.getElementById('yt-modal-studio-btn').href = `https://studio.youtube.com/video/${d.video_id}/edit`;
+            const studioEditUrl = d.studio_edit_url || `https://studio.youtube.com/video/${d.video_id}/edit`;
+            document.getElementById('yt-modal-studio-btn').href = studioEditUrl;
+            const endScreenBtn = document.getElementById('yt-modal-endscreen-btn');
+            const doneIsShort = Boolean(d.is_short ?? currentYouTubeMetadata?.is_short);
+            if (endScreenBtn) {
+              endScreenBtn.href = d.studio_editor_url || `https://studio.youtube.com/video/${d.video_id}/editor`;
+              endScreenBtn.style.display = doneIsShort ? 'none' : 'flex';
+            }
+
+            const handoffBox = document.getElementById('yt-modal-related-handoff');
+            const handoffDesc = document.getElementById('yt-modal-related-target-desc');
+            const handoffBtn = document.getElementById('btn-yt-modal-attach-related');
+            const donePurpose = d.short_purpose || currentYouTubeMetadata?.short_purpose || '';
+            const doneTargetTitle = d.linked_long_video_title || currentYouTubeMetadata?.linked_long_video_title || '';
+            if (handoffBox) {
+              if (doneIsShort && donePurpose === 'lure_for_long') {
+                handoffBox.style.display = 'block';
+                if (handoffDesc) {
+                  handoffDesc.textContent = doneTargetTitle
+                    ? `目標長片：「${doneTargetTitle}」。點擊下方按鈕會自動複製標題並開啟此 Short 的 YouTube Studio 編輯頁，在右側「相關影片」貼上搜尋、儲存後再改為公開即可！`
+                    : '點擊下方按鈕開啟此 Short 的 YouTube Studio 編輯頁，在右側「相關影片」選擇目標 5 分鐘長片、儲存後再改為公開即可！';
+                }
+                if (handoffBtn) {
+                  handoffBtn.onclick = () => openYouTubeStudioRelatedHandoff(studioEditUrl, doneTargetTitle);
+                }
+              } else {
+                handoffBox.style.display = 'none';
+              }
+            }
 
             // Update preview player tab
             const ytLink = document.getElementById('btn-yt-link');
@@ -21316,6 +22365,21 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               const agBtn = document.getElementById('btn-agdoc-yt-upload');
               if (agBtn) agBtn.textContent = '📺 Re-upload to YouTube';
               loadAgDocCompletedProjects(true);
+            }
+            if (agshortsSelectedProjectId === pid) {
+              const shWatch = document.getElementById('agshorts-yt-watch-link');
+              if (shWatch) {
+                shWatch.href = d.video_url;
+                shWatch.style.display = 'inline-flex';
+              }
+              const shStudio = document.getElementById('agshorts-yt-studio-link');
+              if (shStudio) {
+                shStudio.href = studioEditUrl;
+                shStudio.style.display = (doneIsShort && donePurpose === 'lure_for_long') ? 'inline-flex' : 'none';
+              }
+              const shBtn = document.getElementById('btn-agshorts-yt-upload');
+              if (shBtn) shBtn.textContent = '📺 Re-upload to YouTube';
+              loadAgShortsCompletedProjects(true);
             }
           } else if (d.status === 'failed') {
             clearInterval(ytUploadPollTimer);
@@ -23224,13 +24288,18 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     ].join('\n');
 
     const END_MESSAGE_THEMES = {
-      classic_white: { text_color: '#111111', bg_color: '#FFFFFF' },
-      cinema_dark: { text_color: '#F8FAFC', bg_color: '#0B0F19' },
-      warm_cream: { text_color: '#1C1917', bg_color: '#FAF7F2' },
-      midnight_navy: { text_color: '#E2E8F0', bg_color: '#0F172A' }
+      editorial_teal: { text_color: '#FFFFFF', bg_color: '#4B9D91', accent_color: '#F3D34A', style: 'template_backdrop' },
+      classic_white: { text_color: '#111111', bg_color: '#FFFFFF', accent_color: '#F3D34A', style: 'minimal' },
+      cinema_dark: { text_color: '#F8FAFC', bg_color: '#0B0F19', accent_color: '#F3D34A', style: 'minimal' },
+      warm_cream: { text_color: '#1C1917', bg_color: '#FAF7F2', accent_color: '#D97706', style: 'minimal' },
+      midnight_navy: { text_color: '#E2E8F0', bg_color: '#0F172A', accent_color: '#38BDF8', style: 'minimal' }
     };
 
     const _endMessagePreviewIdx = {};
+    let _emPreviewTimer = null;
+    let _emPreviewObjectUrl = null;
+    let _emPreviewAbort = null;
+    let _emThemeStyleOverride = {};
 
     function _sanitizeEndMessageHex(val, fallback) {
       if (!val || typeof val !== 'string') return fallback;
@@ -23299,7 +24368,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (tcHex) tcHex.value = theme.text_color;
       if (bgPicker) bgPicker.value = theme.bg_color;
       if (bgHex) bgHex.value = theme.bg_color;
+      _emThemeStyleOverride[prefix] = theme.style || 'template_backdrop';
+      const styleSel = document.getElementById(`${prefix}-style`);
+      if (styleSel) styleSel.value = theme.style || 'template_backdrop';
       updateEndMessagePreview(prefix);
+      if (prefix === 'em') refreshEndMessageServerPreview();
     }
 
     function resetEndMessageText(prefix) {
@@ -23358,6 +24431,52 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (badgeEl) {
         badgeEl.textContent = `${idx + 1} / ${phrases.length}`;
       }
+      if (prefix === 'em') {
+        scheduleEndMessageServerPreview();
+      }
+    }
+
+    function scheduleEndMessageServerPreview() {
+      if (_emPreviewTimer) clearTimeout(_emPreviewTimer);
+      _emPreviewTimer = setTimeout(() => {
+        refreshEndMessageServerPreview();
+      }, 180);
+    }
+
+    async function refreshEndMessageServerPreview() {
+      const pid = resolveActiveProjectId();
+      const stage = document.getElementById('em-preview');
+      const imgEl = document.getElementById('em-preview-img');
+      if (!pid || !stage || !imgEl) return;
+
+      const payload = collectEndMessageConfig('em');
+      payload.phrase_index = _endMessagePreviewIdx['em'] || 0;
+      const useBackdrop = payload.style !== 'minimal';
+      stage.classList.toggle('has-backdrop-img', useBackdrop);
+
+      if (_emPreviewAbort) _emPreviewAbort.abort();
+      const controller = new AbortController();
+      _emPreviewAbort = controller;
+
+      try {
+        const resp = await fetch(`/api/projects/${encodeURIComponent(pid)}/end_message/preview`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        if (!resp.ok) return;
+        const blob = await resp.blob();
+        if (_emPreviewAbort !== controller) return;
+        if (_emPreviewObjectUrl) URL.revokeObjectURL(_emPreviewObjectUrl);
+        _emPreviewObjectUrl = URL.createObjectURL(blob);
+        imgEl.src = _emPreviewObjectUrl;
+        stage.classList.add('has-backdrop-img');
+      } catch (e) {
+        if (e.name !== 'AbortError') {
+          console.debug('End message preview refresh note:', e);
+        }
+      }
     }
 
     function cycleEndMessagePreviewPhrase(prefix) {
@@ -23374,14 +24493,23 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const tcPickerEl = document.getElementById(`${prefix}-text-color`);
       const bgHexEl = document.getElementById(`${prefix}-bg-color-hex`);
       const bgPickerEl = document.getElementById(`${prefix}-bg-color`);
+      const styleEl = document.getElementById(`${prefix}-style`);
+      const recEl = document.getElementById(`${prefix}-recommended-project`);
+
+      const styleVal = (styleEl && styleEl.value)
+        ? styleEl.value
+        : (_emThemeStyleOverride[prefix] || 'template_backdrop');
 
       return {
         enabled: !!(enabledEl && enabledEl.checked),
+        style: styleVal,
         text: (textEl && textEl.value.trim()) ? textEl.value.trim() : DEFAULT_END_MESSAGE_ZH,
         font: (fontEl && fontEl.value) ? fontEl.value : 'jf-openhuninn-2.1',
-        text_color: _sanitizeEndMessageHex(tcHexEl?.value || tcPickerEl?.value, '#111111'),
-        bg_color: _sanitizeEndMessageHex(bgHexEl?.value || bgPickerEl?.value, '#FFFFFF'),
-        font_size: sizeEl ? parseInt(sizeEl.value || '54', 10) : 54
+        text_color: _sanitizeEndMessageHex(tcHexEl?.value || tcPickerEl?.value, '#FFFFFF'),
+        bg_color: _sanitizeEndMessageHex(bgHexEl?.value || bgPickerEl?.value, '#4B9D91'),
+        accent_color: '#F3D34A',
+        font_size: sizeEl ? parseInt(sizeEl.value || '54', 10) : 54,
+        recommended_project_id: recEl ? (recEl.value || '') : ''
       };
     }
 
@@ -23394,14 +24522,19 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           toggleCreatorEndMessagePanel(!!c.enabled);
         }
       }
+      const styleEl = document.getElementById(`${prefix}-style`);
+      const styleVal = c.style || 'template_backdrop';
+      _emThemeStyleOverride[prefix] = styleVal;
+      if (styleEl) styleEl.value = styleVal;
+
       const fontEl = document.getElementById(`${prefix}-font`);
       if (fontEl && c.font) fontEl.value = c.font;
 
       const sizeEl = document.getElementById(`${prefix}-font-size`);
       if (sizeEl && c.font_size) sizeEl.value = String(c.font_size);
 
-      const tc = _sanitizeEndMessageHex(c.text_color, '#111111');
-      const bg = _sanitizeEndMessageHex(c.bg_color, '#FFFFFF');
+      const tc = _sanitizeEndMessageHex(c.text_color, '#FFFFFF');
+      const bg = _sanitizeEndMessageHex(c.bg_color, '#4B9D91');
       const tcPicker = document.getElementById(`${prefix}-text-color`);
       const tcHex = document.getElementById(`${prefix}-text-color-hex`);
       const bgPicker = document.getElementById(`${prefix}-bg-color`);
@@ -23424,6 +24557,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const pid = resolveActiveProjectId();
       const subEl = document.getElementById('em-project-subtitle');
       const badgeEl = document.getElementById('em-tts-badge');
+      const assetsEl = document.getElementById('em-assets-summary');
+      const recSel = document.getElementById('em-recommended-project');
 
       if (!pid) {
         if (subEl) subEl.textContent = '⚠️ 尚未選取專案，請先在播放器或上方選取專案。';
@@ -23434,16 +24569,40 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (subEl) subEl.textContent = `載入專案 ${pid} 設定中...`;
       try {
         const data = await apiJson(`/api/projects/${pid}/end_message`);
+        if (recSel) {
+          const cands = Array.isArray(data.candidates) ? data.candidates : [];
+          const opts = ['<option value="">✨ 自動選擇最新推薦影片（永不留空）</option>'].concat(
+            cands.map(c => {
+              const tag = c.has_youtube ? ' [YouTube ✓]' : '';
+              return `<option value="${escapeHtml(c.project_id)}">${escapeHtml(c.title || c.project_id)} (${escapeHtml(c.project_id)})${tag}</option>`;
+            })
+          );
+          recSel.innerHTML = opts.join('');
+          const wanted = data.end_message?.recommended_project_id || '';
+          if (wanted && Array.from(recSel.options).some(o => o.value === wanted)) {
+            recSel.value = wanted;
+          }
+        }
         populateEndMessageUI('em', data.end_message || {});
         if (subEl) {
+          const modeLabel = data.use_mp4_append_mode ? 'MP4 直接附加模式' : '完整重繪模式';
           const durText = data.audio_ready && data.audio_duration > 0
             ? ` · 已合成片尾語音 (${Number(data.audio_duration).toFixed(1)}s)`
             : '';
-          subEl.textContent = `Project: ${pid}${durText}`;
+          const appText = data.applied_info?.enabled ? ' · ✅ 已套用至目前影片' : '';
+          subEl.textContent = `Project: ${pid} · ${modeLabel}${durText}${appText}`;
         }
         if (badgeEl) {
           badgeEl.textContent = `🎙️ 同影片 TTS：${data.voice_profile || 'default'} (${data.tts_provider || 'auto'})`;
         }
+        if (assetsEl && data.assets) {
+          const rec = data.assets.recommended_video || {};
+          const ch = data.assets.channel || {};
+          const recStatus = rec.has_thumbnail ? '🖼️ 縮圖就緒' : '🎨 品牌漸層卡';
+          const avStatus = ch.has_avatar ? '👤 頭像就緒' : '🔤 品牌徽章';
+          assetsEl.innerHTML = `左下推薦：<b>${escapeHtml(rec.title || '精選影片')}</b>（${recStatus}）<br>右下訂閱：<b>${escapeHtml(ch.title || '曹曹瞭事')} ${escapeHtml(ch.handle || '@tsaotsao64')}</b>（${avStatus}）`;
+        }
+        refreshEndMessageServerPreview();
       } catch (e) {
         if (subEl) subEl.textContent = `載入失敗: ${e.message}`;
       }
@@ -23560,5 +24719,6 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     window.saveEndMessageConfigOnly = saveEndMessageConfigOnly;
     window.executeRerenderEndMessageAndVideo = executeRerenderEndMessageAndVideo;
     window.saveEndMessageGlobalSettings = saveEndMessageGlobalSettings;
+    window.refreshEndMessageServerPreview = refreshEndMessageServerPreview;
 
 
