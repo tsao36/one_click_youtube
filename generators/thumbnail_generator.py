@@ -2277,6 +2277,9 @@ def generate_thumbnail_copy_zh_tw(project, use_llm: bool = True) -> dict[str, st
 {narration_sample}
 
 四句副標必須從旁白中提取具體人物、技術、事件、因果或反差，讓觀眾一眼知道這支影片獨有的看點。每句都要像精煉有力的短標語；禁止「底層邏輯全拆解」、「完整脈絡公開」、「顛覆傳統認知」等空泛通用套話，也不要重複主標題。
+【手機 168×94 極簡與防爆雷規範】：
+- 文字越少越有力，確保手機列表縮圖 1 秒內一眼可讀，切勿把影片標題整句照抄到縮圖上。
+- 絕不在縮圖爆雷最終答案／黑馬人選；若為新聞或政治人物題材，構圖優先採用具辨識度的真實人物或衝突對比主體，而非與主題無關的泛用頭像。
 請嚴格遵守字數限制（字數越精煉、視覺衝擊力越強）：
 1. "top_kicker": 頂部頻道/企劃小標（5～9個繁體中文字，例如：「硬核科技實驗室」、「台灣觀點深度剖析」）
 2. "main_title": 主視覺超大標題（4～5個繁體中文字，極具張力與好奇心，絕對不要超過5個字！例如：「藍牙大解密」、「晶片霸權戰」、「神秘訊號源」）
@@ -2458,6 +2461,46 @@ def resolve_background_image(project, bg_source: str = "auto") -> Image.Image:
         pngs = sorted(img_dir.glob("scene_*.png"))
         if pngs:
             return _open_upright(pngs[0])
+
+    # 4b. Custom uploaded background even when bg_source is "auto"
+    if custom_bg.exists():
+        return _open_upright(custom_bg)
+
+    # 4c. Video Summary Studio / Remotion fallback: extract & cache a real frame from video clips
+    video_candidates = []
+    ra_dir = project.path("render_assets")
+    if ra_dir.exists():
+        video_candidates.extend(sorted(ra_dir.glob("scene-*.mp4")))
+    for rel_vid in (
+        ("source", "source.mp4"),
+        ("output", "final.mp4"),
+        ("final", f"{project.id}.mp4"),
+        ("summary.mp4",),
+    ):
+        cand_v = project.path(*rel_vid)
+        if cand_v.is_file():
+            video_candidates.append(cand_v)
+    for vid in video_candidates:
+        try:
+            import subprocess
+            from core.ffmpeg import ffmpeg_bin
+
+            frames_dir.mkdir(parents=True, exist_ok=True)
+            cached = frames_dir / "scene_001.png"
+            subprocess.run(
+                [
+                    ffmpeg_bin(), "-y", "-hide_banner", "-loglevel", "error",
+                    "-ss", "3", "-i", str(vid), "-frames:v", "1", str(cached),
+                ],
+                check=False,
+                capture_output=True,
+                timeout=20,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            if cached.is_file():
+                return _open_upright(cached)
+        except Exception:
+            continue
 
     # 5. Stylish fallback studio backdrop
     fallback = Image.new("RGB", (THUMB_W, THUMB_H), (28, 34, 42))
@@ -2759,4 +2802,73 @@ def render_sample_thumbnail(
         "thumbnail_path": str(preview_path),
         "config": opts,
     }
+
+
+def render_ab_thumbnail_pack(project) -> dict[str, Any]:
+    """Generate 3 distinct 1280x720 thumbnail variants (A / B / C) for YouTube Studio 'Test & Compare'.
+
+    Preserves the project's primary output/thumbnail.png and thumbnail_config while exporting
+    output/thumbnail_A.png, output/thumbnail_B.png, and output/thumbnail_C.png with mobile
+    readability scores (168x94) so the creator can immediately run A/B/C testing in YouTube Studio.
+    """
+    import copy
+    import shutil
+    from core.growth_checklist import audit_mobile_thumbnail_readability
+
+    primary_path = project.path("output", "thumbnail.png")
+    backup_bytes = primary_path.read_bytes() if primary_path.is_file() else None
+    orig_cfg = copy.deepcopy(project.data.settings.get("thumbnail_config"))
+
+    variant_specs = [
+        {
+            "variant": "A",
+            "label": "A｜高對比亮黃大字（潮流雜誌風）",
+            "options": {"template": "editorial_chill", "color_preset": "cyber_yellow", "random_color": False},
+        },
+        {
+            "variant": "B",
+            "label": "B｜紅黃撞色衝擊（知識大字風）",
+            "options": {"template": "cinema_impact", "color_preset": "crimson_pop", "random_color": False},
+        },
+        {
+            "variant": "C",
+            "label": "C｜白紅編輯高清晰（手機易讀風）",
+            "options": {"template": "youtube_editorial", "color_preset": "electric_cyan", "random_color": False},
+        },
+    ]
+
+    results: list[dict[str, Any]] = []
+    ts = int(time.time() * 1000)
+    try:
+        for spec in variant_specs:
+            v_key = spec["variant"]
+            dest = project.path("output", f"thumbnail_{v_key}.png")
+            render_project_thumbnail(project, options=dict(spec["options"]))
+            if primary_path.is_file():
+                shutil.copy2(str(primary_path), str(dest))
+            mob_audit = audit_mobile_thumbnail_readability(dest)
+            results.append({
+                "variant": v_key,
+                "label": spec["label"],
+                "template": spec["options"]["template"],
+                "color_preset": spec["options"]["color_preset"],
+                "rel": project.rel(dest),
+                "url": f"/media/{project.id}/{project.rel(dest)}?t={ts}",
+                "mobile_readability": mob_audit,
+            })
+    finally:
+        # Restore primary thumbnail & config so A/B pack generation is non-destructive
+        if backup_bytes is not None:
+            primary_path.write_bytes(backup_bytes)
+        with project.lock:
+            if orig_cfg is not None:
+                project.data.settings["thumbnail_config"] = orig_cfg
+            project.save()
+
+    return {
+        "status": "ok",
+        "project_id": project.id,
+        "variants": results,
+    }
+
 

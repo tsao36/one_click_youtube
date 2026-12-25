@@ -540,11 +540,27 @@ def _cosyvoice_health(base_url: str, timeout: float = 2.5) -> dict | None:
     return None
 
 
-def ensure_cosyvoice_server(base_url: str = "http://127.0.0.1:50000", wait_seconds: float = 180.0) -> dict | None:
-    """Return the server's health dict once loaded; spawn tools/cosyvoice_server.py if it isn't running."""
+def ensure_cosyvoice_server(
+    base_url: str = "http://127.0.0.1:50000",
+    wait_seconds: float = 180.0,
+    require_loaded: bool = True,
+) -> dict | None:
+    """Return the server's health dict once ready; spawn tools/cosyvoice_server.py if it isn't running.
+
+    When ``require_loaded`` is False (e.g. for Whisper ``/transcribe``, which does not depend on the
+    CosyVoice 2 TTS model), returns as soon as the HTTP server responds to ``/health``.
+    """
     global _CV_PROC
+
+    def _is_ready(health: dict | None) -> bool:
+        if not health:
+            return False
+        if not require_loaded:
+            return True
+        return bool(health.get("loaded") or health.get("status") == "error")
+
     d = _cosyvoice_health(base_url)
-    if d and (d.get("loaded") or d.get("status") == "error"):
+    if _is_ready(d):
         return d
     if "127.0.0.1" not in base_url and "localhost" not in base_url:
         return d
@@ -565,7 +581,7 @@ def ensure_cosyvoice_server(base_url: str = "http://127.0.0.1:50000", wait_secon
     deadline = time.time() + wait_seconds
     while time.time() < deadline:
         d = _cosyvoice_health(base_url, timeout=2.0)
-        if d and (d.get("loaded") or d.get("status") == "error"):
+        if _is_ready(d):
             return d
         time.sleep(1.5)
     return _cosyvoice_health(base_url)
@@ -653,9 +669,9 @@ class CosyVoiceTTS(TTSProvider):
 
     @staticmethod
     def transcribe_result(wav_path: str, language: str = "zh", base_url: str = "http://127.0.0.1:50000") -> dict:
-        d = ensure_cosyvoice_server(base_url, wait_seconds=240)
-        if not d or not d.get("loaded"):
-            raise TTSError(f"CosyVoice server not ready: {(d or {}).get('error') or 'not running'}")
+        d = ensure_cosyvoice_server(base_url, wait_seconds=60, require_loaded=False)
+        if not d:
+            raise TTSError("CosyVoice server not ready: not running")
         r = requests.post(f"{base_url}/transcribe", data={"wav": wav_path, "language": language}, timeout=600)
         if r.status_code != 200:
             raise TTSError(f"Transcription failed: HTTP {r.status_code}: {r.text[:200]}")

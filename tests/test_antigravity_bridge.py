@@ -464,3 +464,173 @@ def test_shorts_studio_antigravity_connected(monkeypatch, tmp_path):
     assert sent_prompt == data["prompt"]
     assert "voai_明達" in sent_prompt
     assert "YouTube Shorts" in sent_prompt
+
+
+def test_create_short_prompt_from_project_lure_and_auto_upload(monkeypatch, tmp_path):
+    import api_routes.antigravity as ag_routes
+
+    projects_dir = tmp_path / "projects"
+    proj_dir = projects_dir / "proj_long_001"
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    (proj_dir / "project.json").write_text(
+        json.dumps(
+            {
+                "id": "proj_long_001",
+                "title": "為什麼台灣成為全球 AI 晶片核心",
+                "settings": {
+                    "voice_profile": "voai_于廷",
+                    "language": "Traditional Chinese",
+                    "project_mode": "documentary_creator_antigravity",
+                },
+                "outputs": {
+                    "final": "final/proj_long_001.mp4",
+                    "youtube_video_id": "dQw4w9WgXcQ",
+                    "youtube_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(ag_routes, "PROJECTS_DIR", projects_dir)
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/projects/proj_long_001/create-short-prompt",
+        json={
+            "short_purpose": "lure_for_long",
+            "max_duration_seconds": 55,
+            "auto_upload_youtube": True,
+            "custom_instructions": "開場 2 秒直接講 90% 晶片市佔率數據",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "fallback_prompt"
+    assert data["source_project_id"] == "proj_long_001"
+    assert data["short_purpose"] == "lure_for_long"
+    assert data["privacy_status"] == "unlisted"
+    assert data["auto_upload_youtube"] is True
+
+    spec_path = Path(data["spec_path"])
+    assert spec_path.exists()
+    saved = json.loads(spec_path.read_text(encoding="utf-8"))
+    assert saved["mode"] == "short_from_project_antigravity"
+    assert saved["spec"]["linked_long_project_id"] == "proj_long_001"
+    assert saved["spec"]["linked_long_video_id"] == "dQw4w9WgXcQ"
+    assert saved["spec"]["auto_upload_youtube"] is True
+
+    prompt = data["prompt"]
+    assert "projects/proj_long_001/" in prompt
+    assert "voai_于廷" in prompt
+    assert "https://www.youtube.com/watch?v=dQw4w9WgXcQ" in prompt
+    assert "開場 2 秒直接講 90% 晶片市佔率數據" in prompt
+    assert "youtube_upload" in prompt
+    assert "start_video_upload" in prompt
+    assert "youtube_upload_status" in prompt
+    assert "unlisted" in prompt
+    assert "lure_for_long" in prompt
+
+
+def test_create_short_prompt_from_project_standalone_connected_and_not_found(monkeypatch, tmp_path):
+    import api_routes.antigravity as ag_routes
+
+    projects_dir = tmp_path / "projects"
+    proj_dir = projects_dir / "proj_long_002"
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    (proj_dir / "project.json").write_text(
+        json.dumps({"id": "proj_long_002", "title": "海底電纜秘密"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(ag_routes, "PROJECTS_DIR", projects_dir)
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.setenv("ANTIGRAVITY_LS_ADDRESS", "127.0.0.1:51236")
+    monkeypatch.setenv("ANTIGRAVITY_CSRF_TOKEN", "csrf-short-proj")
+
+    client = TestClient(app)
+
+    resp_404 = client.post("/api/antigravity/projects/nonexistent_proj/create-short-prompt", json={})
+    assert resp_404.status_code == 404
+
+    with patch("urllib.request.urlopen", return_value=_FakeHttpResponse({"conversationId": "conv-short-from-proj"})):
+        resp = client.post(
+            "/api/antigravity/projects/proj_long_002/create-short-prompt",
+            json={
+                "short_purpose": "standalone",
+                "auto_upload_youtube": False,
+                "max_duration_seconds": 45,
+            },
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "created"
+    assert data["conversation_id"] == "conv-short-from-proj"
+    assert data["privacy_status"] == "public"
+    assert data["auto_upload_youtube"] is False
+    assert "手動上傳模式" in data["prompt"]
+    assert "standalone" in data["prompt"]
+
+
+def test_settings_yaml_includes_max_bait_retention_title_defaults():
+    from core.config import load_settings
+
+    yt = load_settings().get("youtube", {})
+    assert yt.get("title_strategy") == "max_bait_and_retention"
+    assert yt.get("title_max_bait_retention") is True
+
+
+def test_max_bait_retention_title_directives_injected_across_all_modes(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator_antigravity",
+            "title": "極致誘餌標題測試",
+            "spec": {"duration_minutes": 5, "language": "Traditional Chinese"},
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "Max Bait & Retention Focus" in data["prompt"]
+    assert "Retention Focus" in data["prompt"]
+    assert "Open Loop" in data["prompt"]
+    assert "`20–34`" in data["prompt"]
+
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["title_max_bait_retention"] is True
+    assert saved["spec"]["youtube_title_strategy"]["strategy"] == "max_bait_and_retention"
+
+    for mode, extra_spec, expect_short_len in [
+        ("video_summary_studio", {"source_url": "https://youtu.be/abc"}, False),
+        ("remotion_dual_host", {"sections": [{"title": "Intro"}]}, False),
+        ("remotion_data_journalism", {"scenes": [{"scene": 1}]}, False),
+        ("explainer_video", {"style_id": "wealth-scale-skyscraper"}, False),
+        ("explainer_video_restyle", {"project_id": "p1", "style_id": "wealth-scale-skyscraper"}, False),
+        ("shorts_studio_antigravity", {"script": "短片測試", "aspect_ratio": "9:16"}, True),
+        ("short_from_project_antigravity", {"source_project_id": "p1", "aspect_ratio": "9:16"}, True),
+    ]:
+        p_text = bridge.build_antigravity_prompt(mode, "測試標題", Path(f"projects/specs/{mode}.json"), extra_spec)
+        assert "Max Bait & Retention Focus" in p_text, f"Missing title directive in mode={mode}"
+        if expect_short_len:
+            assert "`14–26`" in p_text
+        else:
+            assert "`20–34`" in p_text
+
+
+def test_max_bait_retention_title_directive_can_be_disabled_explicitly():
+    prompt_off = bridge.build_antigravity_prompt(
+        "documentary_creator_antigravity",
+        "Plain Title Test",
+        Path("projects/specs/plain.json"),
+        {"title_max_bait_retention": False, "duration_minutes": 5},
+    )
+    assert "Max Bait & Retention Focus" not in prompt_off

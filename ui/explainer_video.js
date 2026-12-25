@@ -14,6 +14,7 @@
   let selectedStyleId = "wealth-scale-skyscraper";
   let cachedVoices = [];
   let cachedMusicTracks = [];
+  let cachedMusicCategories = {};
   let completedProjects = [];
   let selectedProjectId = null;
   let pollTimer = null;
@@ -195,13 +196,7 @@
         el("ev-fps").value = fpsVal;
       }
     }
-    if (st.bgm && el("ev-bgm-style")) {
-      if (Array.from(el("ev-bgm-style").options).some((o) => o.value === st.bgm)) {
-        el("ev-bgm-style").value = st.bgm;
-        syncBgmTrackVisibility();
-      }
-    }
-    setStatus(`Applied defaults from "${st.titleEn || st.id}" (${st.duration || 30}s, ${st.fps || 30}fps, BGM: ${st.bgm || "auto"}).`, "ok");
+    setStatus(`Applied defaults from "${st.titleEn || st.id}" (${st.duration || 30}s, ${st.fps || 30}fps).`, "ok");
   }
 
   async function loadStyleSpec(styleId) {
@@ -296,9 +291,9 @@
   }
 
   function syncBgmTrackVisibility() {
-    const bgm = el("ev-bgm-style")?.value || "auto";
+    const bgm = el("ev-bgm-style")?.value || "ambient_library";
     if (el("ev-bgm-track-wrap")) {
-      el("ev-bgm-track-wrap").style.display = bgm === "webapp_ambient" ? "block" : "none";
+      el("ev-bgm-track-wrap").style.display = bgm === "none" ? "none" : "flex";
     }
   }
 
@@ -423,16 +418,35 @@
     // BGM & Accent
     el("ev-bgm-style")?.addEventListener("change", syncBgmTrackVisibility);
     el("ev-bgm-gain")?.addEventListener("input", () => {
-      const v = Math.round(parseFloat(el("ev-bgm-gain").value || "0.28") * 100);
+      const v = Math.round(parseFloat(el("ev-bgm-gain").value || "0.14") * 100);
       if (el("ev-bgm-gain-val")) el("ev-bgm-gain-val").textContent = `${v}%`;
     });
     el("btn-ev-preview-music")?.addEventListener("click", () => {
       const track = el("ev-bgm-track")?.value;
       const audio = el("ev-music-audio");
-      if (!track || !audio) return;
+      if (!track) {
+        setStatus("請先選擇一首背景配樂曲目", "warn");
+        return;
+      }
+      if (!audio) return;
       audio.src = `/api/music/audio/${encodeURI(track)}?t=${Date.now()}`;
       audio.style.display = "block";
       audio.play().catch(() => {});
+    });
+    el("btn-ev-gen-ambient")?.addEventListener("click", async () => {
+      const btn = el("btn-ev-gen-ambient");
+      if (btn) btn.disabled = true;
+      setStatus("正在合成 5 首免費本地 Ambient 環境音軌...", "info");
+      try {
+        const data = await apiJson("/api/remotion-console/generate-ambient", { method: "POST" });
+        const preferred = data.generated?.[0] || "ambient/Calm_Ambient_Pad.mp3";
+        populateMusicTracks(data, preferred);
+        setStatus(`本地 Ambient 音軌已就緒（共 ${cachedMusicTracks.length} 首曲目可選）！`, "ok");
+      } catch (e) {
+        setStatus(`生成環境音軌失敗：${e.message}`, "err");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
     el("ev-accent-enabled")?.addEventListener("change", () => {
       const enabled = Boolean(el("ev-accent-enabled").checked);
@@ -501,22 +515,40 @@
     }
   }
 
-  function populateMusicTracks(musicRes) {
+  function populateMusicTracks(musicRes, preferredTrack = "") {
     cachedMusicTracks = Array.isArray(musicRes?.tracks) ? musicRes.tracks : [];
+    if (musicRes?.categories && typeof musicRes.categories === "object") {
+      cachedMusicCategories = musicRes.categories;
+    }
     const sel = el("ev-bgm-track");
     if (!sel) return;
     if (!cachedMusicTracks.length) {
-      sel.innerHTML = `<option value="">(No ambient tracks in data/music/)</option>`;
+      sel.innerHTML = `<option value="">尚未找到環境配樂（可點擊上方「生成本地 Ambient」）</option>`;
       return;
     }
-    const prev = sel.value;
-    sel.innerHTML = cachedMusicTracks
-      .map((t) => {
-        const fn = t.filename || t.path || t.name || "";
-        const lbl = t.display_name || t.title || fn;
-        return `<option value="${esc(fn)}">${esc(lbl)}</option>`;
-      })
-      .join("");
+    const grouped = {};
+    cachedMusicTracks.forEach((t) => {
+      const cat = t.category || "custom";
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(t);
+    });
+    const prev = preferredTrack || sel.value;
+    let html = "";
+    Object.keys(grouped)
+      .sort()
+      .forEach((cat) => {
+        const catLabel = cachedMusicCategories?.[cat]?.label || cat.toUpperCase();
+        html += `<optgroup label="${esc(catLabel)}">`;
+        grouped[cat].forEach((t) => {
+          const val = t.filename || t.id || t.path || t.name || "";
+          const lbl = t.name || t.display_name || t.title || val;
+          const sizeTxt = t.size_mb != null ? ` (${t.size_mb} MB)` : "";
+          const selAttr = val === prev ? "selected" : "";
+          html += `<option value="${esc(val)}" ${selAttr}>${esc(lbl)}${esc(sizeTxt)}</option>`;
+        });
+        html += `</optgroup>`;
+      });
+    sel.innerHTML = html;
     if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
       sel.value = prev;
     }
@@ -529,7 +561,7 @@
         apiJson("/api/explainer/catalog"),
         apiJson("/api/antigravity/status").catch(() => ({ connected: false })),
         apiJson("/api/voices").catch(() => []),
-        apiJson("/api/music/tracks").catch(() => ({ tracks: [] })),
+        apiJson("/api/remotion-console/music-tracks").catch(() => ({ tracks: [], categories: {} })),
       ]);
 
       // Engine status badge
@@ -563,7 +595,6 @@
 
         populateSelectOptions("ev-caption-style", catalogOptions.caption_presets || [], "auto");
         populateSelectOptions("ev-cut-transition", catalogOptions.cut_transitions || [], "auto");
-        populateSelectOptions("ev-bgm-style", catalogOptions.bgm_presets || [], "auto");
 
         const edgeSel = el("ev-edge-voice");
         if (edgeSel && Array.isArray(catalogOptions.edge_tts_voices)) {
@@ -640,11 +671,19 @@
         caption_style: el("ev-caption-style")?.value || "auto",
         cut_transition: el("ev-cut-transition")?.value || "auto",
         audio: {
-          bgm_style: el("ev-bgm-style")?.value || "auto",
-          bgm_track: el("ev-bgm-track")?.value || "",
-          bgm_gain: Number(el("ev-bgm-gain")?.value || 0.28),
+          bgm_mode: el("ev-bgm-style")?.value || "ambient_library",
+          bgm_style: el("ev-bgm-style")?.value || "ambient_library",
+          bgm_track: (el("ev-bgm-style")?.value || "ambient_library") === "none" ? "" : (el("ev-bgm-track")?.value || ""),
+          bgm_gain: Number(el("ev-bgm-gain")?.value || 0.14),
+          bgm_lowpass_hz: parseInt(el("ev-bgm-lowpass")?.value || "2200", 10),
           foley_enabled: Boolean(el("ev-foley-enabled")?.checked),
           lufs_target: -14,
+        },
+        soundtrack: {
+          bgm_mode: el("ev-bgm-style")?.value || "ambient_library",
+          bgm_track: (el("ev-bgm-style")?.value || "ambient_library") === "none" ? "" : (el("ev-bgm-track")?.value || ""),
+          bgm_volume: Number(el("ev-bgm-gain")?.value || 0.14),
+          bgm_lowpass_hz: parseInt(el("ev-bgm-lowpass")?.value || "2200", 10),
         },
         readcheck_qa: el("ev-readcheck-qa")?.value || "both",
         accent_color: accentOn ? el("ev-accent-color")?.value || "" : "",
@@ -772,7 +811,10 @@
           aspect_ratio: el("ev-aspect")?.value || "16:9",
           fps: Number(el("ev-fps")?.value || 30),
           duration_seconds: Math.min(30, Number(el("ev-duration")?.value || st.duration || 12)),
-          bgm_style: el("ev-bgm-style")?.value || "auto",
+          bgm_style: el("ev-bgm-style")?.value || "ambient_library",
+          bgm_track: (el("ev-bgm-style")?.value || "ambient_library") === "none" ? null : (el("ev-bgm-track")?.value || null),
+          bgm_volume: Number(el("ev-bgm-gain")?.value || 0.14),
+          bgm_lowpass_hz: parseInt(el("ev-bgm-lowpass")?.value || "2200", 10),
           with_voice: (el("ev-tts-engine")?.value || "webapp_voice_profile") !== "none",
           skip_qa: (el("ev-readcheck-qa")?.value || "both") === "skip",
         }),

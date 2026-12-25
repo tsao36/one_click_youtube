@@ -85,14 +85,14 @@ class ChapterChunk:
 def plan_chapter_chunks(
     scenes: list[Scene],
     topic: str = "",
-    min_chunk_seconds: float = 15.0,
+    min_chunk_seconds: float = 45.0,
     max_chunk_seconds: float = 180.0,
 ) -> list[ChapterChunk]:
     """Group granular scene sequences into balanced, major chapter chunks.
 
     Considers:
       - Primary narrative sections (Hook, Introduction, Topic Sections, Conclusion)
-      - Minimum chunk length (default 15s) to prevent fragmented chapters
+      - Minimum chunk length (default 45s for long-form so chapters are never fragmented)
       - Maximum chunk length (default 180s) to split overly long chapters
       - YouTube's requirement of at least 3 chapters in chronological order
     """

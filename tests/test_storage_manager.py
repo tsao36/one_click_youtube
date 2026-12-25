@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import os
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -229,6 +231,140 @@ def test_move_and_delete_remotion_out_and_batch(storage_env):
     assert "final" not in (reloaded.data.outputs or {})
 
 
+def test_bulk_delete_multiple_files_dedup_and_partial_failure(storage_env):
+    projects_dir = storage_env["projects_dir"]
+    remotion_out_dir = storage_env["remotion_out_dir"]
+    archive_dir = storage_env["archive_dir"]
+    client = storage_env["client"]
+
+    _, p1_vid = _create_dummy_project_video(projects_dir, "proj_del_1", "Bulk Del 1", payload=b"A" * 120)
+    _, p2_vid = _create_dummy_project_video(projects_dir, "proj_del_2", "Bulk Del 2", payload=b"B" * 180)
+    r1 = remotion_out_dir / "bulk_remotion.mp4"
+    r1.write_bytes(b"C" * 200)
+    ext1 = archive_dir / "bulk_ext.mp4"
+    ext1.write_bytes(b"D" * 250)
+
+    items = client.get("/api/storage/videos", params={"location": "all"}).json()["videos"]
+    by_name = {v["filename"]: v for v in items}
+
+    id_p1 = by_name["proj_del_1.mp4"]["id"]
+    id_p2 = by_name["proj_del_2.mp4"]["id"]
+    id_r1 = by_name["bulk_remotion.mp4"]["id"]
+    id_ext1 = by_name["bulk_ext.mp4"]["id"]
+
+    # Empty list rejected
+    assert client.post("/api/storage/delete", json={"ids": []}).status_code == 400
+
+    # Bulk delete with duplicate IDs and one invalid/missing ID -> partial success
+    missing_id = base64.urlsafe_b64encode(b"remotion_out:does_not_exist.mp4").decode("ascii").rstrip("=")
+    resp_partial = client.post(
+        "/api/storage/delete",
+        json={"ids": [id_p1, id_p1, id_r1, missing_id]},
+    )
+    assert resp_partial.status_code == 200
+    body_partial = resp_partial.json()
+    assert body_partial["status"] == "partial"
+    assert body_partial["requested_count"] == 3
+    assert body_partial["deleted_count"] == 2
+    assert body_partial["error_count"] == 1
+    assert set(body_partial["deleted_ids"]) == {id_p1, id_r1}
+    assert body_partial["failed_ids"] == [missing_id]
+    assert body_partial["freed_bytes"] == 120 + 200
+    assert not p1_vid.exists()
+    assert not r1.exists()
+    assert "final" not in (Project("proj_del_1").data.outputs or {})
+
+    # Bulk delete remaining local + external files cleanly
+    resp_ok = client.post(
+        "/api/storage/delete",
+        json={"ids": [id_p2, id_ext1]},
+    )
+    assert resp_ok.status_code == 200
+    body_ok = resp_ok.json()
+    assert body_ok["status"] == "ok"
+    assert body_ok["requested_count"] == 2
+    assert body_ok["deleted_count"] == 2
+    assert body_ok["error_count"] == 0
+    assert set(body_ok["deleted_ids"]) == {id_p2, id_ext1}
+    assert body_ok["failed_ids"] == []
+    assert body_ok["freed_bytes"] == 180 + 250
+    assert not p2_vid.exists()
+    assert not ext1.exists()
+    assert "final" not in (Project("proj_del_2").data.outputs or {})
+
+
+def test_recommend_cleanup_decisions_and_safety(storage_env):
+    projects_dir = storage_env["projects_dir"]
+    remotion_out_dir = storage_env["remotion_out_dir"]
+    archive_dir = storage_env["archive_dir"]
+    client = storage_env["client"]
+
+    # 1. Fresh unarchived project final -> MUST NOT be recommended
+    fresh_proj, _ = _create_dummy_project_video(projects_dir, "proj_fresh", "Fresh Video", payload=b"FRESH" * 100)
+
+    # 2. Intermediate footage inside proj_fresh (which has a final) -> recommended as intermediate_footage
+    src_vid = fresh_proj.dir / "source.mp4"
+    src_vid.write_bytes(b"RAW_SOURCE" * 50)
+    ref_cut_dir = fresh_proj.dir / "reference_cut"
+    ref_cut_dir.mkdir(parents=True, exist_ok=True)
+    cut_vid = ref_cut_dir / "cut_01.mp4"
+    cut_vid.write_bytes(b"CUT_CLIP" * 40)
+
+    # 3. Already archived local final (same filename & size exists on D:) -> recommended as already_archived
+    _, archived_local = _create_dummy_project_video(projects_dir, "proj_arch", "Archived Video", payload=b"ARCH" * 120)
+    archived_copy = archive_dir / "proj_arch.mp4"
+    archived_copy.write_bytes(b"ARCH" * 120)
+
+    # 4. Duplicate local copy in remotion_out of proj_fresh.mp4 -> remotion copy recommended, project final kept
+    dup_remotion = remotion_out_dir / "proj_fresh.mp4"
+    dup_remotion.write_bytes(b"FRESH" * 100)
+
+    # 5. Stale unreferenced remotion render (40 days old) -> recommended as stale_render
+    stale_render = remotion_out_dir / "old_test_render.mp4"
+    stale_render.write_bytes(b"OLD_RENDER" * 80)
+    old_ts = time.time() - (40 * 86400)
+    os.utime(stale_render, (old_ts, old_ts))
+
+    # 6. Published on YouTube and 20 days old -> recommended as published_old
+    pub_proj, pub_vid = _create_dummy_project_video(projects_dir, "proj_pub", "Published Video", payload=b"PUB" * 90)
+    pub_proj.data.outputs["youtube_url"] = "https://youtube.com/watch?v=abc123"
+    pub_proj.save()
+    pub_ts = time.time() - (20 * 86400)
+    os.utime(pub_vid, (pub_ts, pub_ts))
+
+    items = client.get("/api/storage/videos", params={"location": "all"}).json()["videos"]
+    by_rel = {(v["scope"], v["rel_path"]): v for v in items}
+
+    resp = client.post("/api/storage/recommend-cleanup", json={"location": "all"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "ok"
+    recs = body["recommendations"]
+    rec_ids = set(body["recommended_ids"])
+
+    # Protected items MUST NOT be recommended
+    fresh_id = by_rel[("project", "proj_fresh/final/proj_fresh.mp4")]["id"]
+    ext_id = by_rel[("external", "proj_arch.mp4")]["id"]
+    assert fresh_id not in rec_ids
+    assert ext_id not in rec_ids
+
+    # Expected recommendations
+    src_id = by_rel[("project", "proj_fresh/source.mp4")]["id"]
+    cut_id = by_rel[("project", "proj_fresh/reference_cut/cut_01.mp4")]["id"]
+    arch_local_id = by_rel[("project", "proj_arch/final/proj_arch.mp4")]["id"]
+    dup_rem_id = by_rel[("remotion_out", "proj_fresh.mp4")]["id"]
+    stale_id = by_rel[("remotion_out", "old_test_render.mp4")]["id"]
+    pub_id = by_rel[("project", "proj_pub/final/proj_pub.mp4")]["id"]
+
+    assert recs[src_id]["rule"] == "intermediate_footage"
+    assert recs[cut_id]["rule"] == "intermediate_footage"
+    assert recs[arch_local_id]["rule"] == "already_archived"
+    assert recs[dup_rem_id]["rule"] == "duplicate_local_copy"
+    assert recs[stale_id]["rule"] == "stale_render"
+    assert recs[pub_id]["rule"] == "published_old"
+    assert body["summary"]["total_recommended"] == 6
+
+
 def test_storage_manager_ui_wiring():
     root = Path(__file__).parents[1]
     index_html = (root / "ui" / "index.html").read_text(encoding="utf-8")
@@ -241,6 +377,11 @@ def test_storage_manager_ui_wiring():
     assert 'data-ui-click="open_storage_manager"' in index_html
     assert 'id="tab-storage"' in index_html
     assert 'id="sm-confirm-modal"' in index_html
+    assert 'id="sm-btn-bulk-mode"' in index_html
+    assert 'id="sm-btn-auto-decide"' in index_html
+    assert 'id="sm-quick-select"' in index_html
+    assert 'id="sm-btn-invert-selection"' in index_html
+    assert 'id="sm-btn-clear-selection"' in index_html
     assert '/storage_manager.js' in index_html
 
     assert '"open_storage_manager"' in events_js
@@ -253,4 +394,9 @@ def test_storage_manager_ui_wiring():
     assert "/api/storage/videos" in storage_js
     assert "/api/storage/move" in storage_js
     assert "/api/storage/delete" in storage_js
+    assert "/api/storage/recommend-cleanup" in storage_js
+    assert "runAutoDecideCleanup" in storage_js
     assert "releasePreviewPlayerIfAffected" in storage_js
+    assert "toggleRowSelection" in storage_js
+    assert "applyQuickSelect" in storage_js
+    assert "data-sm-remove-pending" in storage_js

@@ -2,12 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Local-First AI Video Creator</title>
-  <link rel="stylesheet" href="/styles.css?v=20261220_end_message_v2">
+  <link rel="stylesheet" href="/styles.css?v=20261225_mobile_v1">
 </head>
 <body>
-  <header>
+  <!-- MOBILE TOP BAR (visible <= 768px) -->
+  <div id="mobile-topbar" class="mobile-topbar" role="banner">
+    <button type="button" id="mobile-nav-open-btn" class="mobile-icon-btn" onclick="openMobileNavDrawer()" aria-label="Open navigation menu" aria-controls="main-nav-drawer" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <div class="mobile-topbar-title">
+      <span class="mobile-brand-name">AI Video Creator</span>
+      <span id="mobile-active-tab-label" class="mobile-active-tab-label">Documentary Creator</span>
+    </div>
+    <button type="button" id="mobile-status-toggle-btn" class="mobile-status-pill" onclick="toggleMobileStatusPanel()" aria-expanded="false" aria-controls="desktop-app-header api-credit-strip" title="System status & API credits">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span>Status</span>
+    </button>
+  </div>
+
+  <header id="desktop-app-header" class="app-header">
     <div>
       <h1>AI VIDEO CREATOR <span id="hw-gpu-badge" class="badge badge-ok">AMD RX 9060 XT</span></h1>
       <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="hw-status-summary">
@@ -102,8 +124,19 @@
     </div>
   </div>
 
+  <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" onclick="closeMobileNavDrawer()" aria-hidden="true"></div>
+
   <div id="app-content-shell" class="app-content-shell">
-    <nav class="nav-tabs" aria-label="Main navigation">
+    <nav id="main-nav-drawer" class="nav-tabs" aria-label="Main navigation">
+      <div class="mobile-drawer-header">
+        <span class="mobile-drawer-title">Workspaces</span>
+        <button type="button" class="mobile-icon-btn" onclick="closeMobileNavDrawer()" aria-label="Close navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
       <details class="nav-group" open>
         <summary class="nav-group-title">Create</summary>
         <div class="nav-group-items">
@@ -121,6 +154,7 @@
           <button type="button" class="nav-tab" data-tab="studio" data-ui-click="static_019">Documentary Stage Studio</button>
           <button type="button" class="nav-tab" data-tab="dramastudio" data-ui-click="static_020">Drama Stage Studio</button>
           <button type="button" class="nav-tab" data-tab="remotionstudio" data-ui-click="static_300">Remotion Stage Studio</button>
+          <button type="button" class="nav-tab" data-tab="explainerstudio" onclick="switchTab('explainerstudio')">Explainer Stage Studio</button>
           <a class="nav-tab" href="/video-summary.html">Video Summary Studio</a>
           <button type="button" class="nav-tab" data-tab="preview" data-ui-click="static_021">Player &amp; YouTube</button>
         </div>
@@ -1105,6 +1139,7 @@
                 <button type="button" class="ev-preset-pill" data-duration="90">90s</button>
                 <button type="button" class="ev-preset-pill" data-duration="180">3m</button>
                 <button type="button" class="ev-preset-pill" data-duration="300">5m</button>
+                <button type="button" class="ev-preset-pill" data-duration="600">10m</button>
               </div>
             </div>
           </div>
@@ -1240,10 +1275,6 @@
             <select id="ev-cut-transition" style="width:100%;"></select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
-            <label for="ev-bgm-style">Background Music (BGM)</label>
-            <select id="ev-bgm-style" style="width:100%;"></select>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
             <label for="ev-readcheck-qa">Readcheck QA Gate / 排版檢查</label>
             <select id="ev-readcheck-qa" style="width:100%;">
               <option value="both" selected>Both Aspects (16:9 + 9:16)</option>
@@ -1253,24 +1284,47 @@
           </div>
         </div>
 
-        <div id="ev-bgm-track-wrap" class="form-group" style="display:none; margin-top:12px;">
-          <label for="ev-bgm-track">Webapp Ambient Music Track (data/music/)</label>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <select id="ev-bgm-track" style="flex:1; min-width:0;"></select>
-            <button type="button" id="btn-ev-preview-music" class="btn-sec" style="padding:6px 12px; font-size:12px;">🔊 試聽</button>
+        <!-- Unified Workspace Ambient Music Library (same as Documentary & Remotion Studio) -->
+        <div style="background:rgba(15, 23, 42, 0.72); border:1px solid rgba(56, 189, 248, 0.35); border-radius:10px; padding:12px 14px; margin-top:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:13px; font-weight:800; color:#bae6fd;">🎵 Background Music / 背景環境配樂</span>
+            <button type="button" id="btn-ev-gen-ambient" class="btn-sec" style="padding:3px 9px; font-size:11px;">🎹 生成本地 Ambient</button>
           </div>
-          <audio id="ev-music-audio" controls style="display:none; width:100%; margin-top:6px; height:30px;"></audio>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:8px;">
+              <div class="form-group" style="margin-bottom:0; min-width:0;">
+                <label for="ev-bgm-style" style="font-size:12px;">配樂模式</label>
+                <select id="ev-bgm-style" style="width:100%; box-sizing:border-box;">
+                  <option value="ambient_library" selected>工作區環境配樂庫 (data/music)</option>
+                  <option value="auto">由 Antigravity 自動挑選</option>
+                  <option value="none">🔇 無背景配樂</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0; min-width:0;">
+                <label for="ev-bgm-lowpass" style="font-size:12px;">高頻柔化 (人聲優先)</label>
+                <select id="ev-bgm-lowpass" style="width:100%; box-sizing:border-box;">
+                  <option value="2200" selected>2200 Hz (溫暖人聲優先)</option>
+                  <option value="3500">3500 Hz (清亮平衡)</option>
+                  <option value="0">關閉 (全頻段原音)</option>
+                </select>
+              </div>
+            </div>
+            <div id="ev-bgm-track-wrap" style="display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="ev-bgm-track" style="flex:1; min-width:0; box-sizing:border-box;"></select>
+                <button type="button" id="btn-ev-preview-music" class="btn-sec" style="padding:6px 10px; font-size:12px; flex-shrink:0;">🔊 試聽</button>
+              </div>
+              <audio id="ev-music-audio" controls style="display:none; width:100%; height:30px;"></audio>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <label for="ev-bgm-gain" style="font-size:12px; color:#cbd5e1; white-space:nowrap; margin:0;">背景音量</label>
+                <input type="range" id="ev-bgm-gain" min="0.04" max="0.35" step="0.01" value="0.14" style="flex:1; accent-color:#38bdf8;">
+                <span id="ev-bgm-gain-val" style="font-size:12px; font-weight:700; color:#38bdf8; min-width:38px; text-align:right;">14%</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="ev-grid-audio-sub">
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="ev-bgm-gain" style="display:flex; justify-content:space-between; align-items:center;">
-              <span>BGM Volume / 配樂音量</span>
-              <span id="ev-bgm-gain-val" class="ev-slider-val">28%</span>
-            </label>
-            <input type="range" id="ev-bgm-gain" min="0.05" max="0.50" step="0.01" value="0.28" class="ev-range">
-          </div>
-
           <div class="form-group" style="margin-bottom:0;">
             <label>Accent Color Override / 強調色覆寫（選填）</label>
             <div class="ev-accent-row">
@@ -1397,10 +1451,71 @@
     </div>
   </div>
 
+  <!-- TAB: EXPLAINER STAGE STUDIO (STORYBOARD REVIEW GATE & 3D RENDER CONSOLE) -->
+  <div id="tab-explainerstudio" class="tab-content">
+    <div class="card" style="border:1px solid rgba(56,189,248,0.35);">
+      <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-size:18px; font-weight:900; color:#38bdf8;">🎬 Explainer Stage Studio · 3D 分鏡圖審查工作台</div>
+          <div style="font-size:12.5px; color:#94a3b8; font-weight:400; margin-top:2px;">
+            先審核各幕 1920×1080 3D 分鏡預覽圖（~5 秒快速出圖）、逐幕微調視覺隱喻與運鏡，核准後再一鍵渲染完整 1080p 成片
+          </div>
+        </div>
+        <span id="es-status-pill" class="badge" style="padding:6px 14px; font-size:12.5px; font-weight:800; border:1px solid rgba(245,158,11,0.55); background:rgba(245,158,11,0.18); color:#fcd34d;">
+          🟡 分鏡待審查
+        </span>
+      </div>
+
+      <!-- Project Selector + Primary Actions -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; background:rgba(15,23,42,0.72); border:1px solid rgba(56,189,248,0.24); border-radius:10px; padding:12px 14px;">
+        <label style="font-size:12.5px; font-weight:700; color:#e2e8f0; white-space:nowrap;">選擇專案：</label>
+        <select id="es-project-select" style="flex:1; min-width:260px; font-size:13px; padding:7px 10px;"></select>
+        <button type="button" id="btn-es-refresh" class="btn-sec" style="font-size:12px; padding:7px 12px;">🔄 重整</button>
+        <button type="button" id="btn-es-save" class="btn-sec" style="font-size:12px; padding:7px 12px;">💾 儲存分鏡</button>
+        <button type="button" id="btn-es-capture-all" class="btn-sec" style="font-size:12px; padding:7px 12px; border-color:rgba(56,189,248,0.55); color:#7dd3fc;">📸 擷取全部分鏡圖 (~5s)</button>
+        <button type="button" id="btn-es-approve-render" class="btn-primary" style="font-size:12.5px; padding:8px 16px; background:linear-gradient(135deg,#059669,#10b981); border:none;">
+          ✅ 核准分鏡並渲染 1080p 成片
+        </button>
+      </div>
+
+      <div id="es-project-meta" style="font-size:12px; color:#94a3b8; margin-bottom:10px; font-family:monospace;">—</div>
+      <div id="es-status-banner" style="display:none; padding:10px 14px; border-radius:8px; border:1px solid rgba(56,189,248,0.45); font-size:13px; font-weight:600; margin-bottom:12px;"></div>
+
+      <!-- Director Notes & Revision Dispatch Bar -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-bottom:16px;">
+        <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(148,163,184,0.22); border-radius:10px; padding:10px 12px;">
+          <label for="es-director-notes" style="font-size:12px; font-weight:700; color:#7dd3fc; display:block; margin-bottom:4px;">🎯 全片導演備註 (Director Notes)</label>
+          <input type="text" id="es-director-notes" placeholder="例如：還是要指定英特爾藍牙才是品質保證" style="width:100%; box-sizing:border-box; font-size:12.5px; padding:7px 10px;">
+        </div>
+        <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:10px 12px; display:flex; gap:8px; align-items:flex-end;">
+          <div style="flex:1;">
+            <label for="es-revise-feedback" style="font-size:12px; font-weight:700; color:#fcd34d; display:block; margin-bottom:4px;">✨ 整體修改意見（搭配下方各幕備註送交 Antigravity）</label>
+            <input type="text" id="es-revise-feedback" placeholder="例如：Scene 1 換成頭戴耳機、Scene 5 清楚畫出雙 MAC 基頻..." style="width:100%; box-sizing:border-box; font-size:12.5px; padding:7px 10px;">
+          </div>
+          <button type="button" id="btn-es-revise" class="btn-sec" style="font-size:12px; padding:8px 12px; white-space:nowrap; border-color:rgba(245,158,11,0.55); color:#fde68a;">
+            ✨ 送出修改需求
+          </button>
+        </div>
+      </div>
+
+      <!-- Storyboard Preview Grid (2-column 16:9 review wall) -->
+      <div id="es-storyboard-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(460px, 1fr)); gap:16px;"></div>
+    </div>
+
+    <!-- Full-Size Storyboard Lightbox Modal -->
+    <div id="es-lightbox" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(2,6,14,0.92); align-items:center; justify-content:center; flex-direction:column; padding:24px;">
+      <div style="max-width:92vw; width:1280px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div id="es-lightbox-title" style="font-size:16px; font-weight:800; color:#f8fafc;"></div>
+        <button type="button" id="es-lightbox-close" class="btn-sec" style="padding:6px 14px;">✕ 關閉</button>
+      </div>
+      <img id="es-lightbox-img" src="" alt="Storyboard Preview" style="max-width:92vw; max-height:82vh; border-radius:10px; border:2px solid rgba(56,189,248,0.5); box-shadow:0 20px 60px rgba(0,0,0,0.85);">
+    </div>
+  </div>
+
   <!-- TAB: DOCUMENTARY CREATOR -->
   <div id="tab-creator" class="tab-content active">
-    <div class="card">
-      <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+    <div class="card creator-main-card">
+      <div class="card-title creator-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="font-size: 24px;">🎙️</span>
           <div>
@@ -1420,7 +1535,7 @@
         </div>
       </div>
 <!-- 1. Video Topic Input (Core Clean View) -->
-      <div class="form-group" style="margin-bottom: 16px;">
+      <div class="form-group creator-topic-group" style="margin-bottom: 16px;">
         <label for="topic" style="font-size: 13px; font-weight: 700; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center;">
           <span>Video Topic / 影片主題靈感</span>
           <span id="creator-topic-subtext" style="font-size: 11.5px; font-weight: normal; color: var(--text-muted);">輸入想探討的主題、科技突破或歷史事件</span>
@@ -1432,7 +1547,7 @@
       </div>
 
       <!-- 2. Essential Settings Grid (Core 4 options only) -->
-      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px;">
+      <div class="form-grid creator-essential-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px;">
         <div class="form-group" id="creator-duration-group">
           <label id="creator-duration-label">Target Duration / 目標時長</label>
           <select id="duration" data-ui-change="static_031">
@@ -1455,6 +1570,7 @@
           <label>Visual Style / 視覺風格</label>
           <select id="visual-style" data-ui-change="static_032">
             <option value="plastic_model_kit">Plastic Model Kit / Gunpla-Inspired (組裝模型質感)</option>
+            <option value="squibble_art">Squibble Art / Hand-Drawn Colored Pencil & Ink (童趣手繪色鉛筆塗鴉風)</option>
             <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="diorama_cutaway">3D Architectural Diorama (立體微縮切面模型)</option>
             <option value="tech_schematic">Tech Schematic & Kinetic Callouts (fOx Hsiao style)</option>
@@ -1625,8 +1741,8 @@
       </div>
 
       <!-- 3. Primary Action Row with Collapsible Advanced Settings Toggle -->
-      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 12px; margin-bottom: 4px;">
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <div class="creator-primary-actions" style="display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 12px; margin-bottom: 4px;">
+        <div class="creator-adv-toggle-wrap" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
           <button type="button" class="btn-sec" id="btn-toggle-advanced-creator" data-ui-click="static_035" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; padding: 10px 18px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: all 0.2s;">
             <span id="adv-toggle-icon">⚙️</span>
             <span id="adv-toggle-text">進階微調與專業配置 (展開 4 大項進階參數 ▼)</span>
@@ -1634,8 +1750,8 @@
           </button>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <div style="display: flex; flex-direction: column; gap: 5px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(124, 145, 182, 0.35); padding: 7px 12px; border-radius: 8px;">
+        <div class="creator-submit-group" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div class="creator-pause-options" style="display: flex; flex-direction: column; gap: 5px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(124, 145, 182, 0.35); padding: 7px 12px; border-radius: 8px;">
             <label style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; color: #facc15; font-weight: 700;" title="於 Stage 1 深度研究完成後自動暫停，供您檢閱確認研究報告後再繼續生成腳本與影片">
               <input type="checkbox" id="creator-pause-after-research-main" onchange="syncPauseAfterResearchCheckboxes(this.checked)" style="width: 15px; height: 15px; cursor: pointer; accent-color: #facc15;">
               <span>⏸️ Stage 1 研究完成後自動暫停 (Stop after Stage 1 Research)</span>
@@ -2623,6 +2739,12 @@
             </button>
             <button type="button" class="btn-sec" id="btn-end-message-scene" onclick="openEndMessageModal()" style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(236, 72, 153, 0.16); border-color: #ec4899; color: #fbcfe8; font-weight: 700; cursor: pointer;" title="啟用或編輯片尾感謝與訂閱場景（使用同影片 TTS 配音，可自訂字型、字色與背景色）">
               🎬 片尾訂閱場景 (End Message)
+            </button>
+            <button type="button" class="btn-sec" id="btn-rerender-explainer-style" onclick="openRerenderExplainerStyleModal()" style="display: none; align-items: center; gap: 6px; padding: 10px 16px; background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fde68a; font-weight: 700; cursor: pointer;" title="僅變更 Explainer Video 視覺風格（保留既有旁白與混音）並立即重新算繪">
+              🎨 切換 Explainer 風格並重繪 (Change Explainer Style)
+            </button>
+            <button type="button" class="btn-sec" id="btn-create-short-antigravity" onclick="openCreateShortAntigravityModal()" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; background: linear-gradient(135deg, rgba(236, 72, 153, 0.22), rgba(139, 92, 246, 0.24)); border-color: #ec4899; color: #fbcfe8; font-weight: 700; cursor: pointer;" title="產生 Antigravity 指令，將此影片改編為 9:16 YouTube Shorts 短影片並自動透過現有 YouTube 上傳管線發佈">
+              📱 產生 Shorts 並自動上傳 (Antigravity Shorts)
             </button>
             <button class="btn-primary" data-ui-click="static_113" style="display: flex; align-items: center; gap: 6px; padding: 10px 18px; background: linear-gradient(135deg, #2563eb, #1d4ed8); border: 1px solid #3b82f6; color: #fff; font-weight: 700;" title="一鍵將已變更的聲音、虛擬主持、字幕與畫面重新算繪成完整 1080p 影片（其餘未修改的分鏡自動命中快取）">
               ⚡ 重新算繪影片 (套用所有變更 / Fast Re-render)
@@ -3676,12 +3798,27 @@
         </div>
       </div>
 
-      <div class="sm-batch-bar">
-        <label class="sm-checkbox-inline">
-          <input type="checkbox" id="sm-select-all" />
-          <span>Select All Visible</span>
-        </label>
-        <span id="sm-selected-summary" class="sm-selected-summary">0 selected (0 MB)</span>
+      <div id="sm-batch-bar" class="sm-batch-bar">
+        <div class="sm-batch-left">
+          <label class="sm-checkbox-inline">
+            <input type="checkbox" id="sm-select-all" />
+            <span>Select All Visible</span>
+          </label>
+          <button type="button" class="btn-sec sm-bulk-toggle" id="sm-btn-bulk-mode" aria-pressed="false" title="Click anywhere on rows to toggle selection">☑ Bulk Select</button>
+          <button type="button" class="btn-sec sm-auto-decide-btn" id="sm-btn-auto-decide" title="Automatically detect archived, duplicate, intermediate, or stale videos safe to delete">🤖 Auto-Decide Cleanup</button>
+          <select id="sm-quick-select" class="sm-quick-select" aria-label="Quick bulk select videos">
+            <option value="">Quick Select…</option>
+            <option value="all_visible">All Visible</option>
+            <option value="local_only">Local (C:) Only</option>
+            <option value="remotion_only">Remotion Renders</option>
+            <option value="large_50mb">Large (&gt; 50 MB)</option>
+            <option value="older_7d">Older than 7 days</option>
+            <option value="older_30d">Older than 30 days</option>
+          </select>
+          <button type="button" class="btn-sec sm-selection-btn" id="sm-btn-invert-selection" title="Invert selection among visible videos">⇄ Invert</button>
+          <button type="button" class="btn-sec sm-selection-btn" id="sm-btn-clear-selection" disabled title="Clear all selected videos">✕ Clear</button>
+          <span id="sm-selected-summary" class="sm-selected-summary">0 selected (0 MB)</span>
+        </div>
         <div class="sm-batch-actions">
           <button type="button" class="btn-primary" id="sm-btn-batch-move" disabled>📦 Move Selected to D:\youtube channel video</button>
           <button type="button" class="btn-sec btn-danger" id="sm-btn-batch-delete" disabled>🗑️ Delete Selected</button>
@@ -3693,7 +3830,7 @@
       <div class="card sm-list-panel">
         <div class="sm-panel-head">
           <span>Created Videos (<span id="sm-visible-count">0</span>)</span>
-          <span class="sm-panel-hint">Click a row to preview &amp; manage</span>
+          <span id="sm-list-hint" class="sm-panel-hint">Click a row to preview · Shift+Click checkboxes for range</span>
         </div>
         <div id="sm-video-list" class="sm-video-list">
           <div class="sm-empty-state">Loading created videos...</div>
@@ -5090,6 +5227,15 @@
 
         <!-- View 2: Ready to Upload Form -->
         <div id="yt-modal-ready-view" style="display:none;">
+          <!-- Already Uploaded Banner: quick jump to Check 7 (48h Retention Tracker) & Launch Kit -->
+          <div id="yt-modal-already-uploaded-banner" style="display:none; background: rgba(16, 185, 129, 0.12); border: 1px solid #10b981; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div style="font-size: 12.5px; color: #a7f3d0;">
+              <b>✅ 此影片已上傳至 YouTube</b> · 48 小時後可回來填寫 Check 7 前 30 秒續看率與 CTR 判定。
+            </div>
+            <button type="button" class="btn-sec" onclick="openYouTubePostUploadTrackerView()" style="font-size: 12px; padding: 6px 12px; border-color: #34d399; color: #6ee7b7; font-weight: 700;">
+              🎯 開啟 Check 7（48h 續看率追蹤）& 啟動包
+            </button>
+          </div>
           <!-- API Not Enabled Warning Alert inside Modal -->
           <div id="yt-modal-api-warning" style="display:none; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px;">
             <div style="font-weight: 700; color: #fca5a5; font-size: 13px; display: flex; align-items: center; gap: 6px;">
@@ -5138,7 +5284,61 @@
               </div>
               <span id="yt-title-counter" style="font-size: 12px; color:var(--text-muted);">0 / 100</span>
             </div>
-            <input type="text" id="yt-modal-title" maxlength="100" style="width:100%; box-sizing:border-box; font-size:13px; font-weight:600;" data-ui-input="static_227">
+            <input type="text" id="yt-modal-title" maxlength="100" style="width:100%; box-sizing:border-box; font-size:13px; font-weight:600;" data-ui-input="static_227" oninput="refreshYouTubeMobilePreview(); refreshYouTubeDurationSyncBanner();">
+
+            <div id="yt-duration-sync-banner" style="display:none; margin-top:8px; padding:8px 11px; border-radius:8px; font-size:12px; line-height:1.45; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;"></div>
+
+            <!-- Check 1 & 7: Mobile Feed Simulator + Pre-Publish Growth Checks -->
+            <div id="yt-modal-mobile-preview-card" style="margin-top:10px; background:#080d16; border:1px solid rgba(56,189,248,0.35); border-radius:8px; padding:10px 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:700; color:#38bdf8;">📱 Check 1 手機實寸預覽（手指大小 168×94 ＋ 標題截斷紅線）</span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:11px;">
+                  <span id="yt-check-pill-title" style="padding:2px 8px; border-radius:999px; background:#1e293b; color:#cbd5e1;">標題檢查中…</span>
+                  <span id="yt-check-pill-thumb" style="padding:2px 8px; border-radius:999px; background:#1e293b; color:#cbd5e1;">縮圖檢查中…</span>
+                  <span id="yt-check-pill-30s" style="padding:2px 8px; border-radius:999px; background:#1e293b; color:#cbd5e1;">前30秒留存檢查中…</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap;">
+                <img id="yt-mobile-thumb-sim" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='94' viewBox='0 0 168 94'%3E%3Crect width='168' height='94' fill='%231e293b'/%3E%3C/svg%3E" alt="Mobile Thumb Simulator" style="width:168px; height:94px; object-fit:cover; border-radius:6px; border:1px solid #334155; flex-shrink:0;">
+                <div style="flex:1; min-width:200px;">
+                  <div id="yt-mobile-title-sim" style="font-size:13px; font-weight:700; color:#f8fafc; line-height:1.4; word-break:break-word;"></div>
+                  <div id="yt-mobile-title-note" style="font-size:11px; color:#94a3b8; margin-top:4px; line-height:1.45;"></div>
+                  <div id="yt-30s-audit-note" style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.45;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pre-Upload 3-Question Growth Brief -->
+            <details id="yt-modal-growth-brief" style="margin-top:10px; background:#080d16; border:1px solid rgba(168,85,247,0.35); border-radius:8px; padding:8px 12px;">
+              <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#d8b4fe; user-select:none;">
+                🎯 上片前 3 問策略卡（做給誰看 ／ 陌生人為什麼要點 ／ 看完下一步去哪裡）
+              </summary>
+              <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                <div>
+                  <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">1. 這支影片做給誰看？</label>
+                  <input type="text" id="yt-brief-audience" placeholder="例：想 5 分鐘搞懂台海與晶片局勢的台灣上班族" style="width:100%; box-sizing:border-box; font-size:12px; padding:6px 8px;">
+                </div>
+                <div>
+                  <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">2. 陌生人滑過去不到 1 秒，為什麼要點？</label>
+                  <input type="text" id="yt-brief-click-reason" placeholder="例：極端反差數字＋顛覆常識的隱藏代價" style="width:100%; box-sizing:border-box; font-size:12px; padding:6px 8px;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div>
+                    <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">3a. 看完後引導的「下一支影片標題」</label>
+                    <input type="text" id="yt-brief-next-title" placeholder="選填：留空則沿用推薦影片" style="width:100%; box-sizing:border-box; font-size:12px; padding:6px 8px;">
+                  </div>
+                  <div>
+                    <label style="font-size:11px; color:#cbd5e1; display:block; margin-bottom:2px;">3b. 下一支影片連結（供置頂留言引導）</label>
+                    <input type="text" id="yt-brief-next-url" placeholder="https://www.youtube.com/watch?v=..." style="width:100%; box-sizing:border-box; font-size:12px; padding:6px 8px;">
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <button type="button" class="btn-sec" onclick="autoDraftYouTubeGrowthBrief()" style="font-size:11.5px; padding:4px 10px; border-color:#a855f7; color:#d8b4fe;">✨ AI 草擬 3 問</button>
+                  <button type="button" class="btn-sec" onclick="saveYouTubeGrowthBrief()" style="font-size:11.5px; padding:4px 10px;">💾 儲存策略卡</button>
+                  <span id="yt-brief-status" style="font-size:11px; color:#94a3b8;"></span>
+                </div>
+              </div>
+            </details>
           </div>
 
           <!-- Short-to-Long Video Link Selector (shown only for YouTube Shorts) -->
@@ -5165,13 +5365,14 @@
           <div id="yt-modal-lure-banner" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.5); color:#fde68a; font-size:12.5px; line-height:1.45;"></div>
 
           <!-- Privacy & Category Row -->
-          <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-grid" style="margin-bottom:10px;">
             <div class="form-group">
-              <label style="font-weight:600; font-size:12px;">Privacy Status</label>
-              <select id="yt-modal-privacy">
-                <option value="public" selected>Public (Visible to everyone and subscribers - Recommended)</option>
-                <option value="unlisted">Unlisted (Anyone with link can view)</option>
-                <option value="private">Private (Only viewable by you)</option>
+              <label style="font-weight:600; font-size:12px;">Privacy Status（Check 1 建議先設「不公開」手機檢查）</label>
+              <select id="yt-modal-privacy" onchange="onYouTubePrivacyChange()">
+                <option value="unlisted" selected>Unlisted（不公開 — 推薦！先用手機檢查縮圖/標題/音量/開頭再公開）</option>
+                <option value="scheduled">Scheduled（排程公開 — 選擇發布後 1 小時你能守留言區的時段）</option>
+                <option value="private">Private（私人 — 僅自己可見）</option>
+                <option value="public">Public（立即公開 — 請確認已完成手機實測）</option>
               </select>
             </div>
             <div class="form-group">
@@ -5185,6 +5386,15 @@
                 <option value="1">Film & Animation</option>
               </select>
             </div>
+          </div>
+
+          <div id="yt-modal-schedule-box" style="display:none; margin-bottom:12px; padding:10px 12px; border-radius:8px; background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.45);">
+            <label for="yt-modal-publish-at" style="font-size:12px; font-weight:700; color:#93c5fd; display:block; margin-bottom:4px;">⏰ 排程公開時間（請務必選發布後 1 小時你能回來回覆留言的時段）</label>
+            <input type="datetime-local" id="yt-modal-publish-at" style="padding:6px 10px; font-size:12.5px; border-radius:6px; background:#0f172a; color:#f8fafc; border:1px solid #334155;">
+          </div>
+
+          <div id="yt-modal-public-warning" style="display:none; margin-bottom:12px; padding:8px 12px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.5); color:#fde68a; font-size:12px; line-height:1.45;">
+            ⚠️ 提醒（Check 1）：直接公開前請確認已在手機比例檢查過縮圖小字、標題截斷、音量與開頭第一句；更穩妥的做法是先選「不公開」上傳，用手機看完沒問題再改公開！
           </div>
 
           <!-- Audience & Comments Option -->
@@ -5209,7 +5419,7 @@
               <label id="yt-modal-description-label" style="font-weight:600; font-size:12px;">Description & Video Chapters (Auto-Generated)</label>
               <button class="btn-sec" data-ui-click="static_228" style="font-size: 12px; padding:3px 8px;">🔄 Refresh from Scenes</button>
             </div>
-            <textarea id="yt-modal-description" rows="9" style="width:100%; box-sizing:border-box; font-size:12px; font-family:monospace; line-height:1.4;"></textarea>
+            <textarea id="yt-modal-description" rows="9" style="width:100%; box-sizing:border-box; font-size:12px; font-family:monospace; line-height:1.4;" oninput="refreshYouTubeDurationSyncBanner();"></textarea>
             <div id="yt-modal-chapters-hint" style="font-size: 12px; color:#94a3b8; margin-top:3px;">
               💡 Timestamps starting at <code>00:00</code> are automatically converted into YouTube player chapters.
             </div>
@@ -5248,11 +5458,18 @@
                 <button type="button" class="btn-sec" data-ui-click="static_229" style="font-size:12px; padding:6px 12px; border-color:#00e626; color:#4ade80; font-weight:700;">
                   🎨 編輯縮圖文字與版型 (Customize 縮圖)
                 </button>
+                <button type="button" id="btn-yt-gen-ab-thumbs" class="btn-sec" onclick="generateYouTubeABThumbnailPack()" style="font-size:12px; padding:6px 12px; border-color:#38bdf8; color:#7dd3fc; font-weight:700;">
+                  🧪 生成 A/B/C 測試縮圖包
+                </button>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
               <img id="yt-modal-thumb-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90' viewBox='0 0 160 90'%3E%3Crect width='160' height='90' fill='%231e293b'/%3E%3C/svg%3E" data-ui-click="static_230" title="Click to customize YouTube thumbnail (縮圖)" style="width:240px; height:135px; object-fit:cover; border-radius:6px; border:1px solid #00e626; cursor:pointer; display:none; box-shadow:0 4px 14px rgba(0,0,0,0.5);">
               <div id="yt-modal-thumb-copy-summary" style="flex:1; min-width:180px; font-size:12px; color:#cbd5e1; line-height:1.6;"></div>
+            </div>
+            <div id="yt-modal-ab-pack-preview" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed rgba(56,189,248,0.35);">
+              <div style="font-size:11.5px; color:#7dd3fc; font-weight:700; margin-bottom:6px;">🧪 Check 4：YouTube Studio「測試與比較」A/B/C 三組縮圖（縮圖容錯高，建議盡早上傳測試）</div>
+              <div id="yt-modal-ab-pack-grid" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;"></div>
             </div>
           </div>
 
@@ -5299,20 +5516,27 @@
 
         <!-- View 4: Upload Complete Success View -->
         <div id="yt-modal-complete-view" style="display:none; text-align:center; padding:30px 10px;">
+          <div style="text-align:left; max-width:600px; margin:0 auto 10px auto;">
+            <button type="button" class="btn-sec" onclick="backToYouTubeUploadFormView()" style="font-size:11.5px; padding:4px 10px;">← 返回上傳設定</button>
+          </div>
           <div style="font-size:48px; margin-bottom:12px;">🎉</div>
           <h3 style="font-size:18px; font-weight:700; color:#34d399; margin-bottom:6px;">Published to YouTube Successfully!</h3>
           <div style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">
             Your video is now uploaded to your channel <b>@tsao36</b>.
           </div>
 
-          <div style="background:#080d16; border:1px solid #059669; border-radius:8px; padding:14px; max-width:520px; margin:0 auto 20px auto; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="background:#080d16; border:1px solid #059669; border-radius:8px; padding:14px; max-width:560px; margin:0 auto 10px auto; display:flex; align-items:center; justify-content:space-between; gap:10px;">
             <div style="font-size:12px; color:#60a5fa; word-break:break-all; font-family:monospace; text-align:left;" id="yt-complete-url-display">
               https://www.youtube.com/watch?v=...
             </div>
             <button class="btn-sec" data-ui-click="static_231" style="font-size: 12px; padding:5px 10px; white-space:nowrap;">📋 Copy</button>
           </div>
 
-          <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+          <div style="max-width:560px; margin:0 auto 16px auto; padding:8px 12px; border-radius:8px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:11.5px; text-align:left; line-height:1.45;">
+            ⚠️ <b>Check 3 擴散衛生警告</b>：請勿將連結丟到家族群組、朋友群組或個人臉書！「給面子點進來 10 秒就關」會直接毒害 YouTube 的續看率調查訊號。請只發給 YouTube 社群精準受眾。
+          </div>
+
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
             <a id="yt-modal-watch-btn" href="#" target="_blank" class="button btn-primary" style="text-decoration:none; display:flex; align-items:center; gap:6px; background: #dc2626; border-color: #b91c1c;">
               ▶️ Watch on YouTube
             </a>
@@ -5320,8 +5544,59 @@
               📊 Manage in YouTube Studio
             </a>
             <a id="yt-modal-endscreen-btn" href="#" target="_blank" class="button btn-sec" style="text-decoration:none; display:flex; align-items:center; gap:6px; border-color:#ec4899; color:#fbcfe8;">
-              🎬 設定可點擊片尾畫面 (End Screen)
+              🎬 手動指定片尾影片 (勿選「最適合觀眾」)
             </a>
+            <a id="yt-modal-retention-btn" href="#" target="_blank" class="button btn-sec" style="text-decoration:none; display:flex; align-items:center; gap:6px; border-color:#38bdf8; color:#7dd3fc;">
+              📈 查前 30 秒續看率 (目標 ≥70%)
+            </a>
+          </div>
+
+          <!-- Post-Upload Golden 1st Hour Launch Kit & 48h Discipline Console -->
+          <div id="yt-modal-launch-kit-panel" style="max-width:620px; margin:0 auto; text-align:left; background:#080d16; border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+              <div style="font-size:13.5px; font-weight:800; color:#38bdf8;">🚀 上片後黃金 1 小時啟動包 ＋ 48 小時防呆控制台</div>
+              <button type="button" class="btn-sec" onclick="loadYouTubeLaunchKit(true)" style="font-size:11px; padding:4px 9px;">🔄 重新生成文案</button>
+            </div>
+
+            <!-- Check 2: Pinned Comment -->
+            <div style="margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:12px; font-weight:700; color:#fde68a;">📌 Check 2 任務型置頂留言（引導觀看下一支影片＋明確點開理由）</span>
+                <button type="button" class="btn-sec" onclick="copyTextFromEl('yt-kit-pinned-comment')" style="font-size:11px; padding:2px 8px;">📋 複製置頂留言</button>
+              </div>
+              <textarea id="yt-kit-pinned-comment" rows="3" style="width:100%; box-sizing:border-box; font-size:12px; line-height:1.45;"></textarea>
+            </div>
+
+            <!-- Check 2: Reply-With-Question Starter Kit -->
+            <div style="margin-bottom:10px;">
+              <div style="font-size:12px; font-weight:700; color:#93c5fd; margin-bottom:4px;">💬 黃金第一小時「反問式」回留言範本（別只回謝謝，讓 1 則變多則對話）</div>
+              <div id="yt-kit-reply-questions" style="display:flex; flex-direction:column; gap:5px; font-size:11.5px; color:#cbd5e1;"></div>
+            </div>
+
+            <!-- Check 3: Precision Community Post -->
+            <div style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:12px; font-weight:700; color:#86efac;">📣 Check 3 精準推廣：YouTube 社群貼文草稿</span>
+                <button type="button" class="btn-sec" onclick="copyTextFromEl('yt-kit-community-post')" style="font-size:11px; padding:2px 8px;">📋 複製社群貼文</button>
+              </div>
+              <textarea id="yt-kit-community-post" rows="3" style="width:100%; box-sizing:border-box; font-size:12px; line-height:1.45;"></textarea>
+            </div>
+
+            <!-- Check 4, 5, 7: 48h Golden Metric (30s Retention >= 70%) + Single-Variable Guard -->
+            <div style="padding-top:10px; border-top:1px solid #1e293b;">
+              <div style="font-size:12px; font-weight:800; color:#f8fafc; margin-bottom:6px;">🎯 Check 7 唯一指標追蹤（48h 別盯觀看數，只盯「前 30 秒續看率 ≥ 70%」）</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                <label style="font-size:11.5px; color:#cbd5e1;">30秒續看率(%): <input type="number" id="yt-tracker-ret30" min="0" max="100" step="0.1" placeholder="70" style="width:68px; padding:4px 6px; font-size:12px;"></label>
+                <label style="font-size:11.5px; color:#cbd5e1;">累積曝光: <input type="number" id="yt-tracker-impr" min="0" step="100" placeholder="2000" style="width:82px; padding:4px 6px; font-size:12px;"></label>
+                <label style="font-size:11.5px; color:#cbd5e1;">CTR(%): <input type="number" id="yt-tracker-ctr" min="0" max="100" step="0.1" placeholder="6.5" style="width:62px; padding:4px 6px; font-size:12px;"></label>
+                <button type="button" class="btn-sec" onclick="savePostUploadTrackerMetrics()" style="font-size:11.5px; padding:4px 10px; border-color:#34d399; color:#6ee7b7;">💾 記錄並判定</button>
+              </div>
+              <div id="yt-tracker-verdict" style="font-size:11.5px; color:#e2e8f0; background:#0f172a; padding:8px 10px; border-radius:6px; margin-bottom:6px; line-height:1.45;"></div>
+              <div id="yt-tracker-title-guard" style="font-size:11.5px; color:#fde68a; background:rgba(245,158,11,0.1); padding:7px 10px; border-radius:6px; margin-bottom:6px; line-height:1.45;"></div>
+              <div style="font-size:11px; color:#fca5a5; line-height:1.45;">
+                🚫 <b>Check 5 嚴禁刪片重傳</b>：表現不好時請看留存曲線，直接用 YouTube Studio 內建編輯器剪掉掉粉段，不要刪片歸零（僅法律／隱私外洩例外）。<b>Check 4 一次只改一樣</b>：改標題時請勿同時換縮圖或描述欄。
+              </div>
+            </div>
           </div>
 
           <div id="yt-modal-related-handoff" style="display:none; margin:18px auto 0 auto; max-width:560px; padding:14px 16px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.5); text-align:left;">
@@ -6379,6 +6654,156 @@
     </div>
   </div>
 
+  <!-- CREATE YOUTUBE SHORT VIA ANTIGRAVITY & AUTO-UPLOAD MODAL -->
+  <div id="create-short-antigravity-modal" onclick="if(event.target===this)closeCreateShortAntigravityModal()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:10053; justify-content:center; align-items:center; padding:20px; box-sizing:border-box;">
+    <div style="background:#0b1322; border:1px solid #ec4899; border-radius:12px; width:100%; max-width:740px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(236, 72, 153, 0.28);">
+      <!-- Header -->
+      <div style="padding:16px 20px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg, rgba(190, 24, 93, 0.42) 0%, rgba(76, 29, 149, 0.35) 55%, #080d16 100%);">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>📱 建立 YouTube Shorts 短片並自動上傳 (Antigravity Prompt)</span>
+            <span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(236,72,153,0.22); border:1px solid #ec4899; color:#fbcfe8; font-weight:700;">9:16 + Auto YouTube Upload</span>
+          </div>
+          <div id="ag-short-project-subtitle" style="font-size:12px; color:#f9a8d4; margin-top:2px;">
+            由目前播放專案產生 Antigravity 製作指令，自動產出 9:16 短影音並呼叫現有 YouTube 上傳管線發佈。
+          </div>
+        </div>
+        <button type="button" class="btn-sec" onclick="closeCreateShortAntigravityModal()" style="padding:4px 10px; font-size:13px; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Body -->
+      <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+        <div id="ag-short-project-info" style="background:#070d18; border:1px solid #831843; border-radius:8px; padding:12px 14px; font-size:12px; color:#cbd5e1; line-height:1.55;">
+          載入目前專案資訊中...
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:0;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ag-short-purpose" style="font-size:12px; font-weight:700; color:#cbd5e1;">1. 短片定位 (Short Purpose)</label>
+            <select id="ag-short-purpose" onchange="onAgShortPurposeChange()" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+              <option value="lure_for_long" selected>🪝 導流至本長片 (Lure for Long Video)</option>
+              <option value="standalone">🎯 獨立短片 (Standalone Short)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ag-short-privacy" style="font-size:12px; font-weight:700; color:#cbd5e1;">2. YouTube 隱私權 (Privacy)</label>
+            <select id="ag-short-privacy" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+              <option value="unlisted" selected>Unlisted（不公開，方便先綁定相關影片）</option>
+              <option value="public">Public（直接公開發佈）</option>
+              <option value="private">Private（私人僅自己可見）</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ag-short-duration" style="font-size:12px; font-weight:700; color:#cbd5e1;">3. 目標上限片長 (Max Duration)</label>
+            <select id="ag-short-duration" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+              <option value="45">≤ 45 秒（超快節奏）</option>
+              <option value="58" selected>≤ 58 秒（標準 YouTube Shorts）</option>
+              <option value="90">≤ 90 秒（深度精華 Shorts）</option>
+            </select>
+          </div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:9px; padding:10px 12px; background:rgba(239, 68, 68, 0.1); border:1px solid rgba(239, 68, 68, 0.35); border-radius:8px; cursor:pointer; font-size:12.5px; color:#fecaca; font-weight:700; margin:0;">
+          <input type="checkbox" id="ag-short-auto-upload" checked style="width:16px; height:16px; accent-color:#ef4444; cursor:pointer;">
+          <span>🚀 完成渲染與品質評分後，自動透過現有 YouTube 上傳管線發佈（<code>/api/projects/{id}/youtube_upload</code>）</span>
+        </label>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ag-short-custom-instructions" style="font-size:12px; font-weight:700; color:#cbd5e1;">4. 額外重點／開場鉤子指示（選填 Optional Focus）</label>
+          <textarea id="ag-short-custom-instructions" rows="2" placeholder="例：聚焦影片中段最震撼的數據對比，開場 2 秒直接拋出反差提問..." style="background:#040811; border:1px solid #334155; color:#fff; width:100%; padding:8px 10px; border-radius:6px; font-size:12.5px; resize:vertical; box-sizing:border-box;"></textarea>
+        </div>
+
+        <div id="ag-short-result-box" style="display:none; background:#052e16; border:1px solid #10b981; border-radius:8px; padding:12px 14px; font-size:12px; color:#d1fae5; line-height:1.5;"></div>
+      </div>
+
+      <!-- Footer -->
+      <div style="padding:14px 20px; border-top:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:#080d16; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-sec" onclick="closeCreateShortAntigravityModal()" style="cursor:pointer;">Close</button>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="btn-copy-ag-short-prompt" onclick="copyAgShortGeneratedPrompt()" class="btn-sec" style="display:none; border-color:#38bdf8; color:#7dd3fc; font-weight:700; padding:9px 14px; cursor:pointer;">
+            📋 複製 Prompt (Copy)
+          </button>
+          <button type="button" id="btn-execute-create-short-ag" onclick="executeCreateShortAntigravityPrompt()" class="btn-primary" style="background:linear-gradient(135deg, #db2777 0%, #7c3aed 100%); border-color:#ec4899; font-weight:700; padding:10px 22px; font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <span>🚀 產生 Antigravity Shorts 指令 (Create Prompt)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE EXPLAINER STYLE & RE-RENDER MODAL (EXPLAINER VIDEO ONLY) -->
+  <div id="rerender-explainer-style-modal" onclick="if(event.target===this)closeRerenderExplainerStyleModal()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:10052; justify-content:center; align-items:center; padding:20px;">
+    <div style="background:#0b1322; border:1px solid #f59e0b; border-radius:12px; width:100%; max-width:740px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(245, 158, 11, 0.28);">
+      <!-- Header -->
+      <div style="padding:16px 20px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(135deg, rgba(180, 83, 9, 0.42) 0%, #080d16 100%);">
+        <div>
+          <div style="font-size:16px; font-weight:800; color:#fff; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>🎨 切換 Explainer 風格並重新算繪 (Change Explainer Style)</span>
+            <span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(245,158,11,0.2); border:1px solid #f59e0b; color:#fde68a; font-weight:700;">Explainer Video Only</span>
+          </div>
+          <div id="res-project-subtitle" style="font-size:12px; color:#fcd34d; margin-top:2px;">
+            僅更換純程式碼 3D/Canvas 視覺風格，完整保留原有旁白、字幕與混音並立即重新算繪。
+          </div>
+        </div>
+        <button type="button" class="btn-sec" onclick="closeRerenderExplainerStyleModal()" style="padding:4px 10px; font-size:13px; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Body -->
+      <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+        <div id="res-diagnosis-box" style="background:#070d18; border:1px solid #b45309; border-radius:8px; padding:12px 14px; font-size:12px; color:#cbd5e1;">
+          Loading explainer project configuration...
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; gap:12px; margin-bottom:0;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="res-station-filter" style="font-size:12px; font-weight:700; color:#cbd5e1;">1. 風格分類篩選 (Category)</label>
+            <select id="res-station-filter" onchange="filterExplainerRestyleOptions()" style="background:#040811; border:1px solid #334155; color:#fff; font-weight:600; width:100%; padding:8px 10px; border-radius:6px;">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="res-style-search" style="font-size:12px; font-weight:700; color:#cbd5e1;">2. 關鍵字搜尋 (Search Style / Channel)</label>
+            <input id="res-style-search" type="text" oninput="filterExplainerRestyleOptions()" placeholder="例：kurzgesagt, vox, 3d, map..." style="background:#040811; border:1px solid #334155; color:#fff; width:100%; padding:8px 10px; border-radius:6px;">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="res-style-select" style="font-size:12px; font-weight:700; color:#fde68a;">3. 選擇新的 Explainer 風格模板 (New Explainer Style)</label>
+          <select id="res-style-select" onchange="updateExplainerRestylePreview()" style="background:#040811; border:1px solid #f59e0b; color:#fff; font-weight:700; width:100%; padding:9px 12px; border-radius:6px; font-size:13px;">
+            <option value="">載入風格目錄中...</option>
+          </select>
+        </div>
+
+        <!-- Live Style Preview Card -->
+        <div id="res-style-preview-card" style="display:flex; gap:14px; align-items:center; background:#070d18; border:1px solid #1e293b; border-radius:8px; padding:12px; flex-wrap:wrap;">
+          <img id="res-style-preview-img" alt="Style Preview" style="width:220px; height:124px; object-fit:cover; border-radius:6px; border:1px solid #334155; background:#020617; flex-shrink:0; display:none;">
+          <div style="flex:1; min-width:220px;">
+            <div id="res-style-preview-title" style="font-size:14px; font-weight:800; color:#fff;">—</div>
+            <div id="res-style-preview-meta" style="font-size:11.5px; color:#fcd34d; margin-top:3px;">—</div>
+            <div id="res-style-preview-desc" style="font-size:12px; color:#94a3b8; margin-top:6px; line-height:1.45;">選擇一個風格模板以預覽視覺基準。</div>
+          </div>
+        </div>
+
+        <div style="background:rgba(245, 158, 11, 0.08); border:1px solid rgba(245, 158, 11, 0.3); border-radius:8px; padding:10px 14px; font-size:12px; color:#fef3c7; line-height:1.5;">
+          <b>僅切換風格並重新算繪（Restyle Only）：</b><br>
+          1. 僅更新本專案的 Explainer 視覺風格設定（<code>explainer_style</code>）。<br>
+          2. 完整鎖定並沿用既有旁白配音（<code>voice.wav</code>）、時間軸（<code>timeline.json</code>）、字幕（<code>subtitles.srt</code>）與 <code>-14 LUFS</code> 混音。<br>
+          3. 立即觸發 Antigravity 以新風格重繪場景與縮圖、通過雙比例 Readcheck QA 並重新算繪 1080p MP4。
+        </div>
+
+        <div id="res-result-box" style="display:none; background:#052e16; border:1px solid #10b981; border-radius:8px; padding:12px 14px; font-size:12px; color:#d1fae5; line-height:1.5;"></div>
+      </div>
+
+      <!-- Footer -->
+      <div style="padding:14px 20px; border-top:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:#080d16; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-sec" onclick="closeRerenderExplainerStyleModal()" style="cursor:pointer;">Cancel</button>
+        <button type="button" id="btn-execute-rerender-explainer-style" onclick="executeRerenderExplainerStyle()" class="btn-primary" style="background:linear-gradient(135deg, #d97706 0%, #b45309 100%); border-color:#f59e0b; font-weight:700; padding:10px 22px; font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <span>🚀 套用新風格並重新算繪 (Change Style &amp; Re-render)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- END MESSAGE SCENE (THANKS & SUBSCRIBE) MODAL -->
   <div id="end-message-modal" onclick="if(event.target===this)closeEndMessageModal()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.82); z-index:10055; justify-content:center; align-items:center; padding:20px;">
     <div style="background:#0b1322; border:1px solid #ec4899; border-radius:12px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(236, 72, 153, 0.28);">
@@ -6527,7 +6952,8 @@
   <script src="/app.js?v=20261220_short_auto_match_v4"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
   <script src="/storage_manager.js?v=20261216_storage_v1"></script>
-  <script src="/explainer_video.js?v=20261220_explainer_v1"></script>
+  <script src="/explainer_video.js?v=20261222_explainer_v2"></script>
+  <script src="/explainer_studio.js?v=20261223_studio_v1"></script>
 
   <!-- Formula Manager Modal -->
   <div id="formula-manager-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
@@ -6861,6 +7287,48 @@
       </div>
     </div>
   </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (visible <= 768px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Quick mobile navigation">
+    <button type="button" class="mobile-bnav-btn active" data-mobile-tab="creator" onclick="switchTab('creator')" aria-current="page">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+      <span>Create</span>
+    </button>
+    <button type="button" class="mobile-bnav-btn" data-mobile-tab="drama" onclick="switchTab('drama')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+        <line x1="7" y1="2" x2="7" y2="22"></line>
+        <line x1="17" y1="2" x2="17" y2="22"></line>
+        <line x1="2" y1="12" x2="22" y2="12"></line>
+      </svg>
+      <span>Drama</span>
+    </button>
+    <button type="button" class="mobile-bnav-btn" data-mobile-tab="studio" onclick="switchTab('studio')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+        <polyline points="2 17 12 22 22 17"></polyline>
+        <polyline points="2 12 12 17 22 12"></polyline>
+      </svg>
+      <span>Studio</span>
+    </button>
+    <button type="button" class="mobile-bnav-btn" data-mobile-tab="preview" onclick="switchTab('preview')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      </svg>
+      <span>Player</span>
+    </button>
+    <button type="button" id="mobile-more-nav-btn" class="mobile-bnav-btn" onclick="openMobileNavDrawer()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="1"></circle>
+        <circle cx="19" cy="12" r="1"></circle>
+        <circle cx="5" cy="12" r="1"></circle>
+      </svg>
+      <span>More</span>
+    </button>
+  </nav>
 
 </body>
 </html>

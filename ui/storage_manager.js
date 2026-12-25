@@ -14,6 +14,9 @@
     includeSubfolders: false,
     destDir: DEFAULT_DEST,
     selectedIds: new Set(),
+    recommendations: {},
+    bulkMode: false,
+    lastSelectedId: null,
     activeId: null,
     pendingAction: null,
   };
@@ -137,22 +140,215 @@
       }
     });
 
+    const visibleSelected = visible.filter(v => state.selectedIds.has(v.id)).length;
+    const hiddenSelected = Math.max(0, selectedCount - visibleSelected);
+
     const summaryEl = el('sm-selected-summary');
     if (summaryEl) {
-      summaryEl.textContent = `${selectedCount} selected (${formatSize(selectedBytes)})`;
+      summaryEl.textContent = hiddenSelected > 0
+        ? `${selectedCount} selected (${formatSize(selectedBytes)} · ${hiddenSelected} hidden by filter)`
+        : `${selectedCount} selected (${formatSize(selectedBytes)})`;
+    }
+
+    const batchBar = el('sm-batch-bar');
+    if (batchBar) {
+      batchBar.classList.toggle('has-selection', selectedCount > 0);
+    }
+
+    const clearBtn = el('sm-btn-clear-selection');
+    if (clearBtn) clearBtn.disabled = selectedCount === 0 || state.loading;
+
+    const invertBtn = el('sm-btn-invert-selection');
+    if (invertBtn) invertBtn.disabled = visible.length === 0 || state.loading;
+
+    const autoBtn = el('sm-btn-auto-decide');
+    if (autoBtn) {
+      autoBtn.disabled = visible.length === 0 || state.loading;
+      autoBtn.classList.toggle('active', Object.keys(state.recommendations).length > 0 && selectedCount > 0);
     }
 
     const batchMoveBtn = el('sm-btn-batch-move');
-    if (batchMoveBtn) batchMoveBtn.disabled = movableCount === 0 || state.loading;
+    if (batchMoveBtn) {
+      batchMoveBtn.disabled = movableCount === 0 || state.loading;
+      batchMoveBtn.textContent = movableCount > 0
+        ? `📦 Move ${movableCount} Selected to ${state.destDir}`
+        : `📦 Move Selected to ${state.destDir}`;
+    }
 
     const batchDelBtn = el('sm-btn-batch-delete');
-    if (batchDelBtn) batchDelBtn.disabled = selectedCount === 0 || state.loading;
+    if (batchDelBtn) {
+      batchDelBtn.disabled = selectedCount === 0 || state.loading;
+      batchDelBtn.textContent = selectedCount > 0
+        ? `🗑️ Delete ${selectedCount} Selected (${formatSize(selectedBytes)})`
+        : '🗑️ Delete Selected';
+    }
 
     const selectAllEl = el('sm-select-all');
     if (selectAllEl) {
-      const visibleSelected = visible.filter(v => state.selectedIds.has(v.id)).length;
       selectAllEl.checked = visible.length > 0 && visibleSelected === visible.length;
       selectAllEl.indeterminate = visibleSelected > 0 && visibleSelected < visible.length;
+    }
+  }
+
+  function setBulkMode(enabled) {
+    state.bulkMode = Boolean(enabled);
+    const toggleBtn = el('sm-btn-bulk-mode');
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('active', state.bulkMode);
+      toggleBtn.setAttribute('aria-pressed', state.bulkMode ? 'true' : 'false');
+      toggleBtn.textContent = state.bulkMode ? '✓ Bulk Select On' : '☑ Bulk Select';
+    }
+    const listEl = el('sm-video-list');
+    if (listEl) {
+      listEl.classList.toggle('bulk-mode', state.bulkMode);
+    }
+    const hintEl = el('sm-list-hint');
+    if (hintEl) {
+      hintEl.textContent = state.bulkMode
+        ? 'Bulk Select active — click rows to select, Shift+Click for range'
+        : 'Click a row to preview · Shift+Click checkboxes for range';
+    }
+  }
+
+  function toggleRowSelection(id, forceChecked, useRange = false) {
+    if (!id) return;
+    const visible = getFilteredVideos();
+    const shouldCheck = typeof forceChecked === 'boolean'
+      ? forceChecked
+      : !state.selectedIds.has(id);
+
+    if (useRange && state.lastSelectedId) {
+      const startIdx = visible.findIndex(v => v.id === state.lastSelectedId);
+      const endIdx = visible.findIndex(v => v.id === id);
+      if (startIdx !== -1 && endIdx !== -1) {
+        const [from, to] = startIdx <= endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+        for (let i = from; i <= to; i += 1) {
+          if (shouldCheck) state.selectedIds.add(visible[i].id);
+          else state.selectedIds.delete(visible[i].id);
+        }
+        state.lastSelectedId = id;
+        renderVideoList();
+        return;
+      }
+    }
+
+    if (shouldCheck) state.selectedIds.add(id);
+    else state.selectedIds.delete(id);
+    state.lastSelectedId = id;
+    renderVideoList();
+  }
+
+  function applyQuickSelect(preset) {
+    if (!preset) return;
+    const visible = getFilteredVideos();
+    const nowSec = Date.now() / 1000;
+    let matched = [];
+
+    if (preset === 'all_visible') {
+      matched = visible;
+    } else if (preset === 'local_only') {
+      matched = visible.filter(item => !item.is_external);
+    } else if (preset === 'remotion_only') {
+      matched = visible.filter(item => item.source_type === 'remotion_out');
+    } else if (preset === 'large_50mb') {
+      matched = visible.filter(item => (item.size_bytes || 0) >= 50 * 1024 * 1024);
+    } else if (preset === 'older_7d') {
+      matched = visible.filter(item => item.mtime && (nowSec - item.mtime) >= 7 * 86400);
+    } else if (preset === 'older_30d') {
+      matched = visible.filter(item => item.mtime && (nowSec - item.mtime) >= 30 * 86400);
+    }
+
+    state.selectedIds.clear();
+    matched.forEach(item => state.selectedIds.add(item.id));
+    state.lastSelectedId = matched.length > 0 ? matched[matched.length - 1].id : null;
+
+    if (matched.length === 0) {
+      setStatusBanner('No visible videos matched that quick-select rule.', 'info');
+    } else {
+      setStatusBanner(`Selected ${matched.length} video(s) ready for bulk action.`, 'info');
+    }
+    renderVideoList();
+  }
+
+  function invertVisibleSelection() {
+    const visible = getFilteredVideos();
+    visible.forEach(item => {
+      if (state.selectedIds.has(item.id)) state.selectedIds.delete(item.id);
+      else state.selectedIds.add(item.id);
+    });
+    renderVideoList();
+  }
+
+  function clearSelection() {
+    state.selectedIds.clear();
+    state.recommendations = {};
+    state.lastSelectedId = null;
+    renderVideoList();
+  }
+
+  async function runAutoDecideCleanup() {
+    const visible = getFilteredVideos();
+    if (visible.length === 0) {
+      setStatusBanner('No visible videos to analyze.', 'info');
+      return;
+    }
+
+    const btn = el('sm-btn-auto-decide');
+    state.loading = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Analyzing…';
+    }
+    updateSelectionControls(visible);
+
+    try {
+      const resp = await window.apiJson('/api/storage/recommend-cleanup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dest_dir: state.destDir,
+          location: state.location,
+          ids: visible.map(v => v.id),
+        }),
+      });
+
+      const recs = resp.recommendations || {};
+      const recIds = Array.isArray(resp.recommended_ids) ? resp.recommended_ids : Object.keys(recs);
+      state.recommendations = recs;
+      state.selectedIds.clear();
+      recIds.forEach(id => state.selectedIds.add(id));
+      state.lastSelectedId = recIds.length > 0 ? recIds[recIds.length - 1] : null;
+
+      if (recIds.length === 0) {
+        setStatusBanner(
+          '✓ All clear — no unneeded local videos found in the current view. (External archive backups are never auto-selected.)',
+          'ok'
+        );
+      } else {
+        const reasonCounts = new Map();
+        recIds.forEach(id => {
+          const reason = recs[id]?.reason || 'Unneeded';
+          reasonCounts.set(reason, (reasonCounts.get(reason) || 0) + 1);
+        });
+        const breakdown = Array.from(reasonCounts.entries())
+          .map(([reason, count]) => `${count} ${reason}`)
+          .join(', ');
+        const totalBytes = resp.summary?.total_bytes || 0;
+        setStatusBanner(
+          `🤖 Auto-selected ${recIds.length} unneeded video(s) (${formatSize(totalBytes)}): ${breakdown}. Review highlighted rows and click Delete when ready.`,
+          'warn'
+        );
+      }
+
+      renderVideoList();
+    } catch (err) {
+      setStatusBanner(err.message || 'Auto-cleanup analysis failed.', 'error');
+    } finally {
+      state.loading = false;
+      if (btn) {
+        btn.textContent = '🤖 Auto-Decide Cleanup';
+      }
+      updateSelectionControls();
     }
   }
 
@@ -179,6 +375,10 @@
       const ytBadge = item.youtube_url
         ? '<span class="sm-chip sm-chip-yt">YouTube</span>'
         : '';
+      const rec = state.recommendations[item.id];
+      const recBadge = rec
+        ? `<span class="sm-chip sm-chip-rec${rec.confidence === 'high' ? ' is-high' : ''}" title="Recommended for cleanup: ${window.escapeHtml(rec.reason)}">🤖 ${window.escapeHtml(rec.reason)}</span>`
+        : '';
       const projChip = item.project_id
         ? `<span class="sm-chip">${window.escapeHtml(item.project_id)}</span>`
         : '';
@@ -190,7 +390,7 @@
         : `<button type="button" class="btn-primary sm-row-btn" data-sm-action="move" data-sm-id="${window.escapeHtml(item.id)}" title="Move to ${window.escapeHtml(state.destDir)}">📦 Move to D:</button>`;
 
       return `
-        <div class="sm-video-row${isActive ? ' selected' : ''}" data-sm-row-id="${window.escapeHtml(item.id)}">
+        <div class="sm-video-row${isSelected ? ' is-checked' : ''}${isActive ? ' selected' : ''}" data-sm-row-id="${window.escapeHtml(item.id)}">
           <input type="checkbox" class="sm-row-check" data-sm-check-id="${window.escapeHtml(item.id)}" ${isSelected ? 'checked' : ''} aria-label="Select ${window.escapeHtml(item.filename)}" />
           <div class="sm-row-thumb">${thumbHtml}</div>
           <div class="sm-row-main">
@@ -200,6 +400,7 @@
               <span class="sm-chip">${window.escapeHtml(item.source_label || item.source_type)}</span>
               ${projChip}
               ${ytBadge}
+              ${recBadge}
               <span>${window.escapeHtml(item.filename)}</span>
               <span>· <b>${formatSize(item.size_bytes)}</b></span>
               <span>· ${window.escapeHtml(item.modified_at || '')}</span>
@@ -302,8 +503,74 @@
     renderInspector();
   }
 
+  function renderConfirmModal() {
+    const pending = state.pendingAction;
+    if (!pending || pending.items.length === 0) {
+      closeConfirmModal();
+      return;
+    }
+
+    const modal = el('sm-confirm-modal');
+    const titleEl = el('sm-confirm-title');
+    const subtitleEl = el('sm-confirm-subtitle');
+    const bannerEl = el('sm-confirm-banner');
+    const listEl = el('sm-confirm-file-list');
+    const submitBtn = el('sm-confirm-submit');
+    if (!modal || !titleEl || !subtitleEl || !bannerEl || !listEl || !submitBtn) return;
+
+    const items = pending.items;
+    const totalBytes = items.reduce((acc, v) => acc + (v.size_bytes || 0), 0);
+    const localCount = items.filter(v => !v.is_external).length;
+    const extCount = items.length - localCount;
+    const linkedProjects = new Set(items.map(v => v.project_id).filter(Boolean)).size;
+
+    const scopeParts = [];
+    if (localCount > 0) scopeParts.push(`${localCount} Local (C:)`);
+    if (extCount > 0) scopeParts.push(`${extCount} D: Archive`);
+    if (linkedProjects > 0) scopeParts.push(`${linkedProjects} linked project(s)`);
+    const scopeSummary = scopeParts.length > 0 ? ` · ${scopeParts.join(', ')}` : '';
+
+    if (pending.action === 'move') {
+      titleEl.textContent = `Move ${items.length} Video(s) to Archive`;
+      subtitleEl.textContent = `Total size: ${formatSize(totalBytes)}${scopeSummary}`;
+      bannerEl.className = 'sm-confirm-banner is-move';
+      bannerEl.innerHTML = `Files will be copied safely to <code>${window.escapeHtml(state.destDir)}</code>, verified, and removed from local storage. Linked project playback metadata will be updated automatically.`;
+      submitBtn.className = 'btn-primary';
+      submitBtn.textContent = `📦 Move ${items.length} Video(s)`;
+    } else {
+      titleEl.textContent = `Permanently Delete ${items.length} Video(s)`;
+      subtitleEl.textContent = `Total space freed: ${formatSize(totalBytes)}${scopeSummary}`;
+      bannerEl.className = 'sm-confirm-banner is-delete';
+      bannerEl.textContent = items.length > 1
+        ? `⚠️ Bulk delete: this permanently deletes all ${items.length} listed video files from disk and cannot be undone. Click ✕ next to any file to exclude it.`
+        : '⚠️ This permanently deletes the selected video file from disk and cannot be undone.';
+      submitBtn.className = 'btn-sec btn-danger';
+      submitBtn.textContent = `🗑️ Permanently Delete ${items.length} Video(s)`;
+    }
+
+    listEl.innerHTML = items.map(item => {
+      const rec = pending.action === 'delete' ? state.recommendations[item.id] : null;
+      const recTag = rec
+        ? `<span class="sm-chip sm-chip-rec${rec.confidence === 'high' ? ' is-high' : ''}" style="font-size:10px;">${window.escapeHtml(rec.reason)}</span>`
+        : '';
+      return `
+      <div class="sm-confirm-file-item">
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${window.escapeHtml(item.abs_path)}">${window.escapeHtml(item.filename)}</span>
+        <span class="sm-confirm-file-meta">
+          ${recTag}
+          <span style="color:var(--text-muted);white-space:nowrap;">${formatSize(item.size_bytes)}</span>
+          ${items.length > 1 ? `<button type="button" class="sm-confirm-file-remove" data-sm-remove-pending="${window.escapeHtml(item.id)}" title="Exclude from this batch" aria-label="Exclude ${window.escapeHtml(item.filename)}">✕</button>` : ''}
+        </span>
+      </div>
+    `;
+    }).join('');
+
+    modal.style.display = 'flex';
+  }
+
   function openConfirmModal(action, ids) {
-    const items = ids
+    const uniqueIds = Array.from(new Set(ids || []));
+    const items = uniqueIds
       .map(id => state.videos.find(v => v.id === id))
       .filter(Boolean);
     if (items.length === 0) return;
@@ -319,40 +586,7 @@
       state.pendingAction = { action: 'delete', ids: items.map(v => v.id), items };
     }
 
-    const modal = el('sm-confirm-modal');
-    const titleEl = el('sm-confirm-title');
-    const subtitleEl = el('sm-confirm-subtitle');
-    const bannerEl = el('sm-confirm-banner');
-    const listEl = el('sm-confirm-file-list');
-    const submitBtn = el('sm-confirm-submit');
-    if (!modal || !titleEl || !subtitleEl || !bannerEl || !listEl || !submitBtn) return;
-
-    const totalBytes = state.pendingAction.items.reduce((acc, v) => acc + (v.size_bytes || 0), 0);
-
-    if (state.pendingAction.action === 'move') {
-      titleEl.textContent = `Move ${state.pendingAction.items.length} Video(s) to Archive`;
-      subtitleEl.textContent = `Total size: ${formatSize(totalBytes)}`;
-      bannerEl.className = 'sm-confirm-banner is-move';
-      bannerEl.innerHTML = `Files will be copied safely to <code>${window.escapeHtml(state.destDir)}</code>, verified, and removed from local storage. Linked project playback metadata will be updated automatically.`;
-      submitBtn.className = 'btn-primary';
-      submitBtn.textContent = `📦 Move ${state.pendingAction.items.length} Video(s)`;
-    } else {
-      titleEl.textContent = `Permanently Delete ${state.pendingAction.items.length} Video(s)`;
-      subtitleEl.textContent = `Total space freed: ${formatSize(totalBytes)}`;
-      bannerEl.className = 'sm-confirm-banner is-delete';
-      bannerEl.textContent = '⚠️ This permanently deletes the selected video file(s) from disk and cannot be undone.';
-      submitBtn.className = 'btn-sec btn-danger';
-      submitBtn.textContent = `🗑️ Permanently Delete ${state.pendingAction.items.length} Video(s)`;
-    }
-
-    listEl.innerHTML = state.pendingAction.items.map(item => `
-      <div class="sm-confirm-file-item">
-        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${window.escapeHtml(item.abs_path)}">${window.escapeHtml(item.filename)}</span>
-        <span style="color:var(--text-muted);white-space:nowrap;">${formatSize(item.size_bytes)}</span>
-      </div>
-    `).join('');
-
-    modal.style.display = 'flex';
+    renderConfirmModal();
   }
 
   function closeConfirmModal() {
@@ -367,7 +601,12 @@
 
     const submitBtn = el('sm-confirm-submit');
     const cancelBtn = el('sm-confirm-cancel');
-    if (submitBtn) submitBtn.disabled = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = pending.action === 'move'
+        ? `⏳ Moving ${pending.ids.length} Video(s)...`
+        : `⏳ Deleting ${pending.ids.length} Video(s)...`;
+    }
     if (cancelBtn) cancelBtn.disabled = true;
     state.loading = true;
 
@@ -387,9 +626,19 @@
         pending.items.map(item => item.project_id).filter(Boolean)
       );
 
-      pending.ids.forEach(id => state.selectedIds.delete(id));
-      if (pending.ids.includes(state.activeId)) {
-        state.activeId = null;
+      if (pending.action === 'delete' && Array.isArray(resp.deleted_ids)) {
+        resp.deleted_ids.forEach(id => state.selectedIds.delete(id));
+        if (resp.deleted_ids.includes(state.activeId)) {
+          state.activeId = null;
+        }
+      } else {
+        pending.ids.forEach(id => state.selectedIds.delete(id));
+        if (pending.ids.includes(state.activeId)) {
+          state.activeId = null;
+        }
+      }
+      if (state.lastSelectedId && !state.selectedIds.has(state.lastSelectedId)) {
+        state.lastSelectedId = null;
       }
 
       if (pending.action === 'move') {
@@ -469,6 +718,9 @@
       const existingIds = new Set(state.videos.map(v => v.id));
       state.selectedIds.forEach(id => {
         if (!existingIds.has(id)) state.selectedIds.delete(id);
+      });
+      Object.keys(state.recommendations).forEach(id => {
+        if (!existingIds.has(id)) delete state.recommendations[id];
       });
       if (state.activeId && !existingIds.has(state.activeId)) {
         state.activeId = null;
@@ -582,8 +834,26 @@
       } else {
         visible.forEach(v => state.selectedIds.delete(v.id));
       }
+      state.lastSelectedId = null;
       renderVideoList();
     });
+
+    el('sm-btn-bulk-mode')?.addEventListener('click', () => {
+      setBulkMode(!state.bulkMode);
+    });
+
+    el('sm-btn-auto-decide')?.addEventListener('click', runAutoDecideCleanup);
+
+    el('sm-quick-select')?.addEventListener('change', e => {
+      const preset = e.target.value;
+      if (preset) {
+        applyQuickSelect(preset);
+        e.target.value = '';
+      }
+    });
+
+    el('sm-btn-invert-selection')?.addEventListener('click', invertVisibleSelection);
+    el('sm-btn-clear-selection')?.addEventListener('click', clearSelection);
 
     el('sm-video-list')?.addEventListener('click', e => {
       const actionBtn = e.target.closest('[data-sm-action]');
@@ -600,17 +870,30 @@
         e.stopPropagation();
         const id = checkbox.dataset.smCheckId;
         if (id) {
-          if (checkbox.checked) state.selectedIds.add(id);
-          else state.selectedIds.delete(id);
-          updateSelectionControls();
+          toggleRowSelection(id, checkbox.checked, e.shiftKey);
         }
         return;
       }
 
       const row = e.target.closest('.sm-video-row');
       if (row && row.dataset.smRowId) {
-        selectActiveVideo(row.dataset.smRowId);
+        if (state.bulkMode || e.shiftKey) {
+          toggleRowSelection(row.dataset.smRowId, undefined, e.shiftKey);
+        } else {
+          selectActiveVideo(row.dataset.smRowId);
+        }
       }
+    });
+
+    el('sm-confirm-file-list')?.addEventListener('click', e => {
+      const removeBtn = e.target.closest('[data-sm-remove-pending]');
+      if (!removeBtn || !state.pendingAction) return;
+      const removeId = removeBtn.dataset.smRemovePending;
+      state.pendingAction.items = state.pendingAction.items.filter(item => item.id !== removeId);
+      state.pendingAction.ids = state.pendingAction.items.map(item => item.id);
+      state.selectedIds.delete(removeId);
+      renderVideoList();
+      renderConfirmModal();
     });
 
     el('sm-btn-batch-move')?.addEventListener('click', () => {

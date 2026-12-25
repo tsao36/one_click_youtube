@@ -15,7 +15,7 @@ from typing import Any, Iterable, Optional
 from core.logging_setup import log
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 
-SEO_CACHE_VERSION = 2
+SEO_CACHE_VERSION = 3
 YOUTUBE_MAX_TAGS_CHARS = 500
 YOUTUBE_SAFE_TAGS_CHARS = 480
 YOUTUBE_MAX_TAGS_COUNT = 30
@@ -154,7 +154,7 @@ def extract_seed_queries(topic: str, title: str = "", script_excerpt: str = "") 
 
     def _add(q: str) -> None:
         cleaned = _normalize_search_zh_tw(q).strip()
-        cleaned = re.sub(r"^(?:5\s*分鐘瞭解\s*[:：]\s*)+", "", cleaned, flags=re.IGNORECASE).strip()
+        cleaned = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", "", cleaned, flags=re.IGNORECASE).strip()
         if len(cleaned) < 2 or len(cleaned) > 18:
             return
         k = cleaned.casefold()
@@ -165,7 +165,7 @@ def extract_seed_queries(topic: str, title: str = "", script_excerpt: str = "") 
     for text in (topic, title):
         if not text:
             continue
-        clean_text = re.sub(r"^(?:5\s*分鐘瞭解\s*[:：]\s*)+", "", text, flags=re.IGNORECASE)
+        clean_text = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", "", text, flags=re.IGNORECASE)
         for seg in _PUNCT_SPLIT_RE.split(clean_text):
             seg = seg.strip()
             if 2 <= len(seg) <= 14:
@@ -386,7 +386,10 @@ def generate_youtube_seo_bundle(
 3. entities_and_bilingual（專有名詞與中英雙語詞，4～6個）：腳本中出現的關鍵國家、人物、企業、技術、事件名稱與英文縮寫/原名（如 TSMC、NVIDIA、NATO、GDP、F-35），同時吃下中英文搜尋流量並幫助 YouTube 知識圖譜精準分類。
 4. niche_clusters（演算法推薦關聯群組詞，3～5個）：依本片實際領域選擇能打入熱門知識型頻道「接下來播放」側邊欄的分類詞（如：地緣政治、商業思維、科技趨勢、歷史冷知識、經濟學、國際局勢、軍事科技、深度解析），嚴禁使用「AI影片」或無關的泛用垃圾詞。
 5. hashtags（置頂精選 Hashtag，嚴格 3～5 個）：精短有力、高點擊的繁中標籤（不含 # 符號，每個 2～10 字），符合 YouTube 官方最多 3～5 個 Hashtag 的最佳實踐。
-6. seo_hook（2 句話的繁中搜尋導流摘要，90～160 字）：自然融入前 3 個最核心的搜尋關鍵字，語氣吸睛、讓觀眾在搜尋結果頁一眼就想點開，絕不堆砌關鍵字。
+6. seo_hook（描述欄開頭第一段，80～150 字，嚴格遵守「第一人稱＋搜尋首句」法則）：
+   - 絕對不要寫成「本影片將為您介紹…」的第三人稱長篇摘要（沒人會讀）。
+   - 用**第一人稱（「我」「這支影片我帶你看…」）**寫精簡的一段即可。
+   - **開頭第一句**必須自然包含觀眾真的會在 YouTube 搜尋欄輸入的那句完整搜尋詞（優先融合上述即時搜尋補全詞），讓 YouTube 與 Google 搜尋第一眼就精準判讀這支影片在講什麼。
 
 【品質鐵則】
 - 全部使用台灣繁體中文與台灣慣用語（英文專有名詞除外）。

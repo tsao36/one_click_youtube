@@ -57,10 +57,27 @@ def get_mobile_readability_config(spec: dict[str, Any] | None = None) -> dict[st
             or typo.get("body_font_px")
             or rem_defaults.get("min_body_font_px", 34)
         ),
+        "min_bullet_font_px": int(
+            mr.get("min_bullet_font_px")
+            or typo.get("bullet_font_px")
+            or rem_defaults.get("min_bullet_font_px", 44)
+        ),
+        "max_bullet_chars": int(
+            mr.get("max_bullet_chars")
+            or rem_defaults.get("max_bullet_chars", 14)
+        ),
         "min_subtitle_font_px": int(
             mr.get("min_subtitle_font_px")
             or typo.get("subtitle_font_px")
             or rem_defaults.get("min_subtitle_font_px", 58)
+        ),
+        "subtitle_bottom_margin_px": int(
+            mr.get("subtitle_bottom_margin_px")
+            or rem_defaults.get("subtitle_bottom_margin_px", 96)
+        ),
+        "quote_frame_width_pct": int(
+            mr.get("quote_frame_width_pct")
+            or rem_defaults.get("quote_frame_width_pct", 86)
         ),
     }
 
@@ -72,13 +89,85 @@ def _build_mobile_design_block(spec: dict[str, Any] | None = None) -> str:
         return ""
     hl_px = cfg["min_headline_font_px"]
     body_px = cfg["min_body_font_px"]
+    bullet_px = cfg["min_bullet_font_px"]
+    max_chars = cfg["max_bullet_chars"]
     sub_px = cfg["min_subtitle_font_px"]
+    sub_bottom = cfg["subtitle_bottom_margin_px"]
+    quote_pct = cfg["quote_frame_width_pct"]
     scale = cfg["font_scale"]
     return (
         "\n\n### 📱 手機小螢幕大字體與高可讀性設計規範（Mobile-First Large-Font Design，系統預設）\n"
         f"- **全域字級放大倍率（`~{scale:.2f}x`）**：針對多數觀眾以手機小螢幕直握觀看 YouTube 的閱讀體驗設計（1920×1080 畫布基準）。\n"
-        f"- **Remotion 與視覺字體最低門檻**：主標題與核心數字請使用 `>= {hl_px}px`（關鍵衝擊指標建議 `84–110px`），卡片內文、標籤與圖表座標文字請使用 `>= {body_px}px`（**嚴禁出現 `< 28px` 的密集小字或細小表格**），底部字幕請使用 `>= {sub_px}px` 粗體加高對比深色底襯並精簡斷行。\n"
+        f"- **Remotion 與視覺字體最低門檻**：主標題與核心數字請使用 `>= {hl_px}px`（關鍵衝擊指標建議 `84–110px`），卡片內文、標籤與圖表座標文字請使用 `>= {body_px}px`（**摘要重點卡片請使用 `>= {bullet_px}px`**，嚴禁出現 `< 28px` 的密集小字或細小表格），底部字幕請使用 `>= {sub_px}px` 粗體加高對比深色底襯並精簡斷行。\n"
+        f"- **重點字卡字數上限與漸進式聚焦（Progressive Highlighting）**：每張摘要重點卡片嚴格限制 **{max_chars - 4}–{max_chars} 個繁體中文字**（只留關鍵詞，禁止寫成完整長句）；同時顯示最多 3 張卡片時，**隨旁白進度高亮當前條目（100% 對比＋柔光邊框），其餘未講到或已講完的條目壓暗至 ~40% 透明度**，引導手機觀眾視線聚焦。\n"
+        f"- **深色原音引用框縮減留白**：`kind=\"interview\"` 深底引用畫面將嵌入式訪談視窗寬度拉大至 **`85%–90%`（預設 `{quote_pct}%`）**，僅保留精簡頂部章節列與底部字幕安全區。\n"
+        f"- **移除無法閱讀的微型標籤**：嚴禁在畫面放置「原片子母畫面播」「原片子母框續播」或細小時間戳（如 `CBS 60 Minutes · 32:04–33:05`）；若非必要直接移除，必須保留時字體需放大至 `>= 32px`。\n"
+        f"- **拉高底部字幕安全距離**：橫式 1920×1080 底部字幕膠囊須距離底邊 **8%–10%（預設 `{sub_bottom}px`）**，確保完整避開手機版 YouTube 進度條與右下角全螢幕按鈕。\n"
         "- **版面減法與手機高對比構圖**：每個 Remotion HUD / 圖卡分鏡只聚焦 **1 個核心重點** 與 **最多 2–3 張大卡片／大色塊**；地圖標記、折線與箭頭線條加粗至 `>= 4–6px`，留足安全邊距，深底搭配高對比亮色文字，縮圖亦須確保在手機列表頁小縮圖尺吋下主標一眼可讀。"
+    )
+
+
+def get_youtube_title_strategy_config(spec: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Resolve YouTube max-bait & retention title defaults from settings.yaml with optional spec overrides."""
+    yt_defaults = (load_settings().get("youtube") or {}) if callable(load_settings) else {}
+    spec_dict = spec if isinstance(spec, dict) else {}
+    ts_cfg = spec_dict.get("youtube_title_strategy") if isinstance(spec_dict.get("youtube_title_strategy"), dict) else {}
+
+    if "enabled" in ts_cfg:
+        enabled = bool(ts_cfg["enabled"])
+    elif "title_max_bait_retention" in spec_dict and spec_dict["title_max_bait_retention"] is not None:
+        enabled = bool(spec_dict["title_max_bait_retention"])
+    else:
+        enabled = bool(yt_defaults.get("title_max_bait_retention", True))
+
+    strategy = str(
+        ts_cfg.get("strategy")
+        or spec_dict.get("title_strategy")
+        or yt_defaults.get("title_strategy")
+        or "max_bait_and_retention"
+    ).strip()
+
+    return {
+        "enabled": enabled,
+        "strategy": strategy,
+    }
+
+
+def _build_title_bait_retention_block(
+    spec: dict[str, Any] | None = None,
+    *,
+    is_short: bool = False,
+) -> str:
+    """Build Max Bait & Retention Focus YouTube title directives when enabled."""
+    cfg = get_youtube_title_strategy_config(spec)
+    if not cfg["enabled"]:
+        return ""
+    length_guide = (
+        "`14–26` 個中文字（不含 `#Shorts` 標籤），手機 Shorts 動態流一眼可讀"
+        if is_short
+        else "`20–34` 個中文字（不含 `5分鐘瞭解:` 前綴），手機版列表頁完全不截斷"
+    )
+    return (
+        "\n\n### 🔥 YouTube 影片標題策略：極致點擊誘餌 × 高留存率導向（Max Bait & Retention Focus，系統預設）\n"
+        "- **Max Bait（前 10–14 字瞬間引爆好奇心缺口）**：開頭必須直接拋出極端反差數字、顛覆常識衝突、隱藏真相／致命漏洞或高利害疑問；**嚴禁在標題爆雷最終答案**，並全面封殺「深度解析」「全面了解」「帶你認識」「介紹」「探討」「整理」「懶人包」等平淡教科書字眼。\n"
+        "- **Retention Focus（留存率與完播率綁定，拒絕空殼假標題黨）**：標題的強烈誘餌必須 100% 錨定影片內**真實存在的衝突、數據或反轉**——於**開場前 5–15 秒立刻呼應標題懸念**防止秒退，並將最終解答留待中後段高潮才揭曉（Open Loop → Delayed Payoff），最大化 30 秒留存率與平均觀看時長（AVD）。\n"
+        f"- **產出與落實規範**：撰寫 `youtube_metadata.md`、更新 `project.json` 標題或呼叫 `core/youtube_uploader.py`（`generate_luring_youtube_title`）時，請產出 3 組不同高誘餌切角候選標題（數字反差／反直覺顛覆／高張力危機）並採用最強 1 組，長度控制於 {length_guide}，且與縮圖主標形成「互補不重複」的雙重點擊鉤子。\n"
+        "- **片長前綴自動同步（Auto-Sync `X分鐘瞭解:`）**：長片產出後若實際渲染片長與模板預設的「5分鐘」相差 `>= 1.5` 分鐘（例如實際 9 分鐘卻標示 5 分鐘），務必自動同步更新標題前綴與簡介中的「X分鐘」文案為實際四捨五入分鐘數。"
+    )
+
+
+def _build_retention_guardrails_block(spec: dict[str, Any] | None = None) -> str:
+    """Build the 4 data-backed retention & CTR guardrails derived from YouTube Studio retention audits."""
+    s = spec if isinstance(spec, dict) else {}
+    enabled = bool(s.get("retention_guardrails", True))
+    if not enabled:
+        return ""
+    return (
+        "\n\n### 🛡️ 留存率與點擊率四大硬性防線（Retention Guardrails，系統預設）\n"
+        "1. **Open Loop → Delayed Payoff（零早期爆雷）**：嚴禁在標題或前 25 秒直接說出最終答案／最大贏家／反轉結果，也不要逐字重複標題；將核心揭曉留待影片中後段高潮。\n"
+        "2. **Act 1 ≤ 20–25 秒（禁止長達 60–90 秒前導）**：`Hook + Intro` 總長必須壓縮於 `20–25 秒` 內，第 25 秒前必須拋出第一個具體證據／衝突數據。\n"
+        "3. **中性數據分析語氣（避免立場標籤引發低點跳出）**：涉及政治或爭議題材時，一律改用民調、數據與各方論點框架，禁用「外部敵對勢力」「向威脅低頭」等易引發中途棄看的情緒化標籤。\n"
+        "4. **手機 168×94 極簡縮圖**：每張縮圖最多 **1 組大主標（4–7 字）＋ 1 句短副標**（總文字區塊 `<= 3` 區 / `<= 26` 字），優先使用具辨識度的真實人物或衝突對比主體。"
     )
 
 
@@ -105,6 +194,10 @@ def save_video_spec(mode: str, title: str, spec: dict[str, Any]) -> Path:
     mobile_cfg = get_mobile_readability_config(normalized_spec)
     normalized_spec.setdefault("mobile_first_design", mobile_cfg["enabled"])
     normalized_spec.setdefault("mobile_readability", mobile_cfg)
+    title_cfg = get_youtube_title_strategy_config(normalized_spec)
+    normalized_spec.setdefault("title_max_bait_retention", title_cfg["enabled"])
+    normalized_spec.setdefault("youtube_title_strategy", title_cfg)
+    normalized_spec.setdefault("retention_guardrails", True)
     payload = {
         "mode": mode,
         "title": title,
@@ -127,6 +220,58 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
     spec_ref = _relative_or_abs(spec_path)
     abs_ref = str(spec_path)
     mobile_block = _build_mobile_design_block(spec)
+    is_short_mode = mode in ("short_from_project_antigravity", "shorts_studio_antigravity") or (
+        str(spec.get("aspect_ratio") or "").strip() == "9:16"
+    )
+    title_strategy_block = _build_title_bait_retention_block(spec, is_short=is_short_mode)
+    retention_block = "" if is_short_mode else _build_retention_guardrails_block(spec)
+
+    if mode == "video_summary_studio":
+        source_url = str(spec.get("source_url") or "").strip()
+        source_file = str(spec.get("source_file") or "").strip()
+        language = str(spec.get("language") or "zh").strip()
+        minutes = spec.get("minutes", 10)
+        presenter = spec.get("presenter") or {}
+        voice_cfg = spec.get("voice") or {}
+        music_cfg = spec.get("music") or {}
+        framework = str(spec.get("framework") or "editorial_split").strip()
+        framework_label = str(spec.get("framework_label") or framework).strip()
+        presenter_line = (
+            f"啟用 — Avatar `{presenter.get('avatar') or '（未指定）'}`，開場前 **`{presenter.get('seconds', 10)} 秒`** 出鏡導讀，之後平滑切換至原片框架版面"
+            if presenter.get("enabled")
+            else "停用（全程使用原片框架與重點字卡版面）"
+        )
+        music_mode = str(music_cfg.get("mode") or "auto").strip()
+        music_line = (
+            f"自動從 `data/music/` 依主題氛圍挑選環境配樂（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -27)} dB`）"
+            if music_mode == "auto"
+            else f"指定曲目 `{music_cfg.get('track') or '（未指定）'}`（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -27)} dB`）"
+            if music_mode == "manual"
+            else "無背景配樂"
+        )
+        source_line = source_url or source_file or "（未指定）"
+        return (
+            f"請閱讀設定檔 `{spec_ref}`（絕對路徑：`{abs_ref}`），在工作區使用 **Video Summary Studio + Remotion 1080p** 流程製作這支原片摘要影片：\n\n"
+            f"- **來源影片**：`{source_line}`\n"
+            f"- **語言與目標片長**：`{language}`（zh 請用繁體中文），目標約 **`{minutes}` 分鐘**\n"
+            f"- **虛擬講者（Virtual Presenter）**：{presenter_line}\n"
+            f"- **旁白聲音與語速**：voice=`{voice_cfg.get('profile') or '依 Avatar 綁定或系統預設'}`、speed=`{voice_cfg.get('speed', 1.0)}x`\n"
+            f"- **背景環境配樂**：{music_line}\n"
+            f"- **視覺框架（避免 720p 原片全螢幕模糊，兼顧手機滿版清晰度）**：`{framework}`（{framework_label}）— 請以 **1920×1080** 渲染。摘要段落將 720p 參考原片置於 **46%–54% 精緻子母畫面小框**內，並於框外呈現**漸進式高亮（當前焦點 100%＋發光框、其餘 ~40% 透明度）的 10–14 字精簡重點卡（>= 44px）**；`kind=\"interview\"` 深色原音引用畫面則將影片框放大至畫布寬度 **85%–90%**，移除多餘微型標籤與細小時間戳，字幕拉高至底邊 **8%–10%（96px）**。\n\n"
+            f"### 🎬 動態敘事節奏（原音精華導引 × 30 秒講者定錨 × 國語重點摘要交替，拒絕平鋪直敘）\n"
+            f"1. **冷開場鉤子（Cold Open Hook）**：影片最開頭**先播放原片最具張力的原音精華片段**（`kind=\"interview\"`，保留原片人聲＋精準中譯大字幕，約 6–12 秒）直接拋出衝突／爆點。\n"
+            f"2. **30 秒講者背景介紹（建立觀點分量）**：緊接在冷開場鉤子之後，先安排約 **30 秒**的中文開場旁白（`kind=\"clip\"`，原片於子母框續播），清楚介紹講者的**身分資歷、代表背景、為何他的觀點具有權威性或引發熱議**，再引出本集主題與看點，讓觀眾充分理解這番觀點的重量。\n"
+            f"3. **每章節「先播原音精華，再國語總結」交替節奏**：進入每一個核心章節時，**務必先播放該章節的原片原音精華片段**（`kind=\"interview\"`，約 8–15 秒，保留原講者原音＋同步中譯字幕，讓觀眾親耳聽到原片語氣與金句），緊接著切換至**旁白以繁體中文進行深度摘要與拆解**（`kind=\"clip\"`）。\n"
+            f"4. **摘要期間原片持續於子母畫面（PiP）續播**：旁白進行國語摘要時，原片須**接續前段原音片段的時間軸**於精緻小框（Picture-in-Picture）內持續靜音播放（避免靜止定格或無關畫面），框外同步顯示該章節核心重點字卡（Key Messages）與高對比中文大字幕。\n\n"
+            f"### 🚦 執行步驟（務必先展示腳本再產片）\n"
+            f"1. **取得原片與逐字稿**：若是 YouTube 連結，下載 720p H.264/AAC（可用 `-c copy` 快速封裝，避免重編碼），並優先透過 `yt-dlp` 擷取 YouTube 字幕／自動字幕作為逐字稿（若無字幕再以獨立 Whisper 轉錄，避免啟動大型 CosyVoice TTS 伺服器造成卡死）。\n"
+            f"2. **先產出完整摘要腳本給我審閱（暫停等待確認）**：在開始 TTS 配音、虛擬講者生成與 Remotion 渲染**之前**，請先列出完整分鏡腳本（明確區分每段為 `interview` 原音精華片段或 `clip` 國語摘要段落，含標題、原片起訖時間、原音中譯字幕／完整旁白文字、框外 Key Messages），等我確認或微調後再繼續產片。\n"
+            f"3. **確認後依 Webapp 完整流程產出成片**：合成國語旁白 TTS、對 `interview` 原音片段進行響度正規化（`-16 LUFS`）與雙語／中譯字幕對齊、生成前 `{presenter.get('seconds', 10)}` 秒虛擬講者開場（若啟用）、自動挑選／混音背景環境配樂、以 `remotion-video/src/summary-entry.tsx`（`framework=\"{framework}\"`）渲染 `1920×1080` MP4。\n"
+            f"4. **YouTube 上傳就緒收尾**：建立標準專案結構 `projects/<project_id>/project.json`，產出高點擊率 `1280×720` 縮圖 `output/thumbnail.png`、執行 `core/video_quality_review.py` 品質評分，並產出 `youtube_metadata.md` 與設為 `completed`，使 Webapp 可一鍵上傳至 YouTube。"
+            f"{mobile_block}"
+            f"{title_strategy_block}"
+            f"{retention_block}"
+        )
 
     if mode == "remotion_dual_host":
         source_url = (spec.get("source_url") or "").strip() or "（未指定）"
@@ -152,6 +297,8 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"2. **執行影片品質評分機制**：呼叫 `core/video_quality_review.py`（或 `POST /api/projects/{{id}}/quality-review`）寫入 `final/quality_review.json` 與 `outputs[\"quality_review\"]`，確認所有品質指標通過。\n"
             f"3. **準備 YouTube 上傳**：產出 `youtube_metadata.md` 並將專案狀態設為 `completed`，使 Webapp 顯示「Video is now ready for upload to YouTube」以便一鍵上傳。"
             f"{mobile_block}"
+            f"{title_strategy_block}"
+            f"{retention_block}"
         )
 
     if mode == "remotion_data_journalism":
@@ -168,6 +315,106 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"- **分鏡數**：{scenes_count} 個分鏡\n\n"
             f"請依照 `{spec_ref}` 內的分鏡與配音設定，利用工作區 `generators/dual_host_remotion.py` / `api_routes/remotion_console.py` 與 `remotion-video/` 完成 TTS 合成、字幕對齊、配樂混音與 1080p 渲染驗證；完成影片後請產出高點擊率（High-CTR）`1280×720` 縮圖至 `output/thumbnail.png`（註冊 `outputs[\"thumbnail\"]`），執行品質評分 `final/quality_review.json`（`POST /api/projects/{{id}}/quality-review`），並將專案標記為 `completed`（ready for YouTube upload）。"
             f"{mobile_block}"
+            f"{title_strategy_block}"
+            f"{retention_block}"
+        )
+
+    if mode == "short_from_project_antigravity":
+        source_project_id = str(spec.get("source_project_id") or "").strip()
+        source_title = str(spec.get("source_title") or title).strip()
+        source_video_path = str(spec.get("source_video_path") or "").strip()
+        source_project_mode = str(spec.get("source_project_mode") or "").strip()
+        voice_profile = str(spec.get("voice_profile") or "").strip() or "沿用原專案旁白音色或系統預設"
+        language = str(spec.get("language") or "Traditional Chinese").strip()
+        aspect_ratio = str(spec.get("aspect_ratio") or "9:16").strip()
+        resolution = str(spec.get("resolution") or "1080x1920").strip()
+        max_duration_sec = int(spec.get("max_duration_seconds") or 58)
+        short_purpose = str(spec.get("short_purpose") or "lure_for_long").strip().lower()
+        if short_purpose not in ("standalone", "lure_for_long"):
+            short_purpose = "lure_for_long"
+        auto_upload = bool(spec.get("auto_upload_youtube", True))
+        privacy_status = str(spec.get("privacy_status") or ("unlisted" if short_purpose == "lure_for_long" else "public")).strip().lower()
+        if privacy_status not in ("public", "unlisted", "private"):
+            privacy_status = "unlisted" if short_purpose == "lure_for_long" else "public"
+        custom_instructions = str(spec.get("custom_instructions") or "").strip()
+
+        linked_long_project_id = str(spec.get("linked_long_project_id") or source_project_id).strip()
+        linked_long_video_id = str(spec.get("linked_long_video_id") or "").strip()
+        linked_long_video_title = str(spec.get("linked_long_video_title") or source_title).strip()
+        linked_long_video_url = str(spec.get("linked_long_video_url") or "").strip()
+
+        if short_purpose == "lure_for_long":
+            target_lines = []
+            if linked_long_video_title:
+                target_lines.append(f"  - 目標長片標題：{linked_long_video_title}")
+            if linked_long_project_id:
+                target_lines.append(f"  - 目標長片專案 ID：`{linked_long_project_id}`")
+            if linked_long_video_url:
+                target_lines.append(f"  - 目標長片網址：{linked_long_video_url}")
+            target_desc = ("\n" + "\n".join(target_lines)) if target_lines else "\n  - 目標長片：沿用來源專案"
+            purpose_block = (
+                f"\n### 🪝 短影音定位：長片導流短片（`lure_for_long`）\n"
+                f"- **導流目標長片**：{target_desc}\n"
+                f"- **片尾 CTA**：請在最後一幕加入高對比動態按鈕（`👇 點擊下方連結觀看完整版`），引導觀眾點擊 YouTube Shorts 下方的「相關影片（Related video）」區塊。\n"
+                f"- **專案設定寫入**：請於新短片專案 `project.json` 的 `settings` 寫入 `\"short_purpose\": \"lure_for_long\"` 及對應的 `linked_long_project_id` / `linked_long_video_id` / `linked_long_video_title` / `linked_long_video_url`（同時保留 `source_project_id: \"{source_project_id}\"`）。\n"
+            )
+        else:
+            purpose_block = (
+                f"\n### 🎯 短影音定位：獨立短片（`standalone`）\n"
+                f"- **片尾 CTA**：請以獨立互動結尾（例如 `👍 按讚追蹤看更多` / `💬 留言分享你的看法`），**不要**出現「點擊下方連結觀看完整長片」等導流文案。\n"
+                f"- **專案設定寫入**：請於新短片專案 `project.json` 的 `settings` 寫入 `\"short_purpose\": \"standalone\"`（同時保留 `source_project_id: \"{source_project_id}\"`）。\n"
+            )
+
+        if auto_upload:
+            upload_block = (
+                f"\n\n### 🚀 自動透過現有 YouTube 上傳管線發佈（Auto-Upload via Existing YouTube Pipeline）\n"
+                f"完成渲染、縮圖、品質評分與 `project.json` 標記 `completed` 後，**請立即使用工作區現有的 YouTube 上傳管線自動上傳此短片**（不要只停在等待手動點擊）：\n"
+                f"1. **檢查 YouTube OAuth 連線狀態**：先呼叫 `core.youtube_uploader.get_youtube_status()`（或 `GET http://127.0.0.1:8000/api/youtube/status`）確認已登入頻道；若尚未授權，請明確回報並保留專案為 `completed` 以便手動上傳。\n"
+                f"2. **產生短片 YouTube Metadata**：呼叫 `core.youtube_uploader.generate_youtube_metadata(Project(short_project_id))`（或 `GET http://127.0.0.1:8000/api/projects/<short_project_id>/youtube_metadata`），確認標題包含 `#Shorts` 且說明／標籤完整。\n"
+                f"3. **呼叫現有上傳管線自動發佈**：\n"
+                f"   - 透過本機 API `POST http://127.0.0.1:8000/api/projects/<short_project_id>/youtube_upload`（或直接以 Python 呼叫 `core.youtube_uploader.start_video_upload(project_id=short_project_id, title=..., description=..., tags=..., privacy_status=\"{privacy_status}\", category_id=..., upload_thumbnail=True)`）。\n"
+                f"   - 持續輪詢 `GET http://127.0.0.1:8000/api/projects/<short_project_id>/youtube_upload_status`（或 `core.youtube_uploader.get_upload_status(short_project_id)`）直到狀態變為 `completed` 或回報錯誤。\n"
+                f"4. **回報最終發佈結果**：確認 `project.json` 的 `outputs[\"youtube_url\"]` 與 `outputs[\"youtube_video_id\"]` 已寫入，並向使用者回報最終 YouTube Shorts 連結與隱私狀態（`{privacy_status}`）"
+                + (
+                    f"；若為 `lure_for_long`，一併附上 YouTube Studio 編輯連結以綁定目標長片為「相關影片」。"
+                    if short_purpose == "lure_for_long"
+                    else "。"
+                )
+            )
+        else:
+            upload_block = (
+                "\n\n### ✅ YouTube 上傳就緒（手動上傳模式）\n"
+                "- 本次未勾選自動上傳；完成後請將專案 `state` 設為 `completed` 並產出 `youtube_metadata.md`，讓使用者可在 Webapp 播放器頁面一鍵上傳至 YouTube。"
+            )
+
+        extra_source_lines = []
+        if source_video_path:
+            extra_source_lines.append(f"- **來源成片路徑**：`{source_video_path}`")
+        if source_project_mode:
+            extra_source_lines.append(f"- **來源專案類型**：`{source_project_mode}`")
+        if custom_instructions:
+            extra_source_lines.append(f"- **額外剪輯／重點指示**：{custom_instructions}")
+        extra_source_block = ("\n" + "\n".join(extra_source_lines)) if extra_source_lines else ""
+
+        return (
+            f"請閱讀設定檔 `{spec_ref}`（絕對路徑：`{abs_ref}`），並讀取既有來源專案 **`projects/{source_project_id}/`** 的腳本、字幕、音訊與成片素材，"
+            f"在工作區將該影片精華改編為一支高留存率 **YouTube Shorts 直式短影片**，並"
+            f"{'自動透過現有 YouTube 上傳管線發佈' if auto_upload else '完成 YouTube 上傳就緒準備'}：\n\n"
+            f"- **來源專案 ID**：`{source_project_id}`\n"
+            f"- **來源影片標題**：{source_title}\n"
+            f"- **短片目標規格**：`{aspect_ratio}`、`{resolution}`、30fps、目標片長 ≤ `{max_duration_sec}` 秒（語言：`{language}`）\n"
+            f"- **旁白聲音設定**：`{voice_profile}`\n"
+            f"- **上傳隱私權預設**：`{privacy_status}`（自動上傳：`{'開啟' if auto_upload else '關閉'}`）"
+            f"{extra_source_block}\n"
+            f"{purpose_block}\n"
+            f"### 🎬 從來源長片製作 Shorts 的標準流程\n"
+            f"1. **萃取來源專案精華**：讀取 `projects/{source_project_id}/project.json`、腳本／旁白／字幕（如 `script.json`、`timeline.json`、`subtitles/`）與成片素材，提煉最具衝擊力的核心觀點與數據，改寫為 ≤ `{max_duration_sec}` 秒的緊湊繁體中文短片腳本（前 2 秒強鉤子破題，每 2–4 秒切換視覺重點）。\n"
+            f"2. **建立獨立 Shorts 新專案**：於 `projects/<new_short_project_id>/` 建立新的標準專案結構（切勿覆蓋來源長片專案），寫入 `project.json`（含 `project_mode: \"shorts_via_antigravity\"`、`aspect_ratio: \"9:16\"`、`source_project_id: \"{source_project_id}\"`、`short_purpose: \"{short_purpose}\"`）。\n"
+            f"3. **配音、混音與 1080×1920 直式渲染**：沿用來源音色（`{voice_profile}`）合成旁白，搭配 `data/music/` 環境配樂（低通 `2200 Hz`、音量 `12%–14%`、預先混音為單軌立體聲 `master_mix.mp3`），使用 Remotion (`remotion-video/`) 或工作區現有渲染工具產出 `final/<new_short_project_id>.mp4`（含安全區大字體高對比直式字幕）。\n"
+            f"4. **縮圖、品質評分與 Metadata 收尾**：產出高點擊率封面／縮圖至 `output/thumbnail.png`（mtime 晚於 `final/*.mp4`，並註冊 `outputs[\"thumbnail\"]`），執行 `core/video_quality_review.py` 寫入 `final/quality_review.json`，產出含 `#Shorts` 的 `youtube_metadata.md`，並將專案 `state` 設為 `completed`。"
+            f"{mobile_block}"
+            f"{title_strategy_block}"
+            f"{upload_block}"
         )
 
     if mode == "shorts_studio_antigravity":
@@ -225,6 +472,50 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"2. **設計並產出高點擊率（High-CTR）縮圖／封面**：結合強對比大字鉤子與主視覺，輸出並覆寫至 `output/thumbnail.png`（務必確認修改時間 mtime 晚於 `final/<id>.mp4`），同步存為 `thumbnail.png` 並註冊 `project.json` 的 `outputs[\"thumbnail\"] = \"output/thumbnail.png\"`。\n"
             f"3. **執行 Webapp 同款影片品質評分機制**：呼叫 `core/video_quality_review.py`（或 `POST /api/projects/<project_id>/quality-review`）寫入 `final/quality_review.json` 與 `outputs[\"quality_review\"]`。\n"
             f"4. **完成 YouTube 上傳就緒註冊**：產出 `youtube_metadata.md`（含 `#Shorts` 標題、精簡說明與標籤），並將專案 `state` 設為 `completed`，使 Webapp 顯示「Video is now ready for upload to YouTube」以便一鍵上傳。"
+            f"{title_strategy_block}"
+        )
+
+    if mode == "explainer_video_restyle":
+        project_id = str(spec.get("project_id") or "").strip()
+        prev_style = str(spec.get("previous_style_id") or "").strip() or "（未指定）"
+        style_id = str(spec.get("style_id") or "").strip()
+        style_title = str(spec.get("style_title") or style_id).strip()
+        station = str(spec.get("station") or "").strip()
+        benchmark = str(spec.get("benchmark_channel") or "").strip()
+        aspect = str(spec.get("aspect_ratio") or "16:9").strip()
+        resolution = "1080×1920" if aspect == "9:16" else "1920×1080"
+        fps = int(spec.get("fps") or 30)
+        typo = spec.get("typography") or {}
+        mobile_cfg = get_mobile_readability_config(spec)
+        hl_px = int(typo.get("headline_font_px") or mobile_cfg["min_headline_font_px"])
+        body_px = int(typo.get("body_font_px") or mobile_cfg["min_body_font_px"])
+        sub_px = int(typo.get("subtitle_font_px") or mobile_cfg["min_subtitle_font_px"])
+
+        style_meta_parts = [f"`{style_id}`（{style_title}）"]
+        if station:
+            style_meta_parts.append(f"分類 `{station}`")
+        if benchmark:
+            style_meta_parts.append(f"參考頻道 {benchmark}")
+
+        return (
+            f"請閱讀 Skill `{EXPLAINER_VIDEO_SKILL_REL}`、新視覺風格規格 `explainer-video/styles/{style_id}/STYLE.md`"
+            f"（並參考 `explainer-video/styles/{style_id}/demo/index.html` 的視覺品質基準）"
+            f"以及設定檔 `{spec_ref}`（絕對路徑：`{abs_ref}`），針對既有 Explainer Video 專案 **`projects/{project_id}/`** "
+            f"執行「**僅切換視覺風格並重新算繪（Restyle & Re-render Only）**」：\n\n"
+            f"- **專案 ID**：`{project_id}`\n"
+            f"- **影片標題**：{title}\n"
+            f"- **視覺風格變更**：`{prev_style}` → {' · '.join(style_meta_parts)}\n"
+            f"- **畫面比例與解析度**：`{aspect}`（`{resolution}`、{fps} fps）\n"
+            f"- **字體大小門檻**：主標題 `>= {hl_px}px` · 內文/標籤 `>= {body_px}px` · 字幕 `>= {sub_px}px`\n\n"
+            f"### 🔒 嚴格鎖定既有音訊與腳本（僅更換視覺風格）\n"
+            f"1. **禁止重新配音或修改逐字稿**：請直接沿用專案既有的 `projects/{project_id}/timeline.json`、`audio/voice.wav`、`audio/master_mix.wav` 與 `subtitles/subtitles.srt`（嚴禁呼叫 TTS 或改動任何旁白與時間軸）。\n"
+            f"2. **重寫 `projects/{project_id}/index.html`**：完整依照新風格 `explainer-video/styles/{style_id}/STYLE.md` 與 `demo/index.html` 的視覺美學、材質、光影、動效與鏡頭語彙，重新實作對應 `timeline.json` 所有章節與旁白節奏的純程式碼 3D/Canvas 場景。\n"
+            f"3. **通過雙比例 Readcheck QA Gate**：執行 `node explainer-video/core/render/readcheck.mjs projects/{project_id}/index.html --aspect both`，確保 `16:9` 與 `9:16` 皆 `passed: true` 且零裁切重疊。\n"
+            f"4. **重新渲染成片與縮圖**：使用 `node explainer-video/core/render/render-video.mjs` 搭配既有的 `audio/master_mix.wav` 覆寫 `final/{project_id}.mp4` 與 `output/poster.webp`；再依新風格更新並重新渲染 `output/thumbnail.png`（確保 `mtime` 晚於 `final/{project_id}.mp4`）。\n"
+            f"5. **抽幀檢視與品質評分收尾**：用 `ffmpeg` 抽幀確認新風格視覺品質，更新 `project.json`（`explainer_style: \"{style_id}\"`、`state: \"completed\"`），並執行 `core/video_quality_review.py` 完成品質驗證。"
+            f"{mobile_block}"
+            f"{title_strategy_block}"
+            f"{retention_block}"
         )
 
     if mode == "explainer_video":
@@ -259,16 +550,26 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         caption_style = (spec.get("caption_style") or "auto").strip()
         cut_transition = (spec.get("cut_transition") or "auto").strip()
         audio = spec.get("audio") or {}
-        bgm_style = (audio.get("bgm_style") or "auto").strip()
-        bgm_track = (audio.get("bgm_track") or "").strip()
-        bgm_gain = audio.get("bgm_gain", 0.28)
+        soundtrack = spec.get("soundtrack") or {}
+        bgm_mode = (audio.get("bgm_mode") or soundtrack.get("bgm_mode") or audio.get("bgm_style") or "ambient_library").strip()
+        bgm_track = (audio.get("bgm_track") or soundtrack.get("bgm_track") or "").strip()
+        bgm_gain = audio.get("bgm_gain", soundtrack.get("bgm_volume", 0.14))
+        bgm_lowpass = audio.get("bgm_lowpass_hz", soundtrack.get("bgm_lowpass_hz", 2200))
         foley_enabled = audio.get("foley_enabled", True)
-        if bgm_style == "webapp_ambient":
-            bgm_desc = f"Webapp 環境配樂庫 `data/music/{bgm_track or '（自動挑選）'}`（音量 `{bgm_gain}`，低通柔和處理並與旁白預先混音至 `-14 LUFS`）"
-        elif bgm_style == "none":
+        vol_pct = f"{round(float(bgm_gain) * 100)}%"
+        lp_txt = f"、低通濾波 `{bgm_lowpass} Hz`" if bgm_lowpass else ""
+        if bgm_mode == "none":
             bgm_desc = "無背景配樂 (`none`)"
+        elif bgm_mode == "auto":
+            bgm_desc = (
+                f"由 Antigravity 從工作區環境配樂庫 (`data/music/`) 自動挑選合適曲目"
+                f"（音量 `{vol_pct}`{lp_txt}，對白出現時自動閃避並與旁白混音至 `-14 LUFS`）"
+            )
+        elif bgm_mode in ("ambient_library", "webapp_ambient") or bgm_track:
+            track_desc = f"`data/music/{bgm_track}`" if bgm_track else "工作區環境配樂庫預設曲目 (`data/music/`)"
+            bgm_desc = f"工作區環境配樂庫 {track_desc}（音量 `{vol_pct}`{lp_txt}，與旁白預先混音至 `-14 LUFS`）"
         else:
-            bgm_desc = f"程序化配樂 `{bgm_style}`（音量 `{bgm_gain}`，自動 sidechain ducking 至 `-14 LUFS`）"
+            bgm_desc = f"程序化配樂 `{bgm_mode}`（音量 `{vol_pct}`，自動 sidechain ducking 至 `-14 LUFS`）"
 
         qa_mode = (spec.get("readcheck_qa") or "both").strip()
         accent_override = (spec.get("accent_color") or "").strip()
@@ -324,6 +625,9 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"- **Readcheck 視覺 QA Gate**：`{qa_mode}`（執行 `node core/render/readcheck.mjs` 確保文字無裁切或重疊）\n"
             f"- **輸出檔案**：{'、'.join(out_items)}"
             f"{extra_block}\n\n"
+            f"### 🎬 電影級多場景 3D 分鏡先審流程（Explainer Stage Studio Storyboard Gate）\n"
+            f"1. **拒絕單一背景 + 2D 卡片**：請為每個主要章節打造**獨立的 3D 物理世界與具象硬體/原理模型**（至少 6–8 幕獨立 3D 場景，使用 `RoomEnvironment` PBR 反射、`RoundedBoxGeometry`、`MeshPhysicalMaterial` 與 3D 空間標註），避免用大片不透明 2D 文字框遮擋 3D 主體。\n"
+            f"2. **先產出 `storyboard.json` 與分鏡預覽圖**：在開始耗時的全片 1080p MP4 算圖前，先輸出 `projects/<project_id>/storyboard.json`（含每幕 `sceneIndex`、`title`、`previewTime`、`camera`、`visualMetaphor`、`previewImage`、`status: \"draft_for_review\"`），並快速擷取各幕 1920×1080 PNG 分鏡圖至 `projects/<project_id>/storyboard/`，讓使用者可先在 Webapp 的 **Explainer Stage Studio** 審查分鏡圖。\n\n"
             f"### ✅ 與 Webapp 一致的完成收尾流程\n"
             f"1. **建立標準專案結構**：在 `projects/<project_id>/` 建立 `project.json`（含 `project_mode: \"explainer_video\"`、`aspect_ratio: \"{aspect}\"`、`outputs[\"final\"]`）。\n"
             f"2. **執行 Readcheck QA 與 `-14 LUFS` 混音輸出**：使用 `explainer-video/core/build-film.mjs`（若當前 Python 缺 `scipy` 可用 `core/render/render-video.mjs` + `ffmpeg` 混音並 `loudnorm=I=-14:TP=-1.5:LRA=11`）。\n"
@@ -331,6 +635,8 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"4. **高點擊率（High-CTR）1280×720 縮圖**：輸出至 `output/thumbnail.png`（mtime 晚於 `final/*.mp4`）並註冊 `outputs[\"thumbnail\"] = \"output/thumbnail.png\"`。\n"
             f"5. **執行品質評分並準備 YouTube 上傳**：呼叫 `core/video_quality_review.py`（或 `POST /api/projects/<project_id>/quality-review`），產出 `youtube_metadata.md`，並將專案狀態設為 `completed`（ready for YouTube upload）。"
             f"{mobile_block}"
+            f"{title_strategy_block}"
+            f"{retention_block}"
         )
 
     # documentary_creator / documentary_creator_antigravity / default
@@ -434,6 +740,8 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         f"{script_lock_note}\n\n"
         f"{tail_note}"
         f"{mobile_block}"
+        f"{title_strategy_block}"
+        f"{retention_block}"
         f"{post_render_actions}"
     )
 

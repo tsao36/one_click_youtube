@@ -125,16 +125,18 @@ llm:
 youtube:
   channel_url: https://www.youtube.com/@tsao36
   channel_handle: '@tsao36'
-  default_privacy: public
+  default_privacy: unlisted
   default_category_id: '28'
   allow_comments: true
   include_comment_cta: true
   comment_cta_text: "💬 你對這支影片有什麼想法？歡迎在下方留言區分享你的看法！"
   auto_generate_chapters: true
-  min_chapter_duration_seconds: 15.0
+  min_chapter_duration_seconds: 45.0
   max_chapter_duration_seconds: 180.0
   auto_generate_tags: true
   include_asset_sources: true
+  title_strategy: max_bait_and_retention
+  title_max_bait_retention: true
 visual_styles:
   plastic_model_kit:
     label: Plastic Model Kit / Gunpla-Inspired (組裝模型質感)
@@ -151,6 +153,24 @@ visual_styles:
     lens: macro scale-model photography, tilt-shift depth of field, preserve scene-directed camera angle and framing
     mood: precise, tactile, collectible, carefully assembled, cinematic
     negative: live-action photography, clay or felt textures, flat vector art, painterly brushwork, toy packaging, sprues, readable text, captions, watermark, logo, unrelated props, unrelated setting
+  squibble_art:
+    label: Squibble Art / Hand-Drawn Colored Pencil & Ink (童趣手繪色鉛筆塗鴉風)
+    style: >-
+      hand-drawn squibble folk-art illustration on textured drawing paper, naive
+      outsider-art sketchbook aesthetic, wobbly organic black fine-liner ink pen
+      outlines with expressive imperfect hand-sketched contours, dense colored-pencil
+      and felt-tip marker scribble hatching with visible directional strokes and
+      rough parallel grain, playful multicolored patchwork and mosaic-like color
+      blocks, tactile raw paper texture showing through layered pigments in warm
+      terracotta, teal-blue, coral red, soft pink, olive green, ochre, and warm
+      brown, gently flattened charmingly skewed hand-drawn perspective. Visual
+      illustration treatment only; preserve the scene's exact subject matter,
+      characters, setting, and action without adding picture frames, signatures,
+      or unrelated props.
+    lighting: bright even natural paper illumination, flat warm sketchbook daylight, hand-shaded colored-pencil value contrast without photographic lens glare
+    lens: hand-drawn naive illustration framing, gently flattened organic perspective, full-bleed artwork on textured paper with no outer border or frame
+    mood: whimsical, handmade, warm, expressive, tactile, nostalgic, charmingly naive
+    negative: photorealistic photography, 3D CGI render, glossy plastic, smooth airbrushed digital painting, clean corporate flat vector, anime cel shading, picture frame, matte border, glass reflection, artist signature, readable text, captions, watermark, logo, unrelated props, unrelated setting
   handcrafted_miniature:
     label: Handcrafted Miniature Set (手作微縮模型定格風)
     style: >-
@@ -493,7 +513,12 @@ remotion:
   mobile_font_scale: 1.25
   min_headline_font_px: 64
   min_body_font_px: 34
+  min_bullet_font_px: 44
+  max_bullet_chars: 14
   min_subtitle_font_px: 58
+  subtitle_bottom_margin_px: 96
+  quote_frame_width_pct: 86
+  progressive_bullet_highlight: true
 thumbnail:
   template: editorial_chill
   color_preset: dr_beauty_gold

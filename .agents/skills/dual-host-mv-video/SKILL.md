@@ -53,4 +53,4 @@ Use this skill whenever the user (or the Remotion Stage Studio webapp via Antigr
 
 7. **Verification & YouTube Packaging**
    - Verify final `.mp4` with `ffprobe` (video stream `1920x1080` `30fps`, stereo `48kHz` audio stream) and inspect key frames + transition boundaries via contact sheets.
-   - Render a `1280x720` hip-hop YouTube thumbnail (`K21CypherThumbnail`) and generate `youtube_metadata.md` with title, chapter timestamps, and full attribution linking the original `source_url`.
+   - Render a `1280x720` hip-hop YouTube thumbnail (`K21CypherThumbnail`) and generate `youtube_metadata.md` with a **Max Bait & Retention Focus** YouTube title (front-loaded curiosity gap in the first 10–14 chars, zero spoilers, aligned with the opening hook and climax payoff), chapter timestamps, and full attribution linking the original `source_url`.

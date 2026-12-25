@@ -195,6 +195,13 @@ def _audit_script_and_narration(project, scenes: list[Any], scene_starts: dict[i
             "detail": f"{len(pipe_chapters)} section title(s) contain '|' separators (will wrap into multiple lines).",
         })
 
+    from core.growth_checklist import audit_analytical_neutrality
+    neutrality = audit_analytical_neutrality(scenes, scene_starts=scene_starts)
+    if neutrality["status"] == "warning":
+        score -= min(1.5, 0.5 * len(neutrality["matches"]))
+    checks.extend(neutrality["checks"])
+    findings.extend(neutrality["findings"])
+
     return _clamp_score(score), checks, findings
 
 
@@ -423,11 +430,14 @@ def _audit_visuals_and_prompts(project, scenes: list[Any], video_streams: list[d
 
 
 def _audit_packaging(project) -> tuple[float, list[dict], list[dict]]:
+    from core.growth_checklist import audit_mobile_thumbnail_readability, audit_mobile_title
+
     score = 10.0
     checks: list[dict] = []
     findings: list[dict] = []
 
     title = str(getattr(project.data, "title", "") or getattr(project.data, "topic", "") or "").strip()
+    is_short = str((getattr(project.data, "settings", None) or {}).get("aspect_ratio") or "") == "9:16"
     if not title:
         score -= 2.0
         checks.append({"title": "Video title", "status": "warning", "detail": "Project title is empty."})
@@ -435,34 +445,68 @@ def _audit_packaging(project) -> tuple[float, list[dict], list[dict]]:
         score -= 1.0
         checks.append({"title": "Video title", "status": "warning", "detail": f"Title is {len(title)} chars (YouTube max is 100)."})
     else:
-        checks.append({"title": "Video title", "status": "pass", "detail": f"Title length OK ({len(title)} chars)."})
+        mobile_t = audit_mobile_title(title, is_short=is_short)
+        if mobile_t["will_truncate"]:
+            score -= 0.8
+            findings.append({
+                "title": "手機端標題後半段會被截斷",
+                "severity": "warning",
+                "detail": mobile_t["message"],
+                "timestamp_seconds": None,
+                "category": "packaging_quality",
+            })
+        checks.append({
+            "title": "Mobile title truncation check",
+            "status": mobile_t["status"],
+            "detail": mobile_t["message"],
+        })
 
     thumb_rel = (project.data.outputs or {}).get("thumbnail")
-    thumb_exists = False
+    thumb_path: Path | None = None
     if thumb_rel and project.path(thumb_rel).is_file():
-        thumb_exists = True
+        thumb_path = project.path(thumb_rel)
     else:
         for candidate in ("output/thumbnail.png", "thumbnail.png", "thumbnail.jpg"):
             if project.path(candidate).is_file():
-                thumb_exists = True
+                thumb_path = project.path(candidate)
                 break
-        if not thumb_exists:
+        if thumb_path is None:
             thumb_dir = project.path("thumbnail")
-            if thumb_dir.exists() and (any(thumb_dir.glob("*.jpg")) or any(thumb_dir.glob("*.png"))):
-                thumb_exists = True
+            if thumb_dir.exists():
+                found = sorted(list(thumb_dir.glob("*.png")) + list(thumb_dir.glob("*.jpg")))
+                if found:
+                    thumb_path = found[0]
 
-    if not thumb_exists:
+    if thumb_path is None:
         score -= 2.5
         findings.append({
             "title": "尚未產生縮圖（Thumbnail）",
             "severity": "warning",
-            "detail": "上傳前建議先生成並確認縮圖視覺與主標字體。",
+            "detail": "上傳前建議先生成並確認縮圖視覺與主標字體，並產出 A/B/C 三組測試縮圖。",
             "timestamp_seconds": None,
             "category": "packaging_quality",
         })
         checks.append({"title": "Thumbnail readiness", "status": "warning", "detail": "No rendered thumbnail image found."})
     else:
-        checks.append({"title": "Thumbnail readiness", "status": "pass", "detail": "Thumbnail file is present."})
+        checks.append({"title": "Thumbnail readiness", "status": "pass", "detail": f"Thumbnail file is present ({thumb_path.name})."})
+        mob_thumb = audit_mobile_thumbnail_readability(
+            thumb_path,
+            thumbnail_config=project.data.settings.get("thumbnail_config"),
+        )
+        if mob_thumb["status"] in ("warning", "fail"):
+            score -= 1.2 if mob_thumb["status"] == "warning" else 2.2
+            findings.append({
+                "title": "縮圖在手機手指大小（168×94）清晰度偏弱",
+                "severity": "warning",
+                "detail": mob_thumb["message"],
+                "timestamp_seconds": None,
+                "category": "packaging_quality",
+            })
+        checks.append({
+            "title": "Mobile thumbnail readability (168×94)",
+            "status": mob_thumb["status"],
+            "detail": mob_thumb["message"],
+        })
 
     return _clamp_score(score), checks, findings
 
@@ -541,13 +585,13 @@ def review_rendered_video(
                 audio_score -= 1.0
                 checks.append({"title": "Audio loudness", "status": "warning",
                                "detail": f"Mean {mean_db:.1f} dB, peak {max_db:.1f} dB (near clipping)."})
-            elif mean_db < -28.0:
-                audio_score -= 1.2
-                checks.append({"title": "Audio loudness", "status": "warning",
-                               "detail": f"Mean {mean_db:.1f} dB (audio may be too quiet for YouTube)."})
+            elif mean_db < -20.0:
+                audio_score -= 1.5
+                checks.append({"title": "Audio loudness (mobile speaker check)", "status": "warning",
+                               "detail": f"Mean {mean_db:.1f} dB（低於 -20 dB，手機外放可能太小聲，建議對齊 -14 LUFS）。"})
             else:
-                checks.append({"title": "Audio loudness", "status": "pass",
-                               "detail": f"Mean {mean_db:.1f} dB, peak {max_db:.1f} dB." if max_db is not None else f"Mean {mean_db:.1f} dB."})
+                checks.append({"title": "Audio loudness (mobile speaker check)", "status": "pass",
+                               "detail": f"Mean {mean_db:.1f} dB, peak {max_db:.1f} dB（手機音量充足）." if max_db is not None else f"Mean {mean_db:.1f} dB."})
 
     scenes = [s for s in project.active_scenes()]
     scene_starts = _scene_start_seconds(scenes)
@@ -623,9 +667,37 @@ def review_rendered_video(
 
     # Run deterministic & vision multi-dimensional audits
     script_score, script_checks, script_findings = _audit_script_and_narration(project, scenes, scene_starts)
+    from core.growth_checklist import audit_first_30s_retention
+    retention_30s_audit = audit_first_30s_retention(project, scenes=scenes)
+    script_score = _clamp_score(script_score * 0.7 + float(retention_30s_audit.get("score", 10.0)) * 0.3)
+    script_checks.extend(retention_30s_audit.get("checks") or [])
+    script_findings.extend(retention_30s_audit.get("findings") or [])
     sub_score, sub_checks, sub_findings = _audit_subtitles(project)
     vision_findings = _review_sampled_frames_with_vision(video_path, duration) if run_vision else []
     visual_score, visual_checks, visual_findings = _audit_visuals_and_prompts(project, scenes, video_streams, scene_starts, vision_findings)
+
+    # Automated portrait-phone viewport (390x220) frame legibility & subtitle-zone contrast check
+    from core.growth_checklist import audit_mobile_frame_readability
+    mobile_frame_audit = audit_mobile_frame_readability(
+        video_path,
+        duration,
+        preview_out_path=project.path("final/mobile_preview_390w.png"),
+    )
+    visual_checks.append({
+        "title": "Mobile viewport frame readability (390×220)",
+        "status": mobile_frame_audit["status"],
+        "detail": mobile_frame_audit["message"],
+    })
+    if mobile_frame_audit["status"] in ("warning", "fail"):
+        visual_score = _clamp_score(visual_score - (1.0 if mobile_frame_audit["status"] == "warning" else 2.0))
+        visual_findings.append({
+            "title": "手機直握視窗（390×220）畫面或字幕清晰度偏弱",
+            "severity": "warning",
+            "detail": mobile_frame_audit["message"],
+            "timestamp_seconds": None,
+            "category": "visual_quality",
+        })
+
     pack_score, pack_checks, pack_findings = _audit_packaging(project)
 
     checks.extend(script_checks)
@@ -664,10 +736,12 @@ def review_rendered_video(
         "findings": all_findings,
         "transcript": transcript,
         "transcript_status": transcript_note,
+        "first_30s_retention_audit": retention_30s_audit,
         "suggested_manual_checks": [
-            "發佈前快速快轉確認開頭 5 秒鉤子與轉場節奏。",
-            "確認人物圖片與字幕沒有重疊（特別是引用新聞畫面時）。",
-            "檢查縮圖主標是否精簡、高對比且與標題互補。",
+            "【Check 1 手機實測】先設「不公開」上傳，用手機確認縮圖文字清晰、標題沒被截斷、音量夠大、開頭第一句抓得住自己。",
+            "【Check 2 黃金第一小時】公開後立刻發「引導觀看下一支影片」的置頂留言，並守在留言區反問互動 1 小時。",
+            "【Check 3 擴散衛生】嚴禁把連結丟進親友群組／個人臉書，只推給 YouTube 社群精準受眾。",
+            "【Check 4–7 48h 紀律】前 48 小時別慌張改標題也絕不刪片重傳，唯一盯緊「前 30 秒續看率 ≥ 70%」。",
         ],
         "metadata": {
             "model": model_used,

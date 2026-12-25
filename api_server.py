@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any, Optional, Union
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import BackgroundTasks, Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from typing import List
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
@@ -96,7 +96,7 @@ app = FastAPI(title="Local-First AI Video Creator", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|[a-zA-Z0-9-]+\.local)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -245,12 +245,13 @@ class YouTubeUploadRequest(BaseModel):
     title: str
     description: str
     tags: list[str] = []
-    privacy_status: str = "public"
+    privacy_status: str = "unlisted"
     category_id: str = "28"
     upload_thumbnail: bool = True
     thumbnail_path: Optional[str] = None
     allow_comments: bool = True
     apply_end_message: Optional[bool] = None
+    publish_at: Optional[str] = None
 
 
 class YouTubeAuthCodeRequest(BaseModel):
@@ -6892,7 +6893,60 @@ def youtube_upload(project_id: str, req: YouTubeUploadRequest):
         thumbnail_path=req.thumbnail_path,
         allow_comments=req.allow_comments,
         apply_end_message=req.apply_end_message,
+        publish_at=req.publish_at,
     )
+
+
+@app.post("/api/projects/{project_id}/growth-brief")
+def project_growth_brief(project_id: str, body: dict = Body(default={})):
+    from core.growth_checklist import generate_growth_brief_ai, save_growth_brief
+
+    p = get_project(project_id)
+    if body.get("auto_generate"):
+        return generate_growth_brief_ai(p, force_refresh=bool(body.get("force_refresh", False)))
+    return save_growth_brief(p, body)
+
+
+@app.post("/api/projects/{project_id}/youtube/launch-kit")
+def project_youtube_launch_kit(project_id: str, body: dict = Body(default={})):
+    from core.growth_checklist import generate_launch_kit
+
+    p = get_project(project_id)
+    return generate_launch_kit(
+        p,
+        title=str(body.get("title") or ""),
+        video_url=str(body.get("video_url") or ""),
+        next_video_title=str(body.get("next_video_title") or ""),
+        next_video_url=str(body.get("next_video_url") or ""),
+        force_refresh=bool(body.get("force_refresh", False)),
+    )
+
+
+@app.post("/api/projects/{project_id}/thumbnail/ab-pack")
+def project_thumbnail_ab_pack(project_id: str):
+    from generators.thumbnail_generator import render_ab_thumbnail_pack
+
+    p = get_project(project_id)
+    return render_ab_thumbnail_pack(p)
+
+
+@app.get("/api/projects/{project_id}/post-upload-tracker")
+def get_project_post_upload_tracker(project_id: str):
+    from core.growth_checklist import get_post_upload_tracker
+
+    p = get_project(project_id)
+    return get_post_upload_tracker(p)
+
+
+@app.post("/api/projects/{project_id}/post-upload-tracker")
+def update_project_post_upload_tracker(project_id: str, body: dict = Body(default={})):
+    from core.growth_checklist import update_post_upload_tracker
+
+    p = get_project(project_id)
+    try:
+        return update_post_upload_tracker(p, body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/api/projects/{project_id}/youtube_upload_status")

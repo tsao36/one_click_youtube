@@ -1,0 +1,331 @@
+{
+  "projectId": "bluetooth_classic_vs_ble_short1",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalDurationSec": 46.683,
+  "totalFrames": 1400,
+  "masterAudio": "bluetooth-classic-vs-ble-short1/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "section": "鉤子破題",
+      "text": "你的滑鼠還在傻傻插 USB 接收器嗎？佔滿筆電孔，還超容易弄丟！",
+      "audioFile": "s01_hook_trim.wav",
+      "audioStartSec": 0.22,
+      "audioEndSec": 6.271,
+      "audioDurationSec": 6.051,
+      "audioStartFrame": 7,
+      "audioEndFrame": 188,
+      "startFrame": 0,
+      "endFrame": 193,
+      "durationInFrames": 193,
+      "beatSplits": [
+        0.54
+      ]
+    },
+    {
+      "scene": "s02_ble_sleep",
+      "section": "BLE 省電原理",
+      "text": "文書辦公直接連低功耗藍牙 BLE 就對了！它 99% 時間都在深睡，動滑鼠的瞬間才醒來傳資料。",
+      "audioFile": "s02_ble_sleep_trim.wav",
+      "audioStartSec": 6.431,
+      "audioEndSec": 16.291,
+      "audioDurationSec": 9.86,
+      "audioStartFrame": 193,
+      "audioEndFrame": 489,
+      "startFrame": 193,
+      "endFrame": 494,
+      "durationInFrames": 301,
+      "beatSplits": [
+        0.46
+      ]
+    },
+    {
+      "scene": "s03_office_payoff",
+      "section": "文書省電優勢",
+      "text": "免佔 USB 孔、免帶接收器，一顆電池就能穩撐半年！",
+      "audioFile": "s03_office_payoff_trim.wav",
+      "audioStartSec": 16.451,
+      "audioEndSec": 21.599,
+      "audioDurationSec": 5.148,
+      "audioStartFrame": 494,
+      "audioEndFrame": 648,
+      "startFrame": 494,
+      "endFrame": 653,
+      "durationInFrames": 159,
+      "beatSplits": [
+        0.48
+      ]
+    },
+    {
+      "scene": "s04_gaming_twist",
+      "section": "電競延遲反轉",
+      "text": "但打射擊遊戲千萬別用藍牙！BLE 最小間隔 7.5 毫秒，最高只有 133 Hz，游標會飄！",
+      "audioFile": "s04_gaming_twist_trim.wav",
+      "audioStartSec": 21.759,
+      "audioEndSec": 31.066,
+      "audioDurationSec": 9.307,
+      "audioStartFrame": 653,
+      "audioEndFrame": 932,
+      "startFrame": 653,
+      "endFrame": 937,
+      "durationInFrames": 284,
+      "beatSplits": [
+        0.38
+      ]
+    },
+    {
+      "scene": "s05_24ghz_verdict",
+      "section": "1000Hz 對決與挑法",
+      "text": "打電競才要插專屬 2.4 GHz 接收器，1 毫秒、1,000 Hz 才絲滑！",
+      "audioFile": "s05_24ghz_verdict_trim.wav",
+      "audioStartSec": 31.226,
+      "audioEndSec": 37.978,
+      "audioDurationSec": 6.752,
+      "audioStartFrame": 937,
+      "audioEndFrame": 1139,
+      "startFrame": 937,
+      "endFrame": 1144,
+      "durationInFrames": 207,
+      "beatSplits": [
+        0.52
+      ]
+    },
+    {
+      "scene": "s06_long_cta",
+      "section": "完整版導流",
+      "text": "同樣藍牙 5.3，為何耳機 6 小時沒電、AirTag 卻撐一年？點下方連結看完整版！",
+      "audioFile": "s06_long_cta_trim.wav",
+      "audioStartSec": 38.138,
+      "audioEndSec": 45.533,
+      "audioDurationSec": 7.395,
+      "audioStartFrame": 1144,
+      "audioEndFrame": 1366,
+      "startFrame": 1144,
+      "endFrame": 1400,
+      "durationInFrames": 256,
+      "beatSplits": [
+        0.6
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": 1,
+      "scene": "s01_hook",
+      "text": "你的滑鼠還在傻傻插 USB",
+      "startSec": 0.22,
+      "endSec": 2.909,
+      "startFrame": 7,
+      "endFrame": 87
+    },
+    {
+      "id": 2,
+      "scene": "s01_hook",
+      "text": "接收器嗎？",
+      "startSec": 2.909,
+      "endSec": 3.806,
+      "startFrame": 87,
+      "endFrame": 114
+    },
+    {
+      "id": 3,
+      "scene": "s01_hook",
+      "text": "佔滿筆電孔，",
+      "startSec": 3.806,
+      "endSec": 4.927,
+      "startFrame": 114,
+      "endFrame": 148
+    },
+    {
+      "id": 4,
+      "scene": "s01_hook",
+      "text": "還超容易弄丟！",
+      "startSec": 4.927,
+      "endSec": 6.271,
+      "startFrame": 148,
+      "endFrame": 188
+    },
+    {
+      "id": 5,
+      "scene": "s02_ble_sleep",
+      "text": "文書辦公直接連低功耗藍牙",
+      "startSec": 6.431,
+      "endSec": 9.389,
+      "startFrame": 193,
+      "endFrame": 282
+    },
+    {
+      "id": 6,
+      "scene": "s02_ble_sleep",
+      "text": "BLE 就對了！",
+      "startSec": 9.389,
+      "endSec": 10.868,
+      "startFrame": 282,
+      "endFrame": 326
+    },
+    {
+      "id": 7,
+      "scene": "s02_ble_sleep",
+      "text": "它 99% 時間都在深睡，",
+      "startSec": 10.868,
+      "endSec": 13.333,
+      "startFrame": 326,
+      "endFrame": 400
+    },
+    {
+      "id": 8,
+      "scene": "s02_ble_sleep",
+      "text": "動滑鼠的瞬間才醒來傳資料。",
+      "startSec": 13.333,
+      "endSec": 16.291,
+      "startFrame": 400,
+      "endFrame": 489
+    },
+    {
+      "id": 9,
+      "scene": "s03_office_payoff",
+      "text": "免佔 USB 孔、",
+      "startSec": 16.451,
+      "endSec": 17.922,
+      "startFrame": 494,
+      "endFrame": 538
+    },
+    {
+      "id": 10,
+      "scene": "s03_office_payoff",
+      "text": "免帶接收器，",
+      "startSec": 17.922,
+      "endSec": 19.148,
+      "startFrame": 538,
+      "endFrame": 574
+    },
+    {
+      "id": 11,
+      "scene": "s03_office_payoff",
+      "text": "一顆電池就能穩撐半年！",
+      "startSec": 19.148,
+      "endSec": 21.599,
+      "startFrame": 574,
+      "endFrame": 648
+    },
+    {
+      "id": 12,
+      "scene": "s04_gaming_twist",
+      "text": "但打射擊遊戲千萬別用藍牙！",
+      "startSec": 21.759,
+      "endSec": 24.778,
+      "startFrame": 653,
+      "endFrame": 743
+    },
+    {
+      "id": 13,
+      "scene": "s04_gaming_twist",
+      "text": "BLE 最小間隔 7.5",
+      "startSec": 24.778,
+      "endSec": 27.293,
+      "startFrame": 743,
+      "endFrame": 819
+    },
+    {
+      "id": 14,
+      "scene": "s04_gaming_twist",
+      "text": "毫秒，",
+      "startSec": 27.293,
+      "endSec": 27.796,
+      "startFrame": 819,
+      "endFrame": 834
+    },
+    {
+      "id": 15,
+      "scene": "s04_gaming_twist",
+      "text": "最高只有 133 Hz，",
+      "startSec": 27.796,
+      "endSec": 30.06,
+      "startFrame": 834,
+      "endFrame": 902
+    },
+    {
+      "id": 16,
+      "scene": "s04_gaming_twist",
+      "text": "游標會飄！",
+      "startSec": 30.06,
+      "endSec": 31.066,
+      "startFrame": 902,
+      "endFrame": 932
+    },
+    {
+      "id": 17,
+      "scene": "s05_24ghz_verdict",
+      "text": "打電競才要插專屬 2.4",
+      "startSec": 31.226,
+      "endSec": 33.702,
+      "startFrame": 937,
+      "endFrame": 1011
+    },
+    {
+      "id": 18,
+      "scene": "s05_24ghz_verdict",
+      "text": "GHz 接收器，",
+      "startSec": 33.702,
+      "endSec": 35.052,
+      "startFrame": 1011,
+      "endFrame": 1052
+    },
+    {
+      "id": 19,
+      "scene": "s05_24ghz_verdict",
+      "text": "1 毫秒、",
+      "startSec": 35.052,
+      "endSec": 35.728,
+      "startFrame": 1052,
+      "endFrame": 1072
+    },
+    {
+      "id": 20,
+      "scene": "s05_24ghz_verdict",
+      "text": "1,000 Hz 才絲滑！",
+      "startSec": 35.728,
+      "endSec": 37.978,
+      "startFrame": 1072,
+      "endFrame": 1139
+    },
+    {
+      "id": 21,
+      "scene": "s06_long_cta",
+      "text": "同樣藍牙 5.3，",
+      "startSec": 38.138,
+      "endSec": 39.617,
+      "startFrame": 1144,
+      "endFrame": 1189
+    },
+    {
+      "id": 22,
+      "scene": "s06_long_cta",
+      "text": "為何耳機 6 小時沒電、",
+      "startSec": 39.617,
+      "endSec": 41.519,
+      "startFrame": 1189,
+      "endFrame": 1246
+    },
+    {
+      "id": 23,
+      "scene": "s06_long_cta",
+      "text": "AirTag 卻撐一年？",
+      "startSec": 41.519,
+      "endSec": 43.631,
+      "startFrame": 1246,
+      "endFrame": 1309
+    },
+    {
+      "id": 24,
+      "scene": "s06_long_cta",
+      "text": "點下方連結看完整版！",
+      "startSec": 43.631,
+      "endSec": 45.533,
+      "startFrame": 1309,
+      "endFrame": 1366
+    }
+  ]
+}

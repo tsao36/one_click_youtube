@@ -372,6 +372,7 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
     ents = {e["name"]: e["description"] for e in bible.get("entities", [])}
     style_key = (style.get("key") or "").lower()
     is_plastic_model_kit = "plastic_model_kit" in style_key
+    is_squibble_art = "squibble_art" in style_key
     is_handcrafted_miniature = "handcrafted_miniature" in style_key
     is_diorama = any(k in style_key for k in ["diorama", "cutaway"])
     is_political_explainer = any(k in style_key for k in ["political_explainer", "taiwan_political", "see_world"])
@@ -386,6 +387,15 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
             "- Frame the complete described scene as a believable scale-model diorama photographed with macro / tilt-shift depth of field and controlled studio lighting. Keep scale cues consistent across foreground, background, and all scene objects.\n"
             "- Style is not subject content: Do not add mecha, robots, military gear, weapons, model boxes, sprues, extra people, or other props unless explicitly called for by the scene. Do not copy a particular kit, franchise design, logo, or decal.\n"
             "- No readable text, captions, logos, or watermarks inside the generated image.\n"
+        )
+    elif is_squibble_art:
+        cartoon_directive = (
+            "\nSPECIAL STYLE DIRECTIVE (SQUIBBLE ART / HAND-DRAWN COLORED PENCIL & INK NAIVE ILLUSTRATION):\n"
+            "- Visual medium transformation only: Render every subject, person, object, and environment specified by the scene as a charming hand-drawn folk-art / outsider-art illustration on textured drawing paper. Preserve the scene's exact subject matter, identity, setting, action, and narrative focus.\n"
+            "- Linework & Coloring: Use wobbly, organic black fine-liner ink pen outlines with lively hand-sketched contours, filled with dense colored-pencil and marker scribble hatching, visible directional parallel strokes, tactile paper grain, and playful multicolored patchwork/mosaic color accents across surfaces.\n"
+            "- Perspective & Composition: Use a gently flattened, charmingly skewed hand-drawn sketchbook perspective rather than sterile photographic or 3D CGI realism. Fill the entire frame edge-to-edge as full-bleed artwork (never draw a picture frame, gallery wall, matte border, glass reflection, or artist signature).\n"
+            "- Style is not subject content: Do not inject cafes, coffee cups, storefronts, or unrelated props unless explicitly called for by the scene.\n"
+            "- No readable text, hand-lettered signs, captions, logos, or watermarks inside the generated image.\n"
         )
     elif is_handcrafted_miniature:
         cartoon_directive = (

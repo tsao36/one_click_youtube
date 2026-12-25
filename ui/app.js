@@ -1176,6 +1176,436 @@
 
     window.openRerenderOverlayModal = openRerenderOverlayModal;
     window.closeRerenderOverlayModal = closeRerenderOverlayModal;
+
+    // -------------------------------------------------------------------------
+    // Change Explainer Style & Re-render (Player & YouTube Tab — Explainer Only)
+    // -------------------------------------------------------------------------
+    let cachedExplainerCatalog = null;
+    let explainerRestyleProject = null;
+
+    function isExplainerVideoProject(p) {
+      if (!p || typeof p !== 'object') return false;
+      const settings = p.settings && typeof p.settings === 'object' ? p.settings : {};
+      return Boolean(
+        p.project_mode === 'explainer_video' ||
+        settings.project_mode === 'explainer_video' ||
+        settings.explainer_style
+      );
+    }
+    window.isExplainerVideoProject = isExplainerVideoProject;
+
+    function closeRerenderExplainerStyleModal() {
+      const m = document.getElementById('rerender-explainer-style-modal');
+      if (m) m.style.display = 'none';
+    }
+    window.closeRerenderExplainerStyleModal = closeRerenderExplainerStyleModal;
+
+    function updateExplainerRestylePreview() {
+      const sel = document.getElementById('res-style-select');
+      const img = document.getElementById('res-style-preview-img');
+      const titleEl = document.getElementById('res-style-preview-title');
+      const metaEl = document.getElementById('res-style-preview-meta');
+      const descEl = document.getElementById('res-style-preview-desc');
+      if (!sel || !cachedExplainerCatalog) return;
+      const sid = sel.value;
+      const item = (cachedExplainerCatalog.styles || []).find(s => s.id === sid);
+      if (!item) {
+        if (img) img.style.display = 'none';
+        if (titleEl) titleEl.textContent = '—';
+        if (metaEl) metaEl.textContent = '—';
+        if (descEl) descEl.textContent = '請選擇一個 Explainer 風格模板。';
+        return;
+      }
+      if (img) {
+        if (item.cardUrl) {
+          img.src = item.cardUrl;
+          img.style.display = 'block';
+        } else {
+          img.style.display = 'none';
+        }
+      }
+      if (titleEl) titleEl.textContent = `${item.titleEn || item.title || item.id} (${item.id})`;
+      const ch = item.benchmark || item.channel || (item.channelName ? `${item.channelName}${item.channelHandle ? ' (' + item.channelHandle + ')' : ''}` : '');
+      if (metaEl) metaEl.textContent = [item.stationTitleEn || item.station, ch].filter(Boolean).join(' · ') || item.id;
+      if (descEl) descEl.textContent = item.descriptionEn || item.description || item.summary || 'Deterministic pure-code Three.js / Canvas explainer style.';
+    }
+    window.updateExplainerRestylePreview = updateExplainerRestylePreview;
+
+    function filterExplainerRestyleOptions(preferredStyleId) {
+      const stationSel = document.getElementById('res-station-filter');
+      const searchInput = document.getElementById('res-style-search');
+      const styleSel = document.getElementById('res-style-select');
+      if (!styleSel || !cachedExplainerCatalog) return;
+
+      const station = stationSel ? stationSel.value : 'all';
+      const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      const prevVal = preferredStyleId || styleSel.value;
+
+      const filtered = (cachedExplainerCatalog.styles || []).filter(s => {
+        if (station && station !== 'all' && s.station !== station) return false;
+        if (!q) return true;
+        const hay = `${s.id} ${s.titleEn || ''} ${s.titleZh || ''} ${s.benchmark || ''} ${s.channelName || ''} ${s.station || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filtered.length) {
+        styleSel.innerHTML = '<option value="">沒有符合條件的風格 (No matching styles)</option>';
+        updateExplainerRestylePreview();
+        return;
+      }
+
+      styleSel.innerHTML = filtered.map(s => {
+        const orderTag = s.order ? `#${String(s.order).padStart(2, '0')} ` : '';
+        const ch = s.benchmark || s.channelName || '';
+        const label = `${orderTag}${s.titleEn || s.id} (${s.id})${ch ? ' — ' + ch : ''}`;
+        return `<option value="${escapeHtml(s.id)}">${escapeHtml(label)}</option>`;
+      }).join('');
+
+      if (prevVal && filtered.some(s => s.id === prevVal)) {
+        styleSel.value = prevVal;
+      } else {
+        styleSel.value = filtered[0].id;
+      }
+      updateExplainerRestylePreview();
+    }
+    window.filterExplainerRestyleOptions = filterExplainerRestyleOptions;
+
+    async function openRerenderExplainerStyleModal() {
+      const m = document.getElementById('rerender-explainer-style-modal');
+      if (m) m.style.display = 'flex';
+
+      const diagBox = document.getElementById('res-diagnosis-box');
+      const resBox = document.getElementById('res-result-box');
+      const execBtn = document.getElementById('btn-execute-rerender-explainer-style');
+      const subEl = document.getElementById('res-project-subtitle');
+      if (resBox) { resBox.style.display = 'none'; resBox.innerHTML = ''; }
+      if (execBtn) { execBtn.disabled = true; execBtn.innerHTML = '<span>🚀 套用新風格並重新算繪 (Change Style &amp; Re-render)</span>'; }
+
+      const pid = resolveActiveProjectId();
+      if (!pid) {
+        if (diagBox) diagBox.innerHTML = '<div style="color:#fbbf24; font-weight:700;">⚠️ 尚未選取任何專案。</div>';
+        return;
+      }
+
+      if (diagBox) diagBox.innerHTML = '<span style="color:#fcd34d;">🔍 載入 Explainer 專案與風格目錄中...</span>';
+
+      try {
+        const [pData, catalog] = await Promise.all([
+          apiJson(`/api/projects/${pid}`),
+          cachedExplainerCatalog ? Promise.resolve(cachedExplainerCatalog) : apiJson('/api/explainer/catalog'),
+        ]);
+        cachedExplainerCatalog = catalog;
+        const proj = pData.project || {};
+        explainerRestyleProject = proj;
+
+        if (!isExplainerVideoProject(proj)) {
+          if (diagBox) {
+            diagBox.innerHTML = '<div style="color:#fca5a5; font-weight:700;">❌ 此專案不是 Explainer Video，無法使用「切換 Explainer 風格」功能。</div>';
+          }
+          return;
+        }
+
+        const currentStyle = (proj.settings && (proj.settings.explainer_style || proj.settings.video?.visual_style)) || 'exploded-3d';
+        const currentChannel = (proj.settings && proj.settings.benchmark_channel) || '';
+        if (subEl) {
+          subEl.textContent = `Project: ${proj.title || proj.topic || pid} (${pid})`;
+        }
+        if (diagBox) {
+          diagBox.innerHTML = `
+            <div style="font-weight:700; color:#fcd34d; margin-bottom:4px;">
+              ✓ 目前 Explainer 風格：<b>${escapeHtml(currentStyle)}</b>${currentChannel ? ` · ${escapeHtml(currentChannel)}` : ''}
+            </div>
+            <div style="font-size:11.5px; color:#94a3b8;">
+              選擇新的風格模板後按「套用新風格並重新算繪」，系統將僅重繪視覺風格並保留既有語音與混音。
+            </div>
+          `;
+        }
+
+        const stationSel = document.getElementById('res-station-filter');
+        if (stationSel) {
+          const stations = catalog.stations || [];
+          stationSel.innerHTML = `<option value="all">All Categories (${(catalog.styles || []).length})</option>` +
+            stations.map(st => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.titleEn || st.id)} (${st.count})</option>`).join('');
+          stationSel.value = 'all';
+        }
+        const searchInput = document.getElementById('res-style-search');
+        if (searchInput) searchInput.value = '';
+
+        filterExplainerRestyleOptions(currentStyle);
+        if (execBtn) execBtn.disabled = false;
+      } catch (err) {
+        if (diagBox) {
+          diagBox.innerHTML = `<div style="color:#fca5a5; font-weight:700;">❌ 載入失敗：${escapeHtml(err.message || err)}</div>`;
+        }
+      }
+    }
+    window.openRerenderExplainerStyleModal = openRerenderExplainerStyleModal;
+
+    async function executeRerenderExplainerStyle() {
+      const pid = resolveActiveProjectId();
+      const styleSel = document.getElementById('res-style-select');
+      const execBtn = document.getElementById('btn-execute-rerender-explainer-style');
+      const resBox = document.getElementById('res-result-box');
+      if (!pid || !styleSel || !styleSel.value) return;
+
+      const newStyleId = styleSel.value;
+      if (execBtn) {
+        execBtn.disabled = true;
+        execBtn.innerHTML = '<span>⏳ 套用新風格並啟動重新算繪中...</span>';
+      }
+
+      try {
+        const res = await apiJson(`/api/explainer/projects/${encodeURIComponent(pid)}/rerender-style`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ style_id: newStyleId }),
+        });
+
+        if (resBox) {
+          resBox.style.display = 'block';
+          if (res.created) {
+            resBox.style.background = '#052e16';
+            resBox.style.borderColor = '#10b981';
+            resBox.style.color = '#d1fae5';
+            resBox.innerHTML = `
+              <div style="font-weight:800; margin-bottom:4px;">✅ 已切換風格（${escapeHtml(res.previous_style || '—')} → ${escapeHtml(res.new_style)}）並啟動 Antigravity 重新算繪！</div>
+              <div style="font-size:11.5px;">Conversation ID: <code>${escapeHtml(res.conversation_id || 'started')}</code> · Spec: <code>${escapeHtml(res.spec_path || '')}</code></div>
+            `;
+          } else {
+            resBox.style.background = '#1e293b';
+            resBox.style.borderColor = '#f59e0b';
+            resBox.style.color = '#fef3c7';
+            resBox.innerHTML = `
+              <div style="font-weight:800; margin-bottom:6px;">✅ 已更新專案風格為 <code>${escapeHtml(res.new_style)}</code>（Spec 已儲存至 <code>${escapeHtml(res.spec_path || '')}</code>）</div>
+              <div style="font-size:11.5px; margin-bottom:6px;">目前未偵測到 Antigravity 連線環境，請複製以下指令至 Antigravity 立即執行純風格重繪：</div>
+              <textarea readonly style="width:100%; height:90px; background:#020617; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:8px; font-size:11px; font-family:Consolas,monospace;">${escapeHtml(res.prompt || '')}</textarea>
+            `;
+          }
+        }
+        if (typeof updatePreviewMedia === 'function') updatePreviewMedia();
+      } catch (err) {
+        if (resBox) {
+          resBox.style.display = 'block';
+          resBox.style.background = '#450a0a';
+          resBox.style.borderColor = '#ef4444';
+          resBox.style.color = '#fecaca';
+          resBox.textContent = `❌ 切換風格失敗：${err.message || err}`;
+        }
+      } finally {
+        if (execBtn) {
+          execBtn.disabled = false;
+          execBtn.innerHTML = '<span>🚀 套用新風格並重新算繪 (Change Style &amp; Re-render)</span>';
+        }
+      }
+    }
+    window.executeRerenderExplainerStyle = executeRerenderExplainerStyle;
+
+    // -------------------------------------------------------------------------
+    // Create YouTube Short via Antigravity & Auto-Upload (Player & YouTube Tab)
+    // -------------------------------------------------------------------------
+    let lastAgShortGeneratedPrompt = '';
+
+    function closeCreateShortAntigravityModal() {
+      const m = document.getElementById('create-short-antigravity-modal');
+      if (m) m.style.display = 'none';
+    }
+    window.closeCreateShortAntigravityModal = closeCreateShortAntigravityModal;
+
+    function onAgShortPurposeChange() {
+      const purposeEl = document.getElementById('ag-short-purpose');
+      const privacyEl = document.getElementById('ag-short-privacy');
+      if (!purposeEl || !privacyEl) return;
+      privacyEl.value = purposeEl.value === 'lure_for_long' ? 'unlisted' : 'public';
+    }
+    window.onAgShortPurposeChange = onAgShortPurposeChange;
+
+    async function copyAgShortGeneratedPrompt() {
+      const ta = document.getElementById('ag-short-generated-prompt-textarea');
+      const text = (ta ? ta.value : '') || lastAgShortGeneratedPrompt;
+      if (!text) return;
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (_) {}
+      }
+      if (!copied && ta) {
+        ta.focus();
+        ta.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+      }
+      if (typeof showToast === 'function') {
+        showToast(copied ? '📋 已複製 Antigravity Shorts 製作與自動上傳 Prompt！' : '⚠️ 請手動選取並複製 Prompt。', 5000);
+      }
+    }
+    window.copyAgShortGeneratedPrompt = copyAgShortGeneratedPrompt;
+
+    async function openCreateShortAntigravityModal() {
+      const m = document.getElementById('create-short-antigravity-modal');
+      if (m) m.style.display = 'flex';
+
+      const infoBox = document.getElementById('ag-short-project-info');
+      const resBox = document.getElementById('ag-short-result-box');
+      const subEl = document.getElementById('ag-short-project-subtitle');
+      const execBtn = document.getElementById('btn-execute-create-short-ag');
+      const copyBtn = document.getElementById('btn-copy-ag-short-prompt');
+      const customEl = document.getElementById('ag-short-custom-instructions');
+
+      lastAgShortGeneratedPrompt = '';
+      if (resBox) { resBox.style.display = 'none'; resBox.innerHTML = ''; }
+      if (copyBtn) copyBtn.style.display = 'none';
+      if (customEl) customEl.value = '';
+      if (execBtn) {
+        execBtn.disabled = true;
+        execBtn.innerHTML = '<span>🚀 產生 Antigravity Shorts 指令 (Create Prompt)</span>';
+      }
+
+      const pid = resolveActiveProjectId();
+      if (!pid) {
+        if (infoBox) infoBox.innerHTML = '<div style="color:#fbbf24; font-weight:700;">⚠️ 尚未選取任何播放專案，請先在上方選擇專案。</div>';
+        return;
+      }
+
+      if (infoBox) infoBox.innerHTML = '<span style="color:#f9a8d4;">🔍 載入來源專案資訊中...</span>';
+
+      try {
+        const pData = await apiJson(`/api/projects/${encodeURIComponent(pid)}`);
+        const proj = pData.project || {};
+        const settings = proj.settings && typeof proj.settings === 'object' ? proj.settings : {};
+        const outputs = proj.outputs && typeof proj.outputs === 'object' ? proj.outputs : {};
+        const title = proj.title || proj.topic || pid;
+        const voice = settings.voice_profile || (settings.voice && settings.voice.profile) || '系統預設';
+        const ytUrl = outputs.youtube_url || (outputs.youtube_video_id ? `https://www.youtube.com/watch?v=${outputs.youtube_video_id}` : '');
+        const isAlreadyShort = Boolean(
+          settings.project_mode === 'shorts_via_antigravity' ||
+          settings.aspect_ratio === '9:16' ||
+          (settings.video && settings.video.aspect_ratio === '9:16')
+        );
+
+        if (subEl) {
+          subEl.textContent = `來源專案：${title} (${pid})`;
+        }
+
+        const purposeEl = document.getElementById('ag-short-purpose');
+        const privacyEl = document.getElementById('ag-short-privacy');
+        if (purposeEl) purposeEl.value = isAlreadyShort ? 'standalone' : 'lure_for_long';
+        if (privacyEl) privacyEl.value = isAlreadyShort ? 'public' : 'unlisted';
+
+        if (infoBox) {
+          infoBox.innerHTML = `
+            <div style="font-weight:700; color:#fbcfe8; margin-bottom:4px;">
+              🎬 來源影片：<b>${escapeHtml(title)}</b> <code style="color:#7dd3fc; background:#020617; padding:1px 6px; border-radius:4px;">${escapeHtml(pid)}</code>
+            </div>
+            <div style="font-size:11.5px; color:#94a3b8;">
+              🎙️ 旁白音色：<b>${escapeHtml(voice)}</b>
+              ${ytUrl ? ` · 📺 已上傳 YouTube：<a href="${escapeHtml(ytUrl)}" target="_blank" style="color:#fca5a5;">${escapeHtml(ytUrl)}</a>` : ' · 📺 來源長片尚未上傳至 YouTube'}
+            </div>
+            ${isAlreadyShort ? '<div style="margin-top:6px; color:#fde68a; font-size:11.5px;">💡 偵測到此專案已是直式短片，已預設為「獨立短片（Public）」模式，您仍可產生全新改編版 Shorts 指令。</div>' : ''}
+          `;
+        }
+        if (execBtn) execBtn.disabled = false;
+      } catch (err) {
+        if (infoBox) {
+          infoBox.innerHTML = `<div style="color:#fca5a5; font-weight:700;">❌ 載入專案失敗：${escapeHtml(err.message || err)}</div>`;
+        }
+      }
+    }
+    window.openCreateShortAntigravityModal = openCreateShortAntigravityModal;
+
+    async function executeCreateShortAntigravityPrompt() {
+      const pid = resolveActiveProjectId();
+      if (!pid) return;
+
+      const purpose = document.getElementById('ag-short-purpose')?.value || 'lure_for_long';
+      const privacy = document.getElementById('ag-short-privacy')?.value || (purpose === 'lure_for_long' ? 'unlisted' : 'public');
+      const maxDuration = parseInt(document.getElementById('ag-short-duration')?.value || '58', 10) || 58;
+      const autoUpload = Boolean(document.getElementById('ag-short-auto-upload')?.checked);
+      const customInstructions = (document.getElementById('ag-short-custom-instructions')?.value || '').trim();
+
+      const execBtn = document.getElementById('btn-execute-create-short-ag');
+      const copyBtn = document.getElementById('btn-copy-ag-short-prompt');
+      const resBox = document.getElementById('ag-short-result-box');
+
+      if (execBtn) {
+        execBtn.disabled = true;
+        execBtn.innerHTML = '<span>⏳ 正在儲存 Spec 並產生 Antigravity 指令...</span>';
+      }
+
+      try {
+        const res = await apiJson(`/api/antigravity/projects/${encodeURIComponent(pid)}/create-short-prompt`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            short_purpose: purpose,
+            privacy_status: privacy,
+            max_duration_seconds: maxDuration,
+            auto_upload_youtube: autoUpload,
+            custom_instructions: customInstructions,
+            model: 'pro',
+          }),
+        });
+
+        lastAgShortGeneratedPrompt = res.prompt || '';
+        let copied = false;
+        if (lastAgShortGeneratedPrompt && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(lastAgShortGeneratedPrompt);
+            copied = true;
+          } catch (_) {}
+        }
+
+        if (copyBtn && lastAgShortGeneratedPrompt) {
+          copyBtn.style.display = 'inline-flex';
+        }
+
+        if (resBox) {
+          resBox.style.display = 'block';
+          if (res.status === 'created') {
+            resBox.style.background = '#052e16';
+            resBox.style.borderColor = '#10b981';
+            resBox.style.color = '#d1fae5';
+            resBox.innerHTML = `
+              <div style="font-weight:800; margin-bottom:6px;">🌌 已於 Antigravity 建立 Shorts 製作＋自動上傳對話${copied ? '（Prompt 已同步複製到剪貼簿）' : ''}！</div>
+              <div style="font-size:11.5px; margin-bottom:8px;">Conversation ID: <code>${escapeHtml(res.conversation_id || 'started')}</code> · Spec: <code>${escapeHtml(res.spec_path || '')}</code></div>
+              <textarea id="ag-short-generated-prompt-textarea" readonly style="width:100%; height:140px; background:#020617; color:#e2e8f0; border:1px solid #1e293b; border-radius:6px; padding:8px; font-size:11px; font-family:Consolas,monospace; box-sizing:border-box;">${escapeHtml(res.prompt || '')}</textarea>
+            `;
+          } else {
+            resBox.style.background = '#1e293b';
+            resBox.style.borderColor = '#ec4899';
+            resBox.style.color = '#fce7f3';
+            resBox.innerHTML = `
+              <div style="font-weight:800; margin-bottom:4px;">📋 已儲存 Shorts Spec 並產生 Antigravity 製作＋自動上傳指令${copied ? '（已自動複製到剪貼簿！）' : ''}</div>
+              <div style="font-size:11.5px; color:#cbd5e1; margin-bottom:8px;">Spec: <code>${escapeHtml(res.spec_path || '')}</code> — 請將下方指令貼入 Antigravity 執行：</div>
+              <textarea id="ag-short-generated-prompt-textarea" readonly style="width:100%; height:160px; background:#020617; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:8px; font-size:11px; font-family:Consolas,monospace; box-sizing:border-box;">${escapeHtml(res.prompt || '')}</textarea>
+            `;
+          }
+        }
+
+        if (typeof showToast === 'function') {
+          showToast(
+            res.status === 'created'
+              ? `🌌 已啟動 Antigravity Shorts 製作對話${copied ? '（已複製 Prompt）' : ''}！`
+              : `📋 ${copied ? '已複製 Antigravity Shorts＋自動上傳 Prompt！' : '已產生 Antigravity Shorts Prompt！'}`,
+            7000
+          );
+        }
+      } catch (err) {
+        if (resBox) {
+          resBox.style.display = 'block';
+          resBox.style.background = '#450a0a';
+          resBox.style.borderColor = '#ef4444';
+          resBox.style.color = '#fecaca';
+          resBox.textContent = `❌ 產生 Shorts 指令失敗：${err.message || err}`;
+        }
+      } finally {
+        if (execBtn) {
+          execBtn.disabled = false;
+          execBtn.innerHTML = '<span>🚀 產生 Antigravity Shorts 指令 (Create Prompt)</span>';
+        }
+      }
+    }
+    window.executeCreateShortAntigravityPrompt = executeCreateShortAntigravityPrompt;
     window.executeRerenderOverlayAndVideo = executeRerenderOverlayAndVideo;
     window.saveVoiceConfigOnly = saveVoiceConfigOnly;
     window.saveAvatarConfigOnly = saveAvatarConfigOnly;
@@ -1261,6 +1691,9 @@
       if (name === 'explainer' && typeof window.initExplainerVideoStudio === 'function') {
         window.initExplainerVideoStudio();
       }
+      if (name === 'explainerstudio' && typeof window.initExplainerStageStudio === 'function') {
+        window.initExplainerStageStudio();
+      }
       if (name === 'voices') { handleVoiceProviderChange(); loadVoiceProfiles(); loadElevenLabsVoices(); }
       if (name === 'music') loadMusicTracks();
         if (name === 'avatars') loadAvatars();
@@ -1284,6 +1717,12 @@
           pSel.value = currentProjectId;
         }
         updatePreviewMedia();
+      }
+      if (typeof syncMobileNavState === 'function') {
+        syncMobileNavState(name, foundTab);
+      }
+      if (typeof closeMobileNavDrawer === 'function') {
+        closeMobileNavDrawer();
       }
     }
 
@@ -1956,6 +2395,7 @@
 
     const VISUAL_STYLE_DEFINITIONS = [
       { value: 'plastic_model_kit', localLabel: 'Plastic Model Kit / Gunpla-Inspired (組裝模型質感)', cloudLabel: 'Plastic Model Kit / Gunpla-Inspired (組裝模型質感)' },
+      { value: 'squibble_art', localLabel: 'Squibble Art / Hand-Drawn Colored Pencil & Ink (童趣手繪色鉛筆塗鴉風)', cloudLabel: 'Squibble Art / Hand-Drawn Colored Pencil & Ink (童趣手繪色鉛筆塗鴉風)' },
       { value: 'handcrafted_miniature', localLabel: 'Handcrafted Miniature Set (手作微縮模型定格風)', cloudLabel: 'Handcrafted Miniature Set (手作微縮模型定格風)' },
       { value: 'diorama_cutaway', localLabel: '3D Architectural Diorama (立體微縮切面模型)', cloudLabel: '3D Architectural Diorama' },
       { value: 'tech_schematic', localLabel: 'Tech Schematic & Kinetic Callouts (fOx Hsiao style)', cloudLabel: 'Tech Schematic (fOx Style)' },
@@ -2130,7 +2570,7 @@
     }
 
     function onCreatorStyleChange(styleKey) {
-      if (styleKey === 'plastic_model_kit' || styleKey === 'handcrafted_miniature') {
+      if (styleKey === 'plastic_model_kit' || styleKey === 'squibble_art' || styleKey === 'handcrafted_miniature') {
         const imageModel = 'nano-banana-2.1';
         const stageImagesEl = document.getElementById('model-stage-images');
         const checkpointEl = document.getElementById('checkpoint-select');
@@ -3704,6 +4144,7 @@
         if (styleSelect) {
           styleSelect.innerHTML = `
             <option value="plastic_model_kit">Plastic Model Kit / Gunpla-Inspired (組裝模型質感)</option>
+            <option value="squibble_art">Squibble Art / Hand-Drawn Colored Pencil & Ink (童趣手繪色鉛筆塗鴉風)</option>
             <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="photorealistic_cinema">🎬 Photorealistic Cinema (電影級寫實肖像 · 職場逆襲推薦)</option>
             <option value="anime_shinkai">✨ Anime / Makoto Shinkai (新海誠極致光影風)</option>
@@ -3820,6 +4261,7 @@
         if (styleSelect) {
           styleSelect.innerHTML = `
             <option value="plastic_model_kit">Plastic Model Kit / Gunpla-Inspired (組裝模型質感)</option>
+            <option value="squibble_art">Squibble Art / Hand-Drawn Colored Pencil & Ink (童趣手繪色鉛筆塗鴉風)</option>
             <option value="handcrafted_miniature">Handcrafted Miniature Set (手作微縮模型定格風)</option>
             <option value="diorama_cutaway">3D Architectural Diorama (立體微縮切面模型)</option>
             <option value="tech_schematic">Tech Schematic & Kinetic Callouts (fOx Hsiao style)</option>
@@ -6921,6 +7363,10 @@
       const pathEl = document.getElementById('preview-file-path');
       const btnPreviewStop = document.getElementById('btn-preview-stop-render');
       const btnActionStop = document.getElementById('btn-action-stop-render');
+      const btnExplainerStyle = document.getElementById('btn-rerender-explainer-style');
+      if (btnExplainerStyle) {
+        btnExplainerStyle.style.display = isExplainerVideoProject(p) ? 'inline-flex' : 'none';
+      }
 
       const subTitleEl = document.getElementById('preview-card-subtitle');
       const fileBanner = document.getElementById('preview-file-banner');
@@ -20323,6 +20769,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         }
         descEl.value = desc;
       }
+      refreshYouTubeDurationSyncBanner();
     }
 
     async function refreshYouTubeSeoTags() {
@@ -20567,7 +21014,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         document.getElementById('yt-modal-description').value = meta.description || '';
         document.getElementById('yt-modal-tags').value = (meta.tags || []).join(', ');
         updateTagsCounter();
-        document.getElementById('yt-modal-privacy').value = meta.privacy_status || 'public';
+        document.getElementById('yt-modal-privacy').value = meta.privacy_status || 'unlisted';
+        onYouTubePrivacyChange();
+        renderYouTubeGrowthChecks(meta, pid);
+        refreshYouTubeDurationSyncBanner();
         document.getElementById('yt-modal-category').value = meta.category_id || '28';
         const shortLinkBox = document.getElementById('yt-modal-short-link-box');
         const shortLinkSel = document.getElementById('yt-modal-linked-long-project');
@@ -20638,6 +21088,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
         document.getElementById('yt-modal-ready-view').style.display = 'block';
         if (uploadBtn) uploadBtn.style.display = 'flex';
+        const uploadedBanner = document.getElementById('yt-modal-already-uploaded-banner');
+        if (uploadedBanner) {
+          const hasUploaded = Boolean(meta?.uploaded_video_id || meta?.uploaded_video_url);
+          uploadedBanner.style.display = hasUploaded ? 'flex' : 'none';
+        }
 
         // Progressive enrichment #1: AI high-CTR title (non-blocking)
         if (meta.title_pending) {
@@ -20649,6 +21104,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 if (currentYouTubeMetadata) {
                   currentYouTubeMetadata.title = res.title;
                   currentYouTubeMetadata.title_candidates = res.title_candidates || [];
+                  if (res.duration_label_sync) currentYouTubeMetadata.duration_label_sync = res.duration_label_sync;
                 }
                 if (!ytModalTitleUserEdited) {
                   const tEl = document.getElementById('yt-modal-title');
@@ -20661,6 +21117,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                     dEl.value = res.title + dEl.value.slice(initialTitle.length);
                   }
                   if (titleAiStatus) titleAiStatus.textContent = '✨ 已套用 AI 爆款標題';
+                  refreshYouTubeDurationSyncBanner();
                   const selNow = document.getElementById('yt-modal-linked-long-project');
                   if (currentYouTubeMetadata?.is_short && !ytModalShortLinkUserEdited && selNow && !selNow.value) {
                     autoSelectYouTubeModalLinkedLong(false);
@@ -22214,7 +22671,19 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const title = document.getElementById('yt-modal-title').value.trim();
       const desc = document.getElementById('yt-modal-description').value.trim();
       const tagsRaw = document.getElementById('yt-modal-tags').value.trim();
-      const privacy = document.getElementById('yt-modal-privacy').value;
+      const privacySelVal = document.getElementById('yt-modal-privacy').value;
+      let privacy = privacySelVal;
+      let publishAtIso = null;
+      if (privacySelVal === 'scheduled') {
+        const dtRaw = document.getElementById('yt-modal-publish-at')?.value || '';
+        if (!dtRaw) return alert('請選擇排程公開時間（建議選發布後 1 小時你能守在留言區的時段）。');
+        const dtObj = new Date(dtRaw);
+        if (Number.isNaN(dtObj.getTime()) || dtObj.getTime() <= Date.now() + 60000) {
+          return alert('排程時間必須在未來至少 1 分鐘之後。');
+        }
+        privacy = 'private';
+        publishAtIso = dtObj.toISOString();
+      }
       const cat = document.getElementById('yt-modal-category').value;
       const isShort = Boolean(currentYouTubeMetadata?.is_short);
       const uploadThumbEl = document.getElementById('yt-modal-upload-thumb');
@@ -22258,6 +22727,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           thumbnail_path: isShort ? null : (currentYouTubeMetadata ? currentYouTubeMetadata.thumbnail_path : null),
           allow_comments: allowComments,
           apply_end_message: applyEndMessage,
+          publish_at: publishAtIso,
         };
 
         const d = await apiJson(`/api/projects/${currentProjectId}/youtube_upload`, {
@@ -22324,6 +22794,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               endScreenBtn.href = d.studio_editor_url || `https://studio.youtube.com/video/${d.video_id}/editor`;
               endScreenBtn.style.display = doneIsShort ? 'none' : 'flex';
             }
+            const retBtn = document.getElementById('yt-modal-retention-btn');
+            if (retBtn && d.video_id) {
+              retBtn.href = `https://studio.youtube.com/video/${d.video_id}/analytics/tab-engagement/period-default`;
+            }
+            loadYouTubeLaunchKit(false, d.video_url);
+            loadPostUploadTracker(pid);
 
             const handoffBox = document.getElementById('yt-modal-related-handoff');
             const handoffDesc = document.getElementById('yt-modal-related-target-desc');
@@ -22743,6 +23219,54 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       setUiLook(useOriginalLook ? 'new' : 'original');
     }
     window.toggleUiLook = toggleUiLook;
+
+    function openMobileNavDrawer() {
+      document.body.classList.add('mobile-nav-open');
+      const openBtn = document.getElementById('mobile-nav-open-btn');
+      if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+      const backdrop = document.getElementById('mobile-nav-backdrop');
+      if (backdrop) backdrop.setAttribute('aria-hidden', 'false');
+    }
+    window.openMobileNavDrawer = openMobileNavDrawer;
+
+    function closeMobileNavDrawer() {
+      document.body.classList.remove('mobile-nav-open');
+      const openBtn = document.getElementById('mobile-nav-open-btn');
+      if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+      const backdrop = document.getElementById('mobile-nav-backdrop');
+      if (backdrop) backdrop.setAttribute('aria-hidden', 'true');
+    }
+    window.closeMobileNavDrawer = closeMobileNavDrawer;
+
+    function toggleMobileStatusPanel() {
+      const isOpen = document.body.classList.toggle('mobile-status-open');
+      const btn = document.getElementById('mobile-status-toggle-btn');
+      if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+    window.toggleMobileStatusPanel = toggleMobileStatusPanel;
+
+    function syncMobileNavState(name, foundTab) {
+      const labelEl = document.getElementById('mobile-active-tab-label');
+      if (labelEl) {
+        const text = (foundTab && foundTab.textContent ? foundTab.textContent.trim() : '') || name;
+        labelEl.textContent = text;
+      }
+      const primaryTabs = new Set(['creator', 'drama', 'studio', 'preview']);
+      document.querySelectorAll('#mobile-bottom-nav .mobile-bnav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-mobile-tab');
+        const isActive = target ? target === name : (!primaryTabs.has(name) && btn.id === 'mobile-more-nav-btn');
+        btn.classList.toggle('active', isActive);
+        if (isActive) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+    }
+    window.syncMobileNavState = syncMobileNavState;
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && document.body.classList.contains('mobile-nav-open')) {
+        closeMobileNavDrawer();
+      }
+    });
     // Initialize application
     window.addEventListener('DOMContentLoaded', () => {
       let savedLook = 'new';
@@ -24720,5 +25244,432 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     window.executeRerenderEndMessageAndVideo = executeRerenderEndMessageAndVideo;
     window.saveEndMessageGlobalSettings = saveEndMessageGlobalSettings;
     window.refreshEndMessageServerPreview = refreshEndMessageServerPreview;
+
+    // -------------------------------------------------------------------------
+    // 1萬點閱 × 1萬訂閱：YouTube 上片前後 7 大檢查與 48h 紀律控制台
+    // -------------------------------------------------------------------------
+
+    function _computeMobileTitleCut(title, isShort) {
+      const cutoff = isShort ? 24.0 : 28.0;
+      let acc = 0.0;
+      let vis = '';
+      let tail = '';
+      let cut = false;
+      for (const ch of String(title || '').trim()) {
+        const code = ch.charCodeAt(0);
+        const w = code > 0x2E7F ? 1.0 : (/\s/.test(ch) ? 0.35 : 0.55);
+        if (!cut && acc + w <= cutoff) {
+          vis += ch;
+          acc += w;
+        } else {
+          cut = true;
+          tail += ch;
+        }
+      }
+      return { visible: vis, truncated: tail, units: Math.round(acc * 10) / 10, cutoff };
+    }
+
+    function _setPillStyle(el, status, text) {
+      if (!el) return;
+      el.textContent = text;
+      if (status === 'pass' || status === 'healthy') {
+        el.style.background = 'rgba(16,185,129,0.2)';
+        el.style.color = '#6ee7b7';
+      } else if (status === 'fail' || status === 'needs_rescue') {
+        el.style.background = 'rgba(239,68,68,0.22)';
+        el.style.color = '#fca5a5';
+      } else {
+        el.style.background = 'rgba(245,158,11,0.2)';
+        el.style.color = '#fde68a';
+      }
+    }
+
+    function refreshYouTubeDurationSyncBanner() {
+      const banner = document.getElementById('yt-duration-sync-banner');
+      if (!banner) return;
+      const meta = currentYouTubeMetadata;
+      if (!meta || meta.is_short) {
+        banner.style.display = 'none';
+        return;
+      }
+      const durSec = Number(meta.duration_label_sync?.duration_seconds || meta.total_duration_seconds || 0);
+      if (!Number.isFinite(durSec) || durSec < 60) {
+        banner.style.display = 'none';
+        return;
+      }
+      const exactMin = durSec / 60;
+      const actualMin = Math.max(1, Math.round(exactMin));
+      const totalInt = Math.round(durSec);
+      const fmt = `${Math.floor(totalInt / 60)}:${String(totalInt % 60).padStart(2, '0')}`;
+      const threshold = Number(meta.duration_label_sync?.drift_threshold_minutes || 1.5);
+
+      const titleVal = (document.getElementById('yt-modal-title')?.value || '').trim();
+      const descVal = document.getElementById('yt-modal-description')?.value || '';
+      const prefixMatch = titleVal.match(/^(\d+)\s*分鐘瞭解\s*[:：]/i);
+      const statedMin = prefixMatch ? Number(prefixMatch[1]) : 5;
+      const titleDrifted = Math.abs(exactMin - statedMin) >= threshold;
+      const descDrifted = Math.abs(exactMin - 5) >= threshold && /(?:用\s*5\s*分鐘|濃縮[成為]\s*5\s*分鐘|(?<!\d)5\s*分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))/.test(descVal);
+
+      if (titleDrifted || descDrifted) {
+        banner.style.display = 'flex';
+        banner.style.background = 'rgba(245,158,11,0.14)';
+        banner.style.border = '1px solid rgba(245,158,11,0.5)';
+        banner.style.color = '#fde68a';
+        const parts = [];
+        if (titleDrifted) parts.push(`標題標示「${statedMin}分鐘」`);
+        if (descDrifted) parts.push('簡介含「5分鐘」模板字樣');
+        banner.innerHTML = `<span>⚠️ 實際片長 <b>${fmt}</b>（約 ${actualMin} 分鐘），但${parts.join('、')}，建議同步避免觀眾期待落差。</span>
+          <button type="button" onclick="syncYouTubeDurationLabels()" style="background:rgba(245,158,11,0.22);border:1px solid #f59e0b;color:#fff;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;flex-shrink:0;">🔄 同步改為「${actualMin}分鐘」</button>`;
+      } else if (Math.abs(exactMin - 5) >= threshold) {
+        banner.style.display = 'flex';
+        banner.style.background = 'rgba(14,165,233,0.12)';
+        banner.style.border = '1px solid rgba(56,189,248,0.45)';
+        banner.style.color = '#bae6fd';
+        banner.innerHTML = `<span>✅ 已自動同步片長標籤：實際片長 <b>${fmt}</b> → <b>${actualMin}分鐘瞭解:</b></span>`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    function syncYouTubeDurationLabels() {
+      const meta = currentYouTubeMetadata;
+      const durSec = Number(meta?.duration_label_sync?.duration_seconds || meta?.total_duration_seconds || 0);
+      if (!Number.isFinite(durSec) || durSec < 60) return;
+      const actualMin = Math.max(1, Math.round(durSec / 60));
+      const tEl = document.getElementById('yt-modal-title');
+      if (tEl) {
+        const cleaned = tEl.value.trim().replace(/^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+/i, '');
+        tEl.value = `${actualMin}分鐘瞭解:${cleaned}`;
+        ytModalTitleUserEdited = true;
+        updateTitleCounter();
+        refreshYouTubeMobilePreview();
+      }
+      const dEl = document.getElementById('yt-modal-description');
+      if (dEl) {
+        dEl.value = dEl.value
+          .replace(/(用\s*)5(\s*分鐘)/g, `$1${actualMin}$2`)
+          .replace(/(濃縮[成為]\s*)5(\s*分鐘)/g, `$1${actualMin}$2`)
+          .replace(/(?<!\d)5(\s*分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))/g, `${actualMin}$1`)
+          .replace(/(《\s*)5(\s*分鐘瞭解\s*》)/g, `$1${actualMin}$2`);
+        ytModalDescUserEdited = true;
+      }
+      refreshYouTubeDurationSyncBanner();
+    }
+
+    function refreshYouTubeMobilePreview() {
+      const titleInput = document.getElementById('yt-modal-title');
+      const simTitleEl = document.getElementById('yt-mobile-title-sim');
+      const simNoteEl = document.getElementById('yt-mobile-title-note');
+      const pillTitle = document.getElementById('yt-check-pill-title');
+      if (!titleInput || !simTitleEl) return;
+
+      const isShort = Boolean(currentYouTubeMetadata?.is_short);
+      const raw = titleInput.value.trim();
+      const info = _computeMobileTitleCut(raw, isShort);
+
+      if (!raw) {
+        simTitleEl.innerHTML = '<span style="color:#64748b;">（尚未輸入標題）</span>';
+        if (simNoteEl) simNoteEl.textContent = '';
+        _setPillStyle(pillTitle, 'fail', '❌ 標題空白');
+        return;
+      }
+
+      if (info.truncated) {
+        simTitleEl.innerHTML = `${escapeHtml(info.visible)}<span style="color:#fbbf24; text-decoration:line-through; opacity:0.85;" title="手機版會被截斷">${escapeHtml(info.truncated)}</span>`;
+        if (simNoteEl) {
+          simNoteEl.textContent = `⚠️ 手機上後半段「${info.truncated}」會被截掉！請把最吸睛的爆點放在前段。`;
+          simNoteEl.style.color = '#fde68a';
+        }
+        _setPillStyle(pillTitle, 'warning', '⚠️ 標題手機會截斷');
+      } else {
+        simTitleEl.textContent = raw;
+        if (simNoteEl) {
+          simNoteEl.textContent = `✅ 手機列表完整顯示（約 ${info.units} / ${info.cutoff} 寬度單位），不會截斷核心字。`;
+          simNoteEl.style.color = '#6ee7b7';
+        }
+        _setPillStyle(pillTitle, 'pass', '✅ 標題手機完整');
+      }
+    }
+
+    function renderYouTubeGrowthChecks(meta, pid) {
+      refreshYouTubeMobilePreview();
+
+      // Sync mobile thumb simulator
+      const mobThumb = document.getElementById('yt-mobile-thumb-sim');
+      if (mobThumb && meta?.thumbnail_rel) {
+        mobThumb.src = `/media/${encodeURIComponent(pid)}/${meta.thumbnail_rel}?t=${Date.now()}`;
+      }
+
+      // Thumbnail mobile readability pill
+      const pillThumb = document.getElementById('yt-check-pill-thumb');
+      const tChk = meta?.mobile_thumbnail_check || {};
+      if (tChk.status) {
+        const icon = tChk.status === 'pass' ? '✅' : (tChk.status === 'fail' ? '❌' : '⚠️');
+        _setPillStyle(pillThumb, tChk.status, `${icon} 縮圖清晰 ${tChk.score ?? '-'}分`);
+      }
+
+      // 30s retention pre-flight pill & note
+      const pill30s = document.getElementById('yt-check-pill-30s');
+      const note30s = document.getElementById('yt-30s-audit-note');
+      const r30 = meta?.first_30s_retention_audit || {};
+      if (r30.score !== undefined) {
+        const icon = r30.status === 'pass' ? '✅' : (r30.status === 'fail' ? '❌' : '⚠️');
+        _setPillStyle(pill30s, r30.status, `${icon} 前30秒預檢 ${r30.score}/10`);
+        if (note30s) {
+          const firstSent = r30.first_sentence ? `開場第一句：「${r30.first_sentence.slice(0, 42)}」` : '';
+          note30s.textContent = `⏱️ 前30秒切鏡 ${r30.scenes_in_30s || 0} 次（目標 0:30 續看率 ≥70%）。${firstSent}`;
+        }
+      }
+
+      // Populate 3-question Growth Brief
+      const brief = meta?.growth_brief || {};
+      const elAud = document.getElementById('yt-brief-audience');
+      const elClick = document.getElementById('yt-brief-click-reason');
+      const elNextT = document.getElementById('yt-brief-next-title');
+      const elNextU = document.getElementById('yt-brief-next-url');
+      if (elAud) elAud.value = brief.target_audience || '';
+      if (elClick) elClick.value = brief.click_reason || '';
+      if (elNextT) elNextT.value = brief.next_step_video_title || meta?.end_message_recommended_title || '';
+      if (elNextU) elNextU.value = brief.next_step_video_url || meta?.end_message_recommended_url || '';
+
+      // Render existing A/B/C thumbnails if already generated
+      if (Array.isArray(meta?.ab_thumbnails) && meta.ab_thumbnails.length > 0) {
+        const wrap = document.getElementById('yt-modal-ab-pack-preview');
+        const grid = document.getElementById('yt-modal-ab-pack-grid');
+        if (wrap && grid) {
+          wrap.style.display = 'block';
+          const ts = Date.now();
+          grid.innerHTML = meta.ab_thumbnails.map(v => {
+            const url = `/media/${encodeURIComponent(pid)}/${v.rel}?t=${ts}`;
+            return `<div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:6px;">
+              <img src="${url}" style="width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:4px; margin-bottom:4px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+                <span style="color:#e2e8f0; font-weight:700;">版本 ${escapeHtml(v.variant)}</span>
+                <a href="${url}" download="thumbnail_${escapeHtml(v.variant)}.png" style="color:#38bdf8; text-decoration:underline;">⬇ 下載</a>
+              </div>
+            </div>`;
+          }).join('');
+        }
+      } else {
+        const wrap = document.getElementById('yt-modal-ab-pack-preview');
+        if (wrap) wrap.style.display = 'none';
+      }
+    }
+
+    function onYouTubePrivacyChange() {
+      const val = document.getElementById('yt-modal-privacy')?.value || 'unlisted';
+      const schedBox = document.getElementById('yt-modal-schedule-box');
+      const pubWarn = document.getElementById('yt-modal-public-warning');
+      if (schedBox) schedBox.style.display = val === 'scheduled' ? 'block' : 'none';
+      if (pubWarn) pubWarn.style.display = val === 'public' ? 'block' : 'none';
+    }
+
+    async function autoDraftYouTubeGrowthBrief() {
+      if (!currentProjectId) return;
+      const st = document.getElementById('yt-brief-status');
+      if (st) st.textContent = '✨ AI 草擬中…';
+      try {
+        const brief = await apiJson(`/api/projects/${encodeURIComponent(currentProjectId)}/growth-brief`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ auto_generate: true, force_refresh: true }),
+        });
+        document.getElementById('yt-brief-audience').value = brief.target_audience || '';
+        document.getElementById('yt-brief-click-reason').value = brief.click_reason || '';
+        if (brief.next_step_video_title) document.getElementById('yt-brief-next-title').value = brief.next_step_video_title;
+        if (brief.next_step_video_url) document.getElementById('yt-brief-next-url').value = brief.next_step_video_url;
+        if (st) st.textContent = '✅ 已自動草擬並儲存';
+      } catch (e) {
+        if (st) st.textContent = '❌ 草擬失敗：' + e.message;
+      }
+    }
+
+    async function saveYouTubeGrowthBrief() {
+      if (!currentProjectId) return;
+      const st = document.getElementById('yt-brief-status');
+      if (st) st.textContent = '儲存中…';
+      try {
+        await apiJson(`/api/projects/${encodeURIComponent(currentProjectId)}/growth-brief`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target_audience: document.getElementById('yt-brief-audience')?.value || '',
+            click_reason: document.getElementById('yt-brief-click-reason')?.value || '',
+            next_step_video_title: document.getElementById('yt-brief-next-title')?.value || '',
+            next_step_video_url: document.getElementById('yt-brief-next-url')?.value || '',
+          }),
+        });
+        if (st) st.textContent = '✅ 已儲存上片前 3 問策略卡';
+      } catch (e) {
+        if (st) st.textContent = '❌ 儲存失敗：' + e.message;
+      }
+    }
+
+    async function generateYouTubeABThumbnailPack() {
+      if (!currentProjectId) return;
+      const btn = document.getElementById('btn-yt-gen-ab-thumbs');
+      const wrap = document.getElementById('yt-modal-ab-pack-preview');
+      const grid = document.getElementById('yt-modal-ab-pack-grid');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 生成 A/B/C 三張縮圖中…';
+      }
+      try {
+        const res = await apiJson(`/api/projects/${encodeURIComponent(currentProjectId)}/thumbnail/ab-pack`, {
+          method: 'POST',
+        });
+        if (wrap && grid && Array.isArray(res.variants)) {
+          wrap.style.display = 'block';
+          grid.innerHTML = res.variants.map(v => {
+            const sc = v.mobile_readability?.score ?? '-';
+            return `<div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:6px;">
+              <img src="${v.url}" style="width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:4px; margin-bottom:4px;">
+              <div style="font-size:10.5px; color:#cbd5e1; margin-bottom:3px;">${escapeHtml(v.label)}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+                <span style="color:#6ee7b7;">手機清晰 ${sc}分</span>
+                <a href="${v.url}" download="thumbnail_${escapeHtml(v.variant)}.png" style="color:#38bdf8; text-decoration:underline;">⬇ 下載</a>
+              </div>
+            </div>`;
+          }).join('');
+        }
+      } catch (e) {
+        alert('生成 A/B/C 測試縮圖失敗：' + e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🧪 生成 A/B/C 測試縮圖包';
+        }
+      }
+    }
+
+    async function loadYouTubeLaunchKit(forceRefresh = false, videoUrl = '') {
+      if (!currentProjectId) return;
+      const pinEl = document.getElementById('yt-kit-pinned-comment');
+      const repEl = document.getElementById('yt-kit-reply-questions');
+      const comEl = document.getElementById('yt-kit-community-post');
+      if (pinEl) pinEl.value = '✨ 正在生成黃金 1 小時啟動包…';
+      try {
+        const kit = await apiJson(`/api/projects/${encodeURIComponent(currentProjectId)}/youtube/launch-kit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('yt-modal-title')?.value || '',
+            video_url: videoUrl || document.getElementById('yt-complete-url-display')?.textContent?.trim() || '',
+            next_video_title: document.getElementById('yt-brief-next-title')?.value || '',
+            next_video_url: document.getElementById('yt-brief-next-url')?.value || '',
+            force_refresh: Boolean(forceRefresh),
+          }),
+        });
+        if (pinEl) pinEl.value = kit.pinned_comment || '';
+        if (comEl) comEl.value = kit.community_post || '';
+        if (repEl && Array.isArray(kit.reply_question_templates)) {
+          repEl.innerHTML = kit.reply_question_templates.map((q, idx) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#0f172a; padding:6px 8px; border-radius:6px; border:1px solid #1e293b;">
+              <span>${idx + 1}. ${escapeHtml(q)}</span>
+              <button type="button" class="btn-sec" onclick="navigator.clipboard.writeText(${JSON.stringify(q)})" style="font-size:10.5px; padding:2px 7px; white-space:nowrap;">📋 複製</button>
+            </div>`).join('');
+        }
+      } catch (e) {
+        if (pinEl) pinEl.value = '生成失敗：' + e.message;
+      }
+    }
+
+    function _renderPostUploadTracker(t) {
+      const rEl = document.getElementById('yt-tracker-ret30');
+      const iEl = document.getElementById('yt-tracker-impr');
+      const cEl = document.getElementById('yt-tracker-ctr');
+      const vEl = document.getElementById('yt-tracker-verdict');
+      const gEl = document.getElementById('yt-tracker-title-guard');
+      if (rEl && t.retention_30s_pct != null) rEl.value = t.retention_30s_pct;
+      if (iEl && t.impressions != null) iEl.value = t.impressions;
+      if (cEl && t.ctr_pct != null) cEl.value = t.ctr_pct;
+      if (vEl) vEl.textContent = t.retention_verdict || '';
+      if (gEl) gEl.textContent = t.title_guard_message || '';
+    }
+
+    async function loadPostUploadTracker(pid) {
+      const target = pid || currentProjectId;
+      if (!target) return;
+      try {
+        const t = await apiJson(`/api/projects/${encodeURIComponent(target)}/post-upload-tracker`);
+        _renderPostUploadTracker(t);
+      } catch (e) {
+        console.debug('Post-upload tracker load skipped:', e);
+      }
+    }
+
+    async function savePostUploadTrackerMetrics() {
+      if (!currentProjectId) return;
+      const body = {};
+      const rVal = document.getElementById('yt-tracker-ret30')?.value;
+      const iVal = document.getElementById('yt-tracker-impr')?.value;
+      const cVal = document.getElementById('yt-tracker-ctr')?.value;
+      if (rVal !== '' && rVal != null) body.retention_30s_pct = parseFloat(rVal);
+      if (iVal !== '' && iVal != null) body.impressions = parseInt(iVal, 10);
+      if (cVal !== '' && cVal != null) body.ctr_pct = parseFloat(cVal);
+      try {
+        const t = await apiJson(`/api/projects/${encodeURIComponent(currentProjectId)}/post-upload-tracker`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        _renderPostUploadTracker(t);
+        if (typeof showToast === 'function') showToast('✅ 已更新 48 小時指標與判定！');
+      } catch (e) {
+        alert('儲存 48 小時指標失敗：' + e.message);
+      }
+    }
+
+    function copyTextFromEl(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      navigator.clipboard.writeText(el.value || el.textContent || '');
+      if (typeof showToast === 'function') showToast('📋 已複製到剪貼簿！');
+    }
+
+    window.refreshYouTubeMobilePreview = refreshYouTubeMobilePreview;
+    window.renderYouTubeGrowthChecks = renderYouTubeGrowthChecks;
+    window.onYouTubePrivacyChange = onYouTubePrivacyChange;
+    window.autoDraftYouTubeGrowthBrief = autoDraftYouTubeGrowthBrief;
+    window.saveYouTubeGrowthBrief = saveYouTubeGrowthBrief;
+    function openYouTubePostUploadTrackerView() {
+      const meta = currentYouTubeMetadata || {};
+      const pid = currentProjectId;
+      if (!pid) return;
+      const vid = meta.uploaded_video_id || '';
+      const url = meta.uploaded_video_url || (vid ? `https://www.youtube.com/watch?v=${vid}` : '');
+      const readyView = document.getElementById('yt-modal-ready-view');
+      const completeView = document.getElementById('yt-modal-complete-view');
+      const uploadBtn = document.getElementById('btn-modal-do-upload');
+      if (readyView) readyView.style.display = 'none';
+      if (uploadBtn) uploadBtn.style.display = 'none';
+      if (completeView) completeView.style.display = 'block';
+      const urlEl = document.getElementById('yt-complete-url-display');
+      if (urlEl) urlEl.textContent = url || '(已上傳影片)';
+      const watchBtn = document.getElementById('yt-modal-watch-btn');
+      if (watchBtn && url) watchBtn.href = url;
+      const studioBtn = document.getElementById('yt-modal-studio-btn');
+      if (studioBtn && vid) studioBtn.href = `https://studio.youtube.com/video/${vid}/edit`;
+      loadYouTubeLaunchKit(false, url);
+      loadPostUploadTracker(pid);
+    }
+
+    function backToYouTubeUploadFormView() {
+      const readyView = document.getElementById('yt-modal-ready-view');
+      const completeView = document.getElementById('yt-modal-complete-view');
+      const uploadBtn = document.getElementById('btn-modal-do-upload');
+      if (completeView) completeView.style.display = 'none';
+      if (readyView) readyView.style.display = 'block';
+      if (uploadBtn) uploadBtn.style.display = 'flex';
+    }
+
+    window.openYouTubePostUploadTrackerView = openYouTubePostUploadTrackerView;
+    window.backToYouTubeUploadFormView = backToYouTubeUploadFormView;
+    window.generateYouTubeABThumbnailPack = generateYouTubeABThumbnailPack;
+    window.loadYouTubeLaunchKit = loadYouTubeLaunchKit;
+    window.loadPostUploadTracker = loadPostUploadTracker;
+    window.savePostUploadTrackerMetrics = savePostUploadTrackerMetrics;
+    window.copyTextFromEl = copyTextFromEl;
+
 
 

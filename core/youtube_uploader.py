@@ -44,12 +44,129 @@ from core.youtube_seo import (
 import re
 
 YOUTUBE_TITLE_PREFIX = "5分鐘瞭解:"
+MINUTES_PREFIX_RE = re.compile(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", flags=re.IGNORECASE)
+EXPLICIT_MINUTES_PREFIX_RE = re.compile(r"^(\d+)\s*分鐘瞭解\s*[:：]\s*", flags=re.IGNORECASE)
+TEMPLATE_DURATION_MENTION_PATTERNS = (
+    (re.compile(r"(用\s*)\d+(\s*分鐘)"), r"\g<1>{m}\g<2>"),
+    (re.compile(r"(濃縮[成為]\s*)\d+(\s*分鐘)"), r"\g<1>{m}\g<2>"),
+    (re.compile(r"(\d+\s*)(分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))"), r"{m}\g<2>"),
+)
 
 
-def _ensure_youtube_title_prefix(title: str) -> str:
+def _resolve_actual_duration_seconds(project: Project, fallback_seconds: float = 0.0) -> float:
+    """Resolve rendered MP4 duration in seconds when available, falling back to project/scene total."""
+    try:
+        final_abs = _resolve_final_video_path(project)
+        if final_abs and final_abs.exists():
+            from core.ffmpeg import probe as ffprobe_media
+
+            info = ffprobe_media(final_abs)
+            dur = float((info.get("format") or {}).get("duration") or 0.0)
+            if dur > 0.0:
+                return dur
+    except Exception as exc:
+        log.debug("Duration probe fallback for %s: %s", getattr(project, "id", "?"), exc)
+    try:
+        proj_dur = float(getattr(project.data, "total_duration_seconds", 0.0) or 0.0)
+        if proj_dur > 0.0:
+            return proj_dur
+    except Exception:
+        pass
+    return max(0.0, float(fallback_seconds or 0.0))
+
+
+def resolve_duration_minutes_prefix(
+    duration_seconds: Optional[float],
+    *,
+    template_minutes: int = 5,
+    drift_threshold_minutes: float = 1.5,
+) -> tuple[str, int, bool]:
+    """Return (prefix, actual_minutes, drifted) synced to rendered video duration."""
+    if duration_seconds is None or duration_seconds < 60.0:
+        return YOUTUBE_TITLE_PREFIX, template_minutes, False
+    exact_minutes = duration_seconds / 60.0
+    actual_minutes = max(1, int(round(exact_minutes)))
+    drifted = abs(exact_minutes - template_minutes) >= drift_threshold_minutes
+    prefix = f"{actual_minutes}分鐘瞭解:" if drifted else YOUTUBE_TITLE_PREFIX
+    return prefix, actual_minutes, drifted
+
+
+def sync_duration_mentions_in_description(description: str, target_minutes: int) -> str:
+    """Rewrite template duration phrasing (e.g. '用 5 分鐘', '濃縮成 5 分鐘') without altering source durations."""
+    out = str(description or "")
+    if not out or target_minutes <= 0:
+        return out
+    m_str = str(int(target_minutes))
+    # Only rewrite occurrences that match template duration phrases containing 5 (avoid touching '81 分鐘《60 Minutes》')
+    out = re.sub(r"(用\s*)5(\s*分鐘)", rf"\g<1>{m_str}\g<2>", out)
+    out = re.sub(r"(濃縮[成為]\s*)5(\s*分鐘)", rf"\g<1>{m_str}\g<2>", out)
+    out = re.sub(r"(?<!\d)5(\s*分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))", rf"{m_str}\g<1>", out)
+    out = re.sub(r"(《\s*)5(\s*分鐘瞭解\s*》)", rf"\g<1>{m_str}\g<2>", out)
+    return out
+
+
+def compute_duration_label_sync(
+    duration_seconds: float,
+    *,
+    title: str = "",
+    description: str = "",
+    template_minutes: int = 5,
+    drift_threshold_minutes: float = 1.5,
+) -> dict[str, Any]:
+    """Compute duration-label drift status and recommended synced prefix."""
+    prefix, actual_minutes, drifted = resolve_duration_minutes_prefix(
+        duration_seconds,
+        template_minutes=template_minutes,
+        drift_threshold_minutes=drift_threshold_minutes,
+    )
+    m = EXPLICIT_MINUTES_PREFIX_RE.match(str(title or "").strip())
+    stated_minutes = int(m.group(1)) if m else template_minutes
+    title_drifted = bool(
+        duration_seconds >= 60.0 and abs((duration_seconds / 60.0) - stated_minutes) >= drift_threshold_minutes
+    )
+    has_template_5_in_desc = bool(
+        drifted
+        and re.search(
+            r"(?:用\s*5\s*分鐘|濃縮[成為]\s*5\s*分鐘|(?<!\d)5\s*分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))",
+            str(description or ""),
+        )
+    )
+    exact_minutes = round(duration_seconds / 60.0, 2) if duration_seconds > 0 else 0.0
+    total_sec_int = max(0, int(round(duration_seconds)))
+    formatted = f"{total_sec_int // 60}:{total_sec_int % 60:02d}"
+    return {
+        "duration_seconds": round(duration_seconds, 1),
+        "duration_formatted": formatted,
+        "exact_minutes": exact_minutes,
+        "template_minutes": template_minutes,
+        "actual_minutes": actual_minutes,
+        "stated_minutes": stated_minutes,
+        "drift_threshold_minutes": drift_threshold_minutes,
+        "prefix": prefix,
+        "auto_synced": bool(drifted),
+        "title_drifted": title_drifted,
+        "description_drifted": has_template_5_in_desc,
+    }
+
+
+def _ensure_youtube_title_prefix(
+    title: str,
+    *,
+    duration_seconds: Optional[float] = None,
+    preserve_explicit_minutes: bool = False,
+) -> str:
     title = normalize_to_taiwan_mandarin(str(title or "").strip())
-    title = re.sub(r"^(?:5\s*分鐘瞭解\s*[:：]\s*)+", "", title, flags=re.IGNORECASE)
-    title = f"{YOUTUBE_TITLE_PREFIX}{title.strip()}"
+    explicit_prefix = None
+    if preserve_explicit_minutes:
+        m = EXPLICIT_MINUTES_PREFIX_RE.match(title)
+        if m:
+            explicit_prefix = f"{int(m.group(1))}分鐘瞭解:"
+    title = MINUTES_PREFIX_RE.sub("", title)
+    if explicit_prefix:
+        prefix = explicit_prefix
+    else:
+        prefix, _, _ = resolve_duration_minutes_prefix(duration_seconds)
+    title = f"{prefix}{title.strip()}"
     if len(title) > 100:
         title = title[:97].rstrip() + "..."
     return title
@@ -99,12 +216,22 @@ def _is_short_project(project: Project) -> bool:
     return False
 
 
-def _format_youtube_title(title: str, *, is_short: bool = False) -> str:
+def _format_youtube_title(
+    title: str,
+    *,
+    is_short: bool = False,
+    duration_seconds: Optional[float] = None,
+    preserve_explicit_minutes: bool = False,
+) -> str:
     """Format title cleanly for long-form documentaries vs. vertical Shorts."""
     if not is_short:
-        return _ensure_youtube_title_prefix(title)
+        return _ensure_youtube_title_prefix(
+            title,
+            duration_seconds=duration_seconds,
+            preserve_explicit_minutes=preserve_explicit_minutes,
+        )
     clean = normalize_to_taiwan_mandarin(str(title or "").strip())
-    clean = re.sub(r"^(?:5\s*分鐘瞭解\s*[:：]\s*)+", "", clean, flags=re.IGNORECASE).strip()
+    clean = MINUTES_PREFIX_RE.sub("", clean).strip()
     if not re.search(r"#shorts\b", clean, flags=re.IGNORECASE):
         if len(clean) + 8 <= 100:
             clean = f"{clean} #Shorts".strip()
@@ -371,9 +498,11 @@ def generate_luring_youtube_title(
     script_text: str = "",
     force_refresh: bool = False,
 ) -> tuple[str, list[str]]:
-    """Use Gemini 4 Neon to craft a high-CTR, curiosity-gap YouTube title in Taiwan Traditional Chinese.
+    """Use Gemini 4 Neon to craft a max-bait, retention-focused YouTube title in Taiwan Traditional Chinese.
 
-    Caches the generated title on the project settings keyed by raw_title so reopening the upload modal is instant.
+    Optimizes simultaneously for maximum CTR (curiosity gap / open loop) and audience retention
+    (payoff alignment with the opening hook and video climax). Caches the generated title on the
+    project settings keyed by raw_title so reopening the upload modal is instant.
     """
     clean_raw = normalize_to_taiwan_mandarin(str(raw_title or "").strip().strip("\"'#*"))
     if not force_refresh:
@@ -389,28 +518,46 @@ def generate_luring_youtube_title(
         except Exception:
             excerpt = ""
 
+    is_short = _is_short_project(project)
+    length_rule = (
+        "每個標題長度嚴格控制在 14～26 個中文字之間（不含 #Shorts，不要自己加 #Shorts 或「5分鐘瞭解:」前綴），確保手機 Shorts 滑動時一眼看完。"
+        if is_short
+        else "每個標題長度嚴格控制在 20～34 個中文字之間（不含「5分鐘瞭解:」前綴，不要自己加前綴），確保手機版列表頁完全不截斷。"
+    )
+
     try:
         from providers.llm import LLMClient
         llm = LLMClient("script", provider_override="gemini-4-neon")
-        prompt = f"""你是台灣百萬訂閱知識型 YouTube 頻道的爆款標題總監（風格參考：進壘點、志祺七七、Cheap、老高、Vox）。
-請根據以下影片主題與腳本內容，產出 3 個極具點擊率（CTR）與好奇心缺口的繁體中文 YouTube 標題，並選出最強的 1 個作為 best_title。
+        prompt = f"""你是台灣百萬訂閱知識型 YouTube 頻道的「極致誘餌 × 高留存率」爆款標題總監（Max Bait & Retention Strategist，專精把 CTR 點擊率與平均觀看時長 AVD 同時拉到極限）。
+請根據以下影片主題與腳本內容，產出 3 個不同切角、具備最強點擊誘餌（Max Bait）與高留存懸念（Retention Focus）的繁體中文 YouTube 標題，並選出綜合「點擊率 × 完播率」最強的 1 個作為 best_title。
 
 原始主題：{clean_raw}
 腳本內容摘要：
 {excerpt or clean_raw}
 
-【爆款標題鐵則】
-1. 開頭 12 字內必須直接拋出「反直覺衝突」、「驚人具體數字」或「顛覆常識的反轉」（例如：花1兆美元竟排第4？、把40%全國GDP燒進戰場、這21國根本沒軍隊卻更安全）。
-2. 嚴禁死板教科書字眼：禁止使用「深度解析」「全面了解」「帶你認識」「真相揭秘」「探討」「介紹」「為什麼只看…會誤判」等平淡句型。
-3. 每個標題長度嚴格控制在 22～36 個中文字之間（不含「5分鐘瞭解:」前綴，不要自己加前綴），手機版不會被截斷。
-4. 全部使用台灣繁體中文與台灣慣用語，不可過度浮誇造假，必須100%忠於腳本真實數據。
+【極致誘餌 × 高留存率標題鐵則（Max Bait & Retention Focus）】
+1. **Max Bait（前 10～14 字瞬間開鉤）**：開頭必須直接引爆「極端反差數字」「顛覆常識衝突」「隱藏真相／不願曝光的漏洞」或「高利害關係疑問」（例如：`花1兆美元竟造不出船？美軍最怕曝光的致命死穴`、`這21國根本沒軍隊，為何敵國反而不敢動手？`、`你以為的贏家其實快崩盤？背後代價有多恐怖`）。
+2. **絕不在標題爆雷答案（Open Loop 懸念鎖定）**：把最關鍵的結果、原因、人名或最終反轉「藏起來」，用未解懸念逼迫觀眾非點不可（例如寫「最大贏家竟是『沒人提的他』？」而不是直接爆雷姓名）；並確保標題在手機端 `<= 28` 寬度單位內完整呈現核心鉤子，點進來後為了知道答案，自然一路看到中後段高潮。
+3. **Retention Focus（留存率與完播率綁定，拒絕空殼假標題黨）**：所有高張力誘餌都必須精準錨定腳本裡**真實存在的核心衝突、反轉或震撼數據**，讓觀眾在開場前 5～15 秒立刻感到「點對影片了」而不秒退，並在中後段獲得完整解答（Delayed Payoff），最大化 30 秒留存率與完播率。
+4. **全面封殺平淡教科書句型**：嚴禁使用「深度解析」「全面了解」「帶你認識」「真相揭秘」「探討」「介紹」「整理」「總結」「懶人包」「為什麼只看…會誤判」等無聊字眼。
+5. **3 組候選必須走 3 種不同高誘餌切角**：
+   - 選項 1：極端數字反差／震撼規模切角
+   - 選項 2：反直覺顛覆／「原來我們都想錯了」切角
+   - 選項 3：高張力危機／隱藏代價／未解懸念切角
+6. {length_rule}
+7. 全部使用台灣繁體中文與台灣慣用語。
 
 請只回傳嚴格 JSON：
 {{
-  "best_title": "最具點擊誘因的首選標題",
+  "best_title": "點擊誘餌與留存張力最強的首選標題",
   "candidates": ["選項1", "選項2", "選項3"]
 }}"""
-        data = llm.json(prompt, system="You are a top Taiwanese YouTube CTR title strategist. Output strict JSON only.", temperature=0.75, max_tokens=1024)
+        data = llm.json(
+            prompt,
+            system="You are an elite Taiwanese YouTube title strategist specializing in maximum-bait CTR and high-retention open-loop framing. Output strict JSON only.",
+            temperature=0.8,
+            max_tokens=1024,
+        )
         best = normalize_to_taiwan_mandarin(str((data or {}).get("best_title") or "").strip().strip("\"'#*"))
         cands = [
             normalize_to_taiwan_mandarin(str(c).strip().strip("\"'#*"))
@@ -426,6 +573,7 @@ def generate_luring_youtube_title(
                         "source_title": clean_raw,
                         "best_title": best,
                         "candidates": cands[:3],
+                        "strategy": "max_bait_and_retention",
                     }
                     project.save()
             except Exception:
@@ -763,7 +911,7 @@ def get_youtube_status(force_refresh: bool = False) -> dict[str, Any]:
         "auth_state": auth_status,
         "token_file_exists": TOKEN_FILE.exists(),
         "client_secrets_path": str(secrets_path) if secrets_path else None,
-        "default_privacy": settings.get("default_privacy", "public"),
+        "default_privacy": settings.get("default_privacy", "unlisted"),
         "default_category_id": settings.get("default_category_id", "28"),
         "default_allow_comments": bool(settings.get("allow_comments", True)),
         "studio_upload_defaults_url": studio_url,
@@ -1286,13 +1434,31 @@ def ensure_luring_youtube_title(project: Project, force_refresh: bool = False) -
         else:
             title = luring_title or raw_title or f"Video: {project.id}"
         is_short = _is_short_project(project)
-        title = _format_youtube_title(normalize_to_taiwan_mandarin(title), is_short=is_short)
-        formatted_candidates = [_format_youtube_title(c, is_short=is_short) for c in title_candidates]
+        actual_duration_sec = 0.0 if is_short else _resolve_actual_duration_seconds(project)
+        title = _format_youtube_title(
+            normalize_to_taiwan_mandarin(title),
+            is_short=is_short,
+            duration_seconds=actual_duration_sec if actual_duration_sec > 0 else None,
+        )
+        formatted_candidates = [
+            _format_youtube_title(
+                c,
+                is_short=is_short,
+                duration_seconds=actual_duration_sec if actual_duration_sec > 0 else None,
+            )
+            for c in title_candidates
+        ]
+        duration_label_sync = (
+            None
+            if is_short
+            else compute_duration_label_sync(actual_duration_sec, title=title)
+        )
         return {
             "project_id": project.id,
             "title": title,
             "title_candidates": formatted_candidates,
             "title_pending": False,
+            "duration_label_sync": duration_label_sync,
         }
 
 
@@ -1399,14 +1565,6 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "linked_long_video_title": "",
         "linked_long_video_url": "",
     }
-    if len(luring_title) > 95:
-        title = luring_title[:92] + "..."
-    else:
-        title = luring_title or raw_title or f"Video: {project.id}"
-    title = normalize_to_taiwan_mandarin(title)
-    title = _format_youtube_title(title, is_short=is_short)
-    title_candidates = [_format_youtube_title(c, is_short=is_short) for c in title_candidates]
-
     # 2. Build Chapter Markers aligned with Video Black Frames (Universal Framework)
     # YouTube requires chapters to start at 00:00 and have at least 3 chapters.
     # Group smaller scene segments into bigger coherent narrative chunks synchronized to black frames and drum hits.
@@ -1424,6 +1582,32 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         max_chunk = float(settings.get("max_chapter_duration_seconds", 180.0))
         chapters = build_youtube_chapters(scenes, min_chunk_seconds=min_chunk, max_chunk_seconds=max_chunk)
         current_time_sec = sum(float(getattr(sc, "audio_duration", None) or getattr(sc, "estimated_duration", None) or 8.0) for sc in scenes)
+
+    actual_duration_sec = 0.0 if is_short else _resolve_actual_duration_seconds(project, fallback_seconds=current_time_sec)
+    if actual_duration_sec > 0.0:
+        current_time_sec = actual_duration_sec
+
+    if len(luring_title) > 95:
+        title = luring_title[:92] + "..."
+    else:
+        title = luring_title or raw_title or f"Video: {project.id}"
+    title = normalize_to_taiwan_mandarin(title)
+    title = _format_youtube_title(
+        title,
+        is_short=is_short,
+        duration_seconds=actual_duration_sec if actual_duration_sec > 0 else None,
+    )
+    title_candidates = [
+        _format_youtube_title(
+            c,
+            is_short=is_short,
+            duration_seconds=actual_duration_sec if actual_duration_sec > 0 else None,
+        )
+        for c in title_candidates
+    ]
+    _, target_minutes_for_desc, duration_drifted = resolve_duration_minutes_prefix(
+        actual_duration_sec if (not is_short and actual_duration_sec > 0) else None
+    )
 
     # 4. Generate High-Discovery YouTube SEO Tags (5-tier Taiwan search + autocomplete + 500-char budget)
     channel_handle = settings.get("channel_handle", "@tsao36")
@@ -1470,20 +1654,19 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         seo_tiers = dict(bundle.get("tiers") or {})
         autocomplete_hits = list(bundle.get("autocomplete_hits") or [])
 
-    # 5. Build Comprehensive Description in Traditional Chinese
+    # 5. Build Evergreen Description in Traditional Chinese (Check 6: First-person 1-paragraph opening with real search query; links after)
     desc_lines = []
-    desc_lines.append(f"{title}")
-    desc_lines.append("")
-    desc_lines.append("📌 影片摘要：")
     if seo_hook:
-        desc_lines.append(normalize_to_taiwan_mandarin(seo_hook))
-    elif script_text:
-        # First 300 characters of script as clean summary
-        summary = re.sub(r"\s+", " ", script_text[:300]).strip()
-        desc_lines.append(f"{normalize_to_taiwan_mandarin(summary)}...")
+        hook_text = normalize_to_taiwan_mandarin(seo_hook)
+        if not is_short and duration_drifted:
+            hook_text = sync_duration_mentions_in_description(hook_text, target_minutes_for_desc)
+        desc_lines.append(hook_text)
     else:
-        topic_tc = normalize_to_taiwan_mandarin(pdata.topic)
-        desc_lines.append(f"本影片深入解析「{topic_tc}」的核心脈絡與重點細節。")
+        topic_tc = normalize_to_taiwan_mandarin(pdata.topic or title)
+        primary_kw = cleaned_tags[0] if cleaned_tags else topic_tc
+        desc_lines.append(
+            f"如果你正在找「{primary_kw}」，這支影片我用 {target_minutes_for_desc} 分鐘直接帶你看懂「{topic_tc}」背後最關鍵的真相、數據反差與真正影響。"
+        )
 
     desc_lines.append("")
     if is_short and funnel["short_purpose"] == "lure_for_long" and funnel["linked_long_video_url"]:
@@ -1590,11 +1773,45 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         except Exception as exc:
             log.debug("Auto long-video match note for %s: %s", project.id, exc)
 
+    from core.growth_checklist import (
+        audit_first_30s_retention,
+        audit_mobile_thumbnail_readability,
+        audit_mobile_title,
+        get_growth_brief,
+        get_post_upload_tracker,
+    )
+    mobile_title_check = audit_mobile_title(title, is_short=is_short)
+    mobile_thumbnail_check = (
+        {"status": "info", "score": 10.0, "message": "Shorts 使用影片畫面作為封面。"}
+        if is_short
+        else audit_mobile_thumbnail_readability(thumbnail_path)
+    )
+    first_30s_audit = audit_first_30s_retention(project, scenes=scenes)
+    growth_brief = get_growth_brief(project)
+    post_upload_tracker = get_post_upload_tracker(project)
+
+    ab_thumbs: list[dict[str, str]] = []
+    for variant in ("A", "B", "C"):
+        vp = project.path("output", f"thumbnail_{variant}.png")
+        if vp.is_file():
+            ab_thumbs.append({"variant": variant, "rel": project.rel(vp)})
+
+    duration_label_sync = (
+        None
+        if is_short
+        else compute_duration_label_sync(
+            actual_duration_sec,
+            title=title,
+            description=full_description,
+        )
+    )
+
     return {
         "project_id": project.id,
         "title": title,
         "title_candidates": title_candidates,
         "title_pending": title_pending,
+        "duration_label_sync": duration_label_sync,
         "description": full_description,
         "tags": cleaned_tags,
         "tags_pending": tags_pending,
@@ -1606,8 +1823,16 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "privacy_status": (
             "unlisted"
             if (is_short and funnel["short_purpose"] == "lure_for_long")
-            else settings.get("default_privacy", "public")
+            else settings.get("default_privacy", "unlisted")
         ),
+        "mobile_title_check": mobile_title_check,
+        "mobile_thumbnail_check": mobile_thumbnail_check,
+        "first_30s_retention_audit": first_30s_audit,
+        "growth_brief": growth_brief,
+        "post_upload_tracker": post_upload_tracker,
+        "uploaded_video_id": str((project.data.outputs or {}).get("youtube_video_id") or ""),
+        "uploaded_video_url": str((project.data.outputs or {}).get("youtube_url") or ""),
+        "ab_thumbnails": ab_thumbs,
         "category_id": settings.get("default_category_id", "28"),
         "allow_comments": allow_comments,
         "self_declared_made_for_kids": not allow_comments,
@@ -1657,6 +1882,7 @@ def _upload_video_worker(
     allow_comments: bool,
     cancel_event: threading.Event,
     apply_end_message: Optional[bool] = None,
+    publish_at: Optional[str] = None,
 ) -> None:
     """Background worker that performs the resumable video upload to YouTube."""
     global active_uploads
@@ -1688,7 +1914,13 @@ def _upload_video_worker(
 
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
     # and strictly packed within YouTube's 500-char tag budget & <=5 hashtag policy.
-    title = _format_youtube_title(title, is_short=is_short)
+    actual_duration_sec = 0.0 if is_short else _resolve_actual_duration_seconds(project)
+    title = _format_youtube_title(
+        title,
+        is_short=is_short,
+        duration_seconds=actual_duration_sec if actual_duration_sec > 0 else None,
+        preserve_explicit_minutes=True,
+    )
     description = normalize_to_taiwan_mandarin(description)
     tags = pack_youtube_tags(
         tags or [],
@@ -1803,6 +2035,13 @@ def _upload_video_worker(
     )
 
     try:
+        status_body: dict[str, Any] = {
+            "privacyStatus": "private" if publish_at else privacy_status,
+            "selfDeclaredMadeForKids": not bool(allow_comments),
+        }
+        if publish_at:
+            status_body["publishAt"] = publish_at
+
         request_body = {
             "snippet": {
                 "title": title[:100],
@@ -1812,10 +2051,7 @@ def _upload_video_worker(
                 "defaultLanguage": "zh-Hant",
                 "defaultAudioLanguage": "zh-TW",
             },
-            "status": {
-                "privacyStatus": privacy_status,
-                "selfDeclaredMadeForKids": not bool(allow_comments),
-            },
+            "status": status_body,
         }
 
         # 4 MB chunk size for resilient, fast streaming
@@ -1998,12 +2234,13 @@ def start_video_upload(
     title: str,
     description: str,
     tags: list[str],
-    privacy_status: str = "public",
+    privacy_status: str = "unlisted",
     category_id: str = "28",
     upload_thumbnail: bool = True,
     thumbnail_path: Optional[str] = None,
     allow_comments: bool = True,
     apply_end_message: Optional[bool] = None,
+    publish_at: Optional[str] = None,
 ) -> dict[str, Any]:
     """Start asynchronous upload of final video to YouTube."""
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
@@ -2043,6 +2280,7 @@ def start_video_upload(
             bool(allow_comments),
             cancel_event,
             apply_end_message,
+            publish_at,
         ),
         daemon=True,
     )

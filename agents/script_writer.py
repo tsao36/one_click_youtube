@@ -18,7 +18,7 @@ from core.taiwan_mandarin import (
 )
 from providers.llm import LLMClient
 
-SECTION_SHARE = {"hook": 0.04, "introduction": 0.07, "conclusion": 0.12}
+SECTION_SHARE = {"hook": 0.04, "introduction": 0.045, "conclusion": 0.12}
 
 
 def target_words(duration_minutes: float, wpm: float, language: str = "English") -> int:
@@ -86,7 +86,7 @@ def _budgets(sections: list[str], total: int, hook_share: float | None = None) -
         if i == 0 or "hook" in key or "開場" in key:
             fixed[i] = SECTION_SHARE["hook"] if hook_share is None else hook_share
         elif i == 1 or any(token in key for token in ("introduction", "intro", "背景", "導引", "引言")):
-            fixed[i] = 0.07
+            fixed[i] = SECTION_SHARE["introduction"]
         elif any(token in key for token in ("conclusion", "作者觀點", "author's take", "總結")):
             fixed[i] = SECTION_SHARE["conclusion"]
         else:
@@ -95,6 +95,31 @@ def _budgets(sections: list[str], total: int, hook_share: float | None = None) -
     remaining = 1.0 - sum(fixed.values())
     shares = [fixed[i] if fixed[i] else remaining / max(1, len(main_idx)) for i in range(len(sections))]
     return [max(15, int(total * sh)) for sh in shares]
+
+
+def _cap_opening_budgets(budgets: list[int], total: int, effective_rate: float, max_preamble_sec: float = 25.0) -> list[int]:
+    """Ensure Hook + Introduction fit within max_preamble_sec so Act 1 starts by ~0:20-0:25."""
+    if len(budgets) < 3 or total <= 200:
+        return budgets
+    max_preamble = max(30, round(max_preamble_sec * effective_rate / 60.0))
+    combined = budgets[0] + budgets[1]
+    if combined <= max_preamble:
+        return budgets
+    excess = combined - max_preamble
+    hook_target = min(budgets[0], max(15, int(max_preamble * 0.48)))
+    intro_target = max(15, max_preamble - hook_target)
+    if hook_target + intro_target > max_preamble:
+        hook_target = max(15, max_preamble - intro_target)
+    updated = list(budgets)
+    updated[0] = hook_target
+    updated[1] = intro_target
+    # Redistribute excess into body sections so total target length stays intact
+    body_indices = list(range(2, len(updated)))
+    per_body = excess // len(body_indices)
+    rem = excess % len(body_indices)
+    for k, idx in enumerate(body_indices):
+        updated[idx] += per_body + (1 if k < rem else 0)
+    return updated
 
 
 def _fit_section_budget(text: str, name: str, budget: int, client: LLMClient,
@@ -135,7 +160,11 @@ def fit_opening_sections(script: dict, settings: dict, client: LLMClient,
         rate = max(rate, 220.0)
     hook_seconds = float((settings.get("hook") or {}).get("duration", 12.0))
     hook_share = min(1.0, hook_seconds * rate / 60.0 / max(1, total))
-    budgets = _budgets([str(section.get("name", "")) for section in sections], total, hook_share)
+    budgets = _cap_opening_budgets(
+        _budgets([str(section.get("name", "")) for section in sections], total, hook_share),
+        total,
+        rate,
+    )
     for i, section in enumerate(sections[:2]):
         section["text"] = _fit_section_budget(
             section.get("text", ""), str(section.get("name", f"Part {i + 1}")),
@@ -211,7 +240,7 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
             else:
                 structure[-1] = "Author's Take: Echoes of History"
 
-    budgets = _budgets(structure, total, hook_share)
+    budgets = _cap_opening_budgets(_budgets(structure, total, hook_share), total, effective_rate)
 
     brief = (f"Topic: {topic}\nMain question: {research.get('main_question')}\nAudience: {research.get('audience')}\n"
              f"Narrative angle: {research.get('narrative_angle', '')}\nEmotional arc: {research.get('emotional_arc', '')}\n"
@@ -288,13 +317,15 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
             if i == 0:
                 opening_note = (
                     "【開場節奏】：第一句直接呈現具體畫面、反常細節或懸而未決的問題。"
-                    "不要先否定標題或主張，不要用『不是考古結論』等免責句開場。"
+                    "不要先否定標題或主張，不要用『不是考古結論』等免責句開場；"
+                    "嚴禁在前 20 秒爆雷最終答案／贏家，也不要原封不動重複標題（採 Open Loop → Delayed Payoff）。"
                     "用本段篇幅快速建立好奇心，必要的證據限制留到相關證據出現時再簡潔交代。\n"
                 )
             elif i == 1 and any(k in name.lower() for k in ("intro", "introduction", "背景", "導引", "引言")):
                 opening_note = (
-                    "【開場節奏】：延續懸念並立刻提出第一個具體線索；不要重述 Hook，"
-                    "不要連續列出『未證實／未確認／需要獨立證據』等保留語。\n"
+                    "【開場節奏】：背景鋪陳嚴格壓縮在 12–15 秒內，確保第 20–25 秒就切入 Act 1 第一個具體證據；"
+                    "不要重述 Hook，不要連續列出『未證實／未確認／需要獨立證據』等保留語；"
+                    "政治或公共議題請保持客觀數據導向，避免情緒化立場標籤（如『向威脅低頭』『外部敵對勢力』）。\n"
                 )
             prompt = (brief + f"\nVideo title: {title}\nFull outline: {structure}\n"
                       f"Now write ONLY the section '{name}' (purpose: {purpose}). Hard maximum: {budget} spoken units; do not exceed it.{tw_note}\n"

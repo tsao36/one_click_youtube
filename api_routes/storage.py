@@ -62,6 +62,14 @@ class StorageDeleteRequest(BaseModel):
     dest_dir: Optional[str] = None
 
 
+class StorageRecommendCleanupRequest(BaseModel):
+    dest_dir: Optional[str] = None
+    location: Literal["local", "external", "all"] = "local"
+    ids: Optional[list[str]] = None
+    stale_days: int = 30
+    published_days: int = 14
+
+
 class StorageOpenFolderRequest(BaseModel):
     item_id: Optional[str] = None
     path_kind: Literal["item", "destination", "projects", "remotion_out"] = "destination"
@@ -562,7 +570,52 @@ def _unlink_with_retry(target: Path, attempts: int = 4, delay_s: float = 0.25) -
         raise last_err
 
 
-def _find_matching_projects(src: Path, scope: str, rel_path: str) -> list[str]:
+def _build_project_path_map() -> dict[str, list[str]]:
+    """Map resolved lowercase output video paths to matching project IDs once per batch."""
+    path_map: dict[str, list[str]] = {}
+    if not PROJECTS_DIR.exists():
+        return path_map
+
+    try:
+        with os.scandir(PROJECTS_DIR) as it:
+            for entry in it:
+                if not entry.is_dir(follow_symlinks=False):
+                    continue
+                pid = entry.name
+                if pid.startswith(".") or pid == "video_summary_studio":
+                    continue
+                pjson = Path(entry.path) / "project.json"
+                if not pjson.is_file():
+                    continue
+                try:
+                    data = json.loads(pjson.read_text(encoding="utf-8"))
+                    outputs = data.get("outputs") or {}
+                    for key in ("final", "external_archive_path", "final_source_location"):
+                        val = outputs.get(key)
+                        if not val:
+                            continue
+                        cand = Path(val) if Path(val).is_absolute() else (Path(entry.path) / val)
+                        try:
+                            resolved_key = str(cand.resolve()).lower()
+                        except Exception:
+                            resolved_key = str(cand).lower()
+                        bucket = path_map.setdefault(resolved_key, [])
+                        if pid not in bucket:
+                            bucket.append(pid)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    return path_map
+
+
+def _find_matching_projects(
+    src: Path,
+    scope: str,
+    rel_path: str,
+    project_path_map: Optional[dict[str, list[str]]] = None,
+) -> list[str]:
     """Identify project IDs whose metadata points to src or whose folder contains src."""
     matched: list[str] = []
     if scope == "project":
@@ -578,35 +631,10 @@ def _find_matching_projects(src: Path, scope: str, rel_path: str) -> list[str]:
     except Exception:
         src_resolved = str(src).lower()
 
-    try:
-        with os.scandir(PROJECTS_DIR) as it:
-            for entry in it:
-                if not entry.is_dir(follow_symlinks=False):
-                    continue
-                pid = entry.name
-                if pid in matched or pid.startswith(".") or pid == "video_summary_studio":
-                    continue
-                pjson = Path(entry.path) / "project.json"
-                if not pjson.is_file():
-                    continue
-                try:
-                    data = json.loads(pjson.read_text(encoding="utf-8"))
-                    outputs = data.get("outputs") or {}
-                    for key in ("final", "external_archive_path", "final_source_location"):
-                        val = outputs.get(key)
-                        if not val:
-                            continue
-                        cand = Path(val) if Path(val).is_absolute() else (Path(entry.path) / val)
-                        try:
-                            if str(cand.resolve()).lower() == src_resolved:
-                                matched.append(pid)
-                                break
-                        except Exception:
-                            pass
-                except Exception:
-                    pass
-    except Exception:
-        pass
+    path_map = project_path_map if project_path_map is not None else _build_project_path_map()
+    for pid in path_map.get(src_resolved, ()):
+        if pid not in matched:
+            matched.append(pid)
 
     return matched
 
@@ -860,38 +888,287 @@ def move_storage_videos(req: StorageMoveRequest):
     }
 
 
+def _decide_unneeded_videos(
+    local_items: list[dict[str, Any]],
+    external_items: list[dict[str, Any]],
+    projects_idx: dict[str, dict[str, Any]],
+    *,
+    allowed_ids: Optional[set[str]] = None,
+    stale_days: int = 30,
+    published_days: int = 14,
+    now_ts: Optional[float] = None,
+) -> dict[str, dict[str, str]]:
+    """Evaluate local videos and return id -> recommendation metadata for unneeded files."""
+    now = now_ts if now_ts is not None else time.time()
+    stale_cutoff = max(1, stale_days) * 86400
+    published_cutoff = max(1, published_days) * 86400
+
+    # External archive lookup by (lowercase filename, size_bytes) and lowercase filename
+    ext_by_name_size: set[tuple[str, int]] = {
+        (item["filename"].lower(), int(item["size_bytes"]))
+        for item in external_items
+    }
+    ext_paths_lower: set[str] = {item["abs_path"].lower() for item in external_items}
+
+    # Determine which projects have a valid final or archived final
+    project_has_final: set[str] = set()
+    project_archived: set[str] = set()
+    project_final_paths: set[str] = set()
+
+    for pid, meta in projects_idx.items():
+        outputs = meta.get("outputs") or {}
+        pdir = meta["dir"]
+        final_val = outputs.get("final")
+        if final_val:
+            cand = Path(final_val) if Path(final_val).is_absolute() else (pdir / final_val)
+            try:
+                if cand.is_file():
+                    project_has_final.add(pid)
+                    project_final_paths.add(str(cand.resolve()).lower())
+            except Exception:
+                pass
+        ext_val = outputs.get("external_archive_path")
+        if ext_val:
+            try:
+                ext_p = Path(ext_val)
+                if ext_p.is_file() or str(ext_p).lower() in ext_paths_lower:
+                    project_archived.add(pid)
+                    project_has_final.add(pid)
+            except Exception:
+                pass
+        if outputs.get("youtube_url") or outputs.get("youtube_video_id"):
+            project_has_final.add(pid)
+
+    for item in local_items:
+        if item.get("source_type") == "project_final" and item.get("project_id"):
+            project_has_final.add(item["project_id"])
+
+    # Detect exact duplicate local files by (filename.lower(), size_bytes)
+    dup_groups: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for item in local_items:
+        if int(item.get("size_bytes") or 0) <= 0:
+            continue
+        key = (item["filename"].lower(), int(item["size_bytes"]))
+        dup_groups.setdefault(key, []).append(item)
+
+    duplicate_delete_ids: set[str] = set()
+    for group in dup_groups.values():
+        if len(group) < 2:
+            continue
+        # Prefer keeping project_final, then newest mtime
+        ranked = sorted(
+            group,
+            key=lambda x: (
+                1 if x.get("source_type") == "project_final" else 0,
+                float(x.get("mtime") or 0),
+            ),
+            reverse=True,
+        )
+        for dup in ranked[1:]:
+            duplicate_delete_ids.add(dup["id"])
+
+    # Track newest mtime per project_id among remotion_out items to detect superseded renders
+    newest_remotion_by_proj: dict[str, float] = {}
+    for item in local_items:
+        if item.get("source_type") == "remotion_out" and item.get("project_id"):
+            pid = item["project_id"]
+            mtime = float(item.get("mtime") or 0)
+            if mtime > newest_remotion_by_proj.get(pid, -1.0):
+                newest_remotion_by_proj[pid] = mtime
+
+    recommendations: dict[str, dict[str, str]] = {}
+
+    for item in local_items:
+        item_id = item["id"]
+        if allowed_ids is not None and item_id not in allowed_ids:
+            continue
+        if item.get("is_external"):
+            continue
+
+        pid = item.get("project_id")
+        source_type = item.get("source_type") or ""
+        source_label = item.get("source_label") or ""
+        rel_path_lower = str(item.get("rel_path") or "").lower()
+        abs_path_lower = str(item.get("abs_path") or "").lower()
+        age_sec = max(0.0, now - float(item.get("mtime") or now))
+        name_size = (item["filename"].lower(), int(item.get("size_bytes") or 0))
+
+        # Rule 1: Already archived on external drive
+        if name_size in ext_by_name_size or (
+            pid and pid in project_archived and source_type == "project_final"
+        ):
+            recommendations[item_id] = {
+                "rule": "already_archived",
+                "confidence": "high",
+                "reason": "Already archived on D:",
+            }
+            continue
+
+        # Rule 2: Exact duplicate local copy (keep project final / newest)
+        if item_id in duplicate_delete_ids:
+            recommendations[item_id] = {
+                "rule": "duplicate_local_copy",
+                "confidence": "high",
+                "reason": "Duplicate local copy",
+            }
+            continue
+
+        # Rule 3: Intermediate source/cut footage when project already has a final/published video
+        is_intermediate = (
+            source_type == "project_video"
+            and (
+                source_label in {"Project Cut", "Project Source"}
+                or "/reference_cut/" in rel_path_lower
+                or item["filename"].lower() == "source.mp4"
+            )
+        )
+        if is_intermediate and pid and pid in project_has_final:
+            recommendations[item_id] = {
+                "rule": "intermediate_footage",
+                "confidence": "high",
+                "reason": "Intermediate footage (final exists)",
+            }
+            continue
+
+        # Rule 4: Superseded or stale Remotion render
+        if source_type == "remotion_out":
+            in_renders_sub = rel_path_lower.startswith("renders/")
+            has_newer_for_proj = (
+                bool(pid)
+                and (
+                    pid in project_has_final
+                    or float(item.get("mtime") or 0) < newest_remotion_by_proj.get(pid, 0.0)
+                )
+            )
+            if in_renders_sub and (has_newer_for_proj or age_sec >= published_cutoff):
+                recommendations[item_id] = {
+                    "rule": "superseded_render",
+                    "confidence": "high",
+                    "reason": "Superseded Remotion render",
+                }
+                continue
+            if has_newer_for_proj and abs_path_lower not in project_final_paths:
+                recommendations[item_id] = {
+                    "rule": "superseded_render",
+                    "confidence": "medium",
+                    "reason": "Superseded by project final",
+                }
+                continue
+            if age_sec >= stale_cutoff and abs_path_lower not in project_final_paths:
+                recommendations[item_id] = {
+                    "rule": "stale_render",
+                    "confidence": "medium",
+                    "reason": f"Old unreferenced render ({stale_days}+ days)",
+                }
+                continue
+
+        # Rule 5: Already published on YouTube and older than published_days
+        if item.get("youtube_url") and age_sec >= published_cutoff:
+            recommendations[item_id] = {
+                "rule": "published_old",
+                "confidence": "medium",
+                "reason": f"Published on YouTube ({published_days}+ days old)",
+            }
+            continue
+
+    return recommendations
+
+
+@router.post("/recommend-cleanup")
+def recommend_storage_cleanup(req: StorageRecommendCleanupRequest):
+    """Automatically analyze videos and decide which local files are no longer needed."""
+    archive_dir = _validate_destination_dir(req.dest_dir)
+    projects_idx, ext_map = _build_project_index()
+    local_items = _scan_local_videos(projects_idx)
+    external_items, _, _ = _scan_external_videos(
+        archive_dir,
+        projects_idx,
+        ext_map,
+        include_subfolders=False,
+    )
+
+    allowed_ids = set(req.ids) if req.ids else None
+    recommendations = _decide_unneeded_videos(
+        local_items,
+        external_items,
+        projects_idx,
+        allowed_ids=allowed_ids,
+        stale_days=req.stale_days,
+        published_days=req.published_days,
+    )
+
+    by_id = {item["id"]: item for item in local_items}
+    recommended_ids = [item["id"] for item in local_items if item["id"] in recommendations]
+    total_bytes = sum(int(by_id[i].get("size_bytes") or 0) for i in recommended_ids)
+
+    by_rule: dict[str, int] = {}
+    for rec in recommendations.values():
+        rule = rec["rule"]
+        by_rule[rule] = by_rule.get(rule, 0) + 1
+
+    return {
+        "status": "ok",
+        "recommended_ids": recommended_ids,
+        "recommendations": recommendations,
+        "summary": {
+            "total_recommended": len(recommended_ids),
+            "total_bytes": total_bytes,
+            "total_mb": round(total_bytes / (1024 * 1024), 2),
+            "by_rule": by_rule,
+        },
+    }
+
+
 @router.post("/delete")
 def delete_storage_videos(req: StorageDeleteRequest):
     """Permanently delete selected created video files and clear stale project pointers."""
-    if not req.ids:
+    unique_ids: list[str] = []
+    seen_ids: set[str] = set()
+    for raw_id in req.ids or []:
+        if raw_id and raw_id not in seen_ids:
+            seen_ids.add(raw_id)
+            unique_ids.append(raw_id)
+
+    if not unique_ids:
         raise HTTPException(status_code=400, detail="Select at least one video to delete.")
 
+    project_path_map = _build_project_path_map()
     results: list[dict[str, Any]] = []
+    deleted_ids: list[str] = []
+    failed_ids: list[str] = []
     deleted_count = 0
     error_count = 0
     freed_bytes = 0
 
-    for item_id in req.ids:
+    for item_id in unique_ids:
         try:
             scope, _, src = _resolve_item(item_id, dest_dir=req.dest_dir)
         except HTTPException as exc:
             error_count += 1
+            failed_ids.append(item_id)
             results.append({"id": item_id, "status": "error", "message": str(exc.detail)})
             continue
 
         if not src.exists() or not src.is_file():
             error_count += 1
+            failed_ids.append(item_id)
             results.append({"id": item_id, "filename": src.name, "status": "error", "message": "File not found"})
             continue
 
         src_size = src.stat().st_size
         rel_path = _decode_item_id(item_id)[1]
-        matched_projects = _find_matching_projects(src, scope, rel_path)
+        matched_projects = _find_matching_projects(
+            src,
+            scope,
+            rel_path,
+            project_path_map=project_path_map,
+        )
 
         try:
             _unlink_with_retry(src)
         except Exception as exc:
             error_count += 1
+            failed_ids.append(item_id)
             results.append({"id": item_id, "filename": src.name, "status": "error", "message": f"Delete failed: {exc}"})
             continue
 
@@ -899,6 +1176,7 @@ def delete_storage_videos(req: StorageDeleteRequest):
             _update_project_on_delete(pid, src)
 
         deleted_count += 1
+        deleted_ids.append(item_id)
         freed_bytes += src_size
         results.append({
             "id": item_id,
@@ -910,8 +1188,11 @@ def delete_storage_videos(req: StorageDeleteRequest):
     overall = "ok" if error_count == 0 else ("partial" if deleted_count > 0 else "error")
     return {
         "status": overall,
+        "requested_count": len(unique_ids),
         "deleted_count": deleted_count,
         "error_count": error_count,
+        "deleted_ids": deleted_ids,
+        "failed_ids": failed_ids,
         "freed_bytes": freed_bytes,
         "freed_mb": round(freed_bytes / (1024 * 1024), 2),
         "results": results,

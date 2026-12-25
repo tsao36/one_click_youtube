@@ -122,6 +122,12 @@ import {
 } from "./bunun-ikulun-short1/BununIkulunShort1Video";
 import { BununIkulunShort1Thumbnail } from "./bunun-ikulun-short1/BununIkulunShort1Thumbnail";
 import {
+import {
+  BluetoothClassicVsBleShort1Video,
+  BT_SHORT1_TOTAL_FRAMES,
+} from "./bluetooth-classic-vs-ble-short1/BluetoothClassicVsBleShort1Video";
+import { BluetoothClassicVsBleShort1Thumbnail } from "./bluetooth-classic-vs-ble-short1/BluetoothClassicVsBleShort1Thumbnail";
+import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
 } from "./data-journalism/DataJournalismVideo";
@@ -174,6 +180,20 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="BluetoothClassicVsBleShort1Video"
+        component={BluetoothClassicVsBleShort1Video}
+        durationInFrames={BT_SHORT1_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="BluetoothClassicVsBleShort1Thumbnail"
+        component={BluetoothClassicVsBleShort1Thumbnail}
+        width={1280}
+        height={720}
       />
       <Still
         id="Hou2028Short1Thumbnail"

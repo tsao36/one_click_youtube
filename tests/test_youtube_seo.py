@@ -160,3 +160,45 @@ def test_generate_youtube_metadata_defer_slow_marks_tags_pending(monkeypatch):
         assert meta["tags_char_count"] <= 480
     finally:
         Project.delete_project(p.id)
+
+
+def test_generate_luring_youtube_title_uses_max_bait_and_retention_prompt(monkeypatch):
+    p = Project.create("test_yt_max_bait_title")
+    try:
+        p.data.topic = "美軍軍費1兆美元為何造船輸給中國"
+        p.data.title = "美軍軍費1兆美元為何造船輸給中國"
+        captured: dict[str, str] = {}
+
+        class _FakeLLM:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def json(self, prompt, system="", **kwargs):
+                captured["prompt"] = prompt
+                captured["system"] = system
+                return {
+                    "best_title": "花1兆美元竟造不出船？美軍最怕曝光的致命死穴",
+                    "candidates": [
+                        "花1兆美元竟造不出船？美軍最怕曝光的致命死穴",
+                        "你以為美國海軍無敵？這項產能竟落後200倍",
+                        "五角大廈絕口不提的危機：為何錢越多船越少？",
+                    ],
+                }
+
+        monkeypatch.setattr("providers.llm.LLMClient", _FakeLLM)
+
+        best, cands = yu.generate_luring_youtube_title(
+            p,
+            p.data.title,
+            script_text="美國國防預算突破1兆美元，但造船產能卻面臨驚人瓶頸。",
+            force_refresh=True,
+        )
+        assert best == "花1兆美元竟造不出船？美軍最怕曝光的致命死穴"
+        assert len(cands) == 3
+        assert "Max Bait & Retention Focus" in captured["prompt"]
+        assert "Open Loop" in captured["prompt"]
+        assert "Delayed Payoff" in captured["prompt"]
+        assert "maximum-bait CTR" in captured["system"]
+        assert p.data.settings["youtube_luring_title_cache"]["strategy"] == "max_bait_and_retention"
+    finally:
+        Project.delete_project(p.id)
