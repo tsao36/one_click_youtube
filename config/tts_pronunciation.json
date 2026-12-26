@@ -1,0 +1,12 @@
+{
+  "description": "TTS-only spoken pronunciation overrides applied right before speech synthesis (never alters visible subtitles or script text). Add custom acronyms or units under custom_replacements.",
+  "units": {
+    "THz": "terahertz",
+    "GHz": "gigahertz",
+    "MHz": "megahertz",
+    "kHz": "kilohertz",
+    "KHz": "kilohertz",
+    "Hz": "hertz"
+  },
+  "custom_replacements": {}
+}

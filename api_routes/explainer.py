@@ -22,6 +22,7 @@ from core.config import PROJECTS_DIR, ROOT
 from core.logging_setup import log
 from core.project_manager import atomic_write_json
 from generators.antigravity_bridge import (
+    EXPLAINER_VISUAL_QA,
     build_antigravity_prompt,
     create_antigravity_conversation,
     save_video_spec,
@@ -826,6 +827,7 @@ def revise_explainer_storyboard(project_id: str, req: StoryboardReviseRequest) -
     lines.extend([
         "",
         "### 完成標準",
+        EXPLAINER_VISUAL_QA,
         f"1. 修改 `projects/{clean_pid}/index.html` 對應 3D 場景並同步更新 `projects/{clean_pid}/storyboard.json`。",
         f"2. 執行 `node explainer-video/core/render/readcheck.mjs projects/{clean_pid}/index.html --aspect both` 確保通過 QA。",
         f"3. 重新擷取更新後的分鏡預覽圖至 `projects/{clean_pid}/storyboard/`，等待使用者在 Webapp Explainer Stage Studio 審核通過後再渲染全片 MP4。",
@@ -845,7 +847,7 @@ def _studio_full_render_worker(job_id: str, clean_pid: str, pdir: Path, aspect: 
             if job_id in _render_jobs:
                 _render_jobs[job_id].update(kw)
 
-    _upd(status="running", note="Rendering approved 3D storyboard into full 1080p MP4...")
+    _upd(status="running", note="Checking visual cues, then rendering the approved storyboard...")
     try:
         out_mp4 = pdir / "final" / f"{clean_pid}.mp4"
         out_poster = pdir / "output" / "poster.webp"
@@ -861,7 +863,8 @@ def _studio_full_render_worker(job_id: str, clean_pid: str, pdir: Path, aspect: 
         ]
         if audio_wav.is_file():
             cmd.extend(["--audio", str(audio_wav)])
-        proc = subprocess.run(cmd, cwd=str(EXPLAINER_ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        proc = subprocess.run(cmd, cwd=str(EXPLAINER_ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, encoding="utf-8", errors="replace")
         if proc.returncode != 0:
             _upd(status="failed", error=(proc.stderr or proc.stdout)[-800:])
             return

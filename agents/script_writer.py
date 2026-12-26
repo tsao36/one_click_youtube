@@ -179,6 +179,64 @@ def fit_opening_sections(script: dict, settings: dict, client: LLMClient,
     return script
 
 
+def _hook_has_strong_signal(first_sentence: str) -> tuple[bool, bool]:
+    """Return (has_greeting, has_strong_hook) using the same rules as core.growth_checklist."""
+    from core.growth_checklist import _GREETING_OPENERS, _HIGH_HOOK_SIGNALS
+
+    s = (first_sentence or "").strip()
+    if not s:
+        return False, False
+    has_greeting = any(re.search(pat, s, re.IGNORECASE) for pat in _GREETING_OPENERS)
+    has_hook = any(re.search(pat, s) for pat in _HIGH_HOOK_SIGNALS)
+    return has_greeting, has_hook
+
+
+def ensure_strong_opening_hook(sections: list[dict], client: LLMClient, system: str, is_tw: bool) -> list[dict]:
+    """Rewrite only the opening sentence if it contains greetings or lacks a strong hook signal."""
+    if not sections or not sections[0].get("text"):
+        return sections
+    text = str(sections[0]["text"]).strip()
+    parts = re.split(r"([。！？!?\n])", text, maxsplit=1)
+    first_sentence = parts[0].strip()
+    delim = parts[1] if len(parts) > 1 else ""
+    rest = parts[2] if len(parts) > 2 else ""
+
+    has_greeting, has_hook = _hook_has_strong_signal(first_sentence)
+    if not has_greeting and has_hook:
+        return sections
+
+    reason = "contains a greeting/filler opener" if has_greeting else "lacks a sharp question, number contrast, or conflict hook"
+    log.info("Opening hook '%s' %s; running 1 targeted hook rewrite.", first_sentence[:40], reason)
+    if is_tw:
+        prompt = (
+            f"下面這句開場白「{first_sentence}{delim}」需要強化（原因：{reason}）。\n"
+            "請只改寫這「第一句」（保留原本事實與主題，長度相近，約 15–32 字）：\n"
+            "- 嚴禁任何寒暄或「大家好／今天要介紹」\n"
+            "- 必須包含強烈疑問（？）、具體數字反差（例如 8,000 元、90%、10 年）或高張力衝突詞（竟然／瞬間／真相／元兇／錯怪）\n"
+            "- 只輸出改寫後的第一句文字，不要加引號或解說。\n"
+            f"後續第二句脈絡參考：{rest[:120]}"
+        )
+    else:
+        prompt = (
+            f"Rewrite ONLY this opening sentence ({reason}): \"{first_sentence}{delim}\"\n"
+            "Keep the exact same fact and topic (similar length). Ban greetings. "
+            "Include a sharp question (?), striking number contrast, or conflict hook. "
+            "Output ONLY the rewritten first sentence.\n"
+            f"Following context: {rest[:120]}"
+        )
+    try:
+        rewritten = _clean(client.text(prompt, system, temperature=0.5, max_tokens=200)).strip("「」\"' ")
+        rewritten_first = re.split(r"[。！？!?\n]", rewritten)[0].strip()
+        if rewritten_first:
+            r_greet, r_hook = _hook_has_strong_signal(rewritten_first)
+            if not r_greet and r_hook:
+                end_punct = "？" if ("？" in rewritten or "?" in rewritten) else (delim or ("。" if is_tw else "."))
+                sections[0]["text"] = f"{rewritten_first}{end_punct}{rest}"
+    except Exception as exc:
+        log.warning("Opening hook rewrite skipped: %s", exc)
+    return sections
+
+
 def write_script(topic: str, research: dict, settings: dict, on_request,
                  partial: dict | None = None, on_section=None, provider_override: str | None = None) -> dict:
     v = settings.get("video") or {}
@@ -257,7 +315,7 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
             pass_budgets = _budgets(names, total, hook_share)
             prompt = (brief + f"\n請使用道地臺灣正體中文（臺灣國語詞彙與習慣用語，嚴禁大陸簡體用語與 buzzwords）撰寫一段引人入勝的旁白腳本，約 {total} 字（大約可朗讀 {duration} 分鐘）。"
                       f"必須使用以下章節結構：{names}。Hook 最多約 {pass_budgets[0]} 個中文字；各段請遵守篇幅上限 {pass_budgets}，不可超出。\n"
-                      "開場先建立具體懸念，不要先否定主張或堆疊免責語；第一段就引向具體線索。\n"
+                      "開場第一句嚴禁寒暄，必須直接包含強烈疑問（？）、具體數字反差或高張力衝突詞，並引向具體線索。\n"
                       '口吻自然生動、親切沉穩。請返回 JSON 格式：{"title": "吸睛的影片標題", "sections": [{"name": "開場鉤子 (Hook)", "text": "..."}]}')
         else:
             names = ["Hook", "Explanation", "Conclusion"] if n_sections == 3 else ["Hook", "Introduction", "Main", "Conclusion"]
@@ -265,7 +323,7 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
             prompt = (brief + f"\nWrite an engaging, original narration of about {total} words (spoken in roughly "
                       f"{duration} minutes). Use exactly these sections: {names}.\n"
                       f"Keep the Hook under {pass_budgets[0]} words and keep every section within these budgets: {pass_budgets}. "
-                      "Open with a concrete mystery; do not lead with a disclaimer or a correction of the premise.\n"
+                      "Opening sentence MUST contain a sharp question (?), concrete number contrast, or conflict hook — zero greetings or disclaimers.\n"
                       'Make it vivid and compelling. Return JSON: {"title": "catchy video title", "sections": [{"name": "Hook", "text": "..."}]}')
 
         def val(d):
@@ -316,7 +374,7 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
             opening_note = ""
             if i == 0:
                 opening_note = (
-                    "【開場節奏】：第一句直接呈現具體畫面、反常細節或懸而未決的問題。"
+                    "【開場節奏】：第一句（0–5 秒）嚴禁任何寒暄或平敘開場，必須直接包含強烈疑問（？）、具體數字反差或高張力衝突詞（如竟然、真相、元兇、瞬間、錯怪）。"
                     "不要先否定標題或主張，不要用『不是考古結論』等免責句開場；"
                     "嚴禁在前 20 秒爆雷最終答案／贏家，也不要原封不動重複標題（採 Open Loop → Delayed Payoff）。"
                     "用本段篇幅快速建立好奇心，必要的證據限制留到相關證據出現時再簡潔交代。\n"
@@ -349,6 +407,7 @@ def write_script(topic: str, research: dict, settings: dict, on_request,
             if on_section:
                 on_section({"title": title, "sections": sections})
 
+    sections = ensure_strong_opening_hook(sections, client, system, is_tw)
     count = sum(words(s["text"]) for s in sections)
     log.info("Script generated: %d words (target %d)", count, total)
     return normalize_script_narration({"title": title.strip().strip('"'), "topic": topic, "language": language,

@@ -323,7 +323,7 @@ def create_antigravity_spec(
     framework_label: str = Form(""),
     notes: str = Form(""),
 ):
-    from generators.antigravity_bridge import build_antigravity_prompt, save_video_spec
+    from generators.antigravity_bridge import build_antigravity_prompt, resolve_project_id, save_video_spec
 
     url = url.strip()
     if not url and not file:
@@ -370,12 +370,15 @@ def create_antigravity_spec(
         "notes": notes.strip(),
     }
     spec_path = save_video_spec("video_summary_studio", title, spec)
+    project_id = resolve_project_id("video_summary_studio", title, spec, spec_path)
+    spec["project_id"] = project_id
     prompt = build_antigravity_prompt("video_summary_studio", title, spec_path, spec)
     try:
         spec_rel = str(spec_path.relative_to(ROOT)).replace("\\", "/")
     except ValueError:
         spec_rel = str(spec_path)
     return {
+        "project_id": project_id,
         "spec_path": str(spec_path),
         "spec_rel": spec_rel,
         "prompt": prompt,

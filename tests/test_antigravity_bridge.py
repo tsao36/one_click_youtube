@@ -634,3 +634,155 @@ def test_max_bait_retention_title_directive_can_be_disabled_explicitly():
         {"title_max_bait_retention": False, "duration_minutes": 5},
     )
     assert "Max Bait & Retention Focus" not in prompt_off
+
+
+def test_save_video_spec_and_prompts_include_concrete_project_id_and_player_block(monkeypatch, tmp_path):
+    import re
+
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.setattr(bridge, "PROJECTS_DIR", tmp_path / "projects")
+    (tmp_path / "projects").mkdir(parents=True, exist_ok=True)
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    id_re = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{1,63}$")
+    forbidden_placeholders = (
+        "<project_id>",
+        "<new_short_project_id>",
+        "<short_project_id>",
+        "{id}",
+        "<id>",
+    )
+
+    all_modes = [
+        ("video_summary_studio", {"source_url": "https://youtu.be/abc"}),
+        ("remotion_dual_host", {"sections": [{"title": "Intro"}]}),
+        ("remotion_data_journalism", {"scenes": [{"scene": 1}]}),
+        ("shorts_studio_antigravity", {"script": "短片測試", "aspect_ratio": "9:16"}),
+        ("short_from_project_antigravity", {"source_project_id": "proj_src_001", "aspect_ratio": "9:16"}),
+        ("explainer_video", {"style_id": "bluetooth-ecosystem-lab"}),
+        ("explainer_video_restyle", {"project_id": "existing_explainer_01", "style_id": "bluetooth-ecosystem-lab"}),
+        ("documentary_creator", {"duration_minutes": 5}),
+        ("documentary_creator_antigravity", {"duration_minutes": 5}),
+    ]
+
+    for mode, base_spec in all_modes:
+        spec = dict(base_spec)
+        spec_path = bridge.save_video_spec(mode=mode, title="test_cleanup 藍牙耳機斷線真兇", spec=spec)
+        saved = json.loads(spec_path.read_text(encoding="utf-8"))
+        pid = saved.get("project_id", "")
+        assert id_re.fullmatch(pid), f"Invalid project_id={pid!r} for mode={mode}"
+        assert not pid.lower().startswith("test_"), f"Must not start with test_: {pid!r}"
+        assert "cleanup" not in pid.lower(), f"Must not contain cleanup: {pid!r}"
+        assert saved["spec"]["project_id"] == pid
+        assert spec["project_id"] == pid
+
+        if mode == "explainer_video_restyle":
+            assert pid == "existing_explainer_01"
+        if mode == "short_from_project_antigravity":
+            assert pid != "proj_src_001"
+
+        prompt = bridge.build_antigravity_prompt(mode, "test_cleanup 藍牙耳機斷線真兇", spec_path, spec)
+        assert pid in prompt, f"Concrete project_id missing from prompt for mode={mode}"
+        assert f"projects/{pid}/project.json" in prompt
+        assert f"final/{pid}.mp4" in prompt
+        assert 'outputs["final"]' in prompt
+        assert "Player & YouTube" in prompt
+        for ph in forbidden_placeholders:
+            assert ph not in prompt, f"Leftover placeholder {ph!r} found in mode={mode}"
+
+
+def test_api_routes_return_consistent_project_id(monkeypatch, tmp_path):
+    import api_routes.antigravity as ag_routes
+
+    projects_dir = tmp_path / "projects"
+    src_dir = projects_dir / "source_long_proj"
+    src_dir.mkdir(parents=True, exist_ok=True)
+    (src_dir / "project.json").write_text(
+        json.dumps({"id": "source_long_proj", "title": "來源長片"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(ag_routes, "PROJECTS_DIR", projects_dir)
+    monkeypatch.setattr(bridge, "PROJECTS_DIR", projects_dir)
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+
+    r1 = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "explainer_video",
+            "title": "藍牙耳機斷線測試",
+            "spec": {"style_id": "bluetooth-ecosystem-lab"},
+        },
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["project_id"]
+    s1 = json.loads(Path(d1["spec_path"]).read_text(encoding="utf-8"))
+    assert s1["project_id"] == d1["project_id"]
+    assert s1["spec"]["project_id"] == d1["project_id"]
+    assert f"projects/{d1['project_id']}/project.json" in d1["prompt"]
+
+    r2 = client.post(
+        "/api/antigravity/projects/source_long_proj/create-short-prompt",
+        json={"short_purpose": "lure_for_long", "auto_upload_youtube": False},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["project_id"]
+    assert d2["project_id"] != "source_long_proj"
+    s2 = json.loads(Path(d2["spec_path"]).read_text(encoding="utf-8"))
+    assert s2["project_id"] == d2["project_id"]
+    assert s2["spec"]["project_id"] == d2["project_id"]
+    assert f"projects/{d2['project_id']}/project.json" in d2["prompt"]
+
+
+def test_resolve_project_id_avoids_existing_folder_collision(monkeypatch, tmp_path):
+    projects_dir = tmp_path / "projects"
+    projects_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(bridge, "PROJECTS_DIR", projects_dir)
+
+    spec_path = tmp_path / "ag_20261226_120000_deadbeef.json"
+    p1 = bridge.resolve_project_id("explainer_video", "WiFi 7 MLO", {}, spec_path)
+    (projects_dir / p1).mkdir()
+    p2 = bridge.resolve_project_id("explainer_video", "WiFi 7 MLO", {}, spec_path)
+    assert p2 != p1
+    assert p2 == f"{p1}_2"
+
+
+def test_prompts_include_creation_time_pacing_and_english_prompt_hygiene():
+    prompt = bridge.build_antigravity_prompt(
+        "explainer_video",
+        "Bluetooth Host Culprit",
+        Path("projects/specs/bt_test.json"),
+        {"style_id": "bluetooth-ecosystem-lab", "duration_seconds": 300},
+    )
+    assert "3–7 秒" in prompt
+    assert "開頭第一句強鉤子" in prompt
+    assert "純英文" in prompt
+    assert "Image prompt text hygiene" in prompt
+
+
+def test_explainer_prompts_include_visual_metaphor_selection_and_director_review():
+    for mode in ("explainer_video", "explainer_video_restyle"):
+        prompt = bridge.build_antigravity_prompt(
+            mode,
+            "Bluetooth Host Culprit",
+            Path("projects/specs/bt_test.json"),
+            {
+                "project_id": "bt_test_proj",
+                "style_id": "bluetooth-ecosystem-lab",
+                "previous_style_id": "tech-dark",
+                "duration_seconds": 300,
+            },
+        )
+        assert "視覺隱喻評選" in prompt
+        assert "3 組競爭方案" in prompt
+        assert "5 層優先序" in prompt
+        assert "獨立視覺導演" in prompt
+        assert "metaphor-check.mjs" in prompt
+        assert "--strict" in prompt

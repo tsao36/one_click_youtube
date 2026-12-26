@@ -525,7 +525,7 @@ _TAIWAN_TERM_MAPPINGS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"質量(保證|把關|控制|檢驗|問題|很好|很差|很高|很低|優秀|卓越|過硬|上乘|提升)"), r"品質\1"),
     (re.compile(r"(提升|保證|重視|追求|講究|注重)質量"), r"\1品質"),
     (re.compile(r"質[量]監管"), "品質監管"),
-    (re.compile(r"質檢"), "品質檢驗"),
+    (re.compile(r"(?<!品)質檢(?!驗)"), "品質檢驗"),
 
     # --- 5. Projects & Capability Contexts ---
     (re.compile(r"(開源|研發|工程|開發|研究|商業|合作|重點)項[目]"), r"\1專案"),
@@ -590,7 +590,7 @@ _TAIWAN_TERM_MAPPINGS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"膠水[語语]言|胶水语言"), "膠合語言"),
     (re.compile(r"閉環|闭环"), "完整體系"),
     (re.compile(r"賦能|赋能"), "提供助力"),
-    (re.compile(r"痛點|痛点"), "關鍵痛點"),
+    (re.compile(r"(?<!關鍵)(?:痛點|痛点)"), "關鍵痛點"),
     (re.compile(r"抓手"), "切入點"),
     (re.compile(r"打法"), "策略作法"),
     (re.compile(r"落[地](?=[項目方案政策機制])"), "推行落實"),
@@ -634,7 +634,7 @@ _TAIWAN_TERM_MAPPINGS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"特[麼么]"), "真是"),
 
     # --- 9. Foreign Personalities & Historical Figures (外國人名臺灣標準翻譯) ---
-    (re.compile(r"\bZecharia\s+Sitchin\b", re.IGNORECASE), "撒迦利亞·西琴（Zecharia Sitchin）"),
+    (re.compile(r"(?<![（(])\bZecharia\s+Sitchin\b(?![）)])", re.IGNORECASE), "撒迦利亞·西琴（Zecharia Sitchin）"),
     (re.compile(r"(?:柴契爾|撒切[爾尔])(?:·|・|\s)?(?:席|西)琴"), "撒迦利亞·西琴"),
     (re.compile(r"撒迦利亞[·・ ]席琴"), "撒迦利亞·西琴"),
     (re.compile(r"席琴"), "西琴"),
@@ -740,7 +740,7 @@ _TAIWAN_TERM_MAPPINGS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"比[特]"), "位元"),
     (re.compile(r"(?<!顯)顯[卡]"), "顯示卡"),
     (re.compile(r"主[板]"), "主機板"),
-    (re.compile(r"[虛虚][擬拟][機机]"), "虛擬機器"),
+    (re.compile(r"[虛虚][擬拟][機机](?!器)"), "虛擬機器"),
     (re.compile(r"模[塊块]"), "模組"),
     (re.compile(r"線[程]"), "執行緒"),
     (re.compile(r"進[程]"), "行程"),

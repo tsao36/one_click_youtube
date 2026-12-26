@@ -122,11 +122,15 @@ import {
 } from "./bunun-ikulun-short1/BununIkulunShort1Video";
 import { BununIkulunShort1Thumbnail } from "./bunun-ikulun-short1/BununIkulunShort1Thumbnail";
 import {
-import {
   BluetoothClassicVsBleShort1Video,
   BT_SHORT1_TOTAL_FRAMES,
 } from "./bluetooth-classic-vs-ble-short1/BluetoothClassicVsBleShort1Video";
 import { BluetoothClassicVsBleShort1Thumbnail } from "./bluetooth-classic-vs-ble-short1/BluetoothClassicVsBleShort1Thumbnail";
+import {
+  BluetoothDisconnectShortVideo,
+  BT_DISCONNECT_SHORT_TOTAL_FRAMES,
+} from "./bluetooth-disconnect-short-dba477bf/BluetoothDisconnectShortVideo";
+import { BluetoothDisconnectShortThumbnail } from "./bluetooth-disconnect-short-dba477bf/BluetoothDisconnectShortThumbnail";
 import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
@@ -192,6 +196,20 @@ export const RemotionRoot: React.FC = () => {
       <Still
         id="BluetoothClassicVsBleShort1Thumbnail"
         component={BluetoothClassicVsBleShort1Thumbnail}
+        width={1280}
+        height={720}
+      />
+      <Composition
+        id="BluetoothDisconnectShortVideo"
+        component={BluetoothDisconnectShortVideo}
+        durationInFrames={BT_DISCONNECT_SHORT_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="BluetoothDisconnectShortThumbnail"
+        component={BluetoothDisconnectShortThumbnail}
         width={1280}
         height={720}
       />

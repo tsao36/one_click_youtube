@@ -11,6 +11,7 @@ from core.config import ROOT, VOICES_DIR
 from core.logging_setup import log
 from core.narration_text import normalize_spoken_narration
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
+from core.tts_pronunciation import apply_tts_pronunciation
 from providers.tts import TTSError, get_tts_provider
 from rendering.ffmpeg_utils import duration, run_ffmpeg
 
@@ -383,6 +384,7 @@ def prepare_text(text: str) -> str:
         t = normalize_to_taiwan_mandarin(t)
     t = re.sub(r"\s+", " ", t).strip()
     t = t.replace("Wi-Fi", "Wi-Fi").replace("&", " and ")
+    t = apply_tts_pronunciation(t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
 

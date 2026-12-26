@@ -276,3 +276,36 @@ def test_mobile_thumbnail_readability_flags_cluttered_config(tmp_path: Path):
     assert res_minimal["text_blocks_count"] == 2
     assert res_minimal["status"] == "pass"
     assert res_minimal["score"] > res_cluttered["score"]
+
+
+def test_first_sentence_hook_recognizes_chinese_quantities_and_still_flags_flat_or_greeting(tmp_path: Path):
+    # Authentic Taiwan Mandarin spoken quantity + conflict hook should pass
+    bt_scenes = [
+        _scene(1, "你花了八千塊買旗艦藍牙耳機，走到路口還是瞬間斷線。", dur=4.7, section="Hook"),
+        _scene(2, "這筆帳九成的人都算在耳機頭上，但手機跟筆電裡藏著元兇。", dur=6.4, section="Hook"),
+        _scene(3, "藍牙連線從來不是耳機一個人的事。", dur=2.6, section="Intro"),
+        _scene(4, "它是三方接力賽，任一層搶拍聲音就會蒸發。", dur=8.5, section="Intro"),
+        _scene(5, "藍牙跟 Wi-Fi 全都擠在 2.4 GHz 車道上。", dur=6.5, section="Act 1"),
+    ]
+    res_bt = audit_first_30s_retention(_DummyProject(tmp_path, title="藍牙耳機斷線真兇？", topic="藍牙耳機斷線", scenes=bt_scenes))
+    hook_check = next(c for c in res_bt["checks"] if "開頭第一句抓力" in c["title"])
+    assert hook_check["status"] == "pass"
+    pace_check = next(c for c in res_bt["checks"] if "前 30 秒畫面節奏" in c["title"])
+    assert pace_check["status"] == "pass"
+
+    # Flat declarative opening without hook signal must still warn
+    flat_scenes = [
+        _scene(1, "這是一段關於無線技術的說明。", dur=5.0, section="Intro"),
+        _scene(2, "接著介紹基本原理。", dur=5.0, section="Act 1"),
+        _scene(3, "第三段討論硬體。", dur=5.0, section="Act 1"),
+        _scene(4, "第四段討論軟體。", dur=5.0, section="Act 1"),
+    ]
+    res_flat = audit_first_30s_retention(_DummyProject(tmp_path, title="無線技術說明", topic="無線技術", scenes=flat_scenes))
+    flat_check = next(c for c in res_flat["checks"] if "開頭第一句抓力" in c["title"])
+    assert flat_check["status"] == "warning"
+
+    # Greeting opener must still fail
+    greet_scenes = [_scene(1, "大家好，歡迎收看今天的節目。", dur=5.0, section="Intro")]
+    res_greet = audit_first_30s_retention(_DummyProject(tmp_path, title="節目", topic="節目", scenes=greet_scenes))
+    greet_check = next(c for c in res_greet["checks"] if "開頭第一句抓力" in c["title"])
+    assert greet_check["status"] == "fail"

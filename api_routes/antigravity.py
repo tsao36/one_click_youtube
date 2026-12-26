@@ -13,6 +13,7 @@ from generators.antigravity_bridge import (
     build_antigravity_prompt,
     create_antigravity_conversation,
     get_antigravity_connection_info,
+    resolve_project_id,
     save_video_spec,
 )
 
@@ -52,12 +53,15 @@ def antigravity_status() -> dict[str, Any]:
 def create_video_conversation(req: CreateAntigravityVideoRequest) -> dict[str, Any]:
     """Persist structured spec JSON and open a new Antigravity conversation (or fallback prompt)."""
     clean_title = req.title.strip() or "Antigravity Video Project"
-    spec_path = save_video_spec(mode=req.mode, title=clean_title, spec=req.spec)
+    spec_copy = dict(req.spec or {})
+    spec_path = save_video_spec(mode=req.mode, title=clean_title, spec=spec_copy)
+    project_id = resolve_project_id(req.mode, clean_title, spec_copy, spec_path)
+    spec_copy["project_id"] = project_id
     prompt = build_antigravity_prompt(
         mode=req.mode,
         title=clean_title,
         spec_path=spec_path,
-        spec=req.spec,
+        spec=spec_copy,
     )
     tags = req.tags or ["remotion-studio", req.mode]
     res = create_antigravity_conversation(
@@ -68,6 +72,7 @@ def create_video_conversation(req: CreateAntigravityVideoRequest) -> dict[str, A
     )
     return {
         **res,
+        "project_id": project_id,
         "spec_path": str(spec_path),
     }
 
@@ -151,6 +156,8 @@ def create_short_prompt_from_project(project_id: str, req: CreateShortFromProjec
     }
 
     spec_path = save_video_spec(mode="short_from_project_antigravity", title=short_title, spec=spec)
+    short_project_id = resolve_project_id("short_from_project_antigravity", short_title, spec, spec_path)
+    spec["project_id"] = short_project_id
     prompt = build_antigravity_prompt(
         mode="short_from_project_antigravity",
         title=short_title,
@@ -165,6 +172,7 @@ def create_short_prompt_from_project(project_id: str, req: CreateShortFromProjec
     )
     return {
         **res,
+        "project_id": short_project_id,
         "source_project_id": clean_pid,
         "short_purpose": short_purpose,
         "privacy_status": privacy_status,

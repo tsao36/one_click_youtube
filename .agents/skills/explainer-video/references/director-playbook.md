@@ -6,6 +6,8 @@
 
 ## 0. The Physical-World Art Direction Manifesto (95-Point Standard)
 
+> **Visual Representation Hierarchy**: Always run [visual-metaphor-selection.md](visual-metaphor-selection.md) *before* storyboard generation and coding. Favor **Priority 1–3** (real-world demonstration → actual mechanism visualization → engineering cutaway) over **Priority 4–5** (everyday analogy → abstract physical metaphors such as hydraulic compression, gears, or tanks). Complete the 5 pre-scene questions, score 3 competing concepts (`25/20/20/15/10/10`), and run an Independent Visual Director critique before writing animation code.
+
 Before writing a single line of scene code, pass these 4 tests:
 
 1. **Physical Consequence Over Dashboard Cards**: Require a one-sentence visual brief: *"The viewer sees **[physical object]** do **[physical action]** in **[believable environment]**, revealing **[idea]**."* Never wrap an idea inside generic dark rounded UI panels, status rails, or decorative progress bars when a physical object (`core/runtime/physical-world.js`) can embody the tension directly.

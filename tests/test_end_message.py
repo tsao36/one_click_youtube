@@ -528,3 +528,69 @@ def test_api_end_message_preview_and_backdrop_endpoints(tmp_path: Path):
         assert prev_resp.status_code == 200
         assert prev_resp.headers["content-type"] == "image/png"
         assert prev_resp.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_resolve_end_message_assets_prefers_same_topic_non_short_over_recent_unrelated_short(tmp_path: Path):
+    from core.end_message import resolve_end_message_assets
+
+    # Newer unrelated vertical Short (mirrors bunun_dunaz_short2)
+    short_dir = tmp_path / "bunun_dunaz_short2"
+    (short_dir / "output").mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (360, 640), (180, 50, 50)).save(short_dir / "output" / "thumbnail.png")
+    (short_dir / "project.json").write_text(
+        json.dumps({
+            "id": "bunun_dunaz_short2",
+            "title": "箭矢直接穿過骨縫！布農族傳說裡最神秘的夜戰怪物「骷髏人多納茲」 #Shorts",
+            "topic": "布農族傳說骷髏人多納茲",
+            "settings": {"aspect_ratio": "9:16", "project_mode": "shorts_via_antigravity"},
+            "outputs": {
+                "youtube_video_id": "SHORT_VID_1",
+                "youtube_url": "https://www.youtube.com/watch?v=SHORT_VID_1",
+                "youtube_uploaded_at": "2026-12-22T12:00:00",
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    # Older topically related landscape video (mirrors a Wi-Fi video)
+    wifi_dir = tmp_path / "wifi8_ldpc"
+    (wifi_dir / "output").mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (640, 360), (20, 120, 180)).save(wifi_dir / "output" / "thumbnail.png")
+    (wifi_dir / "project.json").write_text(
+        json.dumps({
+            "id": "wifi8_ldpc",
+            "title": "為何 Wi-Fi 8 不再盲目飆速？解析 2xLDPC 黑科技",
+            "topic": "Wi-Fi 8 2xLDPC 穿牆穩定度解析",
+            "settings": {
+                "aspect_ratio": "16:9",
+                "project_mode": "explainer_video",
+                "youtube_seo_tags_cache": {"tags": ["Wi-Fi 8", "路由器", "無線網路"]},
+            },
+            "outputs": {
+                "youtube_video_id": "WIFI8_VID_1",
+                "youtube_url": "https://www.youtube.com/watch?v=WIFI8_VID_1",
+                "youtube_uploaded_at": "2026-12-01T12:00:00",
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    cur_dir = tmp_path / "wifi7_mlo_test"
+    cur_dir.mkdir(parents=True, exist_ok=True)
+    cur_proj = _make_mock_project(
+        cur_dir,
+        settings={
+            "aspect_ratio": "16:9",
+            "project_mode": "explainer_video",
+            "youtube_seo_tags_cache": {"tags": ["Wi-Fi 7", "MLO 多重連線", "路由器"]},
+            "end_message": {"enabled": True, "style": "template_backdrop"},
+        },
+    )
+    cur_proj.id = "wifi7_mlo_test"
+    cur_proj.data.title = "別被極速規格騙了！Wi-Fi 7真正王牌是MLO，但廠商絕口不提這硬傷"
+    cur_proj.data.topic = "買了 Wi-Fi 7 卻覺得沒變快？揭開「MLO 多重連線」的底層真相與工程妥協"
+
+    with patch("core.project_manager.PROJECTS_DIR", tmp_path):
+        assets = resolve_end_message_assets(cur_proj)
+        assert assets["recommended_video"]["project_id"] == "wifi8_ldpc"
+        assert assets["recommended_video"]["youtube_video_id"] == "WIFI8_VID_1"

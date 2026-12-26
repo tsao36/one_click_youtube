@@ -15,7 +15,7 @@ from typing import Any, Iterable, Optional
 from core.logging_setup import log
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 
-SEO_CACHE_VERSION = 3
+SEO_CACHE_VERSION = 4
 YOUTUBE_MAX_TAGS_CHARS = 500
 YOUTUBE_SAFE_TAGS_CHARS = 480
 YOUTUBE_MAX_TAGS_COUNT = 30
@@ -37,9 +37,38 @@ _GENERIC_PENALTY_TAGS = {
     "視頻",
 }
 
-_PUNCT_SPLIT_RE = re.compile(r"[:：？?！!，,、。；;|\-—–/\\（）()「」『』《》【】\[\]\"'#*]+")
+_PUNCT_SPLIT_RE = re.compile(r"(?:[:：？?！!，,、。；;|—–/\\（）()「」『』《》【】\[\]\"'#*]|(?<![A-Za-z0-9])-(?![A-Za-z0-9]))+")
 _ENGLISH_ENTITY_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9\-\.\+]{1,24}(?:\s+[A-Za-z0-9\-\.\+]{1,20})?\b")
 _TAG_STRIP_RE = re.compile(r"[<>\"#]+")
+
+# Bare clickbait verbs / filler nouns that must never become standalone YouTube
+# autocomplete seeds or count as topical overlap when filtering suggestions.
+_GENERIC_SEED_STOPWORDS = {
+    "揭開", "揭密", "揭秘", "揭露", "看懂", "瞭解", "了解", "解析", "深度",
+    "真相", "秘密", "硬傷", "為何", "為什麼", "什麼", "如何", "怎麼", "原來",
+    "竟然", "其實", "到底", "真的", "不要", "別被", "炮灰", "陷阱", "危機",
+    "黑幕", "內幕", "背後", "問題", "關鍵", "核心", "全面", "徹底", "故事",
+    "傳說", "介紹", "實測", "評測", "推薦", "比較", "差異", "差別", "缺點",
+    "優點", "原理", "方法", "教學", "攻略", "指南", "懶人包", "分鐘", "影片",
+    "視頻", "這個", "這些", "我們", "他們", "自己", "可能", "需要", "發現",
+    "大家", "一定", "覺得", "沒變", "變快", "沒有", "不是", "只是", "因為",
+    "所以", "如果", "可以", "就是", "已經", "開始", "成為", "背後真相",
+    "廠商", "絕口不提", "不提", "台灣", "中國", "美國", "日本", "韓國",
+    "全球", "世界", "市場", "企業", "公司", "技術", "產品", "系統", "功能",
+    "模式", "方案", "結果", "原因", "影響", "發展", "現況", "趨勢", "未來",
+    "時代", "歷史", "世紀", "今年", "去年", "明年", "工程", "妥協", "底層",
+    "極速", "規格", "騙了", "王牌", "真正", "最大", "最強", "最新", "頂級",
+    "買了", "換了", "升級", "值得", "這硬傷", "這件事", "一個", "一套",
+    "兩種", "三種", "五種", "三大", "五大", "七大", "十大",
+}
+
+_DANGLING_EDGE_CHARS = "的了嗎呢吧與和跟及或但卻竟才就也都把被從於為是有沒很太最更"
+_ENGLISH_STOPWORDS = {
+    "the", "and", "for", "with", "from", "this", "that", "youtube", "what",
+    "why", "how", "are", "was", "were", "have", "has", "had", "not", "but",
+    "your", "our", "their", "into", "over", "about", "will", "can", "all",
+    "new", "old", "get", "use", "via", "shorts", "video",
+}
 
 
 def _normalize_search_zh_tw(text: str) -> str:
@@ -147,41 +176,193 @@ def select_youtube_hashtags(
     return result
 
 
+def _strip_dangling_edges(text: str) -> str:
+    return text.strip(_DANGLING_EDGE_CHARS + " \t\r\n")
+
+
+def _normalize_alnum_compact(text: str) -> str:
+    return re.sub(r"[\s\-_\.]+", "", str(text or "").casefold())
+
+
+def _is_generic_seed(text: str) -> bool:
+    t = _normalize_search_zh_tw(text).strip()
+    if not t:
+        return True
+    if t in _GENERIC_SEED_STOPWORDS:
+        return True
+    compact = _normalize_alnum_compact(t)
+    if compact in _ENGLISH_STOPWORDS:
+        return True
+    return False
+
+
+def _extract_topical_anchors(topic: str, title: str = "", script_excerpt: str = "") -> tuple[set[str], set[str]]:
+    """Build normalized alphanumeric tokens and non-stopword CJK n-grams for relevance filtering."""
+    primary = _normalize_search_zh_tw(f"{topic or ''} {title or ''}")
+    primary = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]?\s*)+", "", primary, flags=re.IGNORECASE)
+    primary = re.sub(r"\d+\s*分鐘瞭解", " ", primary)
+    combined_en = f"{primary} {_normalize_search_zh_tw((script_excerpt or '')[:400])}"
+
+    alnum_tokens: set[str] = set()
+    for m in _ENGLISH_ENTITY_RE.finditer(combined_en):
+        ent = m.group(0).strip()
+        low = ent.casefold()
+        if low in _ENGLISH_STOPWORDS:
+            continue
+        compact = _normalize_alnum_compact(ent)
+        if len(compact) >= 2 and compact not in _ENGLISH_STOPWORDS:
+            alnum_tokens.add(compact)
+        # Also add individual word/base parts (e.g., "Wi-Fi 7" -> "wifi7", "wifi")
+        for part in re.findall(r"[A-Za-z][A-Za-z0-9]{1,}", ent):
+            pl = part.casefold()
+            if pl not in _ENGLISH_STOPWORDS:
+                alnum_tokens.add(pl)
+        # Handle hyphenated tokens like "Wi-Fi" -> "wifi"
+        for hyph in re.findall(r"[A-Za-z][A-Za-z0-9\-]{1,}", ent):
+            hc = _normalize_alnum_compact(hyph)
+            if len(hc) >= 2 and hc not in _ENGLISH_STOPWORDS:
+                alnum_tokens.add(hc)
+
+    cjk_ngrams: set[str] = set()
+    for run in re.findall(r"[\u4e00-\u9fff]+", primary):
+        if len(run) >= 3:
+            for i in range(len(run) - 2):
+                g3 = run[i : i + 3]
+                if g3 in _GENERIC_SEED_STOPWORDS:
+                    continue
+                if any(ch in _DANGLING_EDGE_CHARS for ch in (g3[0], g3[-1])):
+                    continue
+                cjk_ngrams.add(g3)
+        if len(run) >= 2:
+            for i in range(len(run) - 1):
+                g2 = run[i : i + 2]
+                if g2 in _GENERIC_SEED_STOPWORDS:
+                    continue
+                if any(ch in _DANGLING_EDGE_CHARS for ch in g2):
+                    continue
+                cjk_ngrams.add(g2)
+
+    return alnum_tokens, cjk_ngrams
+
+
+def filter_relevant_autocomplete_hits(
+    suggestions: Iterable[str],
+    topic: str,
+    title: str = "",
+    script_excerpt: str = "",
+) -> list[str]:
+    """Keep only autocomplete suggestions that share a real topical anchor with the video."""
+    alnum_tokens, cjk_ngrams = _extract_topical_anchors(topic, title, script_excerpt)
+    if not alnum_tokens and not cjk_ngrams:
+        return [clean_youtube_tag(s) for s in (suggestions or []) if clean_youtube_tag(s) and not _is_generic_seed(s)]
+
+    filtered: list[str] = []
+    seen: set[str] = set()
+    for raw in suggestions or []:
+        cleaned = clean_youtube_tag(str(raw or ""))
+        if len(cleaned) < 2 or _is_generic_seed(cleaned):
+            continue
+        key = _normalize_alnum_compact(cleaned)
+        if not key or key in seen:
+            continue
+
+        matched = False
+        # 1. Check alphanumeric / technical entity match (e.g., wifi7, wifi, mlo, nvidia, b300)
+        cand_compact = _normalize_alnum_compact(cleaned)
+        for tok in alnum_tokens:
+            if tok and tok in cand_compact:
+                matched = True
+                break
+
+        # 2. Check non-stopword CJK 2-gram / 3-gram overlap
+        if not matched:
+            cand_cjk = "".join(re.findall(r"[\u4e00-\u9fff]+", cleaned))
+            for ng in cjk_ngrams:
+                if ng and ng in cand_cjk:
+                    matched = True
+                    break
+
+        if matched:
+            seen.add(key)
+            filtered.append(cleaned)
+
+    return filtered
+
+
 def extract_seed_queries(topic: str, title: str = "", script_excerpt: str = "") -> list[str]:
-    """Extract 2-4 concise seed queries for YouTube Autocomplete mining."""
+    """Extract 2-4 concise, topic-specific seed queries for YouTube Autocomplete mining."""
     seeds: list[str] = []
     seen: set[str] = set()
 
     def _add(q: str) -> None:
         cleaned = _normalize_search_zh_tw(q).strip()
         cleaned = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", "", cleaned, flags=re.IGNORECASE).strip()
+        cleaned = _strip_dangling_edges(cleaned)
         if len(cleaned) < 2 or len(cleaned) > 18:
             return
-        k = cleaned.casefold()
-        if k not in seen:
+        if _is_generic_seed(cleaned):
+            return
+        # Reject bare 2-char pure-CJK fragments that lack noun specificity when better seeds exist
+        if re.fullmatch(r"[\u4e00-\u9fff]{2}", cleaned) and any(ch in _DANGLING_EDGE_CHARS for ch in cleaned):
+            return
+        k = _normalize_alnum_compact(cleaned)
+        if k and k not in seen:
             seen.add(k)
             seeds.append(cleaned)
 
+    # First prioritize prominent English/alphanumeric technical entities (e.g., Wi-Fi 7, MLO, TSMC, NVIDIA B300)
+    combined = f"{topic} {title} {script_excerpt[:400]}"
+    entity_candidates: list[str] = []
+    for m in _ENGLISH_ENTITY_RE.finditer(combined):
+        ent = m.group(0).strip()
+        if len(ent) >= 2 and ent.casefold() not in _ENGLISH_STOPWORDS and not _is_generic_seed(ent):
+            entity_candidates.append(ent)
+
+    # Next extract meaningful quoted phrases and non-generic clauses from topic/title
+    clause_candidates: list[str] = []
     for text in (topic, title):
         if not text:
             continue
         clean_text = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", "", text, flags=re.IGNORECASE)
         for seg in _PUNCT_SPLIT_RE.split(clean_text):
-            seg = seg.strip()
+            seg = _strip_dangling_edges(seg)
+            if not seg or _is_generic_seed(seg):
+                continue
             if 2 <= len(seg) <= 14:
-                _add(seg)
+                clause_candidates.append(seg)
             elif len(seg) > 14:
                 # Take concise leading clause as a search seed
-                _add(seg[:10].strip())
+                lead = _strip_dangling_edges(seg[:10])
+                if lead and not _is_generic_seed(lead):
+                    clause_candidates.append(lead)
 
-    # Also extract prominent English/acronym entities (e.g., TSMC, NVIDIA, NATO, Wi-Fi 7)
-    combined = f"{topic} {title} {script_excerpt[:400]}"
-    for m in _ENGLISH_ENTITY_RE.finditer(combined):
-        ent = m.group(0).strip()
-        if len(ent) >= 2 and ent.lower() not in {"the", "and", "for", "with", "from", "this", "that", "youtube"}:
-            _add(ent)
-        if len(seeds) >= 5:
-            break
+    # Prefer clause candidates that contain an entity or are longer/more specific,
+    # while ensuring top technical entities are always included in the first 4 seeds.
+    def _is_entity_bearing(s: str) -> bool:
+        return bool(re.search(r"[A-Za-z0-9]", s))
+
+    specific_clauses = [c for c in clause_candidates if _is_entity_bearing(c)]
+    other_clauses = [c for c in clause_candidates if not _is_entity_bearing(c)]
+
+    for cand in entity_candidates[:2]:
+        _add(cand)
+        if len(seeds) >= 4:
+            return seeds[:4]
+
+    for cand in specific_clauses:
+        _add(cand)
+        if len(seeds) >= 4:
+            return seeds[:4]
+
+    for cand in other_clauses:
+        _add(cand)
+        if len(seeds) >= 4:
+            return seeds[:4]
+
+    for cand in entity_candidates[2:]:
+        _add(cand)
+        if len(seeds) >= 4:
+            return seeds[:4]
 
     return seeds[:4]
 
@@ -353,7 +534,13 @@ def generate_youtube_seo_bundle(
     autocomplete_hits: list[str] = []
     if use_autocomplete and seeds:
         try:
-            autocomplete_hits = fetch_youtube_autocomplete_suggestions(seeds)
+            raw_ac = fetch_youtube_autocomplete_suggestions(seeds)
+            autocomplete_hits = filter_relevant_autocomplete_hits(
+                raw_ac,
+                clean_topic,
+                clean_title,
+                excerpt,
+            )
         except Exception as exc:
             log.debug("Autocomplete fetch failed for %s: %s", getattr(project, "id", "?"), exc)
 

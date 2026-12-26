@@ -202,3 +202,62 @@ def test_generate_luring_youtube_title_uses_max_bait_and_retention_prompt(monkey
         assert p.data.settings["youtube_luring_title_cache"]["strategy"] == "max_bait_and_retention"
     finally:
         Project.delete_project(p.id)
+
+
+def test_extract_seed_queries_skips_generic_verbs_and_filters_irrelevant_autocomplete(monkeypatch):
+    topic = "買了 Wi-Fi 7 卻覺得沒變快？揭開「MLO 多重連線」的底層真相與工程妥協"
+    title = "別被極速規格騙了！Wi-Fi 7真正王牌是MLO，但廠商絕口不提這硬傷"
+
+    seeds = yseo.extract_seed_queries(topic, title)
+    assert "揭開" not in seeds
+    assert all(s not in yseo._GENERIC_SEED_STOPWORDS for s in seeds)
+    assert any("Wi-Fi" in s or "MLO" in s for s in seeds)
+
+    raw_suggestions = [
+        "揭開隱孕的真相",
+        "揭開白月光騙局",
+        "揭開鍋底見人心",
+        "揭開深海秘藏",
+        "揭開迷霧",
+        "揭開",
+        "Wi-Fi 7 MLO 缺點",
+        "WiFi 7 路由器推薦",
+    ]
+    filtered = yseo.filter_relevant_autocomplete_hits(raw_suggestions, topic, title)
+    assert filtered == ["Wi-Fi 7 MLO 缺點", "WiFi 7 路由器推薦"]
+
+    # Also verify generate_youtube_seo_bundle filters polluted autocomplete before caching/tagging.
+    p = Project.create("test_yt_seo_filter_ac")
+    try:
+        p.data.topic = topic
+        p.data.title = title
+        monkeypatch.setattr(
+            yseo,
+            "fetch_youtube_autocomplete_suggestions",
+            lambda _seeds, **kw: raw_suggestions,
+        )
+
+        class _FakeLLM:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def json(self, *args, **kwargs):
+                return {
+                    "core_queries": ["Wi-Fi 7", "MLO 多重連線", "Wi-Fi 7 缺點", "Wi-Fi 7 原理"],
+                    "long_tail_queries": ["Wi-Fi 7 MLO 是什麼", "Wi-Fi 7 為什麼沒變快"],
+                    "entities_and_bilingual": ["MLO", "eMLSR", "STR"],
+                    "niche_clusters": ["硬體科普", "網路知識"],
+                    "hashtags": ["WiFi7", "MLO技術", "網路科普"],
+                    "seo_hook": "如果你正在找 Wi-Fi 7 MLO，這支影片我帶你看懂多重連線與工程妥協。",
+                }
+
+        monkeypatch.setattr("providers.llm.LLMClient", _FakeLLM)
+        bundle = yseo.generate_youtube_seo_bundle(p, topic=topic, title=title)
+        for junk in ("揭開隱孕的真相", "揭開白月光騙局", "揭開鍋底見人心", "揭開深海秘藏", "揭開迷霧", "揭開"):
+            assert junk not in bundle["tags"]
+            assert junk not in bundle["autocomplete_hits"]
+        assert "Wi-Fi 7 MLO 缺點" in bundle["autocomplete_hits"]
+        assert "WiFi 7 路由器推薦" in bundle["autocomplete_hits"]
+        assert p.data.settings["youtube_seo_tags_cache"]["version"] == yseo.SEO_CACHE_VERSION
+    finally:
+        Project.delete_project(p.id)

@@ -1,0 +1,280 @@
+{
+  "projectId": "bluetooth_disconnect_host_culprit_short_dba477bf",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "speechRate": 1.2,
+  "totalDurationSec": 32.977,
+  "totalFrames": 989,
+  "masterAudio": "bluetooth-disconnect-short-dba477bf/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "section": "痛點破題",
+      "text": "花了八千塊買旗艦藍牙耳機，開會音質竟然秒變對講機？其實你錯怪耳機十年了！",
+      "audioFile": "s01_hook_trim.wav",
+      "audioStartSec": 0.16,
+      "audioEndSec": 5.825,
+      "audioDurationSec": 5.665,
+      "audioStartFrame": 5,
+      "audioEndFrame": 175,
+      "startFrame": 0,
+      "endFrame": 178,
+      "durationInFrames": 178,
+      "beatSplits": [
+        0.55
+      ]
+    },
+    {
+      "scene": "s02_windows_proof",
+      "section": "系統強制降級",
+      "text": "關鍵在 Windows 偷切換協定！只要 Teams 或 Zoom 偷偷呼叫麥克風，系統立刻把立體聲 A2DP 砍成對講機般的 HFP，頻寬瞬間腰斬，驅動慢半拍就直接把耳機踢下線！",
+      "audioFile": "s02_windows_proof_trim.wav",
+      "audioStartSec": 5.945,
+      "audioEndSec": 17.475,
+      "audioDurationSec": 11.529,
+      "audioStartFrame": 178,
+      "audioEndFrame": 524,
+      "startFrame": 178,
+      "endFrame": 528,
+      "durationInFrames": 350,
+      "beatSplits": [
+        0.46
+      ]
+    },
+    {
+      "scene": "s03_hidden_traps",
+      "section": "未公開黑手",
+      "text": "更誇張的是，你筆電側邊每天都在插的某樣東西，竟然會直接把藍牙訊號蓋台！加上電腦跟手機預設偷開的三個隱藏開關，關掉不用換耳機就能立刻救回！",
+      "audioFile": "s03_hidden_traps_trim.wav",
+      "audioStartSec": 17.595,
+      "audioEndSec": 27.624,
+      "audioDurationSec": 10.029,
+      "audioStartFrame": 528,
+      "audioEndFrame": 829,
+      "startFrame": 528,
+      "endFrame": 832,
+      "durationInFrames": 304,
+      "beatSplits": [
+        0.48
+      ]
+    },
+    {
+      "scene": "s04_bridge_cta",
+      "section": "點左下角看",
+      "text": "到底是哪樣東西在蓋台、三個開關藏在哪？點左下角相關影片直接看實測！",
+      "audioFile": "s04_bridge_cta_trim.wav",
+      "audioStartSec": 27.744,
+      "audioEndSec": 32.627,
+      "audioDurationSec": 4.884,
+      "audioStartFrame": 832,
+      "audioEndFrame": 979,
+      "startFrame": 832,
+      "endFrame": 989,
+      "durationInFrames": 157,
+      "beatSplits": [
+        0.5
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "id": 1,
+      "scene": "s01_hook",
+      "text": "花了八千塊買旗艦藍牙耳機，",
+      "startSec": 0.16,
+      "endSec": 2.22,
+      "startFrame": 5,
+      "endFrame": 67
+    },
+    {
+      "id": 2,
+      "scene": "s01_hook",
+      "text": "開會音質竟然秒變對講機？",
+      "startSec": 2.22,
+      "endSec": 4.109,
+      "startFrame": 67,
+      "endFrame": 123
+    },
+    {
+      "id": 3,
+      "scene": "s01_hook",
+      "text": "其實你錯怪耳機十年了！",
+      "startSec": 4.109,
+      "endSec": 5.825,
+      "startFrame": 123,
+      "endFrame": 175
+    },
+    {
+      "id": 4,
+      "scene": "s02_windows_proof",
+      "text": "關鍵在 Windows",
+      "startSec": 5.945,
+      "endSec": 7.462,
+      "startFrame": 178,
+      "endFrame": 224
+    },
+    {
+      "id": 5,
+      "scene": "s02_windows_proof",
+      "text": "偷切換協定！",
+      "startSec": 7.462,
+      "endSec": 8.221,
+      "startFrame": 224,
+      "endFrame": 247
+    },
+    {
+      "id": 6,
+      "scene": "s02_windows_proof",
+      "text": "只要 Teams 或",
+      "startSec": 8.221,
+      "endSec": 9.435,
+      "startFrame": 247,
+      "endFrame": 283
+    },
+    {
+      "id": 7,
+      "scene": "s02_windows_proof",
+      "text": "Zoom 偷偷呼叫麥克風，",
+      "startSec": 9.435,
+      "endSec": 11.103,
+      "startFrame": 283,
+      "endFrame": 333
+    },
+    {
+      "id": 8,
+      "scene": "s02_windows_proof",
+      "text": "系統立刻把立體聲 A2DP",
+      "startSec": 11.103,
+      "endSec": 12.924,
+      "startFrame": 333,
+      "endFrame": 388
+    },
+    {
+      "id": 9,
+      "scene": "s02_windows_proof",
+      "text": "砍成對講機般的 HFP，",
+      "startSec": 12.924,
+      "endSec": 14.441,
+      "startFrame": 388,
+      "endFrame": 433
+    },
+    {
+      "id": 10,
+      "scene": "s02_windows_proof",
+      "text": "頻寬瞬間腰斬，",
+      "startSec": 14.441,
+      "endSec": 15.351,
+      "startFrame": 433,
+      "endFrame": 461
+    },
+    {
+      "id": 11,
+      "scene": "s02_windows_proof",
+      "text": "驅動慢半拍就直接",
+      "startSec": 15.351,
+      "endSec": 16.565,
+      "startFrame": 461,
+      "endFrame": 497
+    },
+    {
+      "id": 12,
+      "scene": "s02_windows_proof",
+      "text": "把耳機踢下線！",
+      "startSec": 16.565,
+      "endSec": 17.475,
+      "startFrame": 497,
+      "endFrame": 524
+    },
+    {
+      "id": 13,
+      "scene": "s03_hidden_traps",
+      "text": "更誇張的是，",
+      "startSec": 17.595,
+      "endSec": 18.391,
+      "startFrame": 528,
+      "endFrame": 552
+    },
+    {
+      "id": 14,
+      "scene": "s03_hidden_traps",
+      "text": "你筆電側邊每天都",
+      "startSec": 18.391,
+      "endSec": 19.664,
+      "startFrame": 552,
+      "endFrame": 590
+    },
+    {
+      "id": 15,
+      "scene": "s03_hidden_traps",
+      "text": "在插的某樣東西，",
+      "startSec": 19.664,
+      "endSec": 20.779,
+      "startFrame": 590,
+      "endFrame": 623
+    },
+    {
+      "id": 16,
+      "scene": "s03_hidden_traps",
+      "text": "竟然會直接把藍牙訊號蓋台！",
+      "startSec": 20.779,
+      "endSec": 22.689,
+      "startFrame": 623,
+      "endFrame": 681
+    },
+    {
+      "id": 17,
+      "scene": "s03_hidden_traps",
+      "text": "加上電腦跟手機預設偷",
+      "startSec": 22.689,
+      "endSec": 24.281,
+      "startFrame": 681,
+      "endFrame": 728
+    },
+    {
+      "id": 18,
+      "scene": "s03_hidden_traps",
+      "text": "開的三個隱藏開關，",
+      "startSec": 24.281,
+      "endSec": 25.554,
+      "startFrame": 728,
+      "endFrame": 767
+    },
+    {
+      "id": 19,
+      "scene": "s03_hidden_traps",
+      "text": "關掉不用換耳機就能立刻救回！",
+      "startSec": 25.554,
+      "endSec": 27.624,
+      "startFrame": 767,
+      "endFrame": 829
+    },
+    {
+      "id": 20,
+      "scene": "s04_bridge_cta",
+      "text": "到底是哪樣東西在蓋台、",
+      "startSec": 27.744,
+      "endSec": 29.372,
+      "startFrame": 832,
+      "endFrame": 881
+    },
+    {
+      "id": 21,
+      "scene": "s04_bridge_cta",
+      "text": "三個開關藏在哪？",
+      "startSec": 29.372,
+      "endSec": 30.511,
+      "startFrame": 881,
+      "endFrame": 915
+    },
+    {
+      "id": 22,
+      "scene": "s04_bridge_cta",
+      "text": "點左下角相關影片直接看實測！",
+      "startSec": 30.511,
+      "endSec": 32.627,
+      "startFrame": 915,
+      "endFrame": 979
+    }
+  ]
+}

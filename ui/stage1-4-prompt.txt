@@ -30,3 +30,8 @@ Use verified sources for factual claims. List the publisher, title, and URL of e
 Write a complete spoken script within the budget. Keep headings in name and spoken words in text. Give each section one or more scenes in playback order. Copy each scene's narration from the next consecutive passage in that section's text, retaining every word, number, and punctuation mark. Split at natural sentence or clause boundaries. Omit stage directions, timecodes, and inline citations from the narration.
 
 For every scene, write one finished English image_prompt depicting what the narration describes. Specify the subject, visible action, setting, composition, light, and chosen visual style. Maintain continuity for recurring people and places. Check each section against its scenes and check that the JSON parses. Return only the JSON, without Markdown fences.
+
+Creation-time quality rules (mandatory):
+- Opening 1st sentence: ZERO greetings or filler; include a sharp question (?), concrete number contrast, or high-tension conflict hook in the very first sentence.
+- First 30 seconds pacing: Every scene starting within the first 30 seconds (including the start of Act 1) must be 3-7 seconds long (never exceed 8 seconds); split long paragraphs at natural clause boundaries into multiple scenes.
+- Pure English image_prompt: Write every scene's image_prompt strictly in ENGLISH with ZERO CJK/Chinese characters to prevent garbled image text and pass Image prompt text hygiene.

@@ -541,17 +541,40 @@ def list_recommended_video_candidates(exclude_project_id: str | None = None) -> 
         if not isinstance(data, dict):
             continue
         outputs = data.get("outputs") if isinstance(data.get("outputs"), dict) else {}
+        settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
+        vid_cfg = settings.get("video") if isinstance(settings.get("video"), dict) else {}
         yt_vid = str(outputs.get("youtube_video_id") or "").strip()
         yt_url = str(outputs.get("youtube_url") or (f"https://www.youtube.com/watch?v={yt_vid}" if yt_vid else "")).strip()
         thumb_path, thumb_rel = _find_project_thumbnail(pdir)
         if not thumb_path and not yt_vid:
             continue
         title = str(data.get("title") or data.get("topic") or pdir.name).strip()
+        topic = str(data.get("topic") or "").strip()
+        mode = str(settings.get("project_mode") or "").strip().lower()
+        short_purpose = str(settings.get("short_purpose") or "").strip().lower()
+        aspect = str(settings.get("aspect_ratio") or vid_cfg.get("aspect_ratio") or "").strip()
+        try:
+            vw = int(vid_cfg.get("width") or 0)
+            vh = int(vid_cfg.get("height") or 0)
+        except (TypeError, ValueError):
+            vw, vh = 0, 0
+        is_short = (
+            aspect == "9:16"
+            or mode in ("shorts_via_antigravity", "short_drama")
+            or short_purpose in ("standalone", "lure_for_long")
+            or (vw > 0 and vh > vw)
+            or ("#shorts" in title.lower())
+        )
+        seo_cache = settings.get("youtube_seo_tags_cache") if isinstance(settings.get("youtube_seo_tags_cache"), dict) else {}
+        tags = [str(t) for t in (seo_cache.get("tags") or [])[:15] if str(t).strip()]
         uploaded_at = str(outputs.get("youtube_uploaded_at") or "").strip()
         updated_at = str(data.get("updated_at") or data.get("created_at") or "").strip()
         items.append({
             "project_id": pdir.name,
             "title": title,
+            "topic": topic,
+            "tags": tags,
+            "is_short": is_short,
             "thumbnail_path": str(thumb_path) if thumb_path else "",
             "thumbnail_rel": thumb_rel,
             "youtube_video_id": yt_vid,
@@ -676,6 +699,113 @@ def _resolve_channel_info_and_avatar(project: Any) -> dict[str, Any]:
     }
 
 
+_GENERIC_RECOMMEND_TAGS = {
+    "5分鐘瞭解", "深度解析", "知識科普", "科技趨勢", "硬體科普", "冷知識",
+    "時事分析", "國際局勢", "商業思維", "新聞", "科普", "懶人包",
+}
+
+
+def _project_is_short(project: Any) -> bool:
+    data = getattr(project, "data", None)
+    ds = getattr(data, "settings", None) if data is not None and isinstance(getattr(data, "settings", None), dict) else {}
+    ps = getattr(project, "settings", None) if isinstance(getattr(project, "settings", None), dict) else {}
+    cfg = ds or ps
+    vid = cfg.get("video") if isinstance(cfg.get("video"), dict) else {}
+    mode = str(cfg.get("project_mode") or "").strip().lower()
+    short_purpose = str(cfg.get("short_purpose") or "").strip().lower()
+    aspect = str(cfg.get("aspect_ratio") or vid.get("aspect_ratio") or "").strip()
+    try:
+        vw = int(vid.get("width") or 0)
+        vh = int(vid.get("height") or 0)
+    except (TypeError, ValueError):
+        vw, vh = 0, 0
+    return (
+        aspect == "9:16"
+        or mode == "shorts_via_antigravity"
+        or short_purpose in ("standalone", "lure_for_long")
+        or (vw > 0 and vh > vw)
+    )
+
+
+def _norm_ascii_variants(tokens: set[str]) -> set[str]:
+    out: set[str] = set()
+    for t in tokens:
+        low = str(t or "").casefold()
+        compact = re.sub(r"[\s\-_\.]+", "", low)
+        if len(compact) >= 2:
+            out.add(compact)
+        # Split trailing digits so wifi7 and wifi8 still share "wifi"
+        base = re.sub(r"\d+$", "", compact)
+        if len(base) >= 3:
+            out.add(base)
+    return out
+
+
+def _score_recommended_candidate(project: Any, candidate: dict[str, Any]) -> float:
+    """Score topical similarity between the current project and a recommended end-card candidate."""
+    from core.youtube_uploader import _extract_title_match_features
+
+    data = getattr(project, "data", None)
+    ds = getattr(data, "settings", None) if data is not None and isinstance(getattr(data, "settings", None), dict) else {}
+    pid = str(getattr(project, "id", "") or "")
+    src_title = str(getattr(data, "title", None) or "").strip()
+    src_topic = str(getattr(data, "topic", None) or "").strip()
+    src_text = f"{src_title} {src_topic}" if src_topic and src_topic not in src_title else (src_title or src_topic or pid)
+
+    cand_pid = str(candidate.get("project_id") or "")
+    cand_title = str(candidate.get("title") or "").strip()
+    cand_topic = str(candidate.get("topic") or "").strip()
+    cand_text = f"{cand_title} {cand_topic}" if cand_topic and cand_topic not in cand_title else (cand_title or cand_topic or cand_pid)
+
+    src_feat = _extract_title_match_features(src_text, pid)
+    cand_feat = _extract_title_match_features(cand_text, cand_pid)
+
+    # Also capture hyphenated tokens like "Wi-Fi" -> "wifi" from raw text
+    for txt, feat in ((src_text, src_feat), (cand_text, cand_feat)):
+        for hyph in re.findall(r"[A-Za-z][A-Za-z0-9\-]{1,}", txt):
+            compact = re.sub(r"[\-]+", "", hyph.casefold())
+            if len(compact) >= 2:
+                feat["ascii"].add(compact)
+
+    shared_quoted = src_feat["quoted"] & cand_feat["quoted"]
+    shared_g3 = src_feat["ngrams3"] & cand_feat["ngrams3"]
+    shared_g2 = src_feat["ngrams2"] & cand_feat["ngrams2"]
+    covered_by_longer = shared_quoted | shared_g3
+    novel_g2 = [g for g in shared_g2 if not any(g in longer for longer in covered_by_longer)]
+
+    src_ascii = _norm_ascii_variants(src_feat["ascii"])
+    cand_ascii = _norm_ascii_variants(cand_feat["ascii"])
+    shared_ascii = src_ascii & cand_ascii
+
+    # Shared non-generic SEO tags
+    yt_cfg = ds.get("youtube") if isinstance(ds.get("youtube"), dict) else {}
+    own_handle = str(yt_cfg.get("channel_handle") or DEFAULT_CHANNEL_HANDLE).lstrip("@").casefold()
+    seo_cache = ds.get("youtube_seo_tags_cache") if isinstance(ds.get("youtube_seo_tags_cache"), dict) else {}
+
+    def _clean_tag_set(raw_tags: Any) -> set[str]:
+        res: set[str] = set()
+        for t in (raw_tags or []):
+            s = str(t or "").strip().replace("臺", "台")
+            if not s or s in _GENERIC_RECOMMEND_TAGS:
+                continue
+            low = s.casefold().lstrip("@")
+            if low == own_handle or low in {"tsao36", "tsaotsao64"}:
+                continue
+            res.add(low)
+        return res
+
+    shared_tags = _clean_tag_set(seo_cache.get("tags")) & _clean_tag_set(candidate.get("tags"))
+
+    score = (
+        min(3, len(shared_quoted)) * 6.0
+        + min(3, len(shared_g3)) * 6.0
+        + min(4, len(novel_g2)) * 2.5
+        + min(4, len(shared_ascii)) * 5.0
+        + min(4, len(shared_tags)) * 3.0
+    )
+    return round(score, 2)
+
+
 def resolve_end_message_assets(
     project: Any,
     cfg: dict[str, Any] | None = None,
@@ -701,7 +831,22 @@ def resolve_end_message_assets(
             chosen = next((c for c in candidates if c["project_id"] == linked_pid), None)
 
     if chosen is None and candidates:
-        chosen = next((c for c in candidates if c.get("thumbnail_path")), candidates[0])
+        if not _project_is_short(project):
+            non_shorts = [c for c in candidates if not c.get("is_short")]
+            pool = non_shorts if non_shorts else candidates
+        else:
+            pool = candidates
+        pool_with_thumb = [c for c in pool if c.get("thumbnail_path")] or pool
+        scored_pool = [(c, _score_recommended_candidate(project, c)) for c in pool_with_thumb]
+        chosen, _ = max(
+            scored_pool,
+            key=lambda item: (
+                1 if item[0].get("youtube_video_id") else 0,
+                1 if item[1] >= 3.0 else 0,
+                item[1] if item[1] >= 3.0 else 0.0,
+                item[0].get("uploaded_at") or item[0].get("updated_at") or "",
+            ),
+        )
 
     rec_title = str(em_cfg.get("recommended_video_title") or "").strip()
     rec_url = str(em_cfg.get("recommended_video_url") or "").strip()

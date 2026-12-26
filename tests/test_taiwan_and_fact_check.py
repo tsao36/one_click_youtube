@@ -278,3 +278,34 @@ def test_fact_check_api_endpoints(monkeypatch):
     finally:
         p.delete()
 
+
+def test_normalize_to_taiwan_mandarin_is_idempotent():
+    """Repeated normalization must never duplicate prefixes/suffixes (e.g. 關鍵關鍵痛點)."""
+    from core.taiwan_mandarin import _TAIWAN_TERM_MAPPINGS
+
+    text = "頻段痛點"
+    for _ in range(5):
+        text = normalize_to_taiwan_mandarin(text)
+    assert text == "頻段關鍵痛點"
+
+    for sample, expected in (
+        ("質檢流程", "品質檢驗流程"),
+        ("虛擬機架構", "虛擬機器架構"),
+        ("Zecharia Sitchin 理論", "撒迦利亞·西琴（Zecharia Sitchin） 理論"),
+    ):
+        once = normalize_to_taiwan_mandarin(sample)
+        twice = normalize_to_taiwan_mandarin(twice_in := once)
+        five_times = once
+        for _ in range(4):
+            five_times = normalize_to_taiwan_mandarin(five_times)
+        assert once == expected
+        assert twice == twice_in
+        assert five_times == expected
+
+    # Check every rule without regex backreferences is idempotent under full normalization.
+    for _pat, repl in _TAIWAN_TERM_MAPPINGS:
+        if isinstance(repl, str) and "\\" not in repl:
+            n1 = normalize_to_taiwan_mandarin(repl)
+            n2 = normalize_to_taiwan_mandarin(n1)
+            assert n1 == n2, f"Non-idempotent rule replacement: {repl!r} -> {n1!r} -> {n2!r}"
+

@@ -144,6 +144,9 @@ def test_explainer_video_fallback_prompt_and_saved_spec(monkeypatch, tmp_path):
 
     prompt = data["prompt"]
     assert ".agents/skills/explainer-video/SKILL.md" in prompt
+    assert "visual-checks.json" in prompt
+    assert "window.readVisualState()" in prompt
+    assert "control、selected" in prompt
     assert "wealth-scale-skyscraper" in prompt
     assert "45" in prompt
     assert "voai_明達" in prompt

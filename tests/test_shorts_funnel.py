@@ -308,3 +308,31 @@ def test_youtube_modal_ui_has_short_auto_mode_elements():
     assert "function applyYouTubeModalShortMode(" in js
     assert "endScreenBtn.style.display = doneIsShort ? 'none' : 'flex';" in js
     assert "upload_thumbnail_default" in js
+
+
+def test_lure_for_long_prompts_enforce_funnel_and_9x16_safe_zone():
+    spec_path = Path(r"C:\AI Project\Youtube_video\projects\specs\dummy_lure.json")
+    for mode, extra in (
+        ("short_from_project_antigravity", {"source_project_id": "src_long_01"}),
+        ("shorts_studio_antigravity", {"script": "測試腳本"}),
+    ):
+        prompt = build_antigravity_prompt(
+            mode=mode,
+            title="導流短片測試",
+            spec_path=spec_path,
+            spec={
+                **extra,
+                "aspect_ratio": "9:16",
+                "short_purpose": "lure_for_long",
+                "linked_long_video_title": "完整版長片標題",
+                "max_duration_seconds": 58,
+            },
+        )
+        assert "嚴禁爆雷完整解答" in prompt, f"Missing no-spoiler rule in {mode}"
+        assert "35–45" in prompt, f"Missing 35-45s target in {mode}"
+        assert "左下角" in prompt, f"Missing bottom-left CTA direction in {mode}"
+        assert "1080×1920" in prompt, f"Missing 9:16 canvas baseline in {mode}"
+        assert "420–480px" in prompt, f"Missing Shorts bottom safe zone in {mode}"
+        assert "橫式 1920×1080" not in prompt, f"16:9 rule leaked into {mode}"
+        assert "X分鐘瞭解:" not in prompt, f"Long-form duration prefix rule leaked into {mode}"
+
