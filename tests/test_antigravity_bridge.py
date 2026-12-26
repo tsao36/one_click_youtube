@@ -786,3 +786,26 @@ def test_explainer_prompts_include_visual_metaphor_selection_and_director_review
         assert "獨立視覺導演" in prompt
         assert "metaphor-check.mjs" in prompt
         assert "--strict" in prompt
+
+
+def test_long_video_prompts_include_thumbnail_style_reference_and_shorts_omit_it():
+    for mode, extra in (
+        ("explainer_video", {"style_id": "bluetooth-ecosystem-lab", "duration_seconds": 300}),
+        ("documentary_creator_antigravity", {"duration_minutes": 5}),
+        ("video_summary_studio", {"source_url": "https://youtu.be/abc"}),
+    ):
+        p_long = bridge.build_antigravity_prompt(
+            mode, "測試長片縮圖", Path(f"projects/specs/{mode}.json"), extra
+        )
+        assert "data/thumbnails/long_video_reference_style.jpg" in p_long
+        assert "#F7A93B" in p_long
+
+    for mode, extra in (
+        ("short_from_project_antigravity", {"source_project_id": "p1", "aspect_ratio": "9:16"}),
+        ("shorts_studio_antigravity", {"script": "短片測試", "aspect_ratio": "9:16"}),
+    ):
+        p_short = bridge.build_antigravity_prompt(
+            mode, "測試短片", Path(f"projects/specs/{mode}.json"), extra
+        )
+        assert "data/thumbnails/long_video_reference_style.jpg" not in p_short
+

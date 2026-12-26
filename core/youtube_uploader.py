@@ -43,9 +43,10 @@ from core.youtube_seo import (
 )
 import re
 
-YOUTUBE_TITLE_PREFIX = "5分鐘瞭解:"
-MINUTES_PREFIX_RE = re.compile(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", flags=re.IGNORECASE)
-EXPLICIT_MINUTES_PREFIX_RE = re.compile(r"^(\d+)\s*分鐘瞭解\s*[:：]\s*", flags=re.IGNORECASE)
+# X分鐘瞭解: prefix removed from YouTube titles to save characters for mobile viewers.
+YOUTUBE_TITLE_PREFIX = ""
+MINUTES_PREFIX_RE = re.compile(r"^(?:\d+\s*分鐘[瞭了]解\s*[:：]\s*)+", flags=re.IGNORECASE)
+EXPLICIT_MINUTES_PREFIX_RE = re.compile(r"^(\d+)\s*分鐘[瞭了]解\s*[:：]\s*", flags=re.IGNORECASE)
 TEMPLATE_DURATION_MENTION_PATTERNS = (
     (re.compile(r"(用\s*)\d+(\s*分鐘)"), r"\g<1>{m}\g<2>"),
     (re.compile(r"(濃縮[成為]\s*)\d+(\s*分鐘)"), r"\g<1>{m}\g<2>"),
@@ -81,14 +82,17 @@ def resolve_duration_minutes_prefix(
     template_minutes: int = 5,
     drift_threshold_minutes: float = 1.5,
 ) -> tuple[str, int, bool]:
-    """Return (prefix, actual_minutes, drifted) synced to rendered video duration."""
+    """Return ('', actual_minutes, drifted) synced to rendered video duration.
+
+    The title prefix is always empty to save characters for mobile viewers;
+    actual_minutes and drifted are still returned for description duration sync.
+    """
     if duration_seconds is None or duration_seconds < 60.0:
         return YOUTUBE_TITLE_PREFIX, template_minutes, False
     exact_minutes = duration_seconds / 60.0
     actual_minutes = max(1, int(round(exact_minutes)))
     drifted = abs(exact_minutes - template_minutes) >= drift_threshold_minutes
-    prefix = f"{actual_minutes}分鐘瞭解:" if drifted else YOUTUBE_TITLE_PREFIX
-    return prefix, actual_minutes, drifted
+    return "", actual_minutes, drifted
 
 
 def sync_duration_mentions_in_description(description: str, target_minutes: int) -> str:
@@ -119,11 +123,11 @@ def compute_duration_label_sync(
         template_minutes=template_minutes,
         drift_threshold_minutes=drift_threshold_minutes,
     )
-    m = EXPLICIT_MINUTES_PREFIX_RE.match(str(title or "").strip())
-    stated_minutes = int(m.group(1)) if m else template_minutes
-    title_drifted = bool(
-        duration_seconds >= 60.0 and abs((duration_seconds / 60.0) - stated_minutes) >= drift_threshold_minutes
-    )
+    raw_title = str(title or "").strip()
+    title_has_legacy_prefix = bool(MINUTES_PREFIX_RE.match(raw_title))
+    m = EXPLICIT_MINUTES_PREFIX_RE.match(raw_title)
+    stated_minutes = int(m.group(1)) if m else None
+    title_drifted = title_has_legacy_prefix
     has_template_5_in_desc = bool(
         drifted
         and re.search(
@@ -144,6 +148,7 @@ def compute_duration_label_sync(
         "drift_threshold_minutes": drift_threshold_minutes,
         "prefix": prefix,
         "auto_synced": bool(drifted),
+        "title_has_legacy_prefix": title_has_legacy_prefix,
         "title_drifted": title_drifted,
         "description_drifted": has_template_5_in_desc,
     }
@@ -155,18 +160,10 @@ def _ensure_youtube_title_prefix(
     duration_seconds: Optional[float] = None,
     preserve_explicit_minutes: bool = False,
 ) -> str:
+    """Normalize title and strip any leading X分鐘瞭解:/X分鐘了解: prefix to save mobile characters."""
+    del duration_seconds, preserve_explicit_minutes
     title = normalize_to_taiwan_mandarin(str(title or "").strip())
-    explicit_prefix = None
-    if preserve_explicit_minutes:
-        m = EXPLICIT_MINUTES_PREFIX_RE.match(title)
-        if m:
-            explicit_prefix = f"{int(m.group(1))}分鐘瞭解:"
-    title = MINUTES_PREFIX_RE.sub("", title)
-    if explicit_prefix:
-        prefix = explicit_prefix
-    else:
-        prefix, _, _ = resolve_duration_minutes_prefix(duration_seconds)
-    title = f"{prefix}{title.strip()}"
+    title = MINUTES_PREFIX_RE.sub("", title).strip()
     if len(title) > 100:
         title = title[:97].rstrip() + "..."
     return title
@@ -520,9 +517,9 @@ def generate_luring_youtube_title(
 
     is_short = _is_short_project(project)
     length_rule = (
-        "每個標題長度嚴格控制在 14～26 個中文字之間（不含 #Shorts，不要自己加 #Shorts 或「5分鐘瞭解:」前綴），確保手機 Shorts 滑動時一眼看完。"
+        "每個標題長度嚴格控制在 14～26 個中文字之間（不含 #Shorts，嚴禁加上 #Shorts 或任何「5分鐘瞭解:」「X分鐘瞭解:」前綴），確保手機 Shorts 滑動時一眼看完。"
         if is_short
-        else "每個標題長度嚴格控制在 20～34 個中文字之間（不含「5分鐘瞭解:」前綴，不要自己加前綴），確保手機版列表頁完全不截斷。"
+        else "每個標題長度嚴格控制在 20～34 個中文字之間（嚴禁加上任何「5分鐘瞭解:」或「X分鐘瞭解:」前綴，節省手機版標題字數），確保手機版列表頁完全不截斷。"
     )
 
     try:
@@ -1662,7 +1659,7 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
             hook_text = sync_duration_mentions_in_description(hook_text, target_minutes_for_desc)
         desc_lines.append(hook_text)
     else:
-        topic_tc = normalize_to_taiwan_mandarin(pdata.topic or title)
+        topic_tc = MINUTES_PREFIX_RE.sub("", normalize_to_taiwan_mandarin(pdata.topic or title)).strip()
         primary_kw = cleaned_tags[0] if cleaned_tags else topic_tc
         desc_lines.append(
             f"如果你正在找「{primary_kw}」，這支影片我用 {target_minutes_for_desc} 分鐘直接帶你看懂「{topic_tc}」背後最關鍵的真相、數據反差與真正影響。"

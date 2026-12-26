@@ -25292,40 +25292,41 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         banner.style.display = 'none';
         return;
       }
+      const titleVal = (document.getElementById('yt-modal-title')?.value || '').trim();
+      const descVal = document.getElementById('yt-modal-description')?.value || '';
+      const hasLegacyPrefix = /^(?:\d+\s*分鐘[瞭了]解\s*[:：]\s*)+/i.test(titleVal);
+
       const durSec = Number(meta.duration_label_sync?.duration_seconds || meta.total_duration_seconds || 0);
-      if (!Number.isFinite(durSec) || durSec < 60) {
-        banner.style.display = 'none';
-        return;
-      }
-      const exactMin = durSec / 60;
-      const actualMin = Math.max(1, Math.round(exactMin));
-      const totalInt = Math.round(durSec);
+      const hasValidDur = Number.isFinite(durSec) && durSec >= 60;
+      const exactMin = hasValidDur ? (durSec / 60) : 0;
+      const actualMin = hasValidDur ? Math.max(1, Math.round(exactMin)) : 5;
+      const totalInt = hasValidDur ? Math.round(durSec) : 0;
       const fmt = `${Math.floor(totalInt / 60)}:${String(totalInt % 60).padStart(2, '0')}`;
       const threshold = Number(meta.duration_label_sync?.drift_threshold_minutes || 1.5);
 
-      const titleVal = (document.getElementById('yt-modal-title')?.value || '').trim();
-      const descVal = document.getElementById('yt-modal-description')?.value || '';
-      const prefixMatch = titleVal.match(/^(\d+)\s*分鐘瞭解\s*[:：]/i);
-      const statedMin = prefixMatch ? Number(prefixMatch[1]) : 5;
-      const titleDrifted = Math.abs(exactMin - statedMin) >= threshold;
-      const descDrifted = Math.abs(exactMin - 5) >= threshold && /(?:用\s*5\s*分鐘|濃縮[成為]\s*5\s*分鐘|(?<!\d)5\s*分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))/.test(descVal);
+      const descDrifted = hasValidDur
+        && Math.abs(exactMin - 5) >= threshold
+        && /(?:用\s*5\s*分鐘|濃縮[成為]\s*5\s*分鐘|(?<!\d)5\s*分鐘(?:帶你|幫你|一次看懂|重點整理|瞭解|了解|精華|拆解|搞懂))/.test(descVal);
 
-      if (titleDrifted || descDrifted) {
+      if (hasLegacyPrefix || descDrifted) {
         banner.style.display = 'flex';
         banner.style.background = 'rgba(245,158,11,0.14)';
         banner.style.border = '1px solid rgba(245,158,11,0.5)';
         banner.style.color = '#fde68a';
         const parts = [];
-        if (titleDrifted) parts.push(`標題標示「${statedMin}分鐘」`);
+        if (hasLegacyPrefix) parts.push('標題含「X分鐘瞭解:」前綴會吃掉手機版字數');
         if (descDrifted) parts.push('簡介含「5分鐘」模板字樣');
-        banner.innerHTML = `<span>⚠️ 實際片長 <b>${fmt}</b>（約 ${actualMin} 分鐘），但${parts.join('、')}，建議同步避免觀眾期待落差。</span>
-          <button type="button" onclick="syncYouTubeDurationLabels()" style="background:rgba(245,158,11,0.22);border:1px solid #f59e0b;color:#fff;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;flex-shrink:0;">🔄 同步改為「${actualMin}分鐘」</button>`;
-      } else if (Math.abs(exactMin - 5) >= threshold) {
-        banner.style.display = 'flex';
-        banner.style.background = 'rgba(14,165,233,0.12)';
-        banner.style.border = '1px solid rgba(56,189,248,0.45)';
-        banner.style.color = '#bae6fd';
-        banner.innerHTML = `<span>✅ 已自動同步片長標籤：實際片長 <b>${fmt}</b> → <b>${actualMin}分鐘瞭解:</b></span>`;
+        const msgPrefix = descDrifted
+          ? `實際片長 <b>${fmt}</b>（約 ${actualMin} 分鐘），`
+          : '';
+        let btnLabel = '🧹 移除標題前綴';
+        if (hasLegacyPrefix && descDrifted) {
+          btnLabel = `🔄 移除前綴並同步簡介為「${actualMin}分鐘」`;
+        } else if (descDrifted) {
+          btnLabel = `🔄 同步簡介為「${actualMin}分鐘」`;
+        }
+        banner.innerHTML = `<span>⚠️ ${msgPrefix}${parts.join('、')}，建議整理以節省手機顯示空間。</span>
+          <button type="button" onclick="syncYouTubeDurationLabels()" style="background:rgba(245,158,11,0.22);border:1px solid #f59e0b;color:#fff;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;flex-shrink:0;">${btnLabel}</button>`;
       } else {
         banner.style.display = 'none';
       }
@@ -25334,18 +25335,18 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     function syncYouTubeDurationLabels() {
       const meta = currentYouTubeMetadata;
       const durSec = Number(meta?.duration_label_sync?.duration_seconds || meta?.total_duration_seconds || 0);
-      if (!Number.isFinite(durSec) || durSec < 60) return;
-      const actualMin = Math.max(1, Math.round(durSec / 60));
+      const hasValidDur = Number.isFinite(durSec) && durSec >= 60;
+      const actualMin = hasValidDur ? Math.max(1, Math.round(durSec / 60)) : 0;
       const tEl = document.getElementById('yt-modal-title');
       if (tEl) {
-        const cleaned = tEl.value.trim().replace(/^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+/i, '');
-        tEl.value = `${actualMin}分鐘瞭解:${cleaned}`;
+        const cleaned = tEl.value.trim().replace(/^(?:\d+\s*分鐘[瞭了]解\s*[:：]\s*)+/i, '').trim();
+        tEl.value = cleaned;
         ytModalTitleUserEdited = true;
         updateTitleCounter();
         refreshYouTubeMobilePreview();
       }
       const dEl = document.getElementById('yt-modal-description');
-      if (dEl) {
+      if (dEl && hasValidDur && actualMin > 0) {
         dEl.value = dEl.value
           .replace(/(用\s*)5(\s*分鐘)/g, `$1${actualMin}$2`)
           .replace(/(濃縮[成為]\s*)5(\s*分鐘)/g, `$1${actualMin}$2`)

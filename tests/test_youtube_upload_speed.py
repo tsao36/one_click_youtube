@@ -76,7 +76,7 @@ def test_generate_youtube_metadata_defer_slow_under_1s(monkeypatch):
         elapsed = time.perf_counter() - t0
 
         assert elapsed < 1.0
-        assert meta["title"].startswith(yu.YOUTUBE_TITLE_PREFIX)
+        assert meta["title"] == "測試高速上傳視窗"
         assert meta["title_pending"] is True
         assert meta["thumbnail_pending"] is True
         assert meta["chapters_count"] == 3

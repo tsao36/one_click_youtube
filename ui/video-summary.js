@@ -51,11 +51,11 @@ function renderDurationDriftBadge(el, actualMinutes, targetMinutes, sourceLabel)
   if (driftFromTemplate >= 1.5 || driftFromTarget >= 1.5) {
     el.hidden = false;
     el.className = 'duration-drift-badge';
-    el.textContent = `⚠️ ${sourceLabel} ${actualMinutes.toFixed(1)} min — drifts from "5分鐘瞭解:" / target ${templateRef} min. Auto-sync title prefix to "${roundedActual}分鐘瞭解:" before publishing.`;
+    el.textContent = `⚠️ ${sourceLabel} ${actualMinutes.toFixed(1)} min — drifts from target ${templateRef} min. Auto-sync description duration mentions to ${roundedActual} min before publishing (do not add "X分鐘瞭解:" prefix to title).`;
   } else {
     el.hidden = false;
     el.className = 'duration-drift-badge ok';
-    el.textContent = `✅ ${sourceLabel} ${actualMinutes.toFixed(1)} min — matches "5分鐘瞭解:" template.`;
+    el.textContent = `✅ ${sourceLabel} ${actualMinutes.toFixed(1)} min — matches target ${templateRef} min.`;
   }
 }
 
@@ -288,8 +288,7 @@ function renderPreview() {
 
   const phoneTitleEl = byId('pv-phone-title');
   if (phoneTitleEl) {
-    const targetMin = Number(byId('minutes')?.value) || 5;
-    phoneTitleEl.textContent = `${Math.round(targetMin)}分鐘瞭解：${scene.title}`;
+    phoneTitleEl.textContent = scene.title;
   }
 
   const scrubOverlay = `

@@ -24,6 +24,7 @@ from core.logging_setup import log
 SPECS_DIR = ROOT / "projects" / "specs"
 DUAL_HOST_SKILL_REL = ".agents/skills/dual-host-mv-video/SKILL.md"
 EXPLAINER_VIDEO_SKILL_REL = ".agents/skills/explainer-video/SKILL.md"
+LONG_THUMBNAIL_STYLE_REF = "data/thumbnails/long_video_reference_style.jpg"
 EXPLAINER_VISUAL_QA = (
     "在 index.html 旁建立或保留 visual-checks.json，依 explainer-video/core/render/visual-checks.md "
     "逐項驗證數值變化、切換及操作步驟。用字幕時間驅動一次性變化並保持結果，禁止用循環代替。"
@@ -292,7 +293,7 @@ def _build_title_bait_retention_block(
     length_guide = (
         "`14–26` 個中文字（不含 `#Shorts` 標籤），手機 Shorts 動態流一眼可讀"
         if is_short
-        else "`20–34` 個中文字（不含 `5分鐘瞭解:` 前綴），手機版列表頁完全不截斷"
+        else "`20–34` 個中文字（嚴禁加上任何 `5分鐘瞭解:` 或 `X分鐘瞭解:` 前綴，節省手機版標題字數），手機版列表頁完全不截斷"
     )
     if is_short and short_purpose == "lure_for_long":
         retention_line = (
@@ -305,7 +306,7 @@ def _build_title_bait_retention_block(
     duration_sync_line = (
         ""
         if is_short
-        else "\n- **片長前綴自動同步（Auto-Sync `X分鐘瞭解:`）**：長片產出後若實際渲染片長與模板預設的「5分鐘」相差 `>= 1.5` 分鐘（例如實際 9 分鐘卻標示 5 分鐘），務必自動同步更新標題前綴與簡介中的「X分鐘」文案為實際四捨五入分鐘數。"
+        else "\n- **標題禁用片長前綴（節省手機版字數）＋簡介片長自動同步**：上傳與撰寫標題時**嚴禁**加上 `5分鐘瞭解:` 或 `X分鐘瞭解:` 前綴，把寶貴的手機版字數留給核心鉤子；若實際渲染片長與模板預設的「5分鐘」相差 `>= 1.5` 分鐘（例如實際 9 分鐘卻標示 5 分鐘），務必自動同步更新**簡介**中的「X分鐘」文案為實際四捨五入分鐘數。"
     )
     return (
         "\n\n### 🔥 YouTube 影片標題策略：極致點擊誘餌 × 高留存率導向（Max Bait & Retention Focus，系統預設）\n"
@@ -330,6 +331,18 @@ def _build_retention_guardrails_block(spec: dict[str, Any] | None = None) -> str
         "4. **前 30 秒高頻切鏡（每鏡 3–7 秒）**：凡起始時間落在前 30 秒內（`start < 30s`）的所有分鏡／beat（含 Act 1 開頭段落），單鏡長度一律控制在 **3–7 秒（嚴禁超過 8 秒）**，長句必須拆為多段分鏡。\n"
         "5. **中性數據分析語氣（避免立場標籤引發低點跳出）**：涉及政治或爭議題材時，一律改用民調、數據與各方論點框架，禁用「外部敵對勢力」「向威脅低頭」等易引發中途棄看的情緒化標籤。\n"
         "6. **手機 168×94 極簡縮圖**：每張縮圖最多 **1 組大主標（4–7 字）＋ 1 句短副標**（總文字區塊 `<= 3` 區 / `<= 26` 字），優先使用具辨識度的真實人物或衝突對比主體。"
+    )
+
+
+def _build_long_thumbnail_style_block() -> str:
+    """Reference art-style directives for 16:9 long-form YouTube thumbnails."""
+    return (
+        "\n\n### 🎨 長片縮圖統一參考畫風（Long-Video Thumbnail Art Style Reference）\n"
+        f"- **參考範本圖檔**：`{LONG_THUMBNAIL_STYLE_REF}`（請在設計 `output/thumbnail.png` 前先用 `read_file` 檢視該圖，嚴格對齊配色、貼紙白邊、構圖與字體質感）。\n"
+        "- **明亮天藍科普底圖**：使用明亮粉藍／天青色霧面紙紋背景（`#4FAFD9`–`#56B6E2`），右側主體後方輻射白色手繪感漸細放射光線，**取代**沉重黑底暗房風格。\n"
+        "- **圓體粗字＋貼紙白邊（Die-Cut Sticker Cutout）**：全面使用 `jf-openhuninn-2.1` 圓體粗字，所有主標與膠囊標籤皆須加上 **厚實純白外框（`8–12px` `#FFFFFF`）＋ 柔和立體陰影（`rgba(0,0,0,0.22)`）**，確保在手機 168×94 小縮圖尺寸下依然一眼清晰。\n"
+        "- **左側 56% 文案區固定結構**：① 左上青藍膠囊副標（`#2DB5CF` + 白邊，4–7 字）→ ② 超大暖橘黃主標第 1 行（`#F7A93B` + 厚白外描邊，4–7 字鉤子）→ ③ 超大純白主標第 2 行（`#FFFFFF`，4–7 字）→ ④ 底部紅（`#EE5D5D`）`VS` 綠（`#48BD7B`）雙膠囊衝突對比。\n"
+        "- **右側 44% 資訊圖解主視覺**：同心白邊橢圓訊號環（橘 `#F59638`／綠 `#48BD7B`／青 `#2DB5CF`）包圍乾淨去背 3D 硬體／主題物件，右側搭配半透明直立玻璃波面與 3 顆以白色虛線圓環牽引的堆疊白邊標籤膠囊。"
     )
 
 
@@ -406,6 +419,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         short_purpose=(resolved_short_purpose if is_short_mode else ""),
     )
     retention_block = "" if is_short_mode else _build_retention_guardrails_block(spec)
+    long_thumb_block = "" if is_short_mode else _build_long_thumbnail_style_block()
     player_reg_block = _build_webapp_player_registration_block(project_id, mode, spec)
 
     if mode == "video_summary_studio":
@@ -454,6 +468,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
+            f"{long_thumb_block}"
             f"{player_reg_block}"
         )
 
@@ -484,6 +499,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
+            f"{long_thumb_block}"
             f"{player_reg_block}"
         )
 
@@ -504,6 +520,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
+            f"{long_thumb_block}"
             f"{player_reg_block}"
         )
 
@@ -719,6 +736,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
+            f"{long_thumb_block}"
             f"{player_reg_block}"
         )
 
@@ -845,6 +863,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
+            f"{long_thumb_block}"
             f"{player_reg_block}"
         )
 
@@ -952,6 +971,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         f"{mobile_block}"
         f"{title_strategy_block}"
         f"{retention_block}"
+        f"{long_thumb_block}"
         f"{post_render_actions}"
         f"{player_reg_block}"
     )

@@ -61,20 +61,20 @@ def test_antigravity_mobile_config_and_directives():
 
 
 def test_duration_label_auto_sync_helpers():
-    # Around 5 minutes: keep template prefix
-    assert yu.resolve_duration_minutes_prefix(300.0) == ("5分鐘瞭解:", 5, False)
-    assert yu.resolve_duration_minutes_prefix(340.0) == ("5分鐘瞭解:", 6, False)
-    # Short fixture / missing duration: backwards-compatible fallback
-    assert yu.resolve_duration_minutes_prefix(15.0) == ("5分鐘瞭解:", 5, False)
-    assert yu.resolve_duration_minutes_prefix(None) == ("5分鐘瞭解:", 5, False)
+    # Around 5 minutes: no title prefix, not drifted
+    assert yu.resolve_duration_minutes_prefix(300.0) == ("", 5, False)
+    assert yu.resolve_duration_minutes_prefix(340.0) == ("", 6, False)
+    # Short fixture / missing duration: backwards-compatible fallback, no title prefix
+    assert yu.resolve_duration_minutes_prefix(15.0) == ("", 5, False)
+    assert yu.resolve_duration_minutes_prefix(None) == ("", 5, False)
 
-    # 8.96 min (537.62s) -> auto-sync to 9分鐘瞭解:
+    # 8.96 min (537.62s) -> empty title prefix, description sync target 9 min
     prefix9, mins9, drifted9 = yu.resolve_duration_minutes_prefix(537.62)
-    assert (prefix9, mins9, drifted9) == ("9分鐘瞭解:", 9, True)
+    assert (prefix9, mins9, drifted9) == ("", 9, True)
 
-    # 3.0 min (180s) -> auto-sync to 3分鐘瞭解:
+    # 3.0 min (180s) -> empty title prefix, description sync target 3 min
     prefix3, mins3, drifted3 = yu.resolve_duration_minutes_prefix(180.0)
-    assert (prefix3, mins3, drifted3) == ("3分鐘瞭解:", 3, True)
+    assert (prefix3, mins3, drifted3) == ("", 3, True)
 
     # Description sync updates template phrases without corrupting unrelated source durations
     desc = "這支影片我用 5 分鐘幫你拆解這場長達 81 分鐘《60 Minutes》專訪的精華，濃縮成 5 分鐘重點整理。"
@@ -83,20 +83,37 @@ def test_duration_label_auto_sync_helpers():
     assert "濃縮成 9 分鐘" in synced_desc
     assert "81 分鐘《60 Minutes》" in synced_desc
 
-    # Ensure title formatter avoids double-prefixing and respects explicit synced minutes
-    assert yu._format_youtube_title("5分鐘瞭解:測試標題", is_short=False, duration_seconds=537.62) == "9分鐘瞭解:測試標題"
-    assert yu._format_youtube_title("9分鐘瞭解:測試標題", is_short=False, duration_seconds=537.62, preserve_explicit_minutes=True) == "9分鐘瞭解:測試標題"
+    # Ensure title formatter always strips X分鐘瞭解: / X分鐘了解: prefixes to save mobile characters
+    assert yu._format_youtube_title("5分鐘瞭解:測試標題", is_short=False, duration_seconds=537.62) == "測試標題"
+    assert yu._format_youtube_title("9分鐘瞭解:測試標題", is_short=False, duration_seconds=537.62, preserve_explicit_minutes=True) == "測試標題"
+    assert yu._format_youtube_title("7分鐘了解：測試標題", is_short=False, duration_seconds=420.0) == "測試標題"
+    assert (
+        yu._format_youtube_title(
+            "7分鐘瞭解:藍芽耳機斷線真兇？錯怪耳機十年，問題竟在電腦跟手機！",
+            is_short=False,
+            duration_seconds=393.84,
+        )
+        == "藍芽耳機斷線真兇？錯怪耳機十年，問題竟在電腦跟手機！"
+    )
     assert yu._format_youtube_title("9分鐘瞭解:測試標題", is_short=True) == "測試標題 #Shorts"
 
-    sync_info = yu.compute_duration_label_sync(537.62, title="5分鐘瞭解:舊標題", description=desc)
-    assert sync_info["auto_synced"] is True
-    assert sync_info["title_drifted"] is True
-    assert sync_info["description_drifted"] is True
-    assert sync_info["actual_minutes"] == 9
-    assert sync_info["duration_formatted"] == "8:58"
+    legacy_sync_info = yu.compute_duration_label_sync(537.62, title="5分鐘瞭解:舊標題", description=desc)
+    assert legacy_sync_info["auto_synced"] is True
+    assert legacy_sync_info["title_has_legacy_prefix"] is True
+    assert legacy_sync_info["title_drifted"] is True
+    assert legacy_sync_info["description_drifted"] is True
+    assert legacy_sync_info["prefix"] == ""
+    assert legacy_sync_info["actual_minutes"] == 9
+    assert legacy_sync_info["duration_formatted"] == "8:58"
+
+    clean_sync_info = yu.compute_duration_label_sync(537.62, title="乾淨標題", description=synced_desc)
+    assert clean_sync_info["title_has_legacy_prefix"] is False
+    assert clean_sync_info["title_drifted"] is False
+    assert clean_sync_info["description_drifted"] is False
+    assert clean_sync_info["prefix"] == ""
 
 
-def test_upload_worker_preserves_explicit_9min_prefix(monkeypatch):
+def test_upload_worker_strips_minutes_prefix_for_mobile(monkeypatch):
     p = Project.create("test_yt_preserve_9min")
     try:
         final_file = p.path("final", f"{p.id}.mp4")
@@ -140,7 +157,7 @@ def test_upload_worker_preserves_explicit_9min_prefix(monkeypatch):
             apply_end_message=False,
         )
         assert len(captured) == 1
-        assert captured[0]["snippet"]["title"] == "9分鐘瞭解:AI挖出全球加密漏洞"
+        assert captured[0]["snippet"]["title"] == "AI挖出全球加密漏洞"
     finally:
         yu.active_uploads.pop(p.id, None)
         Project.delete_project(p.id)
@@ -160,8 +177,9 @@ def test_generate_youtube_metadata_returns_duration_sync():
         p.set_scenes([s1, s2, s3])
 
         meta = yu.generate_youtube_metadata(p, defer_slow=True)
-        assert meta["title"].startswith("9分鐘瞭解:")
+        assert meta["title"] == "AI挖出全球加密漏洞"
         assert meta["duration_label_sync"]["auto_synced"] is True
+        assert meta["duration_label_sync"]["title_drifted"] is False
         assert meta["duration_label_sync"]["actual_minutes"] == 9
         assert "9 分鐘" in meta["description"]
     finally:

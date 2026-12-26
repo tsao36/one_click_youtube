@@ -58,9 +58,11 @@ def test_format_youtube_title_for_short_vs_long():
     already_tagged = _format_youtube_title("布農族傳說 #Shorts", is_short=True)
     assert already_tagged.lower().count("#shorts") == 1
 
-    # Long videos retain prefix
+    # Long videos do not prepend X分鐘瞭解: prefix to save mobile characters
     long_title = _format_youtube_title("中國AI算力黑市", is_short=False)
-    assert long_title.startswith("5分鐘瞭解:")
+    assert long_title == "中國AI算力黑市"
+    long_stripped = _format_youtube_title("7分鐘瞭解:中國AI算力黑市", is_short=False)
+    assert long_stripped == "中國AI算力黑市"
 
 
 def test_parse_youtube_video_id_variants():
