@@ -25,6 +25,7 @@ SPECS_DIR = ROOT / "projects" / "specs"
 DUAL_HOST_SKILL_REL = ".agents/skills/dual-host-mv-video/SKILL.md"
 EXPLAINER_VIDEO_SKILL_REL = ".agents/skills/explainer-video/SKILL.md"
 LONG_THUMBNAIL_STYLE_REF = "data/thumbnails/long_video_reference_style.jpg"
+LONG_THUMBNAIL_ALT_STYLE_REF = "data/thumbnails/long_video_reference_style_cream_emerald.jpg"
 EXPLAINER_VISUAL_QA = (
     "在 index.html 旁建立或保留 visual-checks.json，依 explainer-video/core/render/visual-checks.md "
     "逐項驗證數值變化、切換及操作步驟。用字幕時間驅動一次性變化並保持結果，禁止用循環代替。"
@@ -335,14 +336,23 @@ def _build_retention_guardrails_block(spec: dict[str, Any] | None = None) -> str
 
 
 def _build_long_thumbnail_style_block() -> str:
-    """Reference art-style directives for 16:9 long-form YouTube thumbnails."""
+    """Reference art-style directives for 16:9 long-form YouTube thumbnails (dual mobile-optimized styles)."""
     return (
-        "\n\n### 🎨 長片縮圖統一參考畫風（Long-Video Thumbnail Art Style Reference）\n"
-        f"- **參考範本圖檔**：`{LONG_THUMBNAIL_STYLE_REF}`（請在設計 `output/thumbnail.png` 前先用 `read_file` 檢視該圖，嚴格對齊配色、貼紙白邊、構圖與字體質感）。\n"
-        "- **明亮天藍科普底圖**：使用明亮粉藍／天青色霧面紙紋背景（`#4FAFD9`–`#56B6E2`），右側主體後方輻射白色手繪感漸細放射光線，**取代**沉重黑底暗房風格。\n"
-        "- **圓體粗字＋貼紙白邊（Die-Cut Sticker Cutout）**：全面使用 `jf-openhuninn-2.1` 圓體粗字，所有主標與膠囊標籤皆須加上 **厚實純白外框（`8–12px` `#FFFFFF`）＋ 柔和立體陰影（`rgba(0,0,0,0.22)`）**，確保在手機 168×94 小縮圖尺寸下依然一眼清晰。\n"
-        "- **左側 56% 文案區固定結構**：① 左上青藍膠囊副標（`#2DB5CF` + 白邊，4–7 字）→ ② 超大暖橘黃主標第 1 行（`#F7A93B` + 厚白外描邊，4–7 字鉤子）→ ③ 超大純白主標第 2 行（`#FFFFFF`，4–7 字）→ ④ 底部紅（`#EE5D5D`）`VS` 綠（`#48BD7B`）雙膠囊衝突對比。\n"
-        "- **右側 44% 資訊圖解主視覺**：同心白邊橢圓訊號環（橘 `#F59638`／綠 `#48BD7B`／青 `#2DB5CF`）包圍乾淨去背 3D 硬體／主題物件，右側搭配半透明直立玻璃波面與 3 顆以白色虛線圓環牽引的堆疊白邊標籤膠囊。"
+        "\n\n### 🎨 長片縮圖雙風格統一參考畫風（Dual Long-Video Thumbnail Styles — Mobile 168×94 優化版）\n"
+        f"- **預設主風格 2（亮黃黑墨網點風）參考圖**：`{LONG_THUMBNAIL_STYLE_REF}`\n"
+        f"- **第二選項風格 3（奶油紙紋森林綠）參考圖**：`{LONG_THUMBNAIL_ALT_STYLE_REF}`\n"
+        "- **產出雙風格檔案規定（必做）**：\n"
+        "  1. 先用 `read_file` 檢視以上兩張參考圖，使用相同核心文案與 3D／主體素材，同步產出 **兩張 1280×720 縮圖**：\n"
+        "     - **預設主風格 `yellow_ink_graphic`（亮黃黑墨網點風）**：輸出至 **`output/thumbnail.png`**（同時備份為 **`output/thumbnails/style_yellow_ink_graphic.png`**）。\n"
+        "     - **第二選項 `cream_emerald_editorial`（奶油紙紋森林綠）**：輸出至 **`output/thumbnails/style_cream_emerald_editorial.png`**。\n"
+        "  2. 兩張風格皆會自動同時顯示於 Webapp「**YouTube 縮圖設計工作坊（Thumbnail Creator）**」中，供使用者一鍵檢視與切換。\n"
+        "- **預設主風格 2（亮黃黑墨網點風）視覺規範**：\n"
+        "  - 飽滿亮黃底色（`#FDB800` → `#FFC61A`），四周加上 `#141210` 黑墨圓角粗框與右上白色折角。\n"
+        "  - 左側放大主體置於 `#141210` 放射短線＋網點圓章內；右側保留 `<= 3` 區塊：`#141210` 對話框小標（黃字）＋ 黑墨第 1 行主標 ＋ 白字粗黑框第 2 行主標（`jf-openhuninn-2.1`）。\n"
+        "- **第二選項風格 3（奶油紙紋森林綠）視覺規範**：\n"
+        "  - 暖奶油紙紋底（`#FAF5E4`），搭配赭金屋頂幾何線框與頂端小旗（`#E2A829`）；右側放大主體置於赭金虛線＋森林綠圓環內。\n"
+        "  - 左側保留 `<= 3` 區塊：森林綠主標（`#008B45`／`#0D3B26` + 赭金立體陰影 `#E6B63A`）＋ 折疊綠緞帶短副標（`#00994C` 白字）。\n"
+        "- **手機安全區**：兩張皆須保持右下角 `>= 22%` 寬 × `>= 20%` 高無文字遮擋，避開 YouTube 手機版片長標籤，並通過 `audit_mobile_thumbnail_readability >= 9.0/10`。"
     )
 
 

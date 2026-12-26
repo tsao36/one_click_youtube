@@ -21189,6 +21189,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     // ---------------- YouTube Thumbnail Studio (縮圖設計工作坊) ----------------
     const THUMB_COLOR_MAP = {
+      golden_ink: '#FDB800',
+      cream_emerald: '#008B45',
       cinema_vermilion: '#FF4215',
       dr_beauty_gold: '#FFD000',
       indie_vintage_yellow: '#FED631',
@@ -21200,6 +21202,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     };
 
     const THUMB_TEMPLATE_LABELS = {
+      yellow_ink_graphic: '亮黃黑墨網點風 (Golden Yellow & Ink — 預設)',
+      cream_emerald_editorial: '奶油紙紋森林綠 (Cream & Emerald)',
       editorial_chill: '潮流雜誌大字風 (Editorial Chill)',
       japanese_editorial: '日本風格',
       japanese_lifestyle: '日系留白生活誌',
@@ -21226,11 +21230,126 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     function updateThumbnailTemplateControls(template) {
       const isJapaneseBanner = template.startsWith('japanese_') && template !== 'japanese_editorial';
+      const isDualGraphic = template === 'yellow_ink_graphic' || template === 'cream_emerald_editorial';
+      const hideOverlayControls = isJapaneseBanner || isDualGraphic;
       document.getElementById('ts-japanese-controls').style.display = template === 'japanese_editorial' ? 'block' : 'none';
-      document.getElementById('ts-subject-overlap-controls').style.display = isJapaneseBanner ? 'none' : 'flex';
-      document.getElementById('ts-text-backdrop-controls').style.display = isJapaneseBanner ? 'none' : 'grid';
+      document.getElementById('ts-subject-overlap-controls').style.display = hideOverlayControls ? 'none' : 'flex';
+      document.getElementById('ts-text-backdrop-controls').style.display = hideOverlayControls ? 'none' : 'grid';
       for (const id of ['ts-secondary-color-label', 'ts-secondary-color']) {
-        document.getElementById(id).style.display = isJapaneseBanner ? 'none' : '';
+        document.getElementById(id).style.display = hideOverlayControls ? 'none' : '';
+      }
+    }
+
+    function renderThumbnailStyleVariants(variants, activeTemplate) {
+      const grid = document.getElementById('ts-style-variants-grid');
+      if (!grid) return;
+      if (!Array.isArray(variants) || !variants.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; font-size:11px; color:#94a3b8; text-align:center; padding:8px;">尚未產出雙風格縮圖，請點擊上方「用目前文案重繪雙風格」。</div>`;
+        return;
+      }
+      grid.innerHTML = variants.map(v => {
+        const isActive = v.active || (activeTemplate && v.style_id === activeTemplate);
+        const borderColor = isActive ? '#00e626' : '#334155';
+        const bgTint = isActive ? 'rgba(0,230,38,0.10)' : '#0f172a';
+        const badgeText = isActive ? '✓ 目前使用中' : (v.is_default ? '預設風格' : '第二選項');
+        const badgeBg = isActive ? '#059669' : (v.is_default ? '#ca8a04' : '#0f766e');
+        const shortLabel = v.style_id === 'yellow_ink_graphic'
+          ? '🌟 亮黃黑墨網點'
+          : (v.style_id === 'cream_emerald_editorial' ? '🌿 奶油森林綠' : v.label);
+        const mr = v.mobile_readability || {};
+        const scoreTxt = (mr.score !== undefined && mr.score !== null) ? `168×94: ${mr.score}/10` : '';
+        return `
+          <button type="button" data-ui-click="select_thumbnail_style_variant" data-style-id="${v.style_id}"
+            style="text-align:left; background:${bgTint}; border:2px solid ${borderColor}; border-radius:8px; padding:6px; cursor:pointer; color:#e2e8f0; transition:border-color 0.15s;">
+            <div style="position:relative; width:100%; aspect-ratio:16/9; border-radius:5px; overflow:hidden; background:#05080f; margin-bottom:6px;">
+              <img src="${v.url}" alt="${shortLabel}" style="width:100%; height:100%; object-fit:cover; display:block;">
+              <span style="position:absolute; top:5px; left:5px; background:${badgeBg}; color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,0.45);">${badgeText}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:11px; font-weight:700;">
+              <span>${shortLabel}</span>
+              <span style="font-size:10px; color:#94a3b8; font-weight:600;">${scoreTxt}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function selectThumbnailStyleVariant(styleId) {
+      if (!currentProjectId || !styleId) return;
+      const statusEl = document.getElementById('ts-render-status');
+      if (statusEl) statusEl.textContent = '🔄 切換縮圖風格中...';
+      try {
+        const data = await apiJson(`/api/projects/${currentProjectId}/thumbnail/select-style`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ style_id: styleId }),
+        });
+        document.getElementById('ts-preview-img').src = data.thumbnail_url;
+        document.getElementById('btn-ts-download').href = data.thumbnail_url;
+        const cfg = data.config || {};
+        if (document.getElementById('ts-template')) document.getElementById('ts-template').value = cfg.template || styleId;
+        updateThumbnailTemplateControls(cfg.template || styleId);
+        if (document.getElementById('ts-color-preset') && cfg.color_preset) document.getElementById('ts-color-preset').value = cfg.color_preset;
+        if (document.getElementById('ts-primary-color') && cfg.primary_color) document.getElementById('ts-primary-color').value = cfg.primary_color;
+        if (cfg.contrast_ratio !== undefined) {
+          updateContrastBadge(cfg.contrast_ratio, cfg.contrast_is_enough, cfg.contrast_rating, cfg.contrast_palette_name);
+        }
+        renderThumbnailStyleVariants(data.style_variants || [], cfg.template || styleId);
+        const ytPrev = document.getElementById('yt-modal-thumb-preview');
+        if (ytPrev) {
+          ytPrev.style.display = 'block';
+          ytPrev.src = data.thumbnail_url;
+        }
+        if (currentYouTubeMetadata && data.thumbnail_path) {
+          currentYouTubeMetadata.thumbnail_path = data.thumbnail_path;
+        }
+        const label = styleId === 'yellow_ink_graphic' ? '亮黃黑墨網點風（預設）' : '奶油紙紋森林綠';
+        if (statusEl) statusEl.textContent = `✓ 已切換並套用：${label}`;
+        if (typeof showToast === 'function') showToast(`✓ 已切換縮圖為：${label}`);
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '切換失敗: ' + e.message;
+      }
+    }
+
+    async function regenerateBothThumbnailStyles() {
+      if (!currentProjectId) return;
+      const statusEl = document.getElementById('ts-render-status');
+      if (statusEl) statusEl.textContent = '🎨 正在同步重繪雙風格縮圖（亮黃黑墨 ＋ 奶油森林綠）...';
+      try {
+        const payload = {
+          top_kicker: document.getElementById('ts-top-kicker') ? document.getElementById('ts-top-kicker').value : '',
+          main_title: document.getElementById('ts-main-title') ? document.getElementById('ts-main-title').value : '',
+          left_line1: document.getElementById('ts-left-1') ? document.getElementById('ts-left-1').value : '',
+          left_line2: document.getElementById('ts-left-2') ? document.getElementById('ts-left-2').value : '',
+          right_line1: document.getElementById('ts-right-1') ? document.getElementById('ts-right-1').value : '',
+          right_line2: document.getElementById('ts-right-2') ? document.getElementById('ts-right-2').value : '',
+          bg_source: document.getElementById('ts-bg-source') ? document.getElementById('ts-bg-source').value : 'auto',
+          font_family: document.getElementById('ts-font-family') ? document.getElementById('ts-font-family').value : 'jf-openhuninn-2.1',
+          font_weight: document.getElementById('ts-font-weight') ? document.getElementById('ts-font-weight').value : 'bold',
+          title_scale: parseFloat(document.getElementById('ts-title-scale') ? document.getElementById('ts-title-scale').value : '1.0'),
+          duration_badge: document.getElementById('ts-duration-badge') ? document.getElementById('ts-duration-badge').value : '',
+          clear_text: false,
+        };
+        const data = await apiJson(`/api/projects/${currentProjectId}/thumbnail/render-both`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        document.getElementById('ts-preview-img').src = data.thumbnail_url;
+        document.getElementById('btn-ts-download').href = data.thumbnail_url;
+        const cfg = data.config || {};
+        if (document.getElementById('ts-template') && cfg.template) document.getElementById('ts-template').value = cfg.template;
+        updateThumbnailTemplateControls(cfg.template || 'yellow_ink_graphic');
+        renderThumbnailStyleVariants(data.style_variants || [], cfg.template || 'yellow_ink_graphic');
+        const ytPrev = document.getElementById('yt-modal-thumb-preview');
+        if (ytPrev) {
+          ytPrev.style.display = 'block';
+          ytPrev.src = data.thumbnail_url;
+        }
+        if (statusEl) statusEl.textContent = '✓ 已重繪並更新雙風格縮圖！';
+        if (typeof showToast === 'function') showToast('🎨 已同步重繪亮黃黑墨＋奶油森林綠雙風格縮圖！');
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '重繪失敗: ' + e.message;
       }
     }
 
@@ -21252,16 +21371,16 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     function populateDefaultThumbnailSettingsUI(th) {
       const cfg = Object.assign({
-        template: 'editorial_chill',
-        color_preset: 'random',
-        primary_color: '#00E626',
+        template: 'yellow_ink_graphic',
+        color_preset: 'golden_ink',
+        primary_color: '#FDB800',
         font_family: 'jf-openhuninn-2.1',
         font_weight: 'bold',
         bg_source: 'auto',
-        subject_overlap: true,
+        subject_overlap: false,
         title_scale: 1.0,
-        darken: 0.20,
-        grain: 0.032,
+        darken: 0.18,
+        grain: 0.020,
         show_avatar_badge: true,
         use_llm_copy: true,
         default_top_kicker: '',
@@ -21425,21 +21544,21 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function resetDefaultThumbnailSettings() {
       const factoryDefaults = {
-        template: 'editorial_chill',
-        color_preset: 'random',
-        primary_color: '#00E626',
+        template: 'yellow_ink_graphic',
+        color_preset: 'golden_ink',
+        primary_color: '#FDB800',
         secondary_color: '#FFFFFF',
-        title_backdrop_opacity: 30,
-        subtext_backdrop_opacity: 30,
-        kicker_color: '#00E626',
+        title_backdrop_opacity: 50,
+        subtext_backdrop_opacity: 60,
+        kicker_color: '#141210',
         font_family: 'jf-openhuninn-2.1',
         font_weight: 'bold',
         bg_source: 'auto',
-        subject_overlap: true,
+        subject_overlap: false,
         overlap_strength: 0.78,
         title_scale: 1.0,
-        darken: 0.20,
-        grain: 0.032,
+        darken: 0.18,
+        grain: 0.020,
         show_avatar_badge: true,
         use_llm_copy: true,
         default_top_kicker: '',
@@ -21453,8 +21572,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         const data = await apiJson('/api/settings/thumbnail-defaults');
 
         const cfg = data.config || {};
-        if (document.getElementById('ts-template')) document.getElementById('ts-template').value = cfg.template || 'editorial_chill';
-        updateThumbnailTemplateControls(cfg.template || 'editorial_chill');
+        if (document.getElementById('ts-template')) document.getElementById('ts-template').value = cfg.template || 'yellow_ink_graphic';
+        updateThumbnailTemplateControls(cfg.template || 'yellow_ink_graphic');
         if (document.getElementById('ts-color-preset')) document.getElementById('ts-color-preset').value = cfg.color_preset || 'random';
         if (document.getElementById('ts-primary-color') && cfg.primary_color && cfg.primary_color !== 'random') {
           document.getElementById('ts-primary-color').value = cfg.primary_color;
@@ -21582,11 +21701,6 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
       const modal = document.getElementById('thumbnail-studio-modal');
       modal.style.display = 'flex';
-      const candidateBtn = document.getElementById('btn-ts-ai-candidates');
-      if (candidateBtn && !candidateBtn.dataset.bound) {
-        candidateBtn.addEventListener('click', generateAIThumbnailCandidates);
-        candidateBtn.dataset.bound = '1';
-      }
       document.getElementById('ts-render-status').textContent = '載入縮圖中...';
 
       try {
@@ -21606,9 +21720,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         });
         if (cfg.bg_source) bgSel.value = cfg.bg_source;
 
-        document.getElementById('ts-template').value = cfg.template || 'editorial_chill';
-        updateThumbnailTemplateControls(cfg.template || 'editorial_chill');
-        document.getElementById('ts-color-preset').value = cfg.color_preset || 'random';
+        document.getElementById('ts-template').value = cfg.template || 'yellow_ink_graphic';
+        updateThumbnailTemplateControls(cfg.template || 'yellow_ink_graphic');
+        document.getElementById('ts-color-preset').value = cfg.color_preset || 'golden_ink';
         if (document.getElementById('ts-font-family') && cfg.font_family) {
           document.getElementById('ts-font-family').value = cfg.font_family;
         }
@@ -21681,22 +21795,25 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         const prevImg = document.getElementById('ts-preview-img');
         prevImg.src = data.thumbnail_url;
         document.getElementById('btn-ts-download').href = data.thumbnail_url;
+        renderThumbnailStyleVariants(data.style_variants || [], cfg.template || 'yellow_ink_graphic');
         document.getElementById('ts-render-status').textContent = cfg.clear_text ? '✓ 已載入 1280×720 縮圖 (純底圖無文字)' : '✓ 已載入 1280×720 縮圖';
 
-        // Replace empty or generic subtitle defaults with script-specific copy.
-        // Preserve custom copy and intentional clear-text thumbnails.
+        // Only auto-generate copy when ALL subtitle fields are empty or generic (respect intentional minimal mobile layouts)
         const subtitleIds = ['ts-left-1', 'ts-right-1', 'ts-left-2', 'ts-right-2'];
         const genericSubtitleDefaults = new Set([
           '底層邏輯全拆解', '底層技術全拆解', '底層架構全拆解', '顛覆傳統認知', '顛覆你的認知',
           '關鍵數據實測', '關鍵機制剖析', '深度脈絡剖析', '完整脈絡公開', '完整脈絡剖析',
           '關鍵細節大公開', '運作原理大公開'
         ]);
+        const hasAnyRealSubtitle = subtitleIds.some(id => {
+          const value = document.getElementById(id).value.trim();
+          return value && !genericSubtitleDefaults.has(value);
+        });
         const needsDefault = id => {
           const value = document.getElementById(id).value.trim();
           return !value || genericSubtitleDefaults.has(value);
         };
-        const defaultSubtitleIds = subtitleIds.filter(needsDefault);
-        if (!cfg.clear_text && defaultSubtitleIds.length) {
+        if (!cfg.clear_text && !hasAnyRealSubtitle) {
           document.getElementById('ts-render-status').textContent = '正在根據影片內容生成預設副標…';
           try {
             const copyData = await apiJson(`/api/projects/${currentProjectId}/thumbnail/auto-copy`, { method: 'POST' });
@@ -21707,7 +21824,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
               'ts-left-2': generated.left_line2,
               'ts-right-2': generated.right_line2,
             };
-            defaultSubtitleIds.forEach(id => {
+            subtitleIds.forEach(id => {
               const field = document.getElementById(id);
               if (needsDefault(id) && generatedById[id]) field.value = generatedById[id];
             });
@@ -21725,48 +21842,6 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     function closeThumbnailStudioModal() {
       const modal = document.getElementById('thumbnail-studio-modal');
       if (modal) modal.style.display = 'none';
-    }
-
-    async function generateAIThumbnailCandidates() {
-      if (!currentProjectId) return;
-      const btn = document.getElementById('btn-ts-ai-candidates');
-      const grid = document.getElementById('ts-ai-candidates');
-      const provider = document.getElementById('ts-ai-provider').value;
-      btn.disabled = true;
-      btn.textContent = '⏳ 生成中...';
-      grid.innerHTML = '<div style="grid-column:1/-1;color:#93c5fd;font-size:11px;">正在根據影片內容生成 3 個獨立版本，請稍候...</div>';
-      try {
-        const data = await apiJson(`/api/projects/${currentProjectId}/thumbnail/ai-candidates`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ provider, count: 3, template: document.getElementById('ts-template').value }),
-        });
-        grid.innerHTML = (data.candidates || []).map(c => `
-          <div style="border:1px solid #334155;border-radius:6px;padding:5px;background:#080d16;">
-            <img src="${c.url}" alt="AI 縮圖候選 ${c.index}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;display:block;">
-            <button type="button" class="btn-sec" style="width:100%;margin-top:5px;padding:5px;font-size:11px;" onclick="applyAIThumbnailCandidate(${c.index})">套用版本 ${c.index}</button>
-          </div>`).join('');
-        document.getElementById('ts-render-status').textContent = '✓ 已生成 3 個獨立 AI 縮圖版本，請選擇套用';
-      } catch (e) {
-        grid.innerHTML = `<div style="grid-column:1/-1;color:#fca5a5;font-size:11px;">生成失敗：${e.message}</div>`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🎲 生成 3 個版本';
-      }
-    }
-
-    async function applyAIThumbnailCandidate(index) {
-      try {
-        const data = await apiJson(`/api/projects/${currentProjectId}/thumbnail/ai-candidates/apply`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ index }),
-        });
-        const url = data.thumbnail_url;
-        document.getElementById('ts-preview-img').src = url;
-        document.getElementById('btn-ts-download').href = url;
-        document.getElementById('ts-render-status').textContent = `✓ 已套用 AI 縮圖版本 ${index}`;
-      } catch (e) {
-        alert('套用縮圖失敗：' + e.message);
-      }
     }
 
     async function autoGenerateThumbnailCopy() {
@@ -21948,6 +22023,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         document.getElementById('btn-ts-download').href = data.thumbnail_url;
 
         const tc = data.config || {};
+        if (data.style_variants) {
+          renderThumbnailStyleVariants(data.style_variants, tc.template);
+        }
         if (tc.color_preset) {
           document.getElementById('ts-color-preset').value = tc.color_preset;
         }

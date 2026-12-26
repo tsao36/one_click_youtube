@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-26T00:07:46.316194",
-  "updated_at": "2026-12-26T19:27:19.650539",
+  "updated_at": "2026-12-27T00:34:42.740402",
   "daily": {
     "2026-12-26": {
       "date": "2026-12-26",
@@ -88,6 +88,44 @@
       "cost_usd": 1.223754,
       "requests": 32,
       "failed_requests": 2
+    },
+    "2026-12-27": {
+      "date": "2026-12-27",
+      "stages": {
+        "script": {
+          "prompt_tokens": 2254,
+          "cached_tokens": 0,
+          "completion_tokens": 5674,
+          "thoughts_tokens": 5417,
+          "total_tokens": 7928,
+          "wasted_tokens": 0,
+          "cost_usd": 0.091872,
+          "requests": 3,
+          "failed_requests": 0,
+          "models": {
+            "gemini-4-neon": {
+              "prompt_tokens": 2254,
+              "cached_tokens": 0,
+              "completion_tokens": 5674,
+              "thoughts_tokens": 5417,
+              "total_tokens": 7928,
+              "wasted_tokens": 0,
+              "cost_usd": 0.091872,
+              "requests": 3,
+              "failed_requests": 0
+            }
+          }
+        }
+      },
+      "total_tokens": 7928,
+      "prompt_tokens": 2254,
+      "cached_tokens": 0,
+      "completion_tokens": 5674,
+      "thoughts_tokens": 5417,
+      "wasted_tokens": 0,
+      "cost_usd": 0.091872,
+      "requests": 3,
+      "failed_requests": 0
     }
   },
   "projects": {
@@ -195,25 +233,25 @@
         }
       },
       "script": {
-        "prompt_tokens": 23630,
+        "prompt_tokens": 25884,
         "cached_tokens": 0,
-        "completion_tokens": 69993,
-        "thoughts_tokens": 66206,
-        "total_tokens": 93623,
+        "completion_tokens": 75667,
+        "thoughts_tokens": 71623,
+        "total_tokens": 101551,
         "wasted_tokens": 20804,
-        "cost_usd": 1.120785,
-        "requests": 16,
+        "cost_usd": 1.212657,
+        "requests": 19,
         "failed_requests": 2,
         "models": {
           "gemini-4-neon": {
-            "prompt_tokens": 23630,
+            "prompt_tokens": 25884,
             "cached_tokens": 0,
-            "completion_tokens": 69993,
-            "thoughts_tokens": 66206,
-            "total_tokens": 93623,
+            "completion_tokens": 75667,
+            "thoughts_tokens": 71623,
+            "total_tokens": 101551,
             "wasted_tokens": 20804,
-            "cost_usd": 1.120785,
-            "requests": 16,
+            "cost_usd": 1.212657,
+            "requests": 19,
             "failed_requests": 2
           }
         }
@@ -243,14 +281,14 @@
         }
       }
     },
-    "total_tokens": 134855,
-    "prompt_tokens": 45458,
+    "total_tokens": 142783,
+    "prompt_tokens": 47712,
     "cached_tokens": 0,
-    "completion_tokens": 89397,
-    "thoughts_tokens": 78463,
+    "completion_tokens": 95071,
+    "thoughts_tokens": 83880,
     "wasted_tokens": 20804,
-    "cost_usd": 1.223754,
-    "requests": 32,
+    "cost_usd": 1.315626,
+    "requests": 35,
     "failed_requests": 2
   }
 }

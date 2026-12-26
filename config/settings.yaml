@@ -520,19 +520,21 @@ remotion:
   quote_frame_width_pct: 86
   progressive_bullet_highlight: true
 thumbnail:
-  template: editorial_chill
-  color_preset: dr_beauty_gold
-  primary_color: '#FFD000'
+  template: yellow_ink_graphic
+  color_preset: golden_ink
+  primary_color: '#FDB800'
   secondary_color: '#FFFFFF'
-  kicker_color: '#FFD000'
-  font_family: iansui
-  font_weight: heavy
+  kicker_color: '#141210'
+  title_backdrop_opacity: 50
+  subtext_backdrop_opacity: 60
+  font_family: jf-openhuninn-2.1
+  font_weight: bold
   bg_source: auto
-  subject_overlap: true
+  subject_overlap: false
   overlap_strength: 0.78
-  title_scale: 1
-  darken: 0.2
-  grain: 0.032
+  title_scale: 1.0
+  darken: 0.18
+  grain: 0.02
   show_avatar_badge: true
   use_llm_copy: true
   default_top_kicker: ''

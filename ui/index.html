@@ -4643,6 +4643,8 @@
             <div class="form-group" style="margin-bottom: 0;">
               <label style="font-size: 12px; color: #4ade80; font-weight: 700;">1. 預設縮圖版型 (Default Template)</label>
               <select id="set-thumb-template" data-ui-change="static_175">
+                <option value="yellow_ink_graphic">🌟 亮黃黑墨網點風 (Golden Yellow & Ink — 手機高對比預設)</option>
+                <option value="cream_emerald_editorial">🌿 奶油紙紋森林綠 (Cream Parchment & Emerald)</option>
                 <option value="editorial_chill">潮流雜誌大字風 (Editorial Chill Lab)</option>
                 <option value="japanese_editorial">日本風格</option>
                 <option value="japanese_lifestyle">日系留白生活誌</option>
@@ -4666,6 +4668,8 @@
               <label style="font-size: 12px; color: #38bdf8; font-weight: 700;">2. 預設主題配色 (Default Color Preset)</label>
               <div style="display: flex; gap: 6px; align-items: center;">
                 <select id="set-thumb-color-preset" data-ui-change="static_176" style="flex: 1;">
+                  <option value="golden_ink">🌟 亮黃黑墨網點 (#FDB800 / #141210 預設)</option>
+                  <option value="cream_emerald">🌿 奶油森林綠 (#008B45 / #FAF5E4)</option>
                   <option value="random">🎲 隨機高對比配色 (Random High-Contrast)</option>
                   <option value="custom">🎨 自訂固定配色 (Custom Color)</option>
                   <option value="cinema_vermilion">🎬 復古電影朱紅 (#FF4215 卡司預告同款)</option>
@@ -5677,20 +5681,17 @@
             </a>
           </div>
 
-          <div style="margin-top:14px; background:#101827; border:1px solid #2563eb; border-radius:8px; padding:12px;">
-            <div style="font-size:12px; font-weight:800; color:#93c5fd; margin-bottom:6px;">✨ 獨立 AI 縮圖候選（不使用場景圖片）</div>
-            <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">根據本影片標題、旁白與場景內容生成 3 個版本；圖片中的文字限定台灣繁體中文。</div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <select id="ts-ai-provider" style="flex:1; min-width:220px; font-size:12px; padding:7px 8px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:6px;">
-                <option value="fal-ai/flux-1/schnell">Fal.ai FLUX Schnell</option>
-                <option value="nano-banana-2.1">Google Gemini Nano Banana 2 Lite (Batch API)</option>
-                <option value="imagen3">Google Gemini Image</option>
-                <option value="gpt-image-1">OpenAI GPT Image</option>
-                <option value="dalle3">OpenAI DALL·E 3</option>
-              </select>
-              <button type="button" class="btn-sec" id="btn-ts-ai-candidates" style="padding:8px 12px; border-color:#3b82f6; color:#bfdbfe; font-weight:800;">🎲 生成 3 個版本</button>
+          <!-- Dual Auto-Generated Style Variants Panel -->
+          <div id="ts-style-variants-panel" style="margin-top:12px; background:#080d16; border:1px solid #334155; border-radius:8px; padding:10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+              <span style="font-size:12px; font-weight:700; color:#facc15;">🎨 雙風格自動產出版本（點擊卡片立即切換採用）</span>
+              <button type="button" class="btn-sec" data-ui-click="regenerate_dual_thumbnail_styles" style="font-size:11px; padding:4px 8px; border-color:#facc15; color:#fde047; font-weight:700;">
+                🔄 用目前文案重繪雙風格
+              </button>
             </div>
-            <div id="ts-ai-candidates" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px;"></div>
+            <div id="ts-style-variants-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div style="grid-column:1/-1; font-size:11px; color:#94a3b8; text-align:center; padding:8px;">載入雙風格縮圖中...</div>
+            </div>
           </div>
 
           <!-- Background Source & Visual Effects -->
@@ -5778,10 +5779,12 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
-            <div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:12px;">
+            <div style="min-width:0;">
               <label style="font-size:11px; font-weight:600; color:#cbd5e1; display:block; margin-bottom:4px;">縮圖版型 (Template)</label>
               <select id="ts-template" data-ui-change="static_250" style="width:100%; font-size:12px; padding:7px 8px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:6px;">
+                <option value="yellow_ink_graphic">🌟 亮黃黑墨網點風 (Golden Yellow & Ink — 手機高對比預設)</option>
+                <option value="cream_emerald_editorial">🌿 奶油紙紋森林綠 (Cream Parchment & Emerald)</option>
                 <option value="editorial_chill">潮流雜誌大字風 (Editorial Chill Lab — 範例同款)</option>
                 <option value="japanese_editorial">日本風格</option>
                 <option value="japanese_lifestyle">日系留白生活誌</option>
@@ -5796,13 +5799,15 @@
                 <option value="minimal_poster">電影海報極簡置中風 (Minimal Poster)</option>
               </select>
             </div>
-            <div>
+            <div style="min-width:0;">
               <label style="font-size:11px; font-weight:600; color:#cbd5e1; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                 <span>主題配色 (Accent Color)</span>
                 <span id="ts-contrast-badge" style="display:none; font-size:10px; padding:2px 7px; border-radius:10px; background:#059669; color:#fff; font-weight:700;">對比度: --</span>
               </label>
               <div style="display:flex; gap:6px; align-items:center;">
                 <select id="ts-color-preset" data-ui-change="static_251" style="flex:1; font-size:12px; padding:7px 8px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:6px;">
+                  <option value="golden_ink">🌟 亮黃黑墨網點 (#FDB800 / #141210 預設)</option>
+                  <option value="cream_emerald">🌿 奶油森林綠 (#008B45 / #FAF5E4)</option>
                   <option value="random">🎲 隨機高對比配色 (Random High-Contrast)</option>
                   <option value="custom">🎨 自訂配色 (Custom Color)</option>
                   <option value="cinema_vermilion">🎬 復古電影朱紅 (#FF4215 卡司預告同款)</option>

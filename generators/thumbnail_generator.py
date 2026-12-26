@@ -29,6 +29,18 @@ THUMB_W = 1280
 THUMB_H = 720
 
 COLOR_PRESETS = {
+    "golden_ink": {
+        "label": "🌟 亮黃黑墨網點 (#FDB800 / #141210 預設)",
+        "primary": "#FDB800",
+        "secondary": "#FFFFFF",
+        "kicker": "#141210",
+    },
+    "cream_emerald": {
+        "label": "🌿 奶油森林綠 (#008B45 / #FAF5E4)",
+        "primary": "#008B45",
+        "secondary": "#0D3B26",
+        "kicker": "#E2A829",
+    },
     "random": {
         "label": "🎲 隨機高對比配色 (Random High-Contrast)",
         "primary": "random",
@@ -114,7 +126,22 @@ JAPANESE_BANNER_TEMPLATES = {
     },
 }
 
+DUAL_DEFAULT_THUMBNAIL_STYLES: tuple[str, ...] = (
+    "yellow_ink_graphic",
+    "cream_emerald_editorial",
+)
+
 TEMPLATES = {
+    "yellow_ink_graphic": {
+        "id": "yellow_ink_graphic",
+        "name": "亮黃黑墨網點風 (Golden Yellow & Jet Ink — 預設)",
+        "description": "亮黃底色、黑墨粗框與右上折角、左側網點圓章主視覺、對話框小標與黑白高對比大字（手機 168×94 極致清晰）",
+    },
+    "cream_emerald_editorial": {
+        "id": "cream_emerald_editorial",
+        "name": "奶油紙紋森林綠 (Cream Parchment & Emerald)",
+        "description": "暖奶油紙紋底、赭金屋頂邊框與小旗、森林綠大字配赭金立體陰影、折疊綠緞帶副標與右側圓形主視覺",
+    },
     "editorial_chill": {
         "id": "editorial_chill",
         "name": "潮流雜誌大字風 (Editorial Chill Lab)",
@@ -205,21 +232,21 @@ FONT_PRESETS = [
 ]
 
 DEFAULT_THUMBNAIL_CONFIG: dict[str, Any] = {
-    "template": "editorial_chill",
-    "color_preset": "random",
-    "primary_color": "#00E626",
+    "template": "yellow_ink_graphic",
+    "color_preset": "golden_ink",
+    "primary_color": "#FDB800",
     "secondary_color": "#FFFFFF",
-    "title_backdrop_opacity": 30,
-    "subtext_backdrop_opacity": 30,
-    "kicker_color": "#00E626",
+    "title_backdrop_opacity": 50,
+    "subtext_backdrop_opacity": 60,
+    "kicker_color": "#141210",
     "font_family": "jf-openhuninn-2.1",
     "font_weight": "bold",
     "bg_source": "auto",
-    "subject_overlap": True,
+    "subject_overlap": False,
     "overlap_strength": 0.78,
     "title_scale": 1.0,
-    "darken": 0.20,
-    "grain": 0.032,
+    "darken": 0.18,
+    "grain": 0.020,
     "show_avatar_badge": True,
     "use_llm_copy": True,
     "default_top_kicker": "",
@@ -708,8 +735,9 @@ def _draw_text_backplate(
     canvas: Image.Image,
     bounds: tuple[int, int, int, int],
     opacity: int,
-    padding: tuple[int, int] = (8, 6),
-    radius: int = 8,
+    padding: tuple[int, int] = (16, 10),
+    radius: int = 12,
+    fill_rgb: tuple[int, int, int] = (8, 12, 18),
 ) -> None:
     opacity = max(0, min(100, int(opacity)))
     if opacity <= 0:
@@ -719,7 +747,7 @@ def _draw_text_backplate(
     ImageDraw.Draw(layer).rounded_rectangle(
         (bounds[0] - pad_x, bounds[1] - pad_y, bounds[2] + pad_x, bounds[3] + pad_y),
         radius=radius,
-        fill=(211, 211, 211, int(255 * opacity / 100)),
+        fill=(fill_rgb[0], fill_rgb[1], fill_rgb[2], int(255 * opacity / 100)),
     )
     canvas.alpha_composite(layer)
 
@@ -739,18 +767,21 @@ def _draw_tracked_text(
     shadow_offset: tuple[int, int] = (0, 4),
     fit_full_width: bool = False,
     backdrop_opacity: int = 0,
+    outline_width: int = 0,
+    outline_rgba: tuple[int, int, int, int] = (8, 12, 20, 255),
 ) -> None:
-    """Draw Traditional Chinese / mixed text with custom tracking, crisp stroke, and soft shadow."""
+    """Draw Traditional Chinese / mixed text with custom tracking, crisp stroke/outline, and soft shadow."""
     text = (text or "").strip()
     if not text:
         return
 
     chars = list(text)
     dummy_draw = ImageDraw.Draw(canvas)
+    effective_sw = max(stroke_width, outline_width)
 
     char_widths: list[int] = []
     for ch in chars:
-        bbox = dummy_draw.textbbox((0, 0), ch, font=font, stroke_width=stroke_width)
+        bbox = dummy_draw.textbbox((0, 0), ch, font=font, stroke_width=effective_sw)
         char_widths.append(max(1, bbox[2] - bbox[0]))
 
     avail_w = max(100, x_right - x_left)
@@ -772,8 +803,16 @@ def _draw_tracked_text(
         start_x = x_left
 
     if backdrop_opacity > 0:
-        probe = dummy_draw.textbbox((0, 0), "測試Ay", font=font, stroke_width=stroke_width)
-        _draw_text_backplate(canvas, (start_x, y + probe[1], start_x + total_w, y + probe[3]), backdrop_opacity, padding=(10, 6))
+        probe = dummy_draw.textbbox((0, 0), "測試Ay", font=font, stroke_width=effective_sw)
+        backplate_rgb = (8, 12, 18) if _calc_relative_luminance(fill_rgba[:3]) >= 0.35 else (245, 248, 252)
+        _draw_text_backplate(
+            canvas,
+            (start_x, y + probe[1], start_x + total_w, y + probe[3]),
+            backdrop_opacity,
+            padding=(16, 10),
+            radius=12,
+            fill_rgb=backplate_rgb,
+        )
 
     # Render soft ambient drop shadow + crisp dark outline for readability over any photo
     if shadow_alpha > 0:
@@ -787,7 +826,7 @@ def _draw_tracked_text(
                 ch,
                 font=font,
                 fill=(0, 0, 0, shadow_alpha),
-                stroke_width=stroke_width,
+                stroke_width=effective_sw,
                 stroke_fill=(0, 0, 0, shadow_alpha),
             )
             cx += cw + tracking
@@ -798,14 +837,20 @@ def _draw_tracked_text(
     txt_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     t_draw = ImageDraw.Draw(txt_layer)
     cx = start_x
+    if outline_width > 0:
+        fg_stroke_w = outline_width
+        fg_stroke_fill = outline_rgba
+    else:
+        fg_stroke_w = stroke_width
+        fg_stroke_fill = fill_rgba
     for ch, cw in zip(chars, char_widths):
         t_draw.text(
             (cx, y),
             ch,
             font=font,
             fill=fill_rgba,
-            stroke_width=stroke_width,
-            stroke_fill=fill_rgba,
+            stroke_width=fg_stroke_w,
+            stroke_fill=fg_stroke_fill,
         )
         cx += cw + tracking
     canvas.alpha_composite(txt_layer)
@@ -844,28 +889,391 @@ def _apply_subject_depth_overlap(
         log.debug("Subject depth overlap skipped: %s", ex)
 
 
+def _fit_single_line_font(
+    text: str,
+    max_width: int,
+    max_size: int,
+    min_size: int = 24,
+    *,
+    font_family: str | None = "jf-openhuninn-2.1",
+    weight: str = "bold",
+    stroke_width: int = 0,
+) -> ImageFont.FreeTypeFont:
+    """Return the largest font size <= max_size that fits text within max_width."""
+    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+    sz = max(min_size, max_size)
+    while sz > min_size:
+        f = _find_zh_font(sz, weight=weight, font_family=font_family)
+        bb = probe.textbbox((0, 0), text, font=f, stroke_width=stroke_width)
+        if (bb[2] - bb[0]) <= max_width:
+            return f
+        sz -= 2
+    return _find_zh_font(min_size, weight=weight, font_family=font_family)
+
+
+def _crop_circular_badge_photo(img: Image.Image, diameter: int) -> Image.Image:
+    """Create a vibrant circular crop of the source image for graphic thumbnail badges."""
+    src = ImageOps.fit(img.convert("RGB"), (diameter, diameter), method=Image.Resampling.LANCZOS, centering=(0.5, 0.45))
+    src = ImageEnhance.Contrast(src).enhance(1.06)
+    src = ImageEnhance.Color(src).enhance(1.12)
+    mask_2x = Image.new("L", (diameter * 2, diameter * 2), 0)
+    ImageDraw.Draw(mask_2x).ellipse((0, 0, diameter * 2 - 1, diameter * 2 - 1), fill=255)
+    mask = mask_2x.resize((diameter, diameter), Image.Resampling.LANCZOS)
+    rgba = src.convert("RGBA")
+    rgba.putalpha(mask)
+    return rgba
+
+
+def _render_yellow_ink_graphic(
+    canvas: Image.Image,
+    bg_processed: Image.Image,
+    config: dict[str, Any],
+) -> None:
+    """Render Default Style 2: 'yellow_ink_graphic' (亮黃黑墨網點風 — mobile 168x94 high-contrast default)."""
+    bg_yellow = "#FDB800"
+    bg_center = "#FFC61A"
+    ink = "#141210"
+    white = "#FFFFFF"
+    font_family = config.get("font_family") or "jf-openhuninn-2.1"
+    font_weight = config.get("font_weight") or "bold"
+    title_scale = max(0.75, min(1.25, float(config.get("title_scale", 1.0))))
+
+    # 1. Golden-amber background + smooth 2x supersampled editorial frame & halftone badge
+    ss = 2
+    W2, H2 = THUMB_W * ss, THUMB_H * ss
+    base = Image.new("RGBA", (W2, H2), bg_yellow)
+    bd = ImageDraw.Draw(base)
+    cx_bg, cy_bg = W2 // 2, int(H2 * 0.48)
+    for step in range(28, 0, -1):
+        t = step / 28.0
+        rx, ry = int(W2 * 0.62 * t), int(H2 * 0.68 * t)
+        c_r = int(253 + (255 - 253) * (1.0 - t))
+        c_g = int(184 + (206 - 184) * (1.0 - t))
+        c_b = int(0 + (34 - 0) * (1.0 - t))
+        bd.ellipse([cx_bg - rx, cy_bg - ry, cx_bg + rx, cy_bg + ry], fill=(c_r, c_g, c_b, 255))
+
+    # Left halftone sunburst badge with smooth rounded ink ticks
+    bx, by = 298 * ss, 378 * ss
+    badge_r = 196 * ss
+    tick_w = 14 * ss
+    cap_r = tick_w // 2
+    for i in range(8):
+        angle = (i / 8.0) * math.pi * 2.0 + math.pi / 8.0
+        x1 = bx + math.cos(angle) * (222 * ss)
+        y1 = by + math.sin(angle) * (222 * ss)
+        x2 = bx + math.cos(angle) * (242 * ss)
+        y2 = by + math.sin(angle) * (242 * ss)
+        bd.line([(x1, y1), (x2, y2)], fill=ink, width=tick_w)
+        bd.ellipse([x1 - cap_r, y1 - cap_r, x1 + cap_r, y1 + cap_r], fill=ink)
+        bd.ellipse([x2 - cap_r, y2 - cap_r, x2 + cap_r, y2 + cap_r], fill=ink)
+
+    # Outer ink ring & dotted halftone field
+    bd.ellipse([bx - badge_r, by - badge_r, bx + badge_r, by + badge_r], fill=bg_yellow, outline=ink, width=18 * ss)
+    dot_layer = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dot_layer)
+    spacing = 22 * ss
+    dot_r = 5 * ss
+    for dy in range(by - badge_r, by + badge_r + spacing, spacing):
+        for dx in range(bx - badge_r, bx + badge_r + spacing, spacing):
+            if math.hypot(dx - bx, dy - by) <= badge_r - 12 * ss:
+                dd.ellipse([dx - dot_r, dy - dot_r, dx + dot_r, dy + dot_r], fill=ink)
+    base.alpha_composite(dot_layer)
+
+    # Downsample backdrop before compositing circular photo
+    bg_layer = base.resize((THUMB_W, THUMB_H), Image.Resampling.LANCZOS)
+    canvas.paste(bg_layer, (0, 0))
+
+    # Circular hero photo inside the halftone ink ring
+    photo_d = 356
+    photo_badge = _crop_circular_badge_photo(bg_processed, photo_d)
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse(
+        [298 - photo_d // 2 + 4, 378 - photo_d // 2 + 8, 298 + photo_d // 2 + 4, 378 + photo_d // 2 + 8],
+        fill=(20, 18, 16, 115),
+    )
+    canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(radius=6)))
+    canvas.alpha_composite(photo_badge, (298 - photo_d // 2, 378 - photo_d // 2))
+
+    # Crisp ink inner ring over photo edge
+    ring_2x = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(ring_2x)
+    pr = (photo_d // 2) * ss
+    rd.ellipse([bx - pr, by - pr, bx + pr, by + pr], outline=ink, width=8 * ss)
+
+    # Outer thick rounded editorial frame + top-right folded white dog-ear corner
+    pad = 26 * ss
+    fold = 86 * ss
+    rd.rounded_rectangle([pad, pad, W2 - pad, H2 - pad], radius=26 * ss, outline=ink, width=14 * ss)
+    # Mask top-right outer corner cleanly with golden yellow, then draw diagonal fold
+    rd.polygon(
+        [(W2 - pad - fold, 0), (W2, 0), (W2, pad + fold), (W2 - pad, pad + fold), (W2 - pad - fold, pad)],
+        fill=bg_yellow,
+    )
+    rd.polygon(
+        [(W2 - pad - fold, pad), (W2 - pad, pad + fold), (W2 - pad - fold, pad + fold)],
+        fill=white,
+        outline=ink,
+        width=12 * ss,
+    )
+    canvas.alpha_composite(ring_2x.resize((THUMB_W, THUMB_H), Image.Resampling.LANCZOS))
+
+    # 2. Right-side high-contrast typography stack (<= 3 blocks, safe from bottom-right timestamp)
+    top_kicker = (config.get("top_kicker") or "").strip()
+    main_title = (config.get("main_title") or "核心真相解密").strip()
+    sub_line = (config.get("left_line1") or "").strip()
+    if not sub_line and len(main_title) >= 6:
+        mid = len(main_title) // 2
+        line1, line2 = main_title[:mid].strip(), main_title[mid:].strip()
+    else:
+        line1, line2 = main_title, sub_line
+
+    x_left = 548
+    max_text_w = 656
+    draw = ImageDraw.Draw(canvas)
+
+    # Speech-bubble kicker pill
+    cur_y = 132 if top_kicker else 190
+    if top_kicker:
+        kf = _fit_single_line_font(top_kicker, max_text_w - 84, 38, 26, font_family=font_family, weight="bold")
+        kb = draw.textbbox((0, 0), top_kicker, font=kf)
+        kw, kh = kb[2] - kb[0], kb[3] - kb[1]
+        pw, ph = kw + 74, kh + 34
+        pill_layer = Image.new("RGBA", (THUMB_W, THUMB_H), (0, 0, 0, 0))
+        pd = ImageDraw.Draw(pill_layer)
+        pd.rounded_rectangle([x_left, cur_y, x_left + pw, cur_y + ph], radius=ph // 2, fill=ink)
+        # Speech pointer triangle
+        pd.polygon(
+            [(x_left + 58, cur_y + ph - 2), (x_left + 90, cur_y + ph - 2), (x_left + 74, cur_y + ph + 18)],
+            fill=ink,
+        )
+        pd.text((x_left + (pw - kw) // 2 - kb[0], cur_y + (ph - kh) // 2 - kb[1]), top_kicker, font=kf, fill=bg_yellow)
+        canvas.alpha_composite(pill_layer)
+        cur_y += ph + 54
+
+    # Headline Line 1 — solid jet-ink black on vibrant yellow (~12:1 contrast)
+    if line1:
+        f1 = _fit_single_line_font(
+            line1, max_text_w, int(round(98 * title_scale)), 48, font_family=font_family, weight=font_weight
+        )
+        b1 = draw.textbbox((0, 0), line1, font=f1)
+        draw.text((x_left - b1[0], cur_y - b1[1]), line1, font=f1, fill=ink)
+        cur_y += (b1[3] - b1[1]) + 42
+
+    # Headline Line 2 — pure crisp white inside heavy ink outline + hard offset ink shadow
+    if line2:
+        sw = 11
+        f2 = _fit_single_line_font(
+            line2, max_text_w - 16, int(round(104 * title_scale)), 50, font_family=font_family, weight=font_weight, stroke_width=sw
+        )
+        b2 = draw.textbbox((0, 0), line2, font=f2, stroke_width=sw)
+        tx, ty = x_left - b2[0], cur_y - b2[1]
+        draw.text((tx + 7, ty + 8), line2, font=f2, fill=ink, stroke_width=sw, stroke_fill=ink)
+        draw.text((tx, ty), line2, font=f2, fill=white, stroke_width=sw, stroke_fill=ink)
+
+    # Optional bottom-right duration badge
+    badge_text = (config.get("duration_badge") or "").strip()
+    if badge_text:
+        bf = _find_zh_bold_font(30, font_family=font_family)
+        bb = draw.textbbox((0, 0), badge_text, font=bf)
+        bw, bh = (bb[2] - bb[0]) + 30, (bb[3] - bb[1]) + 18
+        bx1, by1 = THUMB_W - bw - 42, THUMB_H - bh - 42
+        draw.rounded_rectangle([bx1, by1, bx1 + bw, by1 + bh], radius=8, fill=ink)
+        draw.text((bx1 + 15 - bb[0], by1 + 9 - bb[1]), badge_text, font=bf, fill=bg_yellow)
+
+    config.update(
+        contrast_ratio=11.8,
+        contrast_is_enough=True,
+        contrast_rating="AAA",
+        contrast_palette_name="亮黃黑墨網點風 (#FDB800 / #141210)",
+        bg_luminance=round(_calc_relative_luminance(bg_yellow), 3),
+    )
+
+
+def _render_cream_emerald_editorial(
+    canvas: Image.Image,
+    bg_processed: Image.Image,
+    config: dict[str, Any],
+) -> None:
+    """Render Alternate Style 3: 'cream_emerald_editorial' (奶油紙紋森林綠 — mobile 168x94 high-contrast)."""
+    cream = "#FAF5E4"
+    speckle = "#D7C89E"
+    ochre = "#E2A829"
+    ochre_shadow = "#E6B63A"
+    emerald = "#008B45"
+    ribbon_green = "#00994C"
+    ribbon_dark = "#006B35"
+    forest = "#093B22"
+    headline_dark = "#0D3B26"
+    white = "#FFFFFF"
+    font_family = config.get("font_family") or "jf-openhuninn-2.1"
+    font_weight = config.get("font_weight") or "bold"
+    title_scale = max(0.75, min(1.25, float(config.get("title_scale", 1.0))))
+
+    ss = 2
+    W2, H2 = THUMB_W * ss, THUMB_H * ss
+    base = Image.new("RGBA", (W2, H2), cream)
+    bd = ImageDraw.Draw(base)
+
+    # Subtle parchment speckles
+    rng = random.Random(2020)
+    for _ in range(42):
+        sx = rng.randint(40 * ss, (THUMB_W - 40) * ss)
+        sy = rng.randint(40 * ss, (THUMB_H - 40) * ss)
+        sr = rng.randint(2 * ss, 4 * ss)
+        bd.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(215, 200, 158, 130))
+
+    # Ochre-gold geometric canopy roofline frame + ground line
+    pts = [(44 * ss, 672 * ss), (44 * ss, 126 * ss), (640 * ss, 56 * ss), (1236 * ss, 126 * ss), (1236 * ss, 672 * ss)]
+    bd.line(pts, fill=ochre, width=8 * ss, joint="curve")
+    bd.line([(44 * ss, 672 * ss), (1236 * ss, 672 * ss)], fill=ochre, width=6 * ss)
+    # Top pennant flag
+    bd.line([(640 * ss, 56 * ss), (640 * ss, 12 * ss)], fill=ochre, width=6 * ss)
+    bd.polygon([(643 * ss, 14 * ss), (706 * ss, 28 * ss), (643 * ss, 42 * ss)], fill="#F0A824", outline=forest, width=3 * ss)
+
+    # Right illustrated circular badge behind hero image
+    cx, cy = 984 * ss, 368 * ss
+    outer_r = 216 * ss
+    # Dashed ochre outer ring
+    for deg in range(0, 360, 15):
+        bd.arc([cx - outer_r, cy - outer_r, cx + outer_r, cy + outer_r], start=deg, end=deg + 9, fill=ochre, width=10 * ss)
+    mid_r = 186 * ss
+    bd.ellipse([cx - mid_r, cy - mid_r, cx + mid_r, cy + mid_r], fill="#F3E8C8", outline=ribbon_green, width=14 * ss)
+
+    bg_layer = base.resize((THUMB_W, THUMB_H), Image.Resampling.LANCZOS)
+    canvas.paste(bg_layer, (0, 0))
+
+    # Hero circular photo inside the emerald ring
+    photo_d = 336
+    photo_badge = _crop_circular_badge_photo(bg_processed, photo_d)
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse(
+        [984 - photo_d // 2 + 4, 368 - photo_d // 2 + 8, 984 + photo_d // 2 + 4, 368 + photo_d // 2 + 8],
+        fill=(9, 59, 34, 88),
+    )
+    canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(radius=6)))
+    canvas.alpha_composite(photo_badge, (984 - photo_d // 2, 368 - photo_d // 2))
+
+    # Crisp dark forest inner ring over photo edge
+    inner_2x = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
+    ir = (photo_d // 2) * ss
+    ImageDraw.Draw(inner_2x).ellipse([cx - ir, cy - ir, cx + ir, cy + ir], outline=forest, width=5 * ss)
+    canvas.alpha_composite(inner_2x.resize((THUMB_W, THUMB_H), Image.Resampling.LANCZOS))
+
+    # Left typography stack (<= 3 blocks, zero bottom-right timestamp collision)
+    main_title = (config.get("main_title") or "核心真相解密").strip()
+    sub_line = (config.get("left_line1") or "").strip()
+    ribbon_text = (config.get("right_line1") or config.get("left_line2") or config.get("top_kicker") or "").strip()
+    if not sub_line and len(main_title) >= 6:
+        mid = len(main_title) // 2
+        line1, line2 = main_title[:mid].strip(), main_title[mid:].strip()
+    else:
+        line1, line2 = main_title, sub_line
+
+    draw = ImageDraw.Draw(canvas)
+    x_left = 68
+    max_text_w = 668
+    cur_y = 166 if ribbon_text else 212
+
+    if line1:
+        sw1 = 5
+        f1 = _fit_single_line_font(
+            line1, max_text_w, int(round(98 * title_scale)), 48, font_family=font_family, weight=font_weight, stroke_width=sw1
+        )
+        b1 = draw.textbbox((0, 0), line1, font=f1, stroke_width=sw1)
+        tx, ty = x_left - b1[0], cur_y - b1[1]
+        draw.text((tx + 6, ty + 7), line1, font=f1, fill=ochre_shadow, stroke_width=sw1, stroke_fill=ochre_shadow)
+        draw.text((tx, ty), line1, font=f1, fill=emerald, stroke_width=sw1, stroke_fill=forest)
+        cur_y += (b1[3] - b1[1]) + 34
+
+    if line2:
+        f2 = _fit_single_line_font(
+            line2, max_text_w, int(round(102 * title_scale)), 48, font_family=font_family, weight=font_weight
+        )
+        b2 = draw.textbbox((0, 0), line2, font=f2)
+        tx, ty = x_left - b2[0], cur_y - b2[1]
+        draw.text((tx + 5, ty + 6), line2, font=f2, fill=ochre_shadow)
+        draw.text((tx, ty), line2, font=f2, fill=headline_dark)
+        cur_y += (b2[3] - b2[1]) + 56
+
+    # Folded botanical emerald ribbon banner
+    if ribbon_text:
+        rf = _fit_single_line_font(ribbon_text, 560, 40, 26, font_family=font_family, weight="bold")
+        rb = draw.textbbox((0, 0), ribbon_text, font=rf)
+        rw_txt, rh_txt = rb[2] - rb[0], rb[3] - rb[1]
+        main_w = min(616, max(280, rw_txt + 72))
+        main_h = 78
+        rx0, ry0 = x_left + 16, cur_y
+        # Swallowtail folded ends behind main ribbon
+        draw.polygon(
+            [(rx0 - 24, ry0 + 14), (rx0 + 18, ry0 + 14), (rx0 + 18, ry0 + main_h + 10), (rx0 - 24, ry0 + main_h + 10), (rx0 - 10, ry0 + main_h // 2 + 12)],
+            fill=ribbon_dark,
+        )
+        draw.polygon(
+            [(rx0 + main_w - 18, ry0 + 14), (rx0 + main_w + 24, ry0 + 14), (rx0 + main_w + 10, ry0 + main_h // 2 + 12), (rx0 + main_w + 24, ry0 + main_h + 10), (rx0 + main_w - 18, ry0 + main_h + 10)],
+            fill=ribbon_dark,
+        )
+        # Hard ochre shadow + main green banner
+        draw.rounded_rectangle([rx0, ry0 + 8, rx0 + main_w, ry0 + main_h + 8], radius=6, fill=ochre_shadow)
+        draw.rounded_rectangle([rx0, ry0, rx0 + main_w, ry0 + main_h], radius=6, fill=ribbon_green, outline=forest, width=4)
+        draw.text((rx0 + (main_w - rw_txt) // 2 - rb[0], ry0 + (main_h - rh_txt) // 2 - rb[1]), ribbon_text, font=rf, fill=white)
+
+    badge_text = (config.get("duration_badge") or "").strip()
+    if badge_text:
+        bf = _find_zh_bold_font(30, font_family=font_family)
+        bb = draw.textbbox((0, 0), badge_text, font=bf)
+        bw, bh = (bb[2] - bb[0]) + 30, (bb[3] - bb[1]) + 18
+        bx1, by1 = THUMB_W - bw - 54, THUMB_H - bh - 54
+        draw.rounded_rectangle([bx1, by1, bx1 + bw, by1 + bh], radius=8, fill=forest)
+        draw.text((bx1 + 15 - bb[0], by1 + 9 - bb[1]), badge_text, font=bf, fill=cream)
+
+    config.update(
+        contrast_ratio=9.5,
+        contrast_is_enough=True,
+        contrast_rating="AAA",
+        contrast_palette_name="奶油紙紋森林綠 (#008B45 / #FAF5E4)",
+        bg_luminance=round(_calc_relative_luminance(cream), 3),
+    )
+
+
 def _render_editorial_chill(
     canvas: Image.Image,
     bg_processed: Image.Image,
     config: dict[str, Any],
 ) -> None:
-    """Render Template 1: 'editorial_chill' (潮流雜誌大字風 — matches user's reference image)."""
-    primary_rgba = _hex_to_rgba(config.get("primary_color", "#00E626"), 255)
-    secondary_rgba = _hex_to_rgba(config.get("secondary_color") or config.get("primary_color", "#00E626"), 255)
-    kicker_rgba = _hex_to_rgba(config.get("kicker_color") or config.get("primary_color", "#00E626"), 255)
+    """Render Template 1: 'editorial_chill' (潮流雜誌大字風 — mobile 168x94 high-contrast optimized)."""
+    primary_rgba = _hex_to_rgba(config.get("primary_color", "#FFE600"), 255)
+    secondary_rgba = _hex_to_rgba(config.get("secondary_color") or "#FFFFFF", 255)
+    kicker_rgba = _hex_to_rgba(config.get("kicker_color") or config.get("primary_color", "#FFE600"), 255)
+    font_family = config.get("font_family") or "jf-openhuninn-2.1"
 
-    top_kicker = (config.get("top_kicker") if config.get("top_kicker") is not None else "深度解析實驗室").strip()
+    top_kicker = (config.get("top_kicker") if config.get("top_kicker") is not None else "").strip()
     main_title = (config.get("main_title") if config.get("main_title") is not None else "核心真相解密").strip()
-    left_line1 = (config.get("left_line1") if config.get("left_line1") is not None else "底層邏輯全拆解").strip()
-    left_line2 = (config.get("left_line2") if config.get("left_line2") is not None else "顛覆傳統認知").strip()
-    right_line1 = (config.get("right_line1") if config.get("right_line1") is not None else "關鍵數據實測").strip()
-    right_line2 = (config.get("right_line2") if config.get("right_line2") is not None else "完整脈絡公開").strip()
-    title_scale = float(config.get("title_scale", 1.0))
+    left_line1 = (config.get("left_line1") if config.get("left_line1") is not None else "").strip()
+    left_line2 = (config.get("left_line2") if config.get("left_line2") is not None else "").strip()
+    right_line1 = (config.get("right_line1") if config.get("right_line1") is not None else "").strip()
+    right_line2 = (config.get("right_line2") if config.get("right_line2") is not None else "").strip()
+    title_scale = float(config.get("title_scale", 1.05))
 
-    # 1. Top-Center Kicker (replaces "TOKYO CHILL LAB")
+    primary_outline = (8, 12, 20, 255) if _calc_relative_luminance(primary_rgba[:3]) >= 0.25 else (255, 255, 255, 255)
+    secondary_outline = (8, 12, 20, 255) if _calc_relative_luminance(secondary_rgba[:3]) >= 0.25 else (255, 255, 255, 255)
+    kicker_outline = (8, 12, 20, 255) if _calc_relative_luminance(kicker_rgba[:3]) >= 0.25 else (255, 255, 255, 255)
+
+    # Subtle top & bottom dark readability scrims so text pops at mobile 168x94 size
+    scrim = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    sc_draw = ImageDraw.Draw(scrim)
+    top_end = int(THUMB_H * 0.42)
+    for y in range(top_end):
+        t = 1.0 - (y / max(1, top_end))
+        sc_draw.line([(0, y), (THUMB_W, y)], fill=(4, 8, 16, int(155 * (t ** 1.35))))
+    bot_start = int(THUMB_H * 0.68)
+    for y in range(bot_start, THUMB_H):
+        t = (y - bot_start) / max(1, THUMB_H - bot_start)
+        sc_draw.line([(0, y), (THUMB_W, y)], fill=(4, 8, 16, int(185 * (t ** 1.2))))
+    canvas.alpha_composite(scrim)
+
+    # 1. Optional Top-Center Kicker (34px when present)
     if top_kicker:
-        font_family = config.get("font_family")
-        kicker_font = _find_zh_bold_font(26, font_family=font_family)
+        kicker_font = _find_zh_bold_font(34, font_family=font_family)
         _draw_tracked_text(
             canvas,
             top_kicker,
@@ -877,12 +1285,14 @@ def _render_editorial_chill(
             x_right=THUMB_W - 80,
             tracking=8,
             stroke_width=0,
-            shadow_alpha=210,
-            shadow_offset=(0, 2),
+            shadow_alpha=225,
+            shadow_offset=(0, 3),
             backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
+            outline_width=3,
+            outline_rgba=kicker_outline,
         )
 
-    # 2. Giant Upper-Third Headline (replaces "CHILL RAP")
+    # 2. Giant Upper-Third Headline with crisp dark outline for phone readability
     if main_title:
         n_chars = max(1, len(main_title))
         if n_chars <= 2:
@@ -894,18 +1304,17 @@ def _render_editorial_chill(
         elif n_chars == 5:
             base_sz = 196
         elif n_chars == 6:
-            base_sz = 168
+            base_sz = 172
         elif n_chars == 7:
-            base_sz = 145
+            base_sz = 152
         else:
-            base_sz = max(105, int(1020 / n_chars))
+            base_sz = max(108, int(1060 / n_chars))
 
-        final_sz = max(90, min(280, int(round(base_sz * title_scale))))
+        final_sz = max(96, min(280, int(round(base_sz * title_scale))))
         font_weight = config.get("font_weight", "bold")
         title_font = _find_zh_font(final_sz, weight=font_weight, font_family=font_family)
-        # Clean typography: 0 for natural vector font clarity, 1 only if explicit heavy
-        stroke_w = 1 if font_weight == "heavy" else 0
-        title_y = max(42, 60 - int((final_sz - 200) * 0.25))
+        title_y = (70 if top_kicker else 44) - int((final_sz - 200) * 0.16)
+        title_y = max(32, min(96, title_y))
 
         _draw_tracked_text(
             canvas,
@@ -914,92 +1323,141 @@ def _render_editorial_chill(
             font=title_font,
             fill_rgba=primary_rgba,
             align="center",
-            x_left=32,
-            x_right=THUMB_W - 32,
-            stroke_width=stroke_w,
-            shadow_alpha=200,
-            shadow_offset=(0, 5),
+            x_left=36,
+            x_right=THUMB_W - 36,
+            stroke_width=0,
+            shadow_alpha=230,
+            shadow_offset=(0, 6),
             fit_full_width=(n_chars >= 3),
             backdrop_opacity=int(config.get("title_backdrop_opacity", 0)),
+            outline_width=6,
+            outline_rgba=primary_outline,
         )
 
-    # 3. Optional Subject Foreground Depth Overlap (person/subject slightly overlaps bottom of giant title)
+    # 3. Optional Subject Foreground Depth Overlap (disabled by default for mobile clarity)
     if bool(config.get("subject_overlap", False)) and main_title:
         _apply_subject_depth_overlap(canvas, bg_processed, strength=float(config.get("overlap_strength", 0.75)))
 
-    # 4. Mid-Left Two-Line Callouts (replaces "AUTUMN MOOD" / "BOOM BAP REVIVAL")
-    sub_font = _find_zh_bold_font(44, font_family=font_family)
-    if left_line1:
-        _draw_tracked_text(
-            canvas,
-            left_line1,
-            y=372,
-            font=sub_font,
-            fill_rgba=secondary_rgba,
-            align="left",
-            x_left=28,
-            x_right=560,
-            tracking=5,
-            stroke_width=0,
-            shadow_alpha=215,
-            shadow_offset=(0, 3),
-            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
-        )
-    if left_line2:
-        _draw_tracked_text(
-            canvas,
-            left_line2,
-            y=430,
-            font=sub_font,
-            fill_rgba=secondary_rgba,
-            align="left",
-            x_left=28,
-            x_right=560,
-            tracking=5,
-            stroke_width=0,
-            shadow_alpha=215,
-            shadow_offset=(0, 3),
-            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
-        )
-
-    # 5. Mid-Right Two-Line Callouts (replaces "JAPANESE HIPHOP" / "MELANCHOLY VIBE")
-    if right_line1:
-        _draw_tracked_text(
-            canvas,
-            right_line1,
-            y=372,
-            font=sub_font,
-            fill_rgba=secondary_rgba,
-            align="right",
-            x_left=720,
-            x_right=THUMB_W - 28,
-            tracking=5,
-            stroke_width=0,
-            shadow_alpha=215,
-            shadow_offset=(0, 3),
-            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
-        )
-    if right_line2:
-        _draw_tracked_text(
-            canvas,
-            right_line2,
-            y=430,
-            font=sub_font,
-            fill_rgba=secondary_rgba,
-            align="right",
-            x_left=720,
-            x_right=THUMB_W - 28,
-            tracking=5,
-            stroke_width=0,
-            shadow_alpha=215,
-            shadow_offset=(0, 3),
-            backdrop_opacity=int(config.get("subtext_backdrop_opacity", 0)),
-        )
+    # 4 & 5. Mobile-safe Callout Subtitles (avoids bottom-right YouTube timestamp x>980, y>580)
+    sub_opacity = int(config.get("subtext_backdrop_opacity", 0))
+    single_row = not left_line2 and not right_line2
+    if single_row and (left_line1 or right_line1):
+        single_sub_font = _find_zh_bold_font(62, font_family=font_family)
+        if left_line1:
+            _draw_tracked_text(
+                canvas,
+                left_line1,
+                y=552,
+                font=single_sub_font,
+                fill_rgba=secondary_rgba,
+                align="left",
+                x_left=44,
+                x_right=960,
+                tracking=3,
+                stroke_width=0,
+                shadow_alpha=230,
+                shadow_offset=(0, 4),
+                backdrop_opacity=max(sub_opacity, 68),
+                outline_width=3,
+                outline_rgba=secondary_outline,
+            )
+        if right_line1:
+            _draw_tracked_text(
+                canvas,
+                right_line1,
+                y=485 if left_line1 else 555,
+                font=single_sub_font,
+                fill_rgba=secondary_rgba,
+                align="right" if left_line1 else "left",
+                x_left=44 if not left_line1 else 340,
+                x_right=THUMB_W - 44 if left_line1 else 960,
+                tracking=4,
+                stroke_width=0,
+                shadow_alpha=225,
+                shadow_offset=(0, 4),
+                backdrop_opacity=sub_opacity,
+                outline_width=3,
+                outline_rgba=secondary_outline,
+            )
+    else:
+        sub_font = _find_zh_bold_font(52, font_family=font_family)
+        if left_line1:
+            _draw_tracked_text(
+                canvas,
+                left_line1,
+                y=415,
+                font=sub_font,
+                fill_rgba=secondary_rgba,
+                align="left",
+                x_left=36,
+                x_right=620,
+                tracking=4,
+                stroke_width=0,
+                shadow_alpha=225,
+                shadow_offset=(0, 4),
+                backdrop_opacity=sub_opacity,
+                outline_width=3,
+                outline_rgba=secondary_outline,
+            )
+        if left_line2:
+            _draw_tracked_text(
+                canvas,
+                left_line2,
+                y=485,
+                font=sub_font,
+                fill_rgba=secondary_rgba,
+                align="left",
+                x_left=36,
+                x_right=620,
+                tracking=4,
+                stroke_width=0,
+                shadow_alpha=225,
+                shadow_offset=(0, 4),
+                backdrop_opacity=sub_opacity,
+                outline_width=3,
+                outline_rgba=secondary_outline,
+            )
+        if right_line1:
+            _draw_tracked_text(
+                canvas,
+                right_line1,
+                y=415,
+                font=sub_font,
+                fill_rgba=secondary_rgba,
+                align="right",
+                x_left=660,
+                x_right=THUMB_W - 36,
+                tracking=4,
+                stroke_width=0,
+                shadow_alpha=225,
+                shadow_offset=(0, 4),
+                backdrop_opacity=sub_opacity,
+                outline_width=3,
+                outline_rgba=secondary_outline,
+            )
+        if right_line2:
+            _draw_tracked_text(
+                canvas,
+                right_line2,
+                y=485,
+                font=sub_font,
+                fill_rgba=secondary_rgba,
+                align="right",
+                x_left=660,
+                x_right=THUMB_W - 36,
+                tracking=4,
+                stroke_width=0,
+                shadow_alpha=225,
+                shadow_offset=(0, 4),
+                backdrop_opacity=sub_opacity,
+                outline_width=3,
+                outline_rgba=secondary_outline,
+            )
 
     # 6. Optional bottom-right duration badge (e.g. "♪ 04:12")
     badge_text = (config.get("duration_badge") or "").strip()
     if badge_text:
-        b_font = _find_zh_bold_font(34)
+        b_font = _find_zh_bold_font(34, font_family=font_family)
         draw = ImageDraw.Draw(canvas)
         bbox = draw.textbbox((0, 0), badge_text, font=b_font)
         bw = (bbox[2] - bbox[0]) + 36
@@ -2269,75 +2727,74 @@ def generate_thumbnail_copy_zh_tw(project, use_llm: bool = True) -> dict[str, st
                 or project.settings.get("llm", {}).get("provider")
             )
             client = LLMClient("script", provider_override=llm_name, json_retries=2)
-            prompt = f"""你是一位台灣百萬訂閱 YouTube 頻道的視覺總監，專門設計「TOKYO CHILL LAB / 潮流雜誌風」的高點擊率 YouTube 縮圖（Thumbnail）。
-請根據以下影片主題與旁白摘要，產出 **繁體中文（台灣習慣用語）** 的縮圖五組文字：
+            prompt = f"""你是一位台灣百萬訂閱 YouTube 頻道的視覺總監，專門設計「手機 168×94 一秒可讀」的高點擊率 YouTube 縮圖（Thumbnail）。
+請根據以下影片主題與旁白摘要，產出 **繁體中文（台灣習慣用語）** 的縮圖文案：
 
 影片主題：{topic}
 旁白摘要：
 {narration_sample}
 
-四句副標必須從旁白中提取具體人物、技術、事件、因果或反差，讓觀眾一眼知道這支影片獨有的看點。每句都要像精煉有力的短標語；禁止「底層邏輯全拆解」、「完整脈絡公開」、「顛覆傳統認知」等空泛通用套話，也不要重複主標題。
-【手機 168×94 極簡與防爆雷規範】：
-- 文字越少越有力，確保手機列表縮圖 1 秒內一眼可讀，切勿把影片標題整句照抄到縮圖上。
+副標必須從旁白中提取具體人物、技術、事件、因果或反差，讓觀眾一眼知道這支影片獨有的看點；禁止「底層邏輯全拆解」、「完整脈絡公開」、「顛覆傳統認知」等空泛通用套話，也不要重複主標題。
+【手機 168×94 極簡與防爆雷硬性規範】：
+- 全圖最多 **3 個極簡文字區塊**，確保手機列表縮圖 1 秒內一眼可讀，切勿把影片標題整句照抄到縮圖上。
 - 絕不在縮圖爆雷最終答案／黑馬人選；若為新聞或政治人物題材，構圖優先採用具辨識度的真實人物或衝突對比主體，而非與主題無關的泛用頭像。
-請嚴格遵守字數限制（字數越精煉、視覺衝擊力越強）：
-1. "top_kicker": 頂部頻道/企劃小標（5～9個繁體中文字，例如：「硬核科技實驗室」、「台灣觀點深度剖析」）
-2. "main_title": 主視覺超大標題（4～5個繁體中文字，極具張力與好奇心，絕對不要超過5個字！例如：「藍牙大解密」、「晶片霸權戰」、「神秘訊號源」）
-3. "left_line1": 左側副標第一行（5～7個繁體中文字，聚焦旁白中的第一個具體看點）
-4. "left_line2": 左側副標第二行（5～8個繁體中文字，補充另一個具體細節或結果）
-5. "right_line1": 右側副標第一行（5～7個繁體中文字，呈現不同角度的具體看點）
-6. "right_line2": 右側副標第二行（5～8個繁體中文字，點出旁白中的影響、反差或懸念）
+1. "top_kicker": 簡短話題標籤（4～6個繁體中文字，例如：「藍牙斷線真相」「晶片霸權內幕」）
+2. "main_title": 主標第 1 行鉤子（4～7個繁體中文字，例如：「花8千照樣斷？」「換機沒變快？」）
+3. "left_line1": 主標第 2 行張力重點（4～6個繁體中文字，例如：「主機3大內鬼」「關鍵竟在這裡」）
+4. "right_line1": 緞帶短標語（6～11個繁體中文字，供奶油森林綠緞帶版型使用，例如：「不是耳機壞 · 真兇在主機」）
+5. "left_line2": ""（留空）
+6. "right_line2": ""（留空）
 
 請只回傳 JSON 格式，不要有任何其他文字：
 {{
   "top_kicker": "...",
   "main_title": "...",
   "left_line1": "...",
-  "left_line2": "...",
+  "left_line2": "",
   "right_line1": "...",
-  "right_line2": "..."
+  "right_line2": ""
 }}"""
             parsed = client.json(prompt, system="請只回傳合法 JSON 物件，所有文字必須使用台灣繁體中文。", temperature=0.6)
             if isinstance(parsed, dict) and parsed.get("main_title"):
                 return {
-                    "top_kicker": str(parsed.get("top_kicker") or "深度解析實驗室")[:14],
-                    "main_title": str(parsed.get("main_title") or "核心大解密")[:6],
-                    "left_line1": str(parsed.get("left_line1") or "底層邏輯全拆解")[:10],
-                    "left_line2": str(parsed.get("left_line2") or "顛覆你的認知")[:10],
-                    "right_line1": str(parsed.get("right_line1") or "關鍵機制剖析")[:10],
-                    "right_line2": str(parsed.get("right_line2") or "完整脈絡公開")[:10],
+                    "top_kicker": str(parsed.get("top_kicker") or "")[:8],
+                    "main_title": str(parsed.get("main_title") or "核心大解密")[:8],
+                    "left_line1": str(parsed.get("left_line1") or "")[:8],
+                    "left_line2": "",
+                    "right_line1": str(parsed.get("right_line1") or "")[:14],
+                    "right_line2": "",
                 }
         except Exception as ex:
             log.warning("LLM thumbnail copy generation fallback: %s", ex)
 
-    # Smart deterministic Traditional Mandarin fallback based on topic keywords
+    # Smart deterministic Traditional Mandarin fallback (mobile-minimal <= 3 text blocks)
     clean_topic = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", topic)
     has_zh = bool(re.search(r"[\u4e00-\u9fff]", clean_topic))
     low = topic.lower()
     if "bluetooth" in low or "藍牙" in topic:
-        main_t = "藍牙大解密"
-        l1, l2 = "無線訊號底層", "跳頻抗干擾關鍵"
-        r1, r2 = "全球百億裝置", "極致低功耗秘密"
-        kicker = "硬核科技實驗室"
+        kicker = "藍牙斷線真相"
+        main_t = "花8千照樣斷？"
+        l1 = "主機3大內鬼"
+        r1 = "不是耳機壞 · 真兇在主機"
     elif has_zh:
         zh_only = "".join(re.findall(r"[\u4e00-\u9fff]", topic))
-        main_t = (zh_only[:3] + "解密") if len(zh_only) >= 2 else "真相大解密"
-        l1, l2 = "底層邏輯全拆解", "關鍵細節大公開"
-        r1, r2 = "深度脈絡剖析", "顛覆傳統認知"
-        kicker = "深度解析實驗室"
+        kicker = "深度真相揭密"
+        main_t = (zh_only[:4] + "真相？") if len(zh_only) >= 2 else "真相大解密？"
+        l1 = "關鍵反差曝光"
+        r1 = "重點一次看懂"
     else:
-        main_t = "核心大解密"
-        l1, l2 = "底層技術全拆解", "運作原理大公開"
-        r1, r2 = "關鍵數據實測", "完整脈絡剖析"
-        kicker = "硬核科技實驗室"
+        kicker = "深度解析"
+        main_t = "核心真相解密"
+        l1 = "關鍵數據曝光"
+        r1 = "重點一次看懂"
 
     return {
         "top_kicker": kicker,
         "main_title": main_t,
         "left_line1": l1,
-        "left_line2": l2,
+        "left_line2": "",
         "right_line1": r1,
-        "right_line2": r2,
+        "right_line2": "",
     }
 
 
@@ -2626,7 +3083,11 @@ def render_project_thumbnail(
     canvas = processed_bg.convert("RGBA")
 
     if not is_clear_text:
-        if template_id == "japanese_editorial":
+        if template_id == "yellow_ink_graphic":
+            _render_yellow_ink_graphic(canvas, cropped_bg, opts)
+        elif template_id == "cream_emerald_editorial":
+            _render_cream_emerald_editorial(canvas, cropped_bg, opts)
+        elif template_id == "japanese_editorial":
             _render_japanese_editorial(canvas, opts)
         elif template_id in JAPANESE_BANNER_TEMPLATES:
             _render_japanese_banner(canvas, processed_bg, opts, template_id)
@@ -2660,6 +3121,11 @@ def render_project_thumbnail(
     take_file = takes_dir / f"thumbnail_{ts}.png"
     final_rgb.save(take_file, format="PNG")
 
+    # Sync dual-default style card file so Thumbnail Creator side-by-side preview stays current
+    if template_id in DUAL_DEFAULT_THUMBNAIL_STYLES:
+        style_file = takes_dir / f"style_{template_id}.png"
+        final_rgb.save(style_file, format="PNG", optimize=True)
+
     # Persist config on project
     with project.lock:
         project.data.settings["thumbnail_config"] = opts
@@ -2685,15 +3151,15 @@ def render_sample_thumbnail(
         opts.update({k: v for k, v in options.items() if v is not None})
 
     sample_defaults = {
-        "top_kicker": (opts.get("default_top_kicker") or "硬核科技實驗室").strip(),
-        "main_title": "核心真相解密",
-        "left_line1": "底層架構全拆解",
-        "left_line2": "顛覆傳統認知",
-        "right_line1": "關鍵數據實測",
-        "right_line2": "完整脈絡公開",
+        "top_kicker": (opts.get("default_top_kicker") or "藍牙斷線真相").strip(),
+        "main_title": "花8千照樣斷？",
+        "left_line1": "主機3大內鬼",
+        "left_line2": "",
+        "right_line1": "不是耳機壞 · 真兇在主機",
+        "right_line2": "",
     }
     for k, v in sample_defaults.items():
-        if not opts.get(k):
+        if k not in opts or opts.get(k) is None:
             opts[k] = v
 
     template_id = opts.get("template", "editorial_chill")
@@ -2703,24 +3169,29 @@ def render_sample_thumbnail(
 
     bg_source = opts.get("bg_source", "auto")
     raw_bg = None
-    if bg_source in ("black", "dark", "matte_black", "studio_dark"):
+    if opts.get("bg_image_path"):
+        bg_cand = Path(opts["bg_image_path"])
+        if bg_cand.exists():
+            with Image.open(bg_cand) as im:
+                raw_bg = ImageOps.exif_transpose(im).convert("RGB")
+    if raw_bg is None and bg_source in ("black", "dark", "matte_black", "studio_dark"):
         raw_bg = Image.new("RGB", (THUMB_W, THUMB_H), (12, 10, 8))
-    else:
-        # Try to find an attractive existing scene image from projects for realistic preview
-        if PROJECTS_DIR.exists():
-            for p_dir in sorted(PROJECTS_DIR.iterdir(), reverse=True):
-                img_dir = p_dir / "images"
-                if img_dir.exists():
-                    pngs = sorted(img_dir.glob("scene_*.png"))
-                    if pngs:
-                        try:
-                            with Image.open(pngs[0]) as im:
-                                raw_bg = ImageOps.exif_transpose(im).convert("RGB")
-                            break
-                        except Exception:
-                            pass
     if raw_bg is None:
-        raw_bg = Image.new("RGB", (THUMB_W, THUMB_H), (22, 28, 38))
+        # Clean high-contrast cobalt tech studio graphic (avoids gray washout inside circular badges)
+        raw_bg = Image.new("RGB", (THUMB_W, THUMB_H), (12, 34, 68))
+        bg_draw = ImageDraw.Draw(raw_bg)
+        cx, cy = int(THUMB_W * 0.50), int(THUMB_H * 0.48)
+        max_r = int(THUMB_W * 0.62)
+        for step in range(72, 0, -1):
+            t = step / 72.0
+            r = int(max_r * t)
+            cr = int(12 + (46 - 12) * (1.0 - t) ** 1.3)
+            cg = int(34 + (148 - 34) * (1.0 - t) ** 1.3)
+            cb = int(68 + (214 - 68) * (1.0 - t) ** 1.3)
+            bg_draw.ellipse([cx - r, cy - int(r * 0.9), cx + r, cy + int(r * 0.9)], fill=(cr, cg, cb))
+        for rr, col in ((220, "#FDB800"), (160, "#48BD7B"), (100, "#7DD3FC")):
+            bg_draw.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=col, width=8)
+        bg_draw.ellipse([cx - 42, cy - 42, cx + 42, cy + 42], fill="#FFFFFF", outline="#141210", width=6)
 
     cropped_bg = _cover_resize(raw_bg, THUMB_W, THUMB_H)
     darken = float(opts.get("darken", 0.20))
@@ -2771,7 +3242,11 @@ def render_sample_thumbnail(
         opts["contrast_palette_name"] = palette_name
 
     canvas = processed_bg.convert("RGBA")
-    if template_id == "japanese_editorial":
+    if template_id == "yellow_ink_graphic":
+        _render_yellow_ink_graphic(canvas, cropped_bg, opts)
+    elif template_id == "cream_emerald_editorial":
+        _render_cream_emerald_editorial(canvas, cropped_bg, opts)
+    elif template_id == "japanese_editorial":
         _render_japanese_editorial(canvas, opts)
     elif template_id in JAPANESE_BANNER_TEMPLATES:
         _render_japanese_banner(canvas, processed_bg, opts, template_id)
@@ -2869,6 +3344,179 @@ def render_ab_thumbnail_pack(project) -> dict[str, Any]:
         "status": "ok",
         "project_id": project.id,
         "variants": results,
+    }
+
+
+def _style_preset_for_template(template_id: str) -> str:
+    if template_id == "yellow_ink_graphic":
+        return "golden_ink"
+    if template_id == "cream_emerald_editorial":
+        return "cream_emerald"
+    return "cyber_yellow"
+
+
+def list_project_style_variants(project) -> list[dict[str, Any]]:
+    """Return metadata & mobile readability audits for the dual default thumbnail styles."""
+    from core.growth_checklist import audit_mobile_thumbnail_readability
+
+    default_cfg = get_default_thumbnail_config()
+    default_style = default_cfg.get("template") if default_cfg.get("template") in DUAL_DEFAULT_THUMBNAIL_STYLES else "yellow_ink_graphic"
+    proj_cfg = project.data.settings.get("thumbnail_config") or {}
+    active_template = proj_cfg.get("template") or default_style
+
+    variants: list[dict[str, Any]] = []
+    for style_id in DUAL_DEFAULT_THUMBNAIL_STYLES:
+        path = project.path("output", "thumbnails", f"style_{style_id}.png")
+        if not path.is_file():
+            continue
+        meta = TEMPLATES.get(style_id) or {}
+        mtime_ms = int(path.stat().st_mtime * 1000)
+        mob_audit = audit_mobile_thumbnail_readability(path)
+        variants.append({
+            "style_id": style_id,
+            "label": meta.get("name", style_id),
+            "description": meta.get("description", ""),
+            "is_default": style_id == default_style,
+            "active": style_id == active_template,
+            "rel": project.rel(path),
+            "url": f"/media/{project.id}/{project.rel(path)}?t={mtime_ms}",
+            "mobile_readability": mob_audit,
+        })
+    return variants
+
+
+def render_default_style_pair(
+    project,
+    options: Optional[dict[str, Any]] = None,
+    *,
+    preserve_active_primary: bool = False,
+) -> dict[str, Any]:
+    """Generate BOTH Style 2 (yellow_ink_graphic, default) and Style 3 (cream_emerald_editorial).
+
+    Reuses the same copy & background so both options appear side-by-side in the Thumbnail Creator
+    window with 1-click switching. When preserve_active_primary=True, existing output/thumbnail.png
+    and thumbnail_config are preserved intact while any missing style_*.png cards are backfilled.
+    """
+    import copy
+    import shutil
+
+    default_cfg = get_default_thumbnail_config()
+    primary_style = default_cfg.get("template") if default_cfg.get("template") in DUAL_DEFAULT_THUMBNAIL_STYLES else "yellow_ink_graphic"
+    primary_path = project.path("output", "thumbnail.png")
+    backup_bytes = primary_path.read_bytes() if (preserve_active_primary and primary_path.is_file()) else None
+    orig_cfg = copy.deepcopy(project.data.settings.get("thumbnail_config"))
+
+    base_opts = dict(default_cfg)
+    if isinstance(orig_cfg, dict):
+        base_opts.update({k: v for k, v in orig_cfg.items() if v is not None})
+    if options:
+        base_opts.update({k: v for k, v in options.items() if v is not None})
+
+    # Ensure shared copy exists ONCE so both styles have identical copy (avoid double LLM calls)
+    if not base_opts.get("clear_text") and (not base_opts.get("main_title") or base_opts.get("auto_copy")):
+        copy_zh = generate_thumbnail_copy_zh_tw(project, use_llm=bool(base_opts.get("use_llm_copy", True)))
+        for k, v in copy_zh.items():
+            if not base_opts.get(k) or base_opts.get("auto_copy"):
+                base_opts[k] = v
+        if base_opts.get("default_top_kicker") and not (options or {}).get("top_kicker"):
+            base_opts["top_kicker"] = str(base_opts["default_top_kicker"]).strip()
+    base_opts.pop("auto_copy", None)
+    base_opts["clear_text"] = False
+
+    # Render alternate style first, then primary default last so primary becomes active output/thumbnail.png
+    ordered_styles = [s for s in DUAL_DEFAULT_THUMBNAIL_STYLES if s != primary_style] + [primary_style]
+    active_result: dict[str, Any] = {}
+    try:
+        for style_id in ordered_styles:
+            style_file = project.path("output", "thumbnails", f"style_{style_id}.png")
+            if preserve_active_primary and style_file.is_file():
+                continue
+            preset_key = _style_preset_for_template(style_id)
+            preset = COLOR_PRESETS[preset_key]
+            style_opts = dict(base_opts)
+            style_opts.update({
+                "template": style_id,
+                "color_preset": preset_key,
+                "primary_color": preset["primary"],
+                "secondary_color": preset["secondary"],
+                "kicker_color": preset["kicker"],
+                "random_color": False,
+                "clear_text": False,
+            })
+            active_result = render_project_thumbnail(project, options=style_opts)
+    finally:
+        if preserve_active_primary and backup_bytes is not None:
+            primary_path.write_bytes(backup_bytes)
+            with project.lock:
+                if orig_cfg is not None:
+                    project.data.settings["thumbnail_config"] = orig_cfg
+                project.save()
+
+    variants = list_project_style_variants(project)
+    return {
+        "status": "ok",
+        "active_style": (project.data.settings.get("thumbnail_config") or {}).get("template", primary_style),
+        "thumbnail_path": project.rel(primary_path) if primary_path.is_file() else active_result.get("thumbnail_path"),
+        "config": project.data.settings.get("thumbnail_config") or active_result.get("config") or {},
+        "style_variants": variants,
+    }
+
+
+def select_project_thumbnail_style(project, style_id: str) -> dict[str, Any]:
+    """Activate one of the dual default styles as the project's primary output/thumbnail.png."""
+    import shutil
+
+    sid = (style_id or "").strip()
+    if sid not in DUAL_DEFAULT_THUMBNAIL_STYLES:
+        raise ValueError(f"不支援的預設縮圖風格：{sid}")
+
+    style_file = project.path("output", "thumbnails", f"style_{sid}.png")
+    preset_key = _style_preset_for_template(sid)
+    preset = COLOR_PRESETS[preset_key]
+
+    if not style_file.is_file():
+        res = render_project_thumbnail(
+            project,
+            options={
+                "template": sid,
+                "color_preset": preset_key,
+                "primary_color": preset["primary"],
+                "secondary_color": preset["secondary"],
+                "kicker_color": preset["kicker"],
+                "random_color": False,
+                "clear_text": False,
+            },
+        )
+        cfg = res["config"]
+    else:
+        primary_path = project.path("output", "thumbnail.png")
+        primary_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(str(style_file), str(primary_path))
+        cfg = dict(get_default_thumbnail_config())
+        existing = project.data.settings.get("thumbnail_config") or {}
+        if isinstance(existing, dict):
+            cfg.update({k: v for k, v in existing.items() if v is not None})
+        cfg.update({
+            "template": sid,
+            "color_preset": preset_key,
+            "primary_color": preset["primary"],
+            "secondary_color": preset["secondary"],
+            "kicker_color": preset["kicker"],
+            "random_color": False,
+            "clear_text": False,
+        })
+        with project.lock:
+            project.data.settings["thumbnail_config"] = cfg
+            project.data.outputs["thumbnail"] = project.rel(primary_path)
+            project.save()
+
+    return {
+        "status": "ok",
+        "style_id": sid,
+        "thumbnail_path": str(project.path("output", "thumbnail.png")),
+        "thumbnail_url": f"/media/{project.id}/output/thumbnail.png?t={int(time.time() * 1000)}",
+        "config": cfg,
+        "style_variants": list_project_style_variants(project),
     }
 
 

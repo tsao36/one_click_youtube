@@ -338,6 +338,8 @@
     "execute_rerender_overlay": function(event) { executeRerenderOverlayAndVideo() },
     "copy_real_dir_path": function(event) { copyRealDirPath() },
     "convert_youtube_music": function(event) { convertYouTubeToAmbientTrack() },
+    "select_thumbnail_style_variant": function(event) { selectThumbnailStyleVariant(this.dataset.styleId) },
+    "regenerate_dual_thumbnail_styles": function(event) { regenerateBothThumbnailStyles() },
   };
   const eventNames = ["click","change","input","keydown","submit"];
   for (const eventName of eventNames) {

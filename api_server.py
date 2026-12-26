@@ -7062,6 +7062,10 @@ class ThumbnailCandidateApplyRequest(BaseModel):
     index: int
 
 
+class ThumbnailStyleSelectRequest(BaseModel):
+    style_id: str
+
+
 @app.get("/api/settings/thumbnail-defaults")
 def get_thumbnail_default_settings():
     from generators.thumbnail_generator import (
@@ -7118,10 +7122,12 @@ def get_default_thumbnail_preview_image():
 def get_project_thumbnail(project_id: str):
     from generators.thumbnail_generator import (
         COLOR_PRESETS,
+        DUAL_DEFAULT_THUMBNAIL_STYLES,
         FONT_PRESETS,
         TEMPLATES,
         get_default_thumbnail_config,
-        render_project_thumbnail,
+        list_project_style_variants,
+        render_default_style_pair,
         get_scene_visual_path,
     )
     p = get_project(project_id)
@@ -7132,9 +7138,15 @@ def get_project_thumbnail(project_id: str):
         ext_candidate = Path(p.data.outputs["external_archive_path"])
         if ext_candidate.exists():
             final_file = ext_candidate
-    # Re-render if missing or if final video was rendered after thumbnail
+    missing_style = any(
+        not p.path("output", "thumbnails", f"style_{sid}.png").is_file()
+        for sid in DUAL_DEFAULT_THUMBNAIL_STYLES
+    )
+    # Re-render both styles if missing or if final video was rendered after thumbnail
     if not thumb_file.exists() or (final_file and final_file.exists() and final_file.stat().st_mtime > thumb_file.stat().st_mtime):
-        render_project_thumbnail(p)
+        render_default_style_pair(p)
+    elif missing_style:
+        render_default_style_pair(p, preserve_active_primary=True)
     cfg = dict(get_default_thumbnail_config())
     proj_cfg = p.data.settings.get("thumbnail_config") or {}
     if isinstance(proj_cfg, dict):
@@ -7171,6 +7183,7 @@ def get_project_thumbnail(project_id: str):
         "font_presets": FONT_PRESETS,
         "scenes": scenes_list,
         "has_custom_bg": has_custom_bg,
+        "style_variants": list_project_style_variants(p),
     }
 
 
@@ -7214,7 +7227,7 @@ def apply_project_thumbnail_candidate(project_id: str, req: ThumbnailCandidateAp
 
 @app.post("/api/projects/{project_id}/thumbnail/render")
 def render_custom_project_thumbnail(project_id: str, req: ThumbnailRenderRequest):
-    from generators.thumbnail_generator import COLOR_PRESETS, render_project_thumbnail
+    from generators.thumbnail_generator import COLOR_PRESETS, list_project_style_variants, render_project_thumbnail
     p = get_project(project_id)
     opts = req.model_dump(exclude_none=True)
     if req.clear_text is not None:
@@ -7232,7 +7245,7 @@ def render_custom_project_thumbnail(project_id: str, req: ThumbnailRenderRequest
         opts["secondary_color"] = req.secondary_color or req.primary_color
         opts["kicker_color"] = req.kicker_color or req.primary_color
     else:
-        preset_key = opts.get("color_preset", "neon_green")
+        preset_key = opts.get("color_preset", "golden_ink")
         opts["random_color"] = False
         if preset_key in COLOR_PRESETS and preset_key != "custom":
             preset = COLOR_PRESETS[preset_key]
@@ -7246,6 +7259,33 @@ def render_custom_project_thumbnail(project_id: str, req: ThumbnailRenderRequest
         "thumbnail_url": f"/media/{project_id}/output/thumbnail.png?t={int(time.time() * 1000)}",
         "thumbnail_path": str(thumb_file),
         "config": res["config"],
+        "style_variants": list_project_style_variants(p),
+    }
+
+
+@app.post("/api/projects/{project_id}/thumbnail/select-style")
+def select_thumbnail_style_endpoint(project_id: str, req: ThumbnailStyleSelectRequest):
+    from generators.thumbnail_generator import select_project_thumbnail_style
+    p = get_project(project_id)
+    try:
+        return select_project_thumbnail_style(p, req.style_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/projects/{project_id}/thumbnail/render-both")
+def render_both_thumbnail_styles_endpoint(project_id: str, req: Optional[ThumbnailRenderRequest] = None):
+    from generators.thumbnail_generator import render_default_style_pair
+    p = get_project(project_id)
+    opts = req.model_dump(exclude_none=True) if req else {}
+    res = render_default_style_pair(p, options=opts)
+    thumb_file = p.path("output", "thumbnail.png")
+    return {
+        "status": "ok",
+        "thumbnail_url": f"/media/{project_id}/output/thumbnail.png?t={int(time.time() * 1000)}",
+        "thumbnail_path": str(thumb_file),
+        "config": res["config"],
+        "style_variants": res["style_variants"],
     }
 
 

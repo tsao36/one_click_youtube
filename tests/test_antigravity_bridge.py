@@ -798,7 +798,11 @@ def test_long_video_prompts_include_thumbnail_style_reference_and_shorts_omit_it
             mode, "測試長片縮圖", Path(f"projects/specs/{mode}.json"), extra
         )
         assert "data/thumbnails/long_video_reference_style.jpg" in p_long
-        assert "#F7A93B" in p_long
+        assert "data/thumbnails/long_video_reference_style_cream_emerald.jpg" in p_long
+        assert "#FDB800" in p_long
+        assert "#FAF5E4" in p_long
+        assert "style_yellow_ink_graphic.png" in p_long
+        assert "style_cream_emerald_editorial.png" in p_long
 
     for mode, extra in (
         ("short_from_project_antigravity", {"source_project_id": "p1", "aspect_ratio": "9:16"}),
@@ -808,4 +812,5 @@ def test_long_video_prompts_include_thumbnail_style_reference_and_shorts_omit_it
             mode, "測試短片", Path(f"projects/specs/{mode}.json"), extra
         )
         assert "data/thumbnails/long_video_reference_style.jpg" not in p_short
+        assert "data/thumbnails/long_video_reference_style_cream_emerald.jpg" not in p_short
 

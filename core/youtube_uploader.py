@@ -1499,8 +1499,8 @@ def ensure_project_youtube_thumbnail(project: Project, force_refresh: bool = Fal
         styled_thumb = project.path("output", "thumbnail.png")
         if force_refresh or _thumbnail_needs_render(project, final_abs=final_abs):
             try:
-                from generators.thumbnail_generator import render_project_thumbnail
-                render_project_thumbnail(project)
+                from generators.thumbnail_generator import render_default_style_pair
+                render_default_style_pair(project)
             except Exception as th_err:
                 log.warning("Background thumbnail render for %s failed: %s", project.id, th_err)
 
@@ -1747,8 +1747,8 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
             thumbnail_pending = True
         else:
             try:
-                from generators.thumbnail_generator import render_project_thumbnail
-                render_project_thumbnail(project)
+                from generators.thumbnail_generator import render_default_style_pair
+                render_default_style_pair(project)
             except Exception as th_err:
                 log.warning("Auto thumbnail render during youtube_metadata failed: %s", th_err)
 
