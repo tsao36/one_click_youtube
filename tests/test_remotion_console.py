@@ -70,6 +70,30 @@ def test_subtitle_splitter_produces_ordered_nonempty_captions():
         assert s["endFrame"] > s["startFrame"]
 
 
+def test_subtitle_splitter_enforces_26_char_cjk_limit_and_preserves_tokens():
+    long_narration = (
+        "更狠的是2009年NeurIPS大會他當場告訴現場1000位機器學習研究員想做類神經網路就全部得去買輝達晶片。"
+        "對於Anthropic正在推進的機械可解釋性研究，辛頓肯定對方確實做得最好，能追出哪幾筆訓練資料影響了某句回答。"
+        "因為大家只是在猜數字，而且會嚇跑大眾不敢用AI創造美好事物。"
+    )
+    subs = rc._split_subtitles(long_narration, start_sec=0.0, speech_dur=18.0, fps=24)
+    assert len(subs) >= 4
+    assert rc.validate_subtitle_captions(subs) == []
+    joined = "".join(s["text"] for s in subs)
+    for token in ("2009", "NeurIPS", "1000", "Anthropic"):
+        assert any(token in s["text"] for s in subs), f"Token {token!r} was split across subtitle cues: {[s['text'] for s in subs]}"
+    assert joined == long_narration
+    for s in subs:
+        assert len(s["text"]) <= rc.SUBTITLE_CJK_HARD_MAX_CHARS
+        assert s["endFrame"] > s["startFrame"]
+
+    # Validate error detection on overlong cues and split digits
+    bad_overlong = [{"text": "這是一段故意寫得非常非常非常非常長超過二十六個中文字的字幕行。", "start": 0, "frames": 48}]
+    assert len(rc.validate_subtitle_captions(bad_overlong)) == 1
+    bad_split_digit = [{"text": "20\n09年", "start": 0, "frames": 24}]
+    assert len(rc.validate_subtitle_captions(bad_split_digit)) == 1
+
+
 def test_presets_and_renders_endpoints_return_expected_shapes():
     presets = rc.get_console_presets()
     assert len(presets["style_presets"]) >= 4

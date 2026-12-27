@@ -9,6 +9,10 @@ let previewMobile360 = false;
 let previewActiveStep = 0;
 let previewSceneIndex = 0;
 let avatarRows = [];
+let voiceRows = [];
+const voicePreviewCache = new Map();
+let currentPreviewVoice = '';
+let voicePreviewReqId = 0;
 let justGenerated = false;
 const BULLET_MAX_CHARS = 14;
 
@@ -131,64 +135,274 @@ const FRAMEWORKS = {
   editorial_split: {
     bg: 'radial-gradient(circle at 18% 20%, #1d1638 0%, #0d111a 52%, #080b12 100%)',
     bar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 55%, #FFD044 100%)',
+    barHeight: 6,
     titleColor: '#FFFFFF',
-    cardBg: 'rgba(20, 26, 40, 0.88)',
-    cardColor: '#EEF2F8',
-    cardBorder: 'none',
+    titleShadow: '0 4px 20px rgba(0,0,0,0.45)',
+    cardActiveBg: 'rgba(26, 34, 52, 0.96)',
+    cardInactiveBg: 'rgba(20, 26, 40, 0.82)',
+    cardColor: '#F8FAFC',
+    cardActiveBorder: '',
+    cardInactiveBorder: '1px solid rgba(255, 255, 255, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: 'none',
     accents: ['#FFD044', '#76B900', '#A78BFA'],
-    badgeBg: 'rgba(118, 185, 0, 0.18)',
+    badgeBg: 'rgba(118, 185, 0, 0.16)',
     badgeColor: '#B8F255',
+    badgeBorder: '1.5px solid rgba(118, 185, 0, 0.65)',
     chipBg: 'linear-gradient(135deg, #7C5CFF, #5B3FD6)',
-    frameBorder: '2px solid rgba(124, 92, 255, 0.8)',
-    creditColor: '#A5B4CF',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(124, 92, 255, 0.78)',
+    frameRadius: 18,
+    frameShadow: '0 22px 60px rgba(0,0,0,0.65)',
+    creditColor: '#CBD5E1',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
     layout: 'split',
+    decor: 'none',
   },
   broadcast_studio: {
     bg: 'linear-gradient(135deg, #09111F 0%, #0F1E36 52%, #08101D 100%)',
     bar: 'linear-gradient(90deg, #0EA5E9 0%, #38BDF8 55%, #F59E0B 100%)',
+    barHeight: 6,
     titleColor: '#FFFFFF',
-    cardBg: 'rgba(15, 23, 42, 0.84)',
-    cardColor: '#E2E8F0',
-    cardBorder: 'none',
+    titleShadow: '0 4px 20px rgba(0,0,0,0.45)',
+    cardActiveBg: 'rgba(15, 28, 52, 0.96)',
+    cardInactiveBg: 'rgba(15, 23, 42, 0.78)',
+    cardColor: '#F8FAFC',
+    cardActiveBorder: '',
+    cardInactiveBorder: '1px solid rgba(255, 255, 255, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: 'none',
     accents: ['#38BDF8', '#F59E0B', '#A78BFA'],
     badgeBg: 'rgba(56, 189, 248, 0.16)',
     badgeColor: '#7DD3FC',
+    badgeBorder: '1.5px solid rgba(56, 189, 248, 0.6)',
     chipBg: 'linear-gradient(135deg, #0284C7, #0369A1)',
-    frameBorder: '2px solid rgba(56, 189, 248, 0.8)',
-    creditColor: '#94A3B8',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(56, 189, 248, 0.78)',
+    frameRadius: 18,
+    frameShadow: '0 22px 60px rgba(0,0,0,0.65)',
+    creditColor: '#CBD5E1',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
     layout: 'reverse',
+    decor: 'none',
   },
   cinema_lower_deck: {
     bg: 'radial-gradient(circle at 50% 18%, #1B1D2A 0%, #0D1017 58%, #07090E 100%)',
     bar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 55%, #FFD044 100%)',
+    barHeight: 6,
     titleColor: '#FFFFFF',
-    cardBg: 'rgba(20, 26, 40, 0.88)',
-    cardColor: '#EEF2F8',
-    cardBorder: 'none',
+    titleShadow: '0 4px 20px rgba(0,0,0,0.45)',
+    cardActiveBg: 'rgba(26, 34, 52, 0.96)',
+    cardInactiveBg: 'rgba(20, 26, 40, 0.82)',
+    cardColor: '#F8FAFC',
+    cardActiveBorder: '',
+    cardInactiveBorder: '1px solid rgba(255, 255, 255, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: 'none',
     accents: ['#FFD044', '#76B900', '#A78BFA'],
     badgeBg: 'rgba(255, 208, 68, 0.16)',
     badgeColor: '#FFD044',
+    badgeBorder: '1.5px solid rgba(255, 208, 68, 0.65)',
     chipBg: '#334155',
-    frameBorder: '2px solid rgba(255, 208, 68, 0.72)',
-    creditColor: '#A5B4CF',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(255, 208, 68, 0.72)',
+    frameRadius: 16,
+    frameShadow: '0 22px 60px rgba(0,0,0,0.65)',
+    creditColor: '#CBD5E1',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
     layout: 'deck',
+    decor: 'none',
   },
   paper_editorial: {
     bg: 'radial-gradient(circle at 20% 15%, #FFFDF8 0%, #F4EFE6 60%, #EAE2D3 100%)',
     bar: 'linear-gradient(90deg, #D97706 0%, #DC2626 55%, #1E293B 100%)',
+    barHeight: 6,
     titleColor: '#0F172A',
-    cardBg: 'rgba(255, 255, 255, 0.94)',
-    cardColor: '#1E293B',
-    cardBorder: '1px solid rgba(15, 23, 42, 0.12)',
+    titleShadow: 'none',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255, 255, 255, 0.88)',
+    cardColor: '#0F172A',
+    cardActiveBorder: '',
+    cardInactiveBorder: '1px solid rgba(15, 23, 42, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: '0 3px 10px rgba(15, 23, 42, 0.05)',
     accents: ['#D97706', '#DC2626', '#2563EB'],
     badgeBg: 'rgba(217, 119, 6, 0.14)',
     badgeColor: '#B45309',
+    badgeBorder: '2px solid rgba(217, 119, 6, 0.6)',
     chipBg: '#1E293B',
-    frameBorder: '2px solid rgba(30, 41, 59, 0.25)',
-    creditColor: '#475569',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(30, 41, 59, 0.25)',
+    frameRadius: 18,
+    frameShadow: '0 18px 42px rgba(15,23,42,0.18)',
+    creditColor: '#334155',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
     layout: 'reverse',
+    decor: 'none',
+  },
+  mint_pop: {
+    bg: 'radial-gradient(circle at 22% 18%, #9FE9E4 0%, #84DAD4 56%, #72CEC8 100%)',
+    bar: 'linear-gradient(90deg, #F5E628 0%, #19E6E6 55%, #1B3168 100%)',
+    barHeight: 6,
+    titleColor: '#1B3168',
+    titleShadow: '0 2px 0 rgba(255,255,255,0.55)',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.88)',
+    cardColor: '#1B3168',
+    cardActiveBorder: '2.5px solid #1B3168',
+    cardInactiveBorder: '1.5px solid rgba(27,49,104,0.22)',
+    cardActiveShadow: '6px 6px 0 rgba(27,49,104,0.18), 0 10px 24px rgba(27,49,104,0.14)',
+    cardInactiveShadow: 'none',
+    accents: ['#1B3168', '#00889C', '#B45309'],
+    badgeBg: '#FFFFFF',
+    badgeColor: '#1B3168',
+    badgeBorder: '2px solid #1B3168',
+    chipBg: '#F5E628',
+    chipColor: '#1B3168',
+    chipBorder: '2px solid #1B3168',
+    frameBorderColor: '#1B3168',
+    frameRadius: 20,
+    frameShadow: '10px 10px 0 #F5E628, 0 20px 44px rgba(27,49,104,0.25)',
+    creditColor: '#1B3168',
+    progressBar: 'linear-gradient(90deg, #1B3168 0%, #00B8D4 55%, #F5E628 100%)',
+    layout: 'split',
+    decor: 'mint_pop',
+  },
+  sky_social: {
+    bg: 'linear-gradient(135deg, #47A4F5 0%, #3893E9 55%, #2A81D8 100%)',
+    bar: 'linear-gradient(90deg, #FFFFFF 0%, #F7E82B 50%, #FFFFFF 100%)',
+    barHeight: 6,
+    titleColor: '#FFFFFF',
+    titleShadow: '0 3px 14px rgba(13,56,114,0.32)',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.88)',
+    cardColor: '#0F172A',
+    cardActiveBorder: '2.5px solid #FFFFFF',
+    cardInactiveBorder: '1px solid rgba(255,255,255,0.55)',
+    cardActiveShadow: '0 0 22px rgba(255,255,255,0.35), 0 12px 30px rgba(13,56,114,0.28)',
+    cardInactiveShadow: 'none',
+    accents: ['#1D6FD8', '#0284C7', '#D97706'],
+    badgeBg: 'rgba(255,255,255,0.2)',
+    badgeColor: '#FFFFFF',
+    badgeBorder: '2px solid rgba(255,255,255,0.78)',
+    chipBg: '#FFFFFF',
+    chipColor: '#2B82D9',
+    chipBorder: 'none',
+    frameBorderColor: '#FFFFFF',
+    frameRadius: 18,
+    frameShadow: '0 22px 52px rgba(13,56,114,0.38)',
+    creditColor: '#FFFFFF',
+    progressBar: 'linear-gradient(90deg, #FFFFFF 0%, #F7E82B 60%, #93C5FD 100%)',
+    layout: 'split',
+    decor: 'sky_social',
+  },
+  gallery_red: {
+    bg: '#F7F7F5',
+    bar: '#EE4B3E',
+    barHeight: 10,
+    titleColor: '#1A1A1A',
+    titleShadow: 'none',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.85)',
+    cardColor: '#1A1A1A',
+    cardActiveBorder: '2px solid #EE4B3E',
+    cardInactiveBorder: '1px solid rgba(26,26,26,0.12)',
+    cardActiveShadow: '0 10px 28px rgba(238,75,62,0.16), 0 4px 14px rgba(0,0,0,0.06)',
+    cardInactiveShadow: 'none',
+    accents: ['#EE4B3E', '#1A1A1A', '#D93829'],
+    badgeBg: '#FFFFFF',
+    badgeColor: '#EE4B3E',
+    badgeBorder: '2px solid #EE4B3E',
+    chipBg: '#EE4B3E',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(26,26,26,0.16)',
+    frameRadius: 6,
+    frameShadow: '0 22px 54px rgba(0,0,0,0.14)',
+    creditColor: '#475569',
+    progressBar: 'linear-gradient(90deg, #EE4B3E 0%, #1A1A1A 100%)',
+    layout: 'reverse',
+    decor: 'gallery_red',
+  },
+  poster_yellow: {
+    bg: 'linear-gradient(135deg, #FFC414 0%, #FFB800 58%, #F4A900 100%)',
+    bar: 'transparent',
+    barHeight: 0,
+    titleColor: '#111111',
+    titleShadow: 'none',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.86)',
+    cardColor: '#111111',
+    cardActiveBorder: '2.5px solid #111111',
+    cardInactiveBorder: '2px solid rgba(17,17,17,0.28)',
+    cardActiveShadow: '7px 7px 0 #111111',
+    cardInactiveShadow: 'none',
+    accents: ['#111111', '#C2410C', '#1D4ED8'],
+    badgeBg: '#FFFFFF',
+    badgeColor: '#111111',
+    badgeBorder: '2.5px solid #111111',
+    chipBg: '#111111',
+    chipColor: '#FFB800',
+    chipBorder: 'none',
+    frameBorderColor: '#111111',
+    frameRadius: 14,
+    frameShadow: '10px 10px 0 #111111',
+    creditColor: '#111111',
+    progressBar: 'linear-gradient(90deg, #111111 0%, #FFFFFF 100%)',
+    layout: 'reverse',
+    decor: 'poster_yellow',
   },
 };
+
+function renderFrameworkDecor(decor) {
+  if (decor === 'mint_pop') {
+    return `<svg viewBox="0 0 1920 1080" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;" aria-hidden="true">
+      <circle cx="1760" cy="830" r="96" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="6" />
+      <circle cx="130" cy="900" r="58" fill="rgba(255,255,255,0.24)" />
+      <circle cx="965" cy="92" r="24" fill="rgba(255,255,255,0.34)" />
+      <path d="M1820 56 L1828 84 L1856 92 L1828 100 L1820 128 L1812 100 L1784 92 L1812 84 Z" fill="#F5E628" />
+      <path d="M960 44 L966 64 L986 70 L966 76 L960 96 L954 76 L934 70 L954 64 Z" fill="#F5E628" opacity="0.92" />
+      <path d="M1840 778 L1847 802 L1871 809 L1847 816 L1840 840 L1833 816 L1809 809 L1833 802 Z" fill="#F5E628" />
+      <path d="M110 832 L117 854 L139 861 L117 868 L110 890 L103 868 L81 861 L103 854 Z" fill="#F5E628" opacity="0.9" />
+    </svg>`;
+  }
+  if (decor === 'sky_social') {
+    return `<div style="position:absolute;inset:0;pointer-events:none;" aria-hidden="true">
+      <div style="position:absolute;inset:16px;border:2px solid rgba(255,255,255,0.45);border-radius:14px;"></div>
+      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:240px;height:10px;background:#F7E82B;border-radius:0 0 8px 8px;"></div>
+      <div style="position:absolute;top:40px;right:44px;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,0.58);"></div>
+      <div style="position:absolute;top:64px;right:68px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.44);"></div>
+      <div style="position:absolute;bottom:42px;left:46px;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,0.5);"></div>
+      <div style="position:absolute;bottom:64px;left:70px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.4);"></div>
+    </div>`;
+  }
+  if (decor === 'gallery_red') {
+    return `<div style="position:absolute;inset:0;pointer-events:none;" aria-hidden="true">
+      <div style="position:absolute;top:0;left:0;bottom:0;width:10px;background:#EE4B3E;"></div>
+      <div style="position:absolute;top:0;right:0;bottom:0;width:10px;background:#EE4B3E;"></div>
+      <div style="position:absolute;right:36px;bottom:30px;width:68px;height:68px;border-radius:50%;background:#EE4B3E;border:3px dashed #FFFFFF;box-shadow:0 4px 12px rgba(238,75,62,0.28);opacity:0.9;"></div>
+      <div style="position:absolute;right:56px;bottom:50px;width:28px;height:28px;border-radius:50%;border:2.5px solid rgba(255,255,255,0.85);"></div>
+    </div>`;
+  }
+  if (decor === 'poster_yellow') {
+    let dots = '';
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        dots += `<circle cx="${62 + c * 22}" cy="${958 + r * 22}" r="4.5" fill="rgba(17,17,17,0.16)" />`;
+      }
+    }
+    return `<svg viewBox="0 0 1920 1080" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;" aria-hidden="true">
+      <path d="M40 18 H1826 L1902 94 V1040 Q1902 1062 1880 1062 H40 Q18 1062 18 1040 V40 Q18 18 40 18 Z" fill="none" stroke="#111111" stroke-width="8" stroke-linejoin="round" />
+      <path d="M1826 18 L1902 94 H1842 Q1826 94 1826 78 Z" fill="#FFFFFF" stroke="#111111" stroke-width="8" stroke-linejoin="round" />
+      ${dots}
+    </svg>`;
+  }
+  return '';
+}
 
 function sampleScene() {
   if (draft?.scenes?.length) {
@@ -218,8 +432,9 @@ function sampleScene() {
   };
 }
 
-function accentBadgeTextColor(accent) {
+function accentBadgeTextColor(accent, fwId) {
   const low = String(accent || '').toLowerCase();
+  if (fwId === 'poster_yellow' && low === '#111111') return '#FFB800';
   if (['#ffd044', '#facc15', '#76b900', '#38bdf8', '#f59e0b'].includes(low)) return '#0B0F17';
   return '#FFFFFF';
 }
@@ -307,8 +522,8 @@ function renderPreview() {
 
   let canvasInner = '';
   const isPaper = fwId === 'paper_editorial';
-  const isBroadcast = fwId === 'broadcast_studio';
   const isDeck = fw.layout === 'deck';
+  const hasFramedPerimeter = fwId === 'poster_yellow' || fwId === 'gallery_red' || fwId === 'sky_social';
 
   if (previewTab === 'presenter') {
     canvasInner = `
@@ -346,23 +561,19 @@ function renderPreview() {
     const cardsHtml = scene.steps.slice(0, isDeck ? 2 : 3).map((step, i) => {
       const accent = fw.accents[i % fw.accents.length];
       const isActive = i === previewActiveStep;
-      const bg = isPaper
-        ? isActive ? '#FFFFFF' : 'rgba(255,255,255,0.88)'
-        : isBroadcast
-          ? isActive ? 'rgba(15,28,52,0.96)' : 'rgba(15,23,42,0.78)'
-          : isActive ? 'rgba(26,34,52,0.96)' : 'rgba(20,26,40,0.82)';
+      const bg = isActive ? fw.cardActiveBg : fw.cardInactiveBg;
       const border = isActive
-        ? `2px solid ${accent}CC`
-        : isPaper ? '1px solid rgba(15,23,42,0.08)' : '1px solid rgba(255,255,255,0.08)';
+        ? (fw.cardActiveBorder || `2px solid ${accent}CC`)
+        : fw.cardInactiveBorder;
       const shadow = isActive
-        ? isPaper ? `0 0 22px ${accent}3A, 0 10px 26px rgba(15,23,42,0.16)` : `0 0 24px ${accent}48, 0 12px 32px rgba(0,0,0,0.42)`
-        : 'none';
+        ? (fw.cardActiveShadow || (isPaper ? `0 0 22px ${accent}3A, 0 10px 26px rgba(15,23,42,0.16)` : `0 0 24px ${accent}48, 0 12px 32px rgba(0,0,0,0.42)`))
+        : fw.cardInactiveShadow;
       const colonIdx = step.indexOf('：');
       const lead = colonIdx > 0 ? step.slice(0, colonIdx) : '';
       const body = colonIdx > 0 ? step.slice(colonIdx + 1) : step;
       return `<div style="flex:${isDeck ? '1 1 0' : 'none'};min-width:0;display:flex;align-items:center;gap:16px;background:${bg};border:${border};border-left:8px solid ${accent};border-radius:14px;padding:${isDeck ? '18px 22px' : '20px 22px'};box-shadow:${shadow};opacity:${isActive ? 1 : 0.4};transform:scale(${isActive ? 1.02 : 0.985});transition:opacity .2s,transform .2s;">
-        <div style="min-width:46px;height:46px;border-radius:50%;background:${isActive ? accent : `${accent}26`};color:${isActive ? accentBadgeTextColor(accent) : accent};font-weight:900;font-size:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i + 1}</div>
-        <div style="font-size:${isDeck ? 38 : 44}px;line-height:1.24;color:${isPaper ? '#0F172A' : '#F8FAFC'};font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;">
+        <div style="min-width:46px;height:46px;border-radius:50%;background:${isActive ? accent : `${accent}26`};color:${isActive ? accentBadgeTextColor(accent, fwId) : accent};font-weight:900;font-size:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i + 1}</div>
+        <div style="font-size:${isDeck ? 38 : 44}px;line-height:1.24;color:${fw.cardColor};font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;">
           ${lead ? `<span style="color:${accent};font-weight:900;">${esc(lead)}：</span>` : ''}${esc(body)}
         </div>
       </div>`;
@@ -370,7 +581,7 @@ function renderPreview() {
 
     const videoBox = `
       <div style="flex:${isDeck ? 'none' : '0 0 46%'};width:${isDeck ? '54%' : 'auto'};display:flex;flex-direction:column;">
-        <div style="width:100%;aspect-ratio:16/9;border-radius:${isDeck ? 16 : 18}px;border:${isDeck ? '3px solid rgba(255,208,68,.72)' : fw.frameBorder.replace('2px', '3px')};background:linear-gradient(135deg,#1e293b,#0f172a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 22px 60px rgba(0,0,0,.55);">
+        <div style="width:100%;aspect-ratio:16/9;border-radius:${fw.frameRadius}px;border:3px solid ${fw.frameBorderColor};background:linear-gradient(135deg,#1e293b,#0f172a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:${fw.frameShadow};">
           <span style="font-size:32px;font-weight:800;color:#cbd5e1;background:rgba(15,23,42,.75);padding:10px 24px;border-radius:999px;border:1px solid rgba(255,255,255,.15);">720p Reference Frame</span>
           <span style="font-size:26px;color:#94a3b8;font-weight:700;">${isDeck ? '54% width · micro-labels dropped' : '46% width · micro-labels dropped'}</span>
         </div>
@@ -379,17 +590,25 @@ function renderPreview() {
     const textBox = `
       <div style="flex:1 1 52%;min-width:0;display:flex;flex-direction:column;gap:16px;width:${isDeck ? '100%' : 'auto'};">
         ${isDeck ? '' : `<div style="display:flex;gap:12px;align-items:center;">
-          <span style="background:${fw.chipBg};color:#fff;font-size:30px;font-weight:800;padding:6px 18px;border-radius:999px;">${esc(scene.chapterNum)}</span>
-          <span style="background:${fw.badgeBg};color:${fw.badgeColor};font-size:30px;font-weight:800;padding:5px 16px;border-radius:999px;">重點解析</span>
+          <span style="background:${fw.chipBg};color:${fw.chipColor};border:${fw.chipBorder};font-size:30px;font-weight:800;padding:6px 18px;border-radius:999px;">${esc(scene.chapterNum)}</span>
+          <span style="background:${fw.badgeBg};color:${fw.badgeColor};border:${fw.badgeBorder};font-size:30px;font-weight:800;padding:5px 16px;border-radius:999px;">重點解析</span>
         </div>`}
-        <div style="font-size:${isDeck ? 48 : 64}px;font-weight:900;line-height:1.16;color:${fw.titleColor};${isDeck ? 'text-align:center;' : ''}display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(scene.title)}</div>
+        <div style="font-size:${isDeck ? 48 : 64}px;font-weight:900;line-height:1.16;color:${fw.titleColor};text-shadow:${fw.titleShadow};${isDeck ? 'text-align:center;' : ''}display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(scene.title)}</div>
         <div style="display:flex;flex-direction:${isDeck ? 'row' : 'column'};gap:${isDeck ? 20 : 18}px;margin-top:6px;">${cardsHtml}</div>
       </div>`;
 
+    const topBarHtml = fw.barHeight > 0
+      ? `<div style="position:absolute;top:0;left:0;right:0;height:${fw.barHeight}px;background:${fw.bar};"></div>`
+      : '';
+    const padTop = isDeck ? 28 : hasFramedPerimeter ? 38 : 30;
+    const padX = isDeck ? 56 : fwId === 'poster_yellow' ? 60 : hasFramedPerimeter ? 56 : 48;
+    const padBottom = isDeck ? 206 : 212;
+
     canvasInner = `
       <div style="position:absolute;inset:0;background:${fw.bg};">
-        <div style="position:absolute;top:0;left:0;right:0;height:6px;background:${fw.bar};"></div>
-        <div style="position:absolute;top:${isDeck ? 28 : 30}px;left:${isDeck ? 56 : 48}px;right:${isDeck ? 56 : 48}px;bottom:${isDeck ? 206 : 212}px;display:flex;flex-direction:${isDeck ? 'column' : fw.layout === 'reverse' ? 'row-reverse' : 'row'};gap:${isDeck ? 16 : 40}px;align-items:center;justify-content:${isDeck ? 'space-between' : 'flex-start'};">
+        ${renderFrameworkDecor(fw.decor)}
+        ${topBarHtml}
+        <div style="position:absolute;top:${padTop}px;left:${padX}px;right:${padX}px;bottom:${padBottom}px;display:flex;flex-direction:${isDeck ? 'column' : fw.layout === 'reverse' ? 'row-reverse' : 'row'};gap:${isDeck ? 16 : 40}px;align-items:center;justify-content:${isDeck ? 'space-between' : 'flex-start'};">
           ${isDeck ? videoBox + textBox : textBox + videoBox}
         </div>
         ${subtitleBar(false)}
@@ -398,7 +617,7 @@ function renderPreview() {
 
   stage.innerHTML = `<div class="pv-canvas">${canvasInner}</div>
     <div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.14);pointer-events:none;">
-      <i style="display:block;width:36%;height:100%;background:linear-gradient(90deg,#7c5cff,#76b900,#ffd044);"></i>
+      <i style="display:block;width:36%;height:100%;background:${fw.progressBar};"></i>
     </div>
     ${scrubOverlay}`;
   syncPreviewScale();
@@ -438,17 +657,151 @@ function syncPresenterUI() {
 function selectFramework(fwId) {
   byId('framework').value = fwId;
   for (const btn of byId('framework-list').querySelectorAll('.fw-option')) {
-    btn.classList.toggle('active', btn.dataset.fw === fwId);
+    const active = btn.dataset.fw === fwId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
   }
   renderPreview();
+}
+
+function getVoiceSpeed() {
+  const raw = Number(byId('speed')?.value);
+  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  return Math.min(2, Math.max(0.5, raw));
+}
+
+function resolvePreviewVoice() {
+  const voiceSelect = byId('voice');
+  const explicitName = voiceSelect?.value || '';
+  if (explicitName) {
+    const optLabel = voiceSelect.selectedOptions?.[0]?.textContent?.trim();
+    const row = voiceRows.find(v => v.name === explicitName);
+    return {name: explicitName, label: optLabel || row?.display_name || explicitName};
+  }
+  const avatarName = byId('avatar')?.value || '';
+  const linkedName = avatarRows.find(a => a.name === avatarName)?.voice_profile || '';
+  if (linkedName) {
+    const row = voiceRows.find(v => v.name === linkedName);
+    return {name: linkedName, label: row?.display_name || linkedName};
+  }
+  const fallback = voiceRows.find(v => v.is_default) || voiceRows[0];
+  if (fallback?.name) {
+    return {name: fallback.name, label: fallback.display_name || fallback.name};
+  }
+  return null;
+}
+
+function applyPreviewSpeed(audio) {
+  const rate = getVoiceSpeed();
+  if (audio) {
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    audio.preservesPitch = true;
+    audio.mozPreservesPitch = true;
+    audio.webkitPreservesPitch = true;
+  }
+  return rate;
+}
+
+function setVoicePreviewStatus(message, isError = false) {
+  const wrap = byId('voice-preview-wrap');
+  const statusEl = byId('voice-preview-status');
+  if (wrap) wrap.hidden = false;
+  if (statusEl) {
+    statusEl.textContent = message;
+    statusEl.classList.toggle('error', Boolean(isError));
+  }
+}
+
+function syncPreviewVoiceButton(mode) {
+  const btn = byId('preview-voice');
+  if (!btn) return;
+  if (mode === 'loading') {
+    btn.disabled = true;
+    btn.textContent = 'Loading…';
+    btn.classList.remove('playing');
+  } else if (mode === 'playing') {
+    btn.disabled = false;
+    btn.textContent = '⏹ Stop';
+    btn.classList.add('playing');
+  } else {
+    btn.disabled = false;
+    btn.textContent = '▶ Preview';
+    btn.classList.remove('playing');
+  }
+}
+
+function stopVoicePreview() {
+  const audio = byId('voice-preview-audio');
+  if (audio) {
+    audio.pause();
+    audio.currentTime = 0;
+  }
+  syncPreviewVoiceButton('idle');
+}
+
+async function previewSelectedVoice() {
+  const audio = byId('voice-preview-audio');
+  if (audio && !audio.paused && !audio.ended) {
+    stopVoicePreview();
+    setVoicePreviewStatus('Stopped — adjust Speed and click Preview to compare.');
+    return;
+  }
+  const resolved = resolvePreviewVoice();
+  if (!resolved) {
+    setVoicePreviewStatus('No TTS voice available to preview.', true);
+    return;
+  }
+  const reqId = ++voicePreviewReqId;
+  try {
+    let objectUrl = voicePreviewCache.get(resolved.name);
+    if (!objectUrl) {
+      syncPreviewVoiceButton('loading');
+      setVoicePreviewStatus(`Loading preview for ${resolved.label}…`);
+      const res = await fetch(`/api/voices/${encodeURIComponent(resolved.name)}/test_sample`);
+      if (!res.ok) {
+        let msg = `Failed to load voice preview (${res.status})`;
+        try {
+          const errData = await res.json();
+          if (errData?.detail) msg = typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail);
+        } catch {}
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      objectUrl = URL.createObjectURL(blob);
+      voicePreviewCache.set(resolved.name, objectUrl);
+    }
+    if (reqId !== voicePreviewReqId) return;
+    if (byId('voice-preview-wrap')) byId('voice-preview-wrap').hidden = false;
+    if (audio) {
+      if (currentPreviewVoice !== resolved.name || !audio.src) {
+        currentPreviewVoice = resolved.name;
+        audio.defaultPlaybackRate = getVoiceSpeed();
+        audio.src = objectUrl;
+      } else {
+        audio.currentTime = 0;
+      }
+      const rate = applyPreviewSpeed(audio);
+      await audio.play();
+      if (reqId !== voicePreviewReqId) return;
+      applyPreviewSpeed(audio);
+      syncPreviewVoiceButton('playing');
+      setVoicePreviewStatus(`Previewing ${resolved.label} at ${rate.toFixed(2)}× — adjust Speed live to compare.`);
+    }
+  } catch (error) {
+    if (reqId !== voicePreviewReqId) return;
+    syncPreviewVoiceButton('idle');
+    setVoicePreviewStatus(error?.message || 'Could not play voice preview.', true);
+  }
 }
 
 async function catalogs() {
   const results = await Promise.allSettled(['/api/avatars', '/api/voices', '/api/music/tracks'].map(url => request(url)));
   const [avatars, voices, music] = results.map(result => result.value);
   avatarRows = avatars?.avatars || [];
+  voiceRows = voices || [];
   appendOptions(byId('avatar'), avatarRows.map(a => [a.name, a.display_name || a.name]));
-  appendOptions(byId('voice'), (voices || []).map(v => [v.name, v.display_name || v.name]));
+  appendOptions(byId('voice'), voiceRows.map(v => [v.name, v.display_name || v.name]));
   appendOptions(byId('music'), (music?.tracks || []).map(t => [t.id, t.name || t.id]));
   byId('avatar').addEventListener('change', () => {
     const selected = avatarRows.find(a => a.name === byId('avatar').value);
@@ -584,9 +937,10 @@ function applyDraftToControls(d) {
   byId('avatar').value = d.avatar || '';
   byId('voice').value = d.voice || '';
   byId('speed').value = d.speed ?? 1;
+  applyPreviewSpeed(byId('voice-preview-audio'));
   byId('music_mode').value = d.music_mode || (d.music ? 'manual' : 'auto');
   byId('music').value = d.music || '';
-  byId('music_db').value = d.music_db ?? -27;
+  byId('music_db').value = d.music_db ?? -21;
   byId('music_lowpass_hz').value = String(d.music_lowpass_hz ?? 2200);
   selectFramework(d.framework || 'editorial_split');
   byId('avatar').dispatchEvent(new Event('change'));
@@ -659,6 +1013,10 @@ const FRAMEWORK_LABELS = {
   broadcast_studio: 'Broadcast Studio (News Desk — Small video monitor left, key brief right)',
   cinema_lower_deck: 'Cinema Deck (Centered compact video top, key takeaway strip below)',
   paper_editorial: 'Paper Editorial (Light Vox — Matte video left, bold ink takeaways right)',
+  mint_pop: 'Mint Pop (Pastel Aqua — Yellow pill, crisp navy outline cards & pop-art offset shadow video frame)',
+  sky_social: 'Sky Social (SaaS Blue — White hairline frame, top yellow accent ribbon, white pill & crisp blue cards)',
+  gallery_red: 'Gallery Minimal (First Take — Gallery off-white with vermilion perimeter frame, sharp video mat left & ink cards)',
+  poster_yellow: 'Poster Yellow (Graphic Note — Golden-yellow black-bordered dog-ear note frame, black-on-yellow pill & bold offset shadow cards)',
 };
 
 async function generateAntigravityPrompt() {
@@ -687,7 +1045,7 @@ async function generateAntigravityPrompt() {
   data.set('speed', byId('speed').value || '1');
   data.set('music_mode', byId('music_mode').value);
   data.set('music', byId('music').value);
-  data.set('music_db', byId('music_db').value || '-27');
+  data.set('music_db', byId('music_db').value || '-21');
   data.set('music_lowpass_hz', byId('music_lowpass_hz').value || '2200');
   const fwId = byId('framework').value || 'editorial_split';
   data.set('framework', fwId);
@@ -781,6 +1139,53 @@ byId('presenter_enabled').addEventListener('change', syncPresenterUI);
 byId('presenter_seconds').addEventListener('input', renderPreview);
 byId('minutes')?.addEventListener('input', () => { renderScriptReview(); renderPreview(); });
 byId('music_mode').addEventListener('change', syncMusicUI);
+
+const voicePreviewAudio = byId('voice-preview-audio');
+byId('preview-voice')?.addEventListener('click', previewSelectedVoice);
+voicePreviewAudio?.addEventListener('loadedmetadata', () => applyPreviewSpeed(voicePreviewAudio));
+voicePreviewAudio?.addEventListener('play', () => {
+  applyPreviewSpeed(voicePreviewAudio);
+  syncPreviewVoiceButton('playing');
+});
+voicePreviewAudio?.addEventListener('pause', () => {
+  if (!voicePreviewAudio.ended) syncPreviewVoiceButton('idle');
+});
+voicePreviewAudio?.addEventListener('ended', () => {
+  syncPreviewVoiceButton('idle');
+  const resolved = resolvePreviewVoice();
+  const label = resolved?.label || 'voice';
+  setVoicePreviewStatus(`Finished (${label} at ${getVoiceSpeed().toFixed(2)}×) — adjust Speed and click Preview again.`);
+});
+function onPreviewSpeedChange() {
+  const rate = applyPreviewSpeed(voicePreviewAudio);
+  const wrap = byId('voice-preview-wrap');
+  if (wrap && !wrap.hidden) {
+    if (voicePreviewAudio && !voicePreviewAudio.paused && !voicePreviewAudio.ended) {
+      const resolved = resolvePreviewVoice();
+      setVoicePreviewStatus(`Previewing ${resolved?.label || 'voice'} at ${rate.toFixed(2)}× — adjust Speed live to compare.`);
+    } else {
+      setVoicePreviewStatus(`Speed set to ${rate.toFixed(2)}× — click Preview to listen.`);
+    }
+  }
+}
+byId('speed')?.addEventListener('input', onPreviewSpeedChange);
+byId('speed')?.addEventListener('change', onPreviewSpeedChange);
+function onPreviewVoiceSourceChange() {
+  const resolved = resolvePreviewVoice();
+  if (currentPreviewVoice && resolved?.name !== currentPreviewVoice) {
+    voicePreviewReqId += 1;
+    stopVoicePreview();
+    currentPreviewVoice = '';
+    const wrap = byId('voice-preview-wrap');
+    if (wrap && !wrap.hidden) {
+      setVoicePreviewStatus(`Voice changed — click Preview to listen at ${getVoiceSpeed().toFixed(2)}×.`);
+    }
+  }
+}
+byId('voice')?.addEventListener('change', onPreviewVoiceSourceChange);
+byId('avatar')?.addEventListener('change', () => {
+  if (!byId('voice')?.value) onPreviewVoiceSourceChange();
+});
 byId('pv-tab-clip').onclick = () => { previewTab = 'clip'; renderPreview(); };
 byId('pv-tab-quote')?.addEventListener('click', () => { previewTab = 'quote'; renderPreview(); });
 byId('pv-tab-presenter').onclick = () => { previewTab = 'presenter'; renderPreview(); };

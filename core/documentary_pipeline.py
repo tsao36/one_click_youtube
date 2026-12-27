@@ -155,7 +155,26 @@ class DocumentaryPipeline(BasePipeline):
 
     """Dedicated Pipeline for 16:9 Widescreen Documentary Videos."""
 
+    def _pause_for_prompt_handoff(self, stage_name: str) -> None:
+        """Pause before a stage configured for Antigravity/Codex prompt handoff ($0 LLM tokens)."""
+        from core.prompt_handoff import build_stage_prompt
 
+        res = build_stage_prompt(self.p, stage_name)
+        with self.p.lock:
+            self.p.data.settings["pending_prompt_handoff"] = {
+                "stage": stage_name,
+                "task": stage_name,
+                "prompt_path": res["prompt_path"],
+                "prompt": res["prompt"],
+            }
+            self.p.set_stage(stage_name, Status.PENDING)
+            self.p.data.state = "paused"
+            self.p.data.activity = (
+                f"Paused before {stage_name}: copy the Antigravity/Codex prompt from the Webapp UI "
+                "(zero paid LLM tokens)."
+            )
+            self.p.save()
+        log.info("Paused DocumentaryPipeline[%s] before '%s' for Antigravity/Codex prompt handoff", self.p.id, stage_name)
 
     # ---------------- Stage 1: Research ----------------
 
@@ -222,6 +241,11 @@ class DocumentaryPipeline(BasePipeline):
             self.p.set_stage("research", Status.COMPLETED, done=1, total=1, duration_override=0.1)
             self.p.save()
             log.info("Imported Creator JSON dossier and supplied script; skipped Stage 1 generation")
+            return
+
+        from core.prompt_handoff import is_prompt_handoff_provider
+        if is_prompt_handoff_provider(res_prov):
+            self._pause_for_prompt_handoff("research")
             return
 
 
@@ -317,8 +341,12 @@ class DocumentaryPipeline(BasePipeline):
             # Double-check fact validity, purge PRC sources, and generate fact verification reports
             try:
                 from core.fact_checker import verify_project_facts
+                from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff
                 fact_check_prov = self.get_stage_model("fact_check", "openai_compat")
-                verify_project_facts(self.p, on_request=self._track_llm_request, provider_override=fact_check_prov)
+                if _is_handoff(fact_check_prov):
+                    verify_project_facts(self.p, client=False)
+                else:
+                    verify_project_facts(self.p, on_request=self._track_llm_request, provider_override=fact_check_prov)
             except Exception as fce:
                 log.warning("Stage 1 fact verification report generation failed: %s", fce)
 
@@ -454,19 +482,28 @@ class DocumentaryPipeline(BasePipeline):
                 try:
                     self.p.activity("Stage 2/10: Verifying facts in Creator-supplied script...")
                     from core.fact_checker import verify_script_facts
+                    from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff
                     fact_check_prov = self.get_stage_model("fact_check", "openai_compat")
-                    verify_script_facts(
-                        self.p,
-                        on_request=self._track_llm_request,
-                        provider_override=fact_check_prov,
-                        auto_patch=False,
-                    )
+                    if _is_handoff(fact_check_prov):
+                        verify_script_facts(self.p, client=False, auto_patch=False)
+                    else:
+                        verify_script_facts(
+                            self.p,
+                            on_request=self._track_llm_request,
+                            provider_override=fact_check_prov,
+                            auto_patch=False,
+                        )
                 except Exception as fce:
                     log.warning("Creator-supplied script fact verification failed: %s", fce)
                 self.p.data.title = scr.get("title", self.p.data.topic)
                 self.p.set_stage("script", Status.COMPLETED, done=scr["word_count"], total=scr["target_words"], duration_override=0.1)
                 self.p.save()
                 log.info("Used Creator-supplied script; completed non-patching factual verification")
+                return
+
+            from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff_scr
+            if _is_handoff_scr(scr_prov):
+                self._pause_for_prompt_handoff("script")
                 return
 
             scr = write_script(self.p.data.topic, res, cfg, self._track_llm_request, partial=partial, on_section=on_sec, provider_override=scr_prov)
@@ -487,13 +524,17 @@ class DocumentaryPipeline(BasePipeline):
             try:
                 self.p.activity("Stage 2/10: Verifying script factual grounding & numbers...")
                 from core.fact_checker import verify_script_facts
+                from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff
                 fact_check_prov = self.get_stage_model("fact_check", "openai_compat")
-                verify_script_facts(
-                    self.p,
-                    on_request=self._track_llm_request,
-                    provider_override=fact_check_prov,
-                    auto_patch=not bool(cfg.get("user_research")),
-                )
+                if _is_handoff(fact_check_prov):
+                    verify_script_facts(self.p, client=False, auto_patch=False)
+                else:
+                    verify_script_facts(
+                        self.p,
+                        on_request=self._track_llm_request,
+                        provider_override=fact_check_prov,
+                        auto_patch=not bool(cfg.get("user_research")),
+                    )
             except Exception as fce:
                 log.warning("Stage 2 script fact verification failed: %s", fce)
 
@@ -639,7 +680,10 @@ class DocumentaryPipeline(BasePipeline):
 
         scenes_prov = self.get_stage_model("scenes")
 
-
+        from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff_sc
+        if _is_handoff_sc(scenes_prov):
+            self._pause_for_prompt_handoff("scenes")
+            return
 
         client = LLMClient("scene_planning", self._track_llm_request, provider_override=scenes_prov)
 
@@ -842,6 +886,10 @@ class DocumentaryPipeline(BasePipeline):
         bible = self.p.read_json("scenes/visual_bible.json", {"entities": []})
         from providers.llm import LLMClient
         prompts_prov = self.get_stage_model("prompts")
+        from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff_pr
+        if _is_handoff_pr(prompts_prov):
+            self._pause_for_prompt_handoff("prompts")
+            return
         client = LLMClient("prompt_generation", self._track_llm_request, provider_override=prompts_prov)
 
         def on_prog(done, total):
@@ -1789,7 +1837,13 @@ class DocumentaryPipeline(BasePipeline):
 
 
 
-                if not generated and (is_wiki or (is_yt and not generated)):
+                from core.prompt_handoff import is_prompt_handoff_provider as _is_handoff_img
+                if not generated and (is_wiki or (is_yt and not generated)) and _is_handoff_img(self.get_stage_model("research")):
+                    log.info(
+                        "Scene %d skipping Gemini grounded web photo search & Vision verification (prompt handoff mode).",
+                        s.scene_id,
+                    )
+                elif not generated and (is_wiki or (is_yt and not generated)):
 
 
 

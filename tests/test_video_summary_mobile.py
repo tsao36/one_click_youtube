@@ -196,3 +196,102 @@ def test_webapp_mobile_preview_and_duration_banner_elements():
 
     idx_html = Path("ui/index.html").read_text(encoding="utf-8")
     assert 'id="yt-duration-sync-banner"' in idx_html
+
+
+def test_voice_speed_preview_controls_present():
+    vs_html = Path("ui/video-summary.html").read_text(encoding="utf-8")
+    assert 'id="preview-voice"' in vs_html
+    assert 'id="voice-preview-audio"' in vs_html
+    assert 'id="voice-preview-status"' in vs_html
+
+    vs_js = Path("ui/video-summary.js").read_text(encoding="utf-8")
+    assert "/api/voices/" in vs_js
+    assert "test_sample" in vs_js
+    assert "playbackRate" in vs_js
+    assert "defaultPlaybackRate" in vs_js
+    assert "preservesPitch" in vs_js
+
+
+def test_video_summary_frameworks_registered_across_stack():
+    from api_routes.video_summary import Draft
+
+    all_frameworks = (
+        "editorial_split",
+        "broadcast_studio",
+        "cinema_lower_deck",
+        "paper_editorial",
+        "mint_pop",
+        "sky_social",
+        "gallery_red",
+        "poster_yellow",
+    )
+    new_frameworks = ("mint_pop", "sky_social", "gallery_red", "poster_yellow")
+
+    for fw_id in all_frameworks:
+        draft = Draft(scenes=[{"title": "測試", "start": 0, "end": 5}], framework=fw_id)
+        assert draft.framework == fw_id
+
+    vs_html = Path("ui/video-summary.html").read_text(encoding="utf-8")
+    vs_js = Path("ui/video-summary.js").read_text(encoding="utf-8")
+    remotion_tsx = Path("remotion-video/src/summary-entry.tsx").read_text(encoding="utf-8")
+
+    for fw_id in new_frameworks:
+        assert fw_id in vs_html, f"{fw_id} missing from ui/video-summary.html"
+        assert fw_id in vs_js, f"{fw_id} missing from ui/video-summary.js"
+        assert fw_id in remotion_tsx, f"{fw_id} missing from remotion-video/src/summary-entry.tsx"
+
+        label = f"{fw_id} custom label"
+        prompt = bridge.build_antigravity_prompt(
+            "video_summary_studio",
+            "新框架測試",
+            Path("projects/specs/test_fw.json"),
+            {
+                "source_url": "https://youtu.be/drOg1MMECHI",
+                "framework": fw_id,
+                "framework_label": label,
+            },
+        )
+        assert fw_id in prompt
+        assert label in prompt
+
+
+def test_video_summary_prerender_caption_gate_and_prompt_rule():
+    vs_py = Path("api_routes/video_summary.py").read_text(encoding="utf-8")
+    assert "validate_subtitle_captions" in vs_py
+    assert "_split_long_cjk_clause" in vs_py
+
+    remotion_tsx = Path("remotion-video/src/summary-entry.tsx").read_text(encoding="utf-8")
+    for fn_name in ("sanitizeChapterPill", "sanitizeViewerBadge", "sanitizeViewerTitle"):
+        assert fn_name in remotion_tsx, f"Missing {fn_name} in summary-entry.tsx"
+
+    prompt = bridge.build_antigravity_prompt(
+        "video_summary_studio",
+        "字幕長度規範測試",
+        Path("projects/specs/test_sub.json"),
+        {"source_url": "https://youtu.be/L8HdlknRkA4", "framework": "poster_yellow"},
+    )
+    assert "<= 24–26" in prompt
+    assert "HOOK" in prompt
+    assert "INTRO" in prompt
+
+
+def test_ambient_music_narrator_only_and_voice_clarity_guard():
+    remotion_tsx = Path("remotion-video/src/summary-entry.tsx").read_text(encoding="utf-8")
+    assert "narratorMusicVolume" in remotion_tsx
+    assert "!isInterview && Boolean(scene.audio)" in remotion_tsx
+    assert "scene.audio || isInterview ? 0.55" not in remotion_tsx
+
+    vs_py = Path("api_routes/video_summary.py").read_text(encoding="utf-8")
+    assert "default=-21" in vs_py
+    assert "equalizer=f=1600:t=q:w=1.2:g=-4" in vs_py
+    assert "-18.0 / 20" in vs_py
+
+    prompt = bridge.build_antigravity_prompt(
+        "video_summary_studio",
+        "背景配樂僅限旁白測試",
+        Path("projects/specs/test_music.json"),
+        {"source_url": "https://youtu.be/L8HdlknRkA4", "framework": "poster_yellow"},
+    )
+    assert "僅於旁白段落播放" in prompt
+    assert ">= 20 dB" in prompt
+    assert "-21 dB" in prompt

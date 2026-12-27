@@ -1521,11 +1521,14 @@
           <div>
             <div style="font-size: 17px; font-weight: 800; color: #38bdf8;">知識解說與紀錄片創作 (Documentary Creator)</div>
             <div style="font-size: 12px; color: #94a3b8; font-weight: normal; margin-top: 2px;">
-              16:9 橫式長片 · 深度科技科普 / 歷史翻案 / 時事深度剖析 · 支援聯網事實查證與多模型混合生成
+              16:9 橫式長片 · 深度科技科普 / 歷史翻案 / 時事深度剖析 · 🤖 Antigravity / Codex Prompt Mode ($0 LLM Tokens)
             </div>
           </div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <span class="badge" style="background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid #10b981; font-weight: 800; padding: 4px 10px; font-size: 11.5px;">
+            🤖 Antigravity / Codex Prompt Mode ($0 LLM Tokens)
+          </span>
           <span class="badge" style="background: rgba(2, 132, 199, 0.18); color: #38bdf8; border: 1px solid #0284c7; font-weight: 800; padding: 4px 10px; font-size: 11.5px;">
             16:9 橫式長片模式
           </span>
@@ -1765,9 +1768,47 @@
             <span>💸 減少圖片生成費用：共用相鄰場景圖片</span>
           </label>
           </div>
+          <div id="creator-prompt-agent-toggle" style="display: inline-flex; align-items: center; gap: 4px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 8px; padding: 4px 6px;" role="group" aria-label="Prompt target agent">
+            <span style="font-size: 11.5px; color: #c4b5fd; font-weight: 700; padding: 0 5px;">Prompt Target:</span>
+            <button type="button" id="creator-agent-btn-antigravity" onclick="setPreferredPromptAgent('antigravity')" class="btn-sec" style="padding: 5px 10px; font-size: 12px; font-weight: 700; border-radius: 6px; border-color: #8b5cf6; background: rgba(139, 92, 246, 0.25); color: #e9d5ff;">🌌 Antigravity</button>
+            <button type="button" id="creator-agent-btn-codex" onclick="setPreferredPromptAgent('codex')" class="btn-sec" style="padding: 5px 10px; font-size: 12px; font-weight: 700; border-radius: 6px;">💻 Codex</button>
+          </div>
           <button id="btn-create-video" class="btn-primary" data-ui-click="static_038" style="padding: 12px 34px; font-size: 15px; font-weight: 800; letter-spacing: 0.03em;">
             🚀 CREATE VIDEO
           </button>
+        </div>
+      </div>
+
+      <!-- INLINE PROMPT HANDOFF CARD (SHOWN INSTEAD OF PAID LLM API CALLS) -->
+      <div id="creator-prompt-handoff-card" style="display: none; margin-top: 16px; margin-bottom: 6px; background: linear-gradient(135deg, rgba(30, 27, 75, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%); border: 1.5px solid rgba(139, 92, 246, 0.65); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: 0 8px 28px rgba(99, 102, 241, 0.22);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="font-size: 20px;">🤖</span>
+            <div>
+              <div style="font-size: 15px; font-weight: 800; color: #e9d5ff;">
+                Stages 1–4 Prompt Ready (Zero Paid LLM Tokens)
+                <span id="creator-handoff-project-id" class="badge" style="margin-left: 8px; background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); font-size: 11px;">--</span>
+              </div>
+              <div style="font-size: 11.5px; color: #a5b4fc; margin-top: 2px;">
+                Saved prompt file: <code id="creator-handoff-file-path" style="color: #fde68a;">--</code>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <button type="button" id="creator-handoff-btn-ag" onclick="switchCreatorHandoffAgent('antigravity')" class="btn-sec" style="padding: 6px 11px; font-size: 12px; font-weight: 700;">🌌 Antigravity</button>
+            <button type="button" id="creator-handoff-btn-codex" onclick="switchCreatorHandoffAgent('codex')" class="btn-sec" style="padding: 6px 11px; font-size: 12px; font-weight: 700;">💻 Codex</button>
+            <button type="button" id="btn-creator-handoff-copy" onclick="copyCreatorHandoffPrompt()" class="btn-primary" style="padding: 7px 14px; font-size: 12.5px; font-weight: 800; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none;">📋 Copy Prompt</button>
+          </div>
+        </div>
+        <div id="creator-handoff-status" style="display: none; margin-bottom: 10px; padding: 8px 12px; border-radius: 6px; font-size: 12px; border: 1px solid rgba(139, 92, 246, 0.45); background: rgba(99, 102, 241, 0.14); color: #e0e7ff;"></div>
+        <label for="creator-handoff-prompt-output" style="display: block; font-size: 12px; font-weight: 700; color: #c4b5fd; margin-bottom: 5px;">1. Copy this prompt into Antigravity or Codex:</label>
+        <textarea id="creator-handoff-prompt-output" readonly rows="12" style="width: 100%; box-sizing: border-box; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height: 1.48; background: rgba(2, 6, 23, 0.92); border: 1px solid rgba(129, 140, 248, 0.4); border-radius: 8px; padding: 10px 12px; color: #e2e8f0; resize: vertical; margin-bottom: 12px;"></textarea>
+        <label for="creator-handoff-json-input" style="display: block; font-size: 12px; font-weight: 700; color: #6ee7b7; margin-bottom: 5px;">2. Paste the returned <code>documentary-stage1-4-v1</code> JSON (optional if the agent already wrote it to the workspace):</label>
+        <textarea id="creator-handoff-json-input" rows="7" placeholder="貼上 Antigravity 或 Codex 產出的 documentary-stage1-4-v1 JSON（若 Agent 已直接寫入工作區檔案，可直接點右側按鈕啟動 Stage 5）..." style="width: 100%; box-sizing: border-box; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height: 1.48; background: rgba(2, 6, 23, 0.92); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 10px 12px; color: #f8fafc; resize: vertical;"></textarea>
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+          <button type="button" onclick="resumeCreatorHandoffProject()" class="btn-sec" style="padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc;">🔄 Agent 已寫入檔案？檢查並啟動 Stage 5</button>
+          <button type="button" onclick="applyCreatorHandoffJson(false)" class="btn-sec" style="padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-color: rgba(245, 158, 11, 0.5); color: #fde68a;">💾 僅匯入 Stages 1–4（進入 Stage Studio 審閱）</button>
+          <button type="button" onclick="applyCreatorHandoffJson(true)" class="btn-primary" style="padding: 9px 18px; font-size: 13px; font-weight: 800; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">✅ 匯入 Stages 1–4 JSON 並啟動 Stage 5（生圖 → 算圖）</button>
         </div>
       </div>
 
@@ -2085,6 +2126,7 @@
               </div>
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn-sec" data-ui-click="preset_prompt_handoff" style="font-size: 12px; padding: 5px 11px; border-color: #8b5cf6; color: #ddd6fe; font-weight: 700;">🤖 Antigravity / Codex ($0 LLM)</button>
               <button type="button" class="btn-sec" data-ui-click="static_061" style="font-size: 12px; padding: 5px 11px;">🖥️ 100% Local GPU</button>
               <button type="button" class="btn-sec" data-ui-click="static_062" style="font-size: 12px; padding: 5px 11px;">⚡ Cloud Accelerated</button>
               <button type="button" class="btn-sec" data-ui-click="static_063" style="font-size: 12px; padding: 5px 11px;">⚖️ Balanced Hybrid</button>
@@ -2097,10 +2139,11 @@
             <div class="form-group">
               <label id="label-stage-model-research">Stage 1: Web Research</label>
               <select id="model-stage-research" data-ui-change="static_065">
+                <option value="antigravity_codex" selected>🤖 Antigravity / Codex Prompt Handoff ($0 API Tokens · Recommended)</option>
                 <option value="gemini_search">Cloud: Google Gemini (Search Grounding)</option>
                 <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon (Search Grounding)</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen (Search Grounding)</option>
-                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon (Search Grounding)</option>
+                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon (Search Grounding)</option>
                 <option value="ollama">Local: Ollama (qwen3:8b)</option>
                 <option value="none">Disabled (Skip Research)</option>
               </select>
@@ -2108,10 +2151,11 @@
             <div class="form-group">
               <label id="label-stage-model-script">Stage 2: Script Writing</label>
               <select id="model-stage-script" data-ui-change="static_066">
+                <option value="antigravity_codex" selected>🤖 Antigravity / Codex Prompt Handoff ($0 API Tokens · Recommended)</option>
                 <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
                 <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
                 <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
                 <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
@@ -2121,10 +2165,11 @@
             <div class="form-group">
               <label id="label-stage-model-scenes">Stage 3: Storyboard & Scenes</label>
               <select id="model-stage-scenes" data-ui-change="static_067">
+                <option value="antigravity_codex" selected>🤖 Antigravity / Codex Prompt Handoff ($0 API Tokens · Recommended)</option>
                 <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
                 <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
                 <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
                 <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
@@ -2134,10 +2179,11 @@
             <div class="form-group">
               <label id="label-stage-model-prompts">Stage 4: Visual Prompts</label>
               <select id="model-stage-prompts" data-ui-change="static_068">
+                <option value="antigravity_codex" selected>🤖 Antigravity / Codex Prompt Handoff ($0 API Tokens · Recommended)</option>
                 <option value="ollama">Local GPU: Ollama (qwen3:8b)</option>
                 <option value="gemini">Cloud: Google Gemini 3.8 Flash</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
                 <option value="openai_compat">Cloud: OpenAI-compatible (configured model)</option>
                 <option value="gpt-6.2-astra">Cloud: OpenAI GPT-6.2 Astra</option>
                 <option value="gpt-6.2-sol">Cloud: OpenAI GPT-6.2 Sol</option>
@@ -2147,9 +2193,10 @@
             <div class="form-group">
               <label id="label-stage-model-fact-check">Fact Check LLM</label>
               <select id="model-stage-fact-check" data-ui-change="static_301">
+                <option value="antigravity_codex" selected>🤖 Antigravity / Codex Prompt Handoff ($0 API Tokens · Recommended)</option>
                 <option value="openai_compat">Cloud: GPT-6 Luna</option>
                 <option value="gemini-4-hydrogen">Cloud: Google Gemini 4 Hydrogen</option>
-                <option value="gemini-4-neon" selected>Cloud: Google Gemini 4 Neon</option>
+                <option value="gemini-4-neon">Cloud: Google Gemini 4 Neon</option>
                 <option value="gemini_4_carbon">Cloud: Google Gemini 4 Carbon</option>
                 <option value="gemini">Cloud: Gemini Flash</option>
                 <option value="ollama">Local: Ollama (qwen3:8b)</option>
@@ -5288,6 +5335,7 @@
               <div style="display:flex; align-items:center; gap:8px;">
                 <label style="font-weight:600; font-size:12px;">Video Title (max 100 chars)</label>
                 <span id="yt-title-ai-status" style="font-size:11px; color:#93c5fd;"></span>
+                <button type="button" id="btn-yt-prompt-handoff" onclick="openYouTubeMetadataPromptHandoff()" style="padding:2px 8px; font-size:11px; border-radius:4px; border:1px solid rgba(139,92,246,0.55); background:rgba(99,102,241,0.22); color:#ddd6fe; font-weight:700; cursor:pointer;">🤖 產生標題/SEO/成長營運包 Prompt (Antigravity / Codex)</button>
               </div>
               <span id="yt-title-counter" style="font-size: 12px; color:var(--text-muted);">0 / 100</span>
             </div>
@@ -7203,6 +7251,43 @@
         <button type="button" class="btn-primary" id="btn-ok-create-confirm" data-ui-click="static_298" onclick="confirmAndProceedWithVideo()" style="padding:10px 24px; font-size:14px; font-weight:800; background:linear-gradient(135deg, #0284c7 0%, #0369a1 100%); box-shadow:0 0 16px rgba(2, 132, 199, 0.5); border:none; cursor:pointer; letter-spacing:0.02em;">
           🚀 OK, Proceed / 確認製作
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL REUSABLE LLM PROMPT HANDOFF MODAL (ANTIGRAVITY / CODEX) -->
+  <div id="llm-prompt-handoff-modal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.88); backdrop-filter:blur(6px); z-index:100040; justify-content:center; align-items:center; padding:18px; box-sizing:border-box;">
+    <div style="background:var(--card, #0f172a); border:1.5px solid rgba(139,92,246,0.7); border-radius:14px; max-width:860px; width:96%; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 16px 48px rgba(0,0,0,0.85), 0 0 28px rgba(139,92,246,0.25);">
+      <div style="padding:14px 18px; border-bottom:1px solid rgba(139,92,246,0.28); display:flex; justify-content:space-between; align-items:center; gap:10px; background:#080d16; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span style="font-size:22px;">🤖</span>
+          <div>
+            <div id="handoff-modal-title" style="font-size:16px; font-weight:800; color:#e9d5ff;">Antigravity / Codex Prompt Handoff</div>
+            <div id="handoff-modal-subtitle" style="font-size:11.5px; color:#a5b4fc; margin-top:2px;">Zero paid LLM API tokens — copy prompt into Antigravity or Codex, then paste JSON back.</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="handoff-modal-target-ag" onclick="switchHandoffModalTarget('antigravity')" class="btn-sec" style="padding:5px 10px; font-size:12px; font-weight:700;">🌌 Antigravity</button>
+          <button type="button" id="handoff-modal-target-codex" onclick="switchHandoffModalTarget('codex')" class="btn-sec" style="padding:5px 10px; font-size:12px; font-weight:700;">💻 Codex</button>
+          <button type="button" onclick="closeLlmPromptHandoffModal()" class="btn-sec" style="padding:5px 10px; font-size:12px;">✕</button>
+        </div>
+      </div>
+
+      <div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="font-size:11.5px; color:#94a3b8;">Saved file: <code id="handoff-modal-path" style="color:#fde68a;">--</code></div>
+          <button type="button" id="btn-handoff-modal-copy" onclick="copyHandoffModalPrompt()" class="btn-primary" style="padding:6px 14px; font-size:12.5px; font-weight:800; background:linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border:none;">📋 Copy Prompt</button>
+        </div>
+        <textarea id="handoff-modal-prompt" readonly rows="12" style="width:100%; box-sizing:border-box; font-size:12px; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height:1.48; background:#020617; border:1px solid rgba(129,140,248,0.4); border-radius:8px; padding:10px 12px; color:#e2e8f0; resize:vertical;"></textarea>
+        <div id="handoff-modal-status" style="display:none; padding:8px 12px; border-radius:6px; font-size:12px; border:1px solid rgba(139,92,246,0.45); background:rgba(99,102,241,0.14); color:#e0e7ff;"></div>
+        <label for="handoff-modal-json-input" style="font-size:12px; font-weight:700; color:#6ee7b7; margin:0;">Paste JSON Result from Antigravity / Codex:</label>
+        <textarea id="handoff-modal-json-input" rows="7" placeholder="Paste the returned JSON object here (markdown fences are also accepted)..." style="width:100%; box-sizing:border-box; font-size:12px; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; line-height:1.48; background:#020617; border:1px solid rgba(16,185,129,0.4); border-radius:8px; padding:10px 12px; color:#f8fafc; resize:vertical;"></textarea>
+      </div>
+
+      <div style="padding:12px 18px; border-top:1px solid rgba(139,92,246,0.25); display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; background:#080d16;">
+        <button type="button" onclick="closeLlmPromptHandoffModal()" class="btn-sec" style="padding:8px 14px; font-size:12.5px;">Close</button>
+        <button type="button" onclick="reloadAfterHandoffModal()" class="btn-sec" style="padding:8px 14px; font-size:12.5px; border-color:rgba(56,189,248,0.5); color:#7dd3fc; font-weight:700;">🔄 Agent 已直接寫入，重新載入</button>
+        <button type="button" id="btn-handoff-modal-apply" onclick="applyHandoffModalResult()" class="btn-primary" style="padding:9px 18px; font-size:13px; font-weight:800; background:linear-gradient(135deg, #10b981 0%, #059669 100%); border:none;">✅ 套用 JSON 結果 (Apply Result)</button>
       </div>
     </div>
   </div>

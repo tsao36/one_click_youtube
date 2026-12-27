@@ -28,17 +28,28 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
 #status{min-height:24px;color:#93c5fd;font-weight:600;margin:8px 0}
 .hint{font-size:12px;color:var(--muted);margin:4px 0 0}
 [hidden]{display:none!important}
+.voice-row{align-items:flex-end}
+.voice-preview-btn{white-space:nowrap;flex-shrink:0;height:40px;display:inline-flex;align-items:center;gap:6px}
+.voice-preview-btn.playing{border-color:var(--accent);color:var(--accent);background:rgba(255,208,68,.12)}
+.voice-preview-wrap{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.voice-preview-wrap audio{width:100%;height:34px;border-radius:8px}
+.voice-preview-status{font-size:12px;color:var(--muted);margin:0}
+.voice-preview-status.error{color:#fca5a5}
 
 /* Framework picker & 16:9 Live Preview */
 .fw-layout{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:820px){.fw-layout{grid-template-columns:1fr}}
-.fw-list{display:grid;gap:10px}
-.fw-option{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;padding:11px 13px;border-radius:10px;border:1.5px solid var(--border);background:#101722;cursor:pointer;transition:border-color .15s,background .15s}
+@media (min-width:821px){.fw-layout > div:last-child{position:sticky;top:16px}}
+.fw-list{display:grid;gap:8px;max-height:520px;overflow-y:auto;padding-right:4px}
+.fw-option{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;padding:9px 12px;border-radius:10px;border:1.5px solid var(--border);background:#101722;cursor:pointer;transition:border-color .15s,background .15s}
 .fw-option:hover{border-color:#64748b}
 .fw-option.active{border-color:var(--accent);background:rgba(255,208,68,.08)}
-.fw-option strong{font-size:14px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.fw-option strong{font-size:14px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fw-title-row{display:inline-flex;align-items:center;gap:7px}
+.fw-swatch{display:inline-flex;gap:3px;flex-shrink:0}
+.fw-swatch i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.3)}
 .fw-option span{font-size:12px;color:var(--muted)}
-.fw-pill{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(124,92,255,.22);color:#c4b5fd;font-weight:700}
+.fw-pill{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(124,92,255,.22);color:#c4b5fd;font-weight:700;flex-shrink:0}
 
 .preview-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .preview-tabs{display:inline-flex;gap:6px;flex-wrap:wrap}
@@ -124,9 +135,14 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
       <label style="min-width:130px">First X seconds <input id="presenter_seconds" type="number" min="1" max="120" step="1" value="10"></label>
     </div>
     <p class="hint">When enabled, the talking avatar introduces the summary for the first X seconds, then transitions into the framed clip layout.</p>
-    <div class="row" style="margin-top:10px">
-      <label style="flex:1 1 180px">TTS voice <select id="voice"><option value="">Use avatar or default voice</option></select></label>
-      <label style="min-width:100px">Speed <input id="speed" type="number" min=".5" max="2" step=".05" value="1"></label>
+    <div class="row voice-row" style="margin-top:10px">
+      <label style="flex:1 1 180px;min-width:0">TTS voice <select id="voice" style="width:100%;min-width:0"><option value="">Use avatar or default voice</option></select></label>
+      <label style="flex:0 0 92px;min-width:84px">Speed <input id="speed" type="number" min=".5" max="2" step=".05" value="1" style="width:100%"></label>
+      <button type="button" id="preview-voice" class="voice-preview-btn" title="Preview voice at current speed">▶ Preview</button>
+    </div>
+    <div id="voice-preview-wrap" class="voice-preview-wrap" hidden>
+      <audio id="voice-preview-audio" controls preload="auto"></audio>
+      <p class="voice-preview-status" id="voice-preview-status" role="status" aria-live="polite"></p>
     </div>
   </fieldset>
 
@@ -149,9 +165,9 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
     </div>
     <div class="row" style="margin-top:10px">
       <label id="music-track-wrap" style="flex:1 1 200px" hidden>Ambient track <select id="music"><option value="">None</option></select></label>
-      <label style="min-width:120px">Music level (dB) <input id="music_db" type="number" min="-60" max="0" value="-27"></label>
+      <label style="min-width:120px">Music level (dB) <input id="music_db" type="number" min="-60" max="-18" value="-21"></label>
     </div>
-    <p class="hint" id="music-hint">Automatically picks a mood-matched ambient track from your workspace library.</p>
+    <p class="hint" id="music-hint">Plays only under narration (silent during original interview clips) with &ge;18–21 dB voice headroom and speech-band EQ carving.</p>
   </fieldset>
 </div>
 
@@ -159,21 +175,37 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
   <input type="hidden" id="framework" value="editorial_split">
   <div class="fw-layout">
     <div class="fw-list" id="framework-list" role="radiogroup" aria-label="Video framework">
-      <button type="button" class="fw-option active" data-fw="editorial_split">
-        <strong>Editorial Split <span class="fw-pill">Dark Studio</span></strong>
+      <button type="button" class="fw-option active" data-fw="editorial_split" role="radio" aria-checked="true">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#1d1638"></i><i style="background:#FFD044"></i></span>Editorial Split</span> <span class="fw-pill">Dark Studio</span></strong>
         <span>Key messages on left, crisp 720p video frame on right (never fullscreen).</span>
       </button>
-      <button type="button" class="fw-option" data-fw="broadcast_studio">
-        <strong>Broadcast Studio <span class="fw-pill">News Desk</span></strong>
+      <button type="button" class="fw-option" data-fw="broadcast_studio" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#0F1E36"></i><i style="background:#38BDF8"></i></span>Broadcast Studio</span> <span class="fw-pill">News Desk</span></strong>
         <span>Framed monitor on left, cyan/navy key brief cards on right.</span>
       </button>
-      <button type="button" class="fw-option" data-fw="cinema_lower_deck">
-        <strong>Cinema Deck <span class="fw-pill">Centered</span></strong>
+      <button type="button" class="fw-option" data-fw="cinema_lower_deck" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#1B1D2A"></i><i style="background:#FFD044"></i></span>Cinema Deck</span> <span class="fw-pill">Centered</span></strong>
         <span>Centered compact video window on top, key takeaway strip below frame.</span>
       </button>
-      <button type="button" class="fw-option" data-fw="paper_editorial">
-        <strong>Paper Editorial <span class="fw-pill">Light Vox</span></strong>
+      <button type="button" class="fw-option" data-fw="paper_editorial" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#F4EFE6"></i><i style="background:#D97706"></i></span>Paper Editorial</span> <span class="fw-pill">Light Vox</span></strong>
         <span>Warm ivory studio canvas, matte-framed video left, bold ink takeaways right.</span>
+      </button>
+      <button type="button" class="fw-option" data-fw="mint_pop" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#84DAD4"></i><i style="background:#F5E628"></i></span>Mint Pop</span> <span class="fw-pill">Pastel Aqua</span></strong>
+        <span>Pastel aqua canvas, yellow pill &amp; crisp navy pop-art video frame.</span>
+      </button>
+      <button type="button" class="fw-option" data-fw="sky_social" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#3893E9"></i><i style="background:#FFFFFF"></i></span>Sky Social</span> <span class="fw-pill">SaaS Blue</span></strong>
+        <span>Vibrant sky-blue card with white hairline border, white pill &amp; clean takeaways.</span>
+      </button>
+      <button type="button" class="fw-option" data-fw="gallery_red" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#F7F7F5"></i><i style="background:#EE4B3E"></i></span>Gallery Minimal</span> <span class="fw-pill">First Take</span></strong>
+        <span>Gallery off-white with vermilion perimeter frame, sharp video mat left &amp; ink cards.</span>
+      </button>
+      <button type="button" class="fw-option" data-fw="poster_yellow" role="radio" aria-checked="false">
+        <strong><span class="fw-title-row"><span class="fw-swatch"><i style="background:#FFB800"></i><i style="background:#111111"></i></span>Poster Yellow</span> <span class="fw-pill">Graphic Note</span></strong>
+        <span>Golden-yellow dog-ear note frame, black-on-yellow pill &amp; bold graphic cards.</span>
       </button>
     </div>
     <div>
@@ -253,4 +285,4 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
   <div id="output-duration-sync" hidden></div>
   <a id="download" download="video-summary.mp4">Download MP4</a>
 </section>
-</main><script src="/video-summary.js?v=20261225a"></script></body></html>
+</main><script src="/video-summary.js?v=20261227b"></script></body></html>

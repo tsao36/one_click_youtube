@@ -102,12 +102,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 from api_routes.video_summary import router as video_summary_router
+from api_routes.prompt_handoff import router as prompt_handoff_router
 
 app.include_router(system_router)
 app.include_router(media_router)
 app.include_router(remotion_router)
 app.include_router(remotion_console_router)
 app.include_router(antigravity_router)
+app.include_router(prompt_handoff_router)
 app.include_router(remotion_projects_router)
 app.include_router(rendering_router)
 app.include_router(storage_router)
@@ -428,13 +430,23 @@ def build_project_settings(
         "animation": {"ai_video_percentage": req.ai_video_percentage},
         "voice_profile": req.voice_profile,
         "cloud": {"enabled": req.cloud_enabled},
-        "stage_models": {
-            "research": "gemini-4-neon",
-            "script": "gemini-4-neon",
-            "scenes": "gemini-4-neon",
-            "prompts": "gemini-4-neon",
-            "fact_check": "gemini-4-neon",
-        },
+        "stage_models": (
+            {
+                "research": "antigravity_codex",
+                "script": "antigravity_codex",
+                "scenes": "antigravity_codex",
+                "prompts": "antigravity_codex",
+                "fact_check": "antigravity_codex",
+            }
+            if (req.project_mode or "documentary") == "documentary"
+            else {
+                "research": "gemini-4-neon",
+                "script": "gemini-4-neon",
+                "scenes": "gemini-4-neon",
+                "prompts": "gemini-4-neon",
+                "fact_check": "gemini-4-neon",
+            }
+        ),
     }
     if req.stage_models:
         settings["stage_models"].update(req.stage_models)
@@ -853,6 +865,7 @@ def get_stage_models_catalogue():
     return {
         "stages": {
             "research": [
+                {"id": "antigravity_codex", "name": "Antigravity / Codex Prompt Handoff ($0 API Tokens)", "type": "prompt_handoff", "available": True, "desc": "Output ready-to-paste prompt in Webapp UI for Antigravity or Codex (zero charged tokens)"},
                 {"id": "gemini_search", "name": "Google Gemini (Search Grounding)", "type": "cloud", "available": has_gemini, "desc": "Live web grounding via Google Search"},
                 {"id": "gemini_4_carbon", "name": "Google Gemini 4 Carbon (Search Grounding & Reasoning)", "type": "cloud", "available": has_gemini, "desc": "Frontier long-horizon reasoning & web research"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen (Search Grounding)", "type": "cloud", "available": has_gemini, "desc": "High-throughput web research & grounding"},
@@ -861,6 +874,7 @@ def get_stage_models_catalogue():
                 {"id": "none", "name": "Disabled", "type": "local", "available": True, "desc": "Skip research phase"},
             ],
             "script": [
+                {"id": "antigravity_codex", "name": "Antigravity / Codex Prompt Handoff ($0 API Tokens)", "type": "prompt_handoff", "available": True, "desc": "Output ready-to-paste prompt in Webapp UI for Antigravity or Codex (zero charged tokens)"},
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local GPU/CPU scriptwriter"},
                 {"id": "gemini", "name": "Google Gemini 3.8 Flash", "type": "cloud", "available": has_gemini, "desc": "Fast, high-quality script generation"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen", "type": "cloud", "available": has_gemini, "desc": "High-throughput, fast script generation"},
@@ -871,6 +885,7 @@ def get_stage_models_catalogue():
                 {"id": "gpt-6-luna", "name": "OpenAI GPT-6 Luna", "type": "cloud", "available": has_openai, "desc": "Efficient high-volume writing and review"},
             ],
             "scenes": [
+                {"id": "antigravity_codex", "name": "Antigravity / Codex Prompt Handoff ($0 API Tokens)", "type": "prompt_handoff", "available": True, "desc": "Output ready-to-paste prompt in Webapp UI for Antigravity or Codex (zero charged tokens)"},
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local scene segmentation and visual bible"},
                 {"id": "gemini", "name": "Google Gemini 3.8 Flash", "type": "cloud", "available": has_gemini, "desc": "Cinematic visual storytelling breakdown"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen", "type": "cloud", "available": has_gemini, "desc": "High-efficiency cinematic scene breakdown"},
@@ -880,6 +895,7 @@ def get_stage_models_catalogue():
                 {"id": "gpt-6.2-sol", "name": "OpenAI GPT-6.2 Sol", "type": "cloud", "available": has_openai, "desc": "Cost-efficient storyboard planning"},
             ],
             "prompts": [
+                {"id": "antigravity_codex", "name": "Antigravity / Codex Prompt Handoff ($0 API Tokens)", "type": "prompt_handoff", "available": True, "desc": "Output ready-to-paste prompt in Webapp UI for Antigravity or Codex (zero charged tokens)"},
                 {"id": "ollama", "name": "Ollama (qwen3:8b Local GPU)", "type": "local", "available": True, "desc": "Local SDXL prompt generator"},
                 {"id": "gemini", "name": "Google Gemini 3.8 Flash", "type": "cloud", "available": has_gemini, "desc": "Cinematic photorealistic prompt composer"},
                 {"id": "gemini-4-hydrogen", "name": "Google Gemini 4 Hydrogen", "type": "cloud", "available": has_gemini, "desc": "Fast, high-efficiency visual prompt composer"},
@@ -4438,6 +4454,24 @@ def update_project_image_settings(project_id: str, req: ProjectImageSettingsRequ
         images_s["cfg"] = req.cfg
 
     if req.apply_to_prompts and req.visual_style:
+        from core.prompt_handoff import is_prompt_handoff_provider
+        prompt_provider_check = (p.settings.get("stage_models") or {}).get("prompts")
+        if is_prompt_handoff_provider(prompt_provider_check):
+            for s in p.scenes:
+                if s.is_manual_upload or (s.image.meta or {}).get("is_manual_upload") or (s.image.meta or {}).get("source") == "manual_upload":
+                    continue
+                s.visual_style = req.visual_style
+                s.image.meta = dict(s.image.meta or {})
+                s.image.meta["prompt_stale"] = True
+            p.save_scenes()
+            p.save()
+            return {
+                "status": "prompt_handoff_required",
+                "task": "prompts",
+                "visual_style": req.visual_style,
+                "project_id": p.id,
+            }
+
         from agents.prompt_generator import generate_prompts, project_style
         from providers.llm import LLMClient
 

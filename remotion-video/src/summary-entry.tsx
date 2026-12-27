@@ -39,7 +39,484 @@ type FrameworkId =
   | 'editorial_split'
   | 'broadcast_studio'
   | 'cinema_lower_deck'
-  | 'paper_editorial';
+  | 'paper_editorial'
+  | 'mint_pop'
+  | 'sky_social'
+  | 'gallery_red'
+  | 'poster_yellow';
+
+type FrameworkDecor = 'none' | 'mint_pop' | 'sky_social' | 'gallery_red' | 'poster_yellow';
+
+type FrameworkTheme = {
+  rootBg: string;
+  bg: string;
+  blurBackdrop: boolean;
+  bar: string;
+  barHeight: number;
+  titleColor: string;
+  titleShadow: string;
+  cardActiveBg: string;
+  cardInactiveBg: string;
+  cardColor: string;
+  cardActiveBorder: string;
+  cardInactiveBorder: string;
+  cardActiveShadow: string;
+  cardInactiveShadow: string;
+  accents: [string, string, string];
+  badgeBg: string;
+  badgeColor: string;
+  badgeBorder: string;
+  chipBg: string;
+  chipColor: string;
+  chipBorder: string;
+  frameBorderColor: string;
+  frameRadius: number;
+  frameShadow: string;
+  creditColor: string;
+  progressBar: string;
+  layout: 'split' | 'reverse' | 'deck';
+  decor: FrameworkDecor;
+  diagramTitleColor: string;
+  diagramCardBg: string;
+  diagramCardBorder: string;
+  diagramCardText: string;
+};
+
+const FRAMEWORK_THEMES: Record<FrameworkId, FrameworkTheme> = {
+  editorial_split: {
+    rootBg: '#0B0F17',
+    bg: 'radial-gradient(circle at 18% 20%, #1d1638 0%, #0d111a 52%, #080b12 100%)',
+    blurBackdrop: true,
+    bar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 55%, #FFD044 100%)',
+    barHeight: 6,
+    titleColor: '#FFFFFF',
+    titleShadow: '0 4px 20px rgba(0,0,0,0.45)',
+    cardActiveBg: 'rgba(26, 34, 52, 0.96)',
+    cardInactiveBg: 'rgba(20, 26, 40, 0.82)',
+    cardColor: '#F8FAFC',
+    cardActiveBorder: '',
+    cardInactiveBorder: 'rgba(255, 255, 255, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: 'none',
+    accents: ['#FFD044', '#76B900', '#A78BFA'],
+    badgeBg: 'rgba(118, 185, 0, 0.16)',
+    badgeColor: '#B8F255',
+    badgeBorder: 'rgba(118, 185, 0, 0.65)',
+    chipBg: 'linear-gradient(135deg, #7C5CFF, #5B3FD6)',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(124, 92, 255, 0.78)',
+    frameRadius: 18,
+    frameShadow: '0 22px 60px rgba(0,0,0,0.65)',
+    creditColor: '#CBD5E1',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
+    layout: 'split',
+    decor: 'none',
+    diagramTitleColor: '#ffd044',
+    diagramCardBg: 'rgba(20, 26, 40, 0.88)',
+    diagramCardBorder: '#ffd044',
+    diagramCardText: '#FFFFFF',
+  },
+  broadcast_studio: {
+    rootBg: '#0B0F17',
+    bg: 'linear-gradient(135deg, #09111F 0%, #0F1E36 52%, #08101D 100%)',
+    blurBackdrop: true,
+    bar: 'linear-gradient(90deg, #0EA5E9 0%, #38BDF8 55%, #F59E0B 100%)',
+    barHeight: 6,
+    titleColor: '#FFFFFF',
+    titleShadow: '0 4px 20px rgba(0,0,0,0.45)',
+    cardActiveBg: 'rgba(15, 28, 52, 0.96)',
+    cardInactiveBg: 'rgba(15, 23, 42, 0.78)',
+    cardColor: '#F8FAFC',
+    cardActiveBorder: '',
+    cardInactiveBorder: 'rgba(255, 255, 255, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: 'none',
+    accents: ['#38BDF8', '#F59E0B', '#A78BFA'],
+    badgeBg: 'rgba(56, 189, 248, 0.16)',
+    badgeColor: '#7DD3FC',
+    badgeBorder: 'rgba(56, 189, 248, 0.6)',
+    chipBg: 'linear-gradient(135deg, #0284C7, #0369A1)',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(56, 189, 248, 0.78)',
+    frameRadius: 18,
+    frameShadow: '0 22px 60px rgba(0,0,0,0.65)',
+    creditColor: '#CBD5E1',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
+    layout: 'reverse',
+    decor: 'none',
+    diagramTitleColor: '#ffd044',
+    diagramCardBg: 'rgba(20, 26, 40, 0.88)',
+    diagramCardBorder: '#ffd044',
+    diagramCardText: '#FFFFFF',
+  },
+  cinema_lower_deck: {
+    rootBg: '#0B0F17',
+    bg: 'radial-gradient(circle at 50% 18%, #1B1D2A 0%, #0D1017 58%, #07090E 100%)',
+    blurBackdrop: true,
+    bar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 55%, #FFD044 100%)',
+    barHeight: 6,
+    titleColor: '#FFFFFF',
+    titleShadow: '0 4px 20px rgba(0,0,0,0.45)',
+    cardActiveBg: 'rgba(26, 34, 52, 0.96)',
+    cardInactiveBg: 'rgba(20, 26, 40, 0.82)',
+    cardColor: '#F8FAFC',
+    cardActiveBorder: '',
+    cardInactiveBorder: 'rgba(255, 255, 255, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: 'none',
+    accents: ['#FFD044', '#76B900', '#A78BFA'],
+    badgeBg: 'rgba(255, 208, 68, 0.16)',
+    badgeColor: '#FFD044',
+    badgeBorder: 'rgba(255, 208, 68, 0.65)',
+    chipBg: '#334155',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(255, 208, 68, 0.72)',
+    frameRadius: 16,
+    frameShadow: '0 22px 60px rgba(0,0,0,0.65)',
+    creditColor: '#CBD5E1',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
+    layout: 'deck',
+    decor: 'none',
+    diagramTitleColor: '#ffd044',
+    diagramCardBg: 'rgba(20, 26, 40, 0.88)',
+    diagramCardBorder: '#ffd044',
+    diagramCardText: '#FFFFFF',
+  },
+  paper_editorial: {
+    rootBg: '#F4EFE6',
+    bg: 'radial-gradient(circle at 20% 15%, #FFFDF8 0%, #F4EFE6 60%, #EAE2D3 100%)',
+    blurBackdrop: false,
+    bar: 'linear-gradient(90deg, #D97706 0%, #DC2626 55%, #1E293B 100%)',
+    barHeight: 6,
+    titleColor: '#0F172A',
+    titleShadow: 'none',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255, 255, 255, 0.88)',
+    cardColor: '#0F172A',
+    cardActiveBorder: '',
+    cardInactiveBorder: 'rgba(15, 23, 42, 0.08)',
+    cardActiveShadow: '',
+    cardInactiveShadow: '0 3px 10px rgba(15, 23, 42, 0.05)',
+    accents: ['#D97706', '#DC2626', '#2563EB'],
+    badgeBg: 'rgba(217, 119, 6, 0.14)',
+    badgeColor: '#B45309',
+    badgeBorder: 'rgba(217, 119, 6, 0.6)',
+    chipBg: '#1E293B',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(30, 41, 59, 0.25)',
+    frameRadius: 18,
+    frameShadow: '0 18px 42px rgba(15,23,42,0.18)',
+    creditColor: '#334155',
+    progressBar: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
+    layout: 'reverse',
+    decor: 'none',
+    diagramTitleColor: '#0F172A',
+    diagramCardBg: '#FFFFFF',
+    diagramCardBorder: '#D97706',
+    diagramCardText: '#0F172A',
+  },
+  mint_pop: {
+    rootBg: '#84DAD4',
+    bg: 'radial-gradient(circle at 22% 18%, #9FE9E4 0%, #84DAD4 56%, #72CEC8 100%)',
+    blurBackdrop: false,
+    bar: 'linear-gradient(90deg, #F5E628 0%, #19E6E6 55%, #1B3168 100%)',
+    barHeight: 6,
+    titleColor: '#1B3168',
+    titleShadow: '0 2px 0 rgba(255,255,255,0.55)',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.88)',
+    cardColor: '#1B3168',
+    cardActiveBorder: '#1B3168',
+    cardInactiveBorder: 'rgba(27,49,104,0.22)',
+    cardActiveShadow: '6px 6px 0 rgba(27,49,104,0.18), 0 10px 24px rgba(27,49,104,0.14)',
+    cardInactiveShadow: 'none',
+    accents: ['#1B3168', '#00889C', '#B45309'],
+    badgeBg: '#FFFFFF',
+    badgeColor: '#1B3168',
+    badgeBorder: '#1B3168',
+    chipBg: '#F5E628',
+    chipColor: '#1B3168',
+    chipBorder: '2px solid #1B3168',
+    frameBorderColor: '#1B3168',
+    frameRadius: 20,
+    frameShadow: '10px 10px 0 #F5E628, 0 20px 44px rgba(27,49,104,0.25)',
+    creditColor: '#1B3168',
+    progressBar: 'linear-gradient(90deg, #1B3168 0%, #00B8D4 55%, #F5E628 100%)',
+    layout: 'split',
+    decor: 'mint_pop',
+    diagramTitleColor: '#1B3168',
+    diagramCardBg: '#FFFFFF',
+    diagramCardBorder: '#1B3168',
+    diagramCardText: '#1B3168',
+  },
+  sky_social: {
+    rootBg: '#3893E9',
+    bg: 'linear-gradient(135deg, #47A4F5 0%, #3893E9 55%, #2A81D8 100%)',
+    blurBackdrop: false,
+    bar: 'linear-gradient(90deg, #FFFFFF 0%, #F7E82B 50%, #FFFFFF 100%)',
+    barHeight: 6,
+    titleColor: '#FFFFFF',
+    titleShadow: '0 3px 14px rgba(13,56,114,0.32)',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.88)',
+    cardColor: '#0F172A',
+    cardActiveBorder: '#FFFFFF',
+    cardInactiveBorder: 'rgba(255,255,255,0.55)',
+    cardActiveShadow: '0 0 22px rgba(255,255,255,0.35), 0 12px 30px rgba(13,56,114,0.28)',
+    cardInactiveShadow: 'none',
+    accents: ['#1D6FD8', '#0284C7', '#D97706'],
+    badgeBg: 'rgba(255,255,255,0.2)',
+    badgeColor: '#FFFFFF',
+    badgeBorder: 'rgba(255,255,255,0.78)',
+    chipBg: '#FFFFFF',
+    chipColor: '#2B82D9',
+    chipBorder: 'none',
+    frameBorderColor: '#FFFFFF',
+    frameRadius: 18,
+    frameShadow: '0 22px 52px rgba(13,56,114,0.38)',
+    creditColor: '#FFFFFF',
+    progressBar: 'linear-gradient(90deg, #FFFFFF 0%, #F7E82B 60%, #93C5FD 100%)',
+    layout: 'split',
+    decor: 'sky_social',
+    diagramTitleColor: '#FFFFFF',
+    diagramCardBg: '#FFFFFF',
+    diagramCardBorder: '#FFFFFF',
+    diagramCardText: '#0F172A',
+  },
+  gallery_red: {
+    rootBg: '#F7F7F5',
+    bg: '#F7F7F5',
+    blurBackdrop: false,
+    bar: '#EE4B3E',
+    barHeight: 10,
+    titleColor: '#1A1A1A',
+    titleShadow: 'none',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.85)',
+    cardColor: '#1A1A1A',
+    cardActiveBorder: '#EE4B3E',
+    cardInactiveBorder: 'rgba(26,26,26,0.12)',
+    cardActiveShadow: '0 10px 28px rgba(238,75,62,0.16), 0 4px 14px rgba(0,0,0,0.06)',
+    cardInactiveShadow: 'none',
+    accents: ['#EE4B3E', '#1A1A1A', '#D93829'],
+    badgeBg: '#FFFFFF',
+    badgeColor: '#EE4B3E',
+    badgeBorder: '#EE4B3E',
+    chipBg: '#EE4B3E',
+    chipColor: '#FFFFFF',
+    chipBorder: 'none',
+    frameBorderColor: 'rgba(26,26,26,0.16)',
+    frameRadius: 6,
+    frameShadow: '0 22px 54px rgba(0,0,0,0.14)',
+    creditColor: '#475569',
+    progressBar: 'linear-gradient(90deg, #EE4B3E 0%, #1A1A1A 100%)',
+    layout: 'reverse',
+    decor: 'gallery_red',
+    diagramTitleColor: '#1A1A1A',
+    diagramCardBg: '#FFFFFF',
+    diagramCardBorder: '#EE4B3E',
+    diagramCardText: '#1A1A1A',
+  },
+  poster_yellow: {
+    rootBg: '#FFB800',
+    bg: 'linear-gradient(135deg, #FFC414 0%, #FFB800 58%, #F4A900 100%)',
+    blurBackdrop: false,
+    bar: 'transparent',
+    barHeight: 0,
+    titleColor: '#111111',
+    titleShadow: 'none',
+    cardActiveBg: '#FFFFFF',
+    cardInactiveBg: 'rgba(255,255,255,0.86)',
+    cardColor: '#111111',
+    cardActiveBorder: '#111111',
+    cardInactiveBorder: 'rgba(17,17,17,0.28)',
+    cardActiveShadow: '7px 7px 0 #111111',
+    cardInactiveShadow: 'none',
+    accents: ['#111111', '#C2410C', '#1D4ED8'],
+    badgeBg: '#FFFFFF',
+    badgeColor: '#111111',
+    badgeBorder: '#111111',
+    chipBg: '#111111',
+    chipColor: '#FFB800',
+    chipBorder: 'none',
+    frameBorderColor: '#111111',
+    frameRadius: 14,
+    frameShadow: '10px 10px 0 #111111',
+    creditColor: '#111111',
+    progressBar: 'linear-gradient(90deg, #111111 0%, #FFFFFF 100%)',
+    layout: 'reverse',
+    decor: 'poster_yellow',
+    diagramTitleColor: '#111111',
+    diagramCardBg: '#FFFFFF',
+    diagramCardBorder: '#111111',
+    diagramCardText: '#111111',
+  },
+};
+
+const FrameworkDecorOverlay: React.FC<{decor: FrameworkDecor; s: number}> = ({decor, s}) => {
+  if (decor === 'mint_pop') {
+    return (
+      <svg
+        viewBox="0 0 1920 1080"
+        style={{position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none'}}
+        aria-hidden="true">
+        <circle cx="1760" cy="830" r="96" fill="none" stroke="rgba(255,255,255,0.42)" strokeWidth="6" />
+        <circle cx="130" cy="900" r="58" fill="rgba(255,255,255,0.24)" />
+        <circle cx="965" cy="92" r="24" fill="rgba(255,255,255,0.34)" />
+        <path d="M1820 56 L1828 84 L1856 92 L1828 100 L1820 128 L1812 100 L1784 92 L1812 84 Z" fill="#F5E628" />
+        <path d="M960 44 L966 64 L986 70 L966 76 L960 96 L954 76 L934 70 L954 64 Z" fill="#F5E628" opacity="0.92" />
+        <path d="M1840 778 L1847 802 L1871 809 L1847 816 L1840 840 L1833 816 L1809 809 L1833 802 Z" fill="#F5E628" />
+        <path d="M110 832 L117 854 L139 861 L117 868 L110 890 L103 868 L81 861 L103 854 Z" fill="#F5E628" opacity="0.9" />
+      </svg>
+    );
+  }
+  if (decor === 'sky_social') {
+    return (
+      <div style={{position: 'absolute', inset: 0, pointerEvents: 'none'}} aria-hidden="true">
+        <div
+          style={{
+            position: 'absolute',
+            inset: Math.round(16 * s),
+            border: `${Math.max(1, Math.round(2 * s))}px solid rgba(255,255,255,0.45)`,
+            borderRadius: Math.round(14 * s),
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: Math.round(240 * s),
+            height: Math.round(10 * s),
+            background: '#F7E82B',
+            borderRadius: `0 0 ${Math.round(8 * s)}px ${Math.round(8 * s)}px`,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: Math.round(40 * s),
+            right: Math.round(44 * s),
+            width: Math.round(14 * s),
+            height: Math.round(14 * s),
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,0.58)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: Math.round(64 * s),
+            right: Math.round(68 * s),
+            width: Math.round(8 * s),
+            height: Math.round(8 * s),
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,0.44)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: Math.round(42 * s),
+            left: Math.round(46 * s),
+            width: Math.round(12 * s),
+            height: Math.round(12 * s),
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,0.5)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: Math.round(64 * s),
+            left: Math.round(70 * s),
+            width: Math.round(7 * s),
+            height: Math.round(7 * s),
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,0.4)',
+          }}
+        />
+      </div>
+    );
+  }
+  if (decor === 'gallery_red') {
+    return (
+      <div style={{position: 'absolute', inset: 0, pointerEvents: 'none'}} aria-hidden="true">
+        <div style={{position: 'absolute', top: 0, left: 0, bottom: 0, width: Math.round(10 * s), background: '#EE4B3E'}} />
+        <div style={{position: 'absolute', top: 0, right: 0, bottom: 0, width: Math.round(10 * s), background: '#EE4B3E'}} />
+        <div
+          style={{
+            position: 'absolute',
+            right: Math.round(36 * s),
+            bottom: Math.round(30 * s),
+            width: Math.round(68 * s),
+            height: Math.round(68 * s),
+            borderRadius: '50%',
+            background: '#EE4B3E',
+            border: `${Math.max(1, Math.round(3 * s))}px dashed #FFFFFF`,
+            boxShadow: '0 4px 12px rgba(238,75,62,0.28)',
+            opacity: 0.9,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            right: Math.round(56 * s),
+            bottom: Math.round(50 * s),
+            width: Math.round(28 * s),
+            height: Math.round(28 * s),
+            borderRadius: '50%',
+            border: `${Math.max(1, Math.round(2.5 * s))}px solid rgba(255,255,255,0.85)`,
+          }}
+        />
+      </div>
+    );
+  }
+  if (decor === 'poster_yellow') {
+    const dots: React.ReactNode[] = [];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        dots.push(
+          <circle
+            key={`${r}-${c}`}
+            cx={62 + c * 22}
+            cy={958 + r * 22}
+            r="4.5"
+            fill="rgba(17,17,17,0.16)"
+          />,
+        );
+      }
+    }
+    return (
+      <svg
+        viewBox="0 0 1920 1080"
+        style={{position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none'}}
+        aria-hidden="true">
+        <path
+          d="M40 18 H1826 L1902 94 V1040 Q1902 1062 1880 1062 H40 Q18 1062 18 1040 V40 Q18 18 40 18 Z"
+          fill="none"
+          stroke="#111111"
+          strokeWidth="8"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M1826 18 L1902 94 H1842 Q1826 94 1826 78 Z"
+          fill="#FFFFFF"
+          stroke="#111111"
+          strokeWidth="8"
+          strokeLinejoin="round"
+        />
+        {dots}
+      </svg>
+    );
+  }
+  return null;
+};
 type PresenterIntro = {
   video: string;
   frames: number;
@@ -101,6 +578,43 @@ function truncateCjkUnits(text: string, maxUnits: number): string {
     acc += w;
   }
   return out.replace(/[，、。；：,:;.\-\s]+$/, '');
+}
+
+function sanitizeChapterPill(raw: string | undefined, isInterview: boolean): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const upper = s.toUpperCase();
+  if (/^(HOOK|COLD\s*OPEN|OPENING|冷開場|開場鉤子)(\s*[:：\-].*)?$/.test(upper)) {
+    return isInterview ? '原音直擊' : '開場精華';
+  }
+  if (/^(INTRO|INTRODUCTION|PREAMBLE|講者定錨|開場引言|前言)(\s*[:：\-].*)?$/.test(upper)) {
+    return '焦點人物';
+  }
+  if (/^(OUTRO|CONCLUSION|WRAP[\s-]*UP|結尾)(\s*[:：\-].*)?$/.test(upper)) {
+    return '核心觀點';
+  }
+  return s.replace(/^(ACT|CH|CHAPTER|PART)\s*\d+\s*[:：\-]?\s*/i, '').trim() || s;
+}
+
+function sanitizeViewerBadge(raw: string | undefined, isInterview: boolean): string {
+  const s = String(raw || '').trim();
+  const fallback = isInterview ? '原音直擊' : '重點解析';
+  if (!s) return fallback;
+  const cleaned = s
+    .replace(/^(?:ch|chapter|act|part|hook|intro|introduction|outro)\s*\d*\s*[:：\-·\s]*/i, '')
+    .trim();
+  if (!cleaned || /^(冷開場|開場鉤子|講者定錨|本集懸念|前言|引言|hook|intro|outro)$/i.test(cleaned)) {
+    return fallback;
+  }
+  return cleaned;
+}
+
+function sanitizeViewerTitle(raw: string | undefined): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  return s
+    .replace(/^(?:冷開場|開場鉤子|講者定錨|本集懸念|原音精華|原音直擊|原音|hook|intro|outro|act\s*\d+|ch\s*\d+)\s*[:：\-]\s*/i, '')
+    .trim();
 }
 
 function getKeyMessages(scene: Scene, maxChars = 14): string[] {
@@ -167,8 +681,11 @@ function computeStepFocus(
   return Math.min(enterFocus, exitFocus);
 }
 
-function getAccentBadgeTextColor(accent: string): string {
+function getAccentBadgeTextColor(accent: string, framework?: FrameworkId): string {
   const lower = accent.toLowerCase();
+  if (framework === 'poster_yellow' && lower === '#111111') {
+    return '#FFB800';
+  }
   if (lower === '#ffd044' || lower === '#facc15' || lower === '#76b900' || lower === '#38bdf8' || lower === '#f59e0b') {
     return '#0B0F17';
   }
@@ -177,6 +694,16 @@ function getAccentBadgeTextColor(accent: string): string {
 
 const FONT_STACK =
   '"Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif';
+
+function narratorMusicVolume(frame: number, totalFrames: number, gain: number): number {
+  const safeGain = Math.max(0, Math.min(gain, 0.125)); // Hard cap at -18 dB so music never masks narration
+  if (safeGain <= 0 || totalFrames <= 1) return 0;
+  const fadeFrames = Math.min(8, Math.max(1, Math.floor(totalFrames / 4)));
+  const fadeIn = frame < fadeFrames ? frame / fadeFrames : 1;
+  const remain = totalFrames - 1 - frame;
+  const fadeOut = remain < fadeFrames ? Math.max(0, remain / fadeFrames) : 1;
+  return safeGain * Math.min(fadeIn, fadeOut);
+}
 
 const VerticalSceneLayer: React.FC<{
   scene: Scene;
@@ -211,11 +738,11 @@ const VerticalSceneLayer: React.FC<{
         background:
           'radial-gradient(circle at 50% 18%, #211842 0%, #0d111a 55%, #070a10 100%)',
       }}>
-      {!useMasterAudio && music && (
+      {!useMasterAudio && music && !isInterview && Boolean(scene.audio) && (
         <Audio
           src={staticFile(music)}
           startFrom={from}
-          volume={gain * (scene.audio || isInterview ? 0.55 : 1)}
+          volume={f => narratorMusicVolume(f, scene.frames, gain)}
         />
       )}
       {!useMasterAudio && scene.audio && <Audio src={staticFile(scene.audio)} />}
@@ -654,12 +1181,14 @@ const SceneLayer: React.FC<{
     objectFit: scene.framing || 'cover',
   };
 
+  const theme = FRAMEWORK_THEMES[framework] ?? FRAMEWORK_THEMES.editorial_split;
   const isPaper = framework === 'paper_editorial';
-  const isBroadcast = framework === 'broadcast_studio';
-  const isCinemaDeck = framework === 'cinema_lower_deck';
+  const isCinemaDeck = theme.layout === 'deck';
   const isFramedClip = !isPresenter && !isDiagram;
+  const hasFramedPerimeter =
+    framework === 'poster_yellow' || framework === 'gallery_red' || framework === 'sky_social';
 
-  const renderFramedMedia = (borderColor: string, radius = 18, showBottomScrim = false) => (
+  const renderFramedMedia = (borderColor: string, radius = 18, showBottomScrim = false, boxShadow?: string) => (
     <div
       style={{
         width: '100%',
@@ -667,9 +1196,7 @@ const SceneLayer: React.FC<{
         borderRadius: Math.round(radius * s),
         overflow: 'hidden',
         border: `${Math.round(3 * s)}px solid ${borderColor}`,
-        boxShadow: isPaper
-          ? '0 18px 42px rgba(15,23,42,0.18)'
-          : '0 22px 60px rgba(0,0,0,0.65)',
+        boxShadow: boxShadow ?? theme.frameShadow,
         background: '#000',
         position: 'relative',
       }}>
@@ -727,23 +1254,16 @@ const SceneLayer: React.FC<{
         const colonIdx = step.indexOf('：');
         const lead = colonIdx > 0 ? step.slice(0, colonIdx) : '';
         const body = colonIdx > 0 ? step.slice(colonIdx + 1) : step;
-        const accent = isPaper
-          ? i === 0 ? '#D97706' : i === 1 ? '#DC2626' : '#2563EB'
-          : isBroadcast
-            ? i === 0 ? '#38BDF8' : i === 1 ? '#F59E0B' : '#A78BFA'
-            : i === 0 ? '#FFD044' : i === 1 ? '#76B900' : '#A78BFA';
+        const accent = theme.accents[i % theme.accents.length];
         const cardBorder = isActive
-          ? `${Math.round(2 * s)}px solid ${accent}CC`
-          : isPaper
-            ? `${Math.round(1 * s)}px solid rgba(15, 23, 42, 0.08)`
-            : `${Math.round(1 * s)}px solid rgba(255, 255, 255, 0.08)`;
+          ? `${Math.round(2 * s)}px solid ${theme.cardActiveBorder || `${accent}CC`}`
+          : `${Math.round(1 * s)}px solid ${theme.cardInactiveBorder}`;
         const cardShadow = isActive
-          ? isPaper
-            ? `0 0 ${Math.round(22 * s)}px ${accent}3A, 0 ${Math.round(10 * s)}px ${Math.round(26 * s)}px rgba(15, 23, 42, 0.16)`
-            : `0 0 ${Math.round(24 * s)}px ${accent}48, 0 ${Math.round(12 * s)}px ${Math.round(32 * s)}px rgba(0, 0, 0, 0.42)`
-          : isPaper
-            ? `0 ${Math.round(3 * s)}px ${Math.round(10 * s)}px rgba(15, 23, 42, 0.05)`
-            : 'none';
+          ? theme.cardActiveShadow ||
+            (isPaper
+              ? `0 0 ${Math.round(22 * s)}px ${accent}3A, 0 ${Math.round(10 * s)}px ${Math.round(26 * s)}px rgba(15, 23, 42, 0.16)`
+              : `0 0 ${Math.round(24 * s)}px ${accent}48, 0 ${Math.round(12 * s)}px ${Math.round(32 * s)}px rgba(0, 0, 0, 0.42)`)
+          : theme.cardInactiveShadow;
         return (
           <div
             key={i}
@@ -753,11 +1273,7 @@ const SceneLayer: React.FC<{
               display: 'flex',
               alignItems: 'center',
               gap: Math.round(16 * s),
-              background: isPaper
-                ? isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.88)'
-                : isBroadcast
-                  ? isActive ? 'rgba(15, 28, 52, 0.96)' : 'rgba(15, 23, 42, 0.78)'
-                  : isActive ? 'rgba(26, 34, 52, 0.96)' : 'rgba(20, 26, 40, 0.82)',
+              background: isActive ? theme.cardActiveBg : theme.cardInactiveBg,
               border: cardBorder,
               borderLeft: `${Math.round(8 * s)}px solid ${accent}`,
               borderRadius: Math.round(14 * s),
@@ -772,7 +1288,7 @@ const SceneLayer: React.FC<{
                 height: Math.round(46 * s),
                 borderRadius: '50%',
                 background: isActive ? accent : `${accent}26`,
-                color: isActive ? getAccentBadgeTextColor(accent) : accent,
+                color: isActive ? getAccentBadgeTextColor(accent, framework) : accent,
                 fontWeight: 900,
                 fontSize: Math.round(28 * s),
                 display: 'flex',
@@ -786,7 +1302,7 @@ const SceneLayer: React.FC<{
               style={{
                 fontSize: compact ? Math.max(36, Math.round(38 * s)) : bulletPx,
                 lineHeight: 1.24,
-                color: isPaper ? '#0F172A' : '#F8FAFC',
+                color: theme.cardColor,
                 fontWeight: 800,
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
@@ -807,11 +1323,11 @@ const SceneLayer: React.FC<{
 
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      {!useMasterAudio && music && (
+      {!useMasterAudio && music && !isInterview && Boolean(scene.audio) && (
         <Audio
           src={staticFile(music)}
           startFrom={from}
-          volume={gain * (scene.audio || isInterview ? 0.55 : 1)}
+          volume={f => narratorMusicVolume(f, scene.frames, gain)}
         />
       )}
       {!useMasterAudio && scene.audio && <Audio src={staticFile(scene.audio)} />}
@@ -913,7 +1429,7 @@ const SceneLayer: React.FC<{
               opacity: enter,
             }}>
             <div style={{width: '86%'}}>
-              {renderFramedMedia('rgba(220, 38, 38, 0.85)', 16, true)}
+              {renderFramedMedia('rgba(220, 38, 38, 0.85)', 16, true, '0 22px 60px rgba(0,0,0,0.65)')}
             </div>
             {displaySourceCredit && (
               <div
@@ -936,15 +1452,9 @@ const SceneLayer: React.FC<{
       {isFramedClip && !isInterview && (
         <AbsoluteFill
           style={{
-            background: isPaper
-              ? 'radial-gradient(circle at 20% 15%, #FFFDF8 0%, #F4EFE6 60%, #EAE2D3 100%)'
-              : isBroadcast
-                ? 'linear-gradient(135deg, #09111F 0%, #0F1E36 52%, #08101D 100%)'
-                : isCinemaDeck
-                  ? 'radial-gradient(circle at 50% 18%, #1B1D2A 0%, #0D1017 58%, #07090E 100%)'
-                  : 'radial-gradient(circle at 18% 20%, #1d1638 0%, #0d111a 52%, #080b12 100%)',
+            background: theme.bg,
           }}>
-          {!isPaper && scene.picture && !photo && (
+          {theme.blurBackdrop && scene.picture && !photo && (
             <AbsoluteFill style={{opacity: 0.12, filter: 'blur(18px)'}}>
               <OffthreadVideo
                 src={staticFile(scene.picture)}
@@ -953,20 +1463,19 @@ const SceneLayer: React.FC<{
               />
             </AbsoluteFill>
           )}
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: Math.round(6 * s),
-              background: isPaper
-                ? 'linear-gradient(90deg, #D97706 0%, #DC2626 55%, #1E293B 100%)'
-                : isBroadcast
-                  ? 'linear-gradient(90deg, #0EA5E9 0%, #38BDF8 55%, #F59E0B 100%)'
-                  : 'linear-gradient(90deg, #7C5CFF 0%, #76B900 55%, #FFD044 100%)',
-            }}
-          />
+          <FrameworkDecorOverlay decor={theme.decor} s={s} />
+          {theme.barHeight > 0 && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: Math.round(theme.barHeight * s),
+                background: theme.bar,
+              }}
+            />
+          )}
 
           {isCinemaDeck ? (
             <div
@@ -991,13 +1500,13 @@ const SceneLayer: React.FC<{
                   transform: `scale(${0.97 + 0.03 * enter})`,
                   opacity: enter,
                 }}>
-                {renderFramedMedia('rgba(255, 208, 68, 0.72)', 16)}
+                {renderFramedMedia(theme.frameBorderColor, theme.frameRadius)}
                 {displaySourceCredit && (
                   <div
                     style={{
                       display: 'flex',
                       justifyContent: 'flex-start',
-                      color: '#CBD5E1',
+                      color: theme.creditColor,
                       fontSize: creditPx,
                       fontWeight: 700,
                       padding: `0 ${Math.round(6 * s)}px`,
@@ -1017,7 +1526,7 @@ const SceneLayer: React.FC<{
                   style={{
                     fontSize: Math.round(48 * s),
                     fontWeight: 900,
-                    color: '#FFFFFF',
+                    color: theme.titleColor,
                     textAlign: 'center',
                   }}>
                   {scene.title}
@@ -1029,12 +1538,12 @@ const SceneLayer: React.FC<{
             <div
               style={{
                 position: 'absolute',
-                top: Math.round(30 * s),
-                left: Math.round(48 * s),
-                right: Math.round(48 * s),
+                top: Math.round((hasFramedPerimeter ? 38 : 30) * s),
+                left: Math.round((framework === 'poster_yellow' ? 60 : hasFramedPerimeter ? 56 : 48) * s),
+                right: Math.round((framework === 'poster_yellow' ? 60 : hasFramedPerimeter ? 56 : 48) * s),
                 bottom: Math.round(212 * s),
                 display: 'flex',
-                flexDirection: isBroadcast || isPaper ? 'row-reverse' : 'row',
+                flexDirection: theme.layout === 'reverse' ? 'row-reverse' : 'row',
                 gap: Math.round(40 * s),
                 alignItems: 'center',
               }}>
@@ -1052,12 +1561,9 @@ const SceneLayer: React.FC<{
                   {scene.chapterNum && (
                     <span
                       style={{
-                        background: isPaper
-                          ? '#1E293B'
-                          : isBroadcast
-                            ? 'linear-gradient(135deg, #0284C7, #0369A1)'
-                            : 'linear-gradient(135deg, #7C5CFF, #5B3FD6)',
-                        color: '#fff',
+                        background: theme.chipBg,
+                        color: theme.chipColor,
+                        border: theme.chipBorder,
                         fontWeight: 800,
                         fontSize: badgePx,
                         padding: `${Math.round(6 * s)}px ${Math.round(18 * s)}px`,
@@ -1069,17 +1575,9 @@ const SceneLayer: React.FC<{
                   )}
                   <span
                     style={{
-                      background: isPaper
-                        ? 'rgba(217, 119, 6, 0.14)'
-                        : isBroadcast
-                          ? 'rgba(56, 189, 248, 0.16)'
-                          : 'rgba(118, 185, 0, 0.16)',
-                      border: isPaper
-                        ? '2px solid rgba(217, 119, 6, 0.6)'
-                        : isBroadcast
-                          ? '1.5px solid rgba(56, 189, 248, 0.6)'
-                          : '1.5px solid rgba(118, 185, 0, 0.65)',
-                      color: isPaper ? '#B45309' : isBroadcast ? '#7DD3FC' : '#B8F255',
+                      background: theme.badgeBg,
+                      border: `${Math.round(2 * s)}px solid ${theme.badgeBorder}`,
+                      color: theme.badgeColor,
                       fontWeight: 800,
                       fontSize: badgePx,
                       padding: `${Math.round(5 * s)}px ${Math.round(16 * s)}px`,
@@ -1096,8 +1594,8 @@ const SceneLayer: React.FC<{
                     fontSize: headlinePx,
                     fontWeight: 900,
                     lineHeight: mobileOn ? 1.16 : 1.24,
-                    color: isPaper ? '#0F172A' : '#FFFFFF',
-                    textShadow: isPaper ? 'none' : '0 4px 20px rgba(0,0,0,0.45)',
+                    color: theme.titleColor,
+                    textShadow: theme.titleShadow,
                     display: '-webkit-box',
                     WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical',
@@ -1118,21 +1616,14 @@ const SceneLayer: React.FC<{
                   transform: `scale(${0.96 + 0.04 * enter})`,
                   opacity: enter,
                 }}>
-                {renderFramedMedia(
-                  isPaper
-                    ? 'rgba(30, 41, 59, 0.25)'
-                    : isBroadcast
-                      ? 'rgba(56, 189, 248, 0.78)'
-                      : 'rgba(124, 92, 255, 0.78)',
-                  18,
-                )}
+                {renderFramedMedia(theme.frameBorderColor, theme.frameRadius)}
                 {displaySourceCredit && (
                   <div
                     style={{
                       display: 'flex',
                       justifyContent: 'flex-start',
                       alignItems: 'center',
-                      color: isPaper ? '#334155' : '#CBD5E1',
+                      color: theme.creditColor,
                       fontSize: creditPx,
                       fontWeight: 700,
                       padding: `0 ${Math.round(6 * s)}px`,
@@ -1150,10 +1641,9 @@ const SceneLayer: React.FC<{
       {isDiagram && (
         <AbsoluteFill
           style={{
-            background: isPaper
-              ? 'radial-gradient(circle at 20% 15%, #FFFDF8 0%, #F4EFE6 65%, #EAE2D3 100%)'
-              : 'radial-gradient(circle at 18% 20%, #1d1638 0%, #0d111a 55%, #080b12 100%)',
+            background: theme.bg,
           }}>
+          <FrameworkDecorOverlay decor={theme.decor} s={s} />
           <div
             style={{
               position: 'absolute',
@@ -1161,7 +1651,7 @@ const SceneLayer: React.FC<{
               top: Math.round(52 * s),
               fontWeight: 900,
               fontSize: Math.round(44 * s),
-              color: isPaper ? '#0F172A' : '#ffd044',
+              color: theme.diagramTitleColor,
             }}>
             {scene.title}
           </div>
@@ -1179,9 +1669,9 @@ const SceneLayer: React.FC<{
               <div
                 key={i}
                 style={{
-                  border: `2px solid ${isPaper ? '#D97706' : '#ffd044'}`,
-                  background: isPaper ? '#FFFFFF' : 'rgba(20, 26, 40, 0.88)',
-                  color: isPaper ? '#0F172A' : '#FFFFFF',
+                  border: `2px solid ${theme.diagramCardBorder}`,
+                  background: theme.diagramCardBg,
+                  color: theme.diagramCardText,
                   borderRadius: Math.round(14 * s),
                   padding: `${Math.round(20 * s)}px ${Math.round(26 * s)}px`,
                   fontSize: Math.round(30 * s),
@@ -1352,6 +1842,7 @@ function Summary({
 }: Props) {
   const frame = useCurrentFrame();
   const {durationInFrames, width, height} = useVideoConfig();
+  const theme = FRAMEWORK_THEMES[framework] ?? FRAMEWORK_THEMES.editorial_split;
   const isVertical = height > width;
   const useMasterAudio = Boolean(masterAudio);
   let cursor = 0;
@@ -1359,12 +1850,22 @@ function Summary({
   return (
     <AbsoluteFill
       style={{
-        background: framework === 'paper_editorial' ? '#F4EFE6' : '#0B0F17',
+        background: theme.rootBg,
         color: '#fff',
         fontFamily: FONT_STACK,
       }}>
       {masterAudio && <Audio src={staticFile(masterAudio)} />}
-      {scenes.map((scene, index) => {
+      {scenes.map((rawScene, index) => {
+        const isIv = rawScene.kind === 'interview';
+        const scene: Scene = {
+          ...rawScene,
+          chapterNum: sanitizeChapterPill(rawScene.chapterNum, isIv),
+          badge: sanitizeViewerBadge(rawScene.badge, isIv),
+          title: sanitizeViewerTitle(rawScene.title),
+        };
+        const safePresenterIntro = presenterIntro
+          ? {...presenterIntro, title: sanitizeViewerTitle(presenterIntro.title)}
+          : presenterIntro;
         const from = cursor;
         cursor += scene.frames;
         return (
@@ -1376,7 +1877,7 @@ function Summary({
               gain={gain}
               useMasterAudio={useMasterAudio}
               framework={framework}
-              presenterIntro={presenterIntro}
+              presenterIntro={safePresenterIntro}
               showSourceCredit={showSourceCredit}
               mobileReadability={mobileReadability}
             />
@@ -1396,7 +1897,7 @@ function Summary({
             style={{
               height: '100%',
               width: `${Math.min(100, (frame / durationInFrames) * 100)}%`,
-              background: 'linear-gradient(90deg, #7C5CFF 0%, #76B900 60%, #FFD044 100%)',
+              background: theme.progressBar,
             }}
           />
         </div>

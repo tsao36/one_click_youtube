@@ -246,29 +246,114 @@ def _ffprobe_duration(path: Path) -> float:
     return float(res.stdout.strip())
 
 
-def _split_subtitles(text: str, start_sec: float, speech_dur: float, fps: int = 30) -> list[dict[str, Any]]:
-    """Split a scene's narration into crisp, readable 1-line subtitle chunks proportional to character count."""
+SUBTITLE_CJK_TARGET_MAX_CHARS = 24
+SUBTITLE_CJK_HARD_MAX_CHARS = 26
+_PROTECTED_SUB_TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[.\-:%+][A-Za-z0-9]+)*")
+
+
+def _split_long_cjk_clause(clause: str, max_chars: int = SUBTITLE_CJK_TARGET_MAX_CHARS) -> list[str]:
+    """Recursively split an overlong CJK clause without cutting digits or English tokens."""
+    clean = str(clause or "").strip()
+    if not clean or len(clean) <= max_chars or not re.search(r"[\u4e00-\u9fff]", clean):
+        return [clean] if clean else []
+
+    protected_spans = [m.span() for m in _PROTECTED_SUB_TOKEN_RE.finditer(clean)]
+
+    def _is_safe_pos(pos: int) -> bool:
+        return not any(start < pos < end for start, end in protected_spans)
+
+    mid = len(clean) // 2
+    min_pos = max(4, len(clean) - max_chars)
+    max_pos = min(len(clean) - 3, max_chars)
+    if min_pos > max_pos:
+        min_pos, max_pos = 2, len(clean) - 2
+
+    # Prefer natural secondary breaks (、：；—–… or spaces) nearest to midpoint
+    break_candidates = [
+        i + 1
+        for i, ch in enumerate(clean[:-1])
+        if ch in "、：；—–…" or ch.isspace()
+    ]
+    safe_breaks = [p for p in break_candidates if min_pos <= p <= max_pos and _is_safe_pos(p)]
+    if safe_breaks:
+        split_at = min(safe_breaks, key=lambda p: abs(p - mid))
+    else:
+        # Balanced midpoint adjusted away from protected English/numeric tokens and trailing punctuation
+        safe_positions = [
+            p for p in range(min_pos, max_pos + 1)
+            if _is_safe_pos(p) and clean[p] not in "，。！？；、：,.!?;:）」』】"
+        ]
+        if safe_positions:
+            split_at = min(safe_positions, key=lambda p: abs(p - mid))
+        else:
+            all_safe = [p for p in range(1, len(clean)) if _is_safe_pos(p)]
+            if not all_safe:
+                return [clean]
+            split_at = min(all_safe, key=lambda p: abs(p - mid))
+
+    left = clean[:split_at].strip()
+    right = clean[split_at:].strip()
+    if not left or not right:
+        return [clean]
+    return _split_long_cjk_clause(left, max_chars) + _split_long_cjk_clause(right, max_chars)
+
+
+def validate_subtitle_captions(
+    captions: list[dict[str, Any]],
+    max_cjk_chars: int = SUBTITLE_CJK_HARD_MAX_CHARS,
+) -> list[str]:
+    """Return human-readable violations for CJK subtitle lines exceeding max_cjk_chars or splitting digits."""
+    violations: list[str] = []
+    for idx, cap in enumerate(captions or []):
+        txt = str((cap or {}).get("text") or "")
+        if re.search(r"\d\s*\n\s*\d", txt):
+            violations.append(f"cue #{idx + 1}: splits digits across lines ({txt!r})")
+        for ln in txt.splitlines():
+            s = ln.strip()
+            if re.search(r"[\u4e00-\u9fff]", s) and len(s) > max_cjk_chars:
+                violations.append(f"cue #{idx + 1}: CJK line len {len(s)} > {max_cjk_chars} ({s})")
+    return violations
+
+
+def _split_subtitles(
+    text: str,
+    start_sec: float,
+    speech_dur: float,
+    fps: int = 30,
+    max_chars: int = SUBTITLE_CJK_TARGET_MAX_CHARS,
+) -> list[dict[str, Any]]:
+    """Split a scene's narration into crisp, readable 1-line subtitle chunks strictly <= max_chars."""
     raw_parts = [p.strip() for p in re.split(r"(?<=[。！？；，])", text.strip()) if p.strip()]
-    # Merge very short fragments (<10 chars) with neighbors so subtitles feel natural
-    merged: list[str] = []
+    expanded: list[str] = []
     for part in raw_parts:
-        if merged and len(merged[-1]) + len(part) <= 34:
+        expanded.extend(_split_long_cjk_clause(part, max_chars=max_chars))
+    # Merge consecutive short fragments only while strictly within max_chars (never exceed QA's 26-char limit)
+    merged: list[str] = []
+    for part in expanded:
+        if merged and len(merged[-1]) + len(part) <= max_chars:
             merged[-1] += part
         else:
             merged.append(part)
     if not merged:
         return []
     total_chars = max(1, sum(len(m) for m in merged))
+    total_frames = max(len(merged), int(round(speech_dur * fps)))
+    start_frame_base = int(round(start_sec * fps))
     out = []
-    cursor = start_sec
-    for m in merged:
-        dur = speech_dur * (len(m) / total_chars)
+    cursor_f = 0
+    for i, m in enumerate(merged):
+        if i == len(merged) - 1:
+            dur_f = max(1, total_frames - cursor_f)
+        else:
+            remaining = len(merged) - i - 1
+            raw_dur = max(1, int(round(total_frames * (len(m) / total_chars))))
+            dur_f = max(1, min(raw_dur, total_frames - cursor_f - remaining))
         out.append({
             "text": m,
-            "startFrame": int(round(cursor * fps)),
-            "endFrame": int(round((cursor + dur) * fps)),
+            "startFrame": start_frame_base + cursor_f,
+            "endFrame": start_frame_base + cursor_f + dur_f,
         })
-        cursor += dur
+        cursor_f += dur_f
     return out
 
 

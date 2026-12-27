@@ -76,7 +76,11 @@ def test_parse_youtube_video_id_variants():
     assert parse_youtube_video_id("not-a-valid-id") == ""
 
 
-def test_generate_youtube_metadata_privacy_defaults():
+def test_generate_youtube_metadata_privacy_defaults(monkeypatch):
+    from core.config import load_settings
+
+    configured_default = load_settings().get("youtube", {}).get("default_privacy", "unlisted")
+
     lure_proj = _fake_project(
         {
             "project_mode": "shorts_via_antigravity",
@@ -106,8 +110,13 @@ def test_generate_youtube_metadata_privacy_defaults():
     meta_std = generate_youtube_metadata(standalone_proj, defer_slow=True)
     assert meta_std["is_short"] is True
     assert meta_std["short_purpose"] == "standalone"
-    assert meta_std["privacy_status"] == "public"
+    assert meta_std["privacy_status"] == configured_default
     assert "#Shorts" in meta_std["title"]
+
+    # When global default_privacy is public, lure_for_long must still force unlisted while standalone follows public
+    monkeypatch.setattr("core.youtube_uploader.load_settings", lambda: {"youtube": {"default_privacy": "public"}})
+    assert generate_youtube_metadata(lure_proj, defer_slow=True)["privacy_status"] == "unlisted"
+    assert generate_youtube_metadata(standalone_proj, defer_slow=True)["privacy_status"] == "public"
 
 
 def test_build_antigravity_prompt_purpose_blocks():

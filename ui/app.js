@@ -2824,9 +2824,360 @@
       if (el) el.value = val;
     }
 
+    // ---- Documentary Creator: Zero-Token Antigravity / Codex Prompt Handoff ----
+    const PAID_LLM_MODEL_IDS = new Set([
+      'gemini', 'gemini_search', 'gemini_4_carbon', 'gemini-4-carbon',
+      'gemini-4-hydrogen', 'gemini_4_hydrogen', 'gemini-4-neon', 'gemini_4_neon',
+      'openai_compat', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6-luna',
+    ]);
+    let _creatorHandoffState = { projectId: null, task: 'stage14', agentTarget: 'antigravity', prompt: '', promptPath: '' };
+    let _handoffModalState = { projectId: null, task: '', title: '', subtitle: '', promptUrl: '', applyUrl: '', extra: {}, agentTarget: 'antigravity', prompt: '', onApplied: null };
+
+    function isPromptHandoffModel(val) {
+      const low = String(val || '').trim().toLowerCase();
+      return low === 'antigravity_codex' || low === 'antigravity' || low === 'codex' || low === 'prompt_handoff';
+    }
+
+    function isDocumentaryProjectObj(projObj) {
+      if (!projObj) return (typeof currentCreatorProjectMode === 'undefined' || currentCreatorProjectMode === 'documentary' || !currentCreatorProjectMode);
+      const pm = projObj.project_mode || projObj.settings?.project_mode || projObj.data?.settings?.project_mode || 'documentary';
+      return pm === 'documentary';
+    }
+
+    function shouldUseDocumentaryPromptHandoff(modelVal, projObj) {
+      if (!isDocumentaryProjectObj(projObj)) return false;
+      const low = String(modelVal || '').trim().toLowerCase();
+      if (low === 'ollama' || low === 'none') return false;
+      return isPromptHandoffModel(low) || PAID_LLM_MODEL_IDS.has(low) || !low;
+    }
+
+    function isDocumentaryPromptHandoffProject(projObj) {
+      const target = projObj || currentProject;
+      if (!isDocumentaryProjectObj(target)) return false;
+      const sm = target?.settings?.stage_models || target?.data?.settings?.stage_models || {};
+      const llmStages = ['research', 'script', 'scenes', 'prompts', 'fact_check'];
+      return llmStages.some(st => shouldUseDocumentaryPromptHandoff(sm[st], target));
+    }
+
+    function getPreferredPromptAgent() {
+      try {
+        return localStorage.getItem('doc_prompt_agent_target') === 'codex' ? 'codex' : 'antigravity';
+      } catch (_) {
+        return 'antigravity';
+      }
+    }
+
+    function _styleAgentToggleButtons(agBtn, codexBtn, target) {
+      const isCodex = target === 'codex';
+      if (agBtn) {
+        agBtn.style.borderColor = isCodex ? '' : '#8b5cf6';
+        agBtn.style.background = isCodex ? '' : 'rgba(139, 92, 246, 0.25)';
+        agBtn.style.color = isCodex ? '' : '#e9d5ff';
+      }
+      if (codexBtn) {
+        codexBtn.style.borderColor = isCodex ? '#38bdf8' : '';
+        codexBtn.style.background = isCodex ? 'rgba(56, 189, 248, 0.24)' : '';
+        codexBtn.style.color = isCodex ? '#bae6fd' : '';
+      }
+    }
+
+    function setPreferredPromptAgent(target) {
+      const norm = target === 'codex' ? 'codex' : 'antigravity';
+      try { localStorage.setItem('doc_prompt_agent_target', norm); } catch (_) {}
+      _styleAgentToggleButtons(
+        document.getElementById('creator-agent-btn-antigravity'),
+        document.getElementById('creator-agent-btn-codex'),
+        norm
+      );
+      _styleAgentToggleButtons(
+        document.getElementById('creator-handoff-btn-ag'),
+        document.getElementById('creator-handoff-btn-codex'),
+        norm
+      );
+      _styleAgentToggleButtons(
+        document.getElementById('handoff-modal-target-ag'),
+        document.getElementById('handoff-modal-target-codex'),
+        norm
+      );
+    }
+    window.setPreferredPromptAgent = setPreferredPromptAgent;
+
+    async function _copyTextSafe(text) {
+      if (!text) return false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {}
+      }
+      return false;
+    }
+
+    function _setBoxStatus(id, msg, tone = 'info') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const palette = {
+        info: ['rgba(99,102,241,0.14)', 'rgba(139,92,246,0.45)', '#e0e7ff'],
+        ok: ['rgba(16,185,129,0.14)', 'rgba(16,185,129,0.5)', '#6ee7b7'],
+        warn: ['rgba(245,158,11,0.14)', 'rgba(245,158,11,0.5)', '#fde68a'],
+        err: ['rgba(239,68,68,0.16)', 'rgba(239,68,68,0.55)', '#fca5a5'],
+      };
+      const [bg, border, color] = palette[tone] || palette.info;
+      el.style.display = 'block';
+      el.style.background = bg;
+      el.style.borderColor = border;
+      el.style.color = color;
+      el.textContent = msg;
+    }
+
+    async function showCreatorPromptHandoffCard(projectId, task = 'stage14', agentTarget = null) {
+      const target = agentTarget || getPreferredPromptAgent();
+      setPreferredPromptAgent(target);
+      const card = document.getElementById('creator-prompt-handoff-card');
+      const pidBadge = document.getElementById('creator-handoff-project-id');
+      const pathEl = document.getElementById('creator-handoff-file-path');
+      const outEl = document.getElementById('creator-handoff-prompt-output');
+      if (card) card.style.display = 'block';
+      if (pidBadge) pidBadge.textContent = projectId;
+      _setBoxStatus('creator-handoff-status', `⏳ 正在為 ${target === 'codex' ? 'Codex' : 'Antigravity'} 產生 ${task} Prompt...`, 'info');
+      try {
+        const res = await apiJson(`/api/projects/${encodeURIComponent(projectId)}/prompt-handoff`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task, agent_target: target }),
+        });
+        _creatorHandoffState = { projectId, task, agentTarget: target, prompt: res.prompt || '', promptPath: res.prompt_path || '' };
+        if (pathEl) pathEl.textContent = res.prompt_path || '--';
+        if (outEl) outEl.value = res.prompt || '';
+        const copied = await _copyTextSafe(res.prompt || '');
+        _setBoxStatus(
+          'creator-handoff-status',
+          copied
+            ? `✅ Prompt 已產生並自動複製到剪貼簿！請貼入 ${target === 'codex' ? 'Codex' : 'Antigravity'}，完成後將 JSON 貼回下方（零 LLM Token 消耗）。`
+            : `✅ Prompt 已產生！請點擊「Copy Prompt」貼入 ${target === 'codex' ? 'Codex' : 'Antigravity'}，完成後將 JSON 貼回下方。`,
+          'ok'
+        );
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return res;
+      } catch (err) {
+        _setBoxStatus('creator-handoff-status', `❌ 產生 Prompt 失敗：${err.message}`, 'err');
+        return null;
+      }
+    }
+    window.showCreatorPromptHandoffCard = showCreatorPromptHandoffCard;
+
+    async function switchCreatorHandoffAgent(target) {
+      setPreferredPromptAgent(target);
+      if (_creatorHandoffState.projectId) {
+        await showCreatorPromptHandoffCard(_creatorHandoffState.projectId, _creatorHandoffState.task || 'stage14', target);
+      }
+    }
+    window.switchCreatorHandoffAgent = switchCreatorHandoffAgent;
+
+    async function copyCreatorHandoffPrompt() {
+      const outEl = document.getElementById('creator-handoff-prompt-output');
+      const copied = await _copyTextSafe(outEl?.value || '');
+      if (copied) {
+        _setBoxStatus('creator-handoff-status', '📋 已複製 Prompt 到剪貼簿！', 'ok');
+        if (typeof showToast === 'function') showToast('📋 Prompt copied!');
+      } else {
+        outEl?.select();
+        _setBoxStatus('creator-handoff-status', '請按 Ctrl+C 複製上方 Prompt。', 'warn');
+      }
+    }
+    window.copyCreatorHandoffPrompt = copyCreatorHandoffPrompt;
+
+    async function applyCreatorHandoffJson(startStage5 = true) {
+      const pid = _creatorHandoffState.projectId || currentProjectId;
+      if (!pid) return _setBoxStatus('creator-handoff-status', '⚠️ 找不到專案 ID。', 'warn');
+      const rawJson = document.getElementById('creator-handoff-json-input')?.value?.trim() || '';
+      if (!rawJson) return _setBoxStatus('creator-handoff-status', '⚠️ 請先貼上 Antigravity / Codex 回傳的 JSON。', 'warn');
+      _setBoxStatus('creator-handoff-status', '⏳ 驗證並匯入 Stages 1–4 JSON 中...', 'info');
+      try {
+        const res = await apiJson(`/api/projects/${encodeURIComponent(pid)}/prompt-handoff/apply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task: 'stage14', raw_json: rawJson, start_stage5: Boolean(startStage5) }),
+        });
+        _setBoxStatus(
+          'creator-handoff-status',
+          startStage5
+            ? `✅ 已匯入 ${res.scenes_count || 0} 個分鏡並啟動 Stage 5！`
+            : `✅ 已匯入 ${res.scenes_count || 0} 個分鏡，可前往 Documentary Stage Studio 審閱。`,
+          'ok'
+        );
+        const topicEl = document.getElementById('topic');
+        if (topicEl) topicEl.value = '';
+        await loadProjectsList();
+        selectProject(pid);
+        if (startStage5) startPolling();
+        else switchTab('studio');
+      } catch (err) {
+        _setBoxStatus('creator-handoff-status', `❌ JSON 匯入失敗：${err.message}`, 'err');
+      }
+    }
+    window.applyCreatorHandoffJson = applyCreatorHandoffJson;
+
+    async function resumeCreatorHandoffProject() {
+      const pid = _creatorHandoffState.projectId || currentProjectId;
+      if (!pid) return _setBoxStatus('creator-handoff-status', '⚠️ 找不到專案 ID。', 'warn');
+      _setBoxStatus('creator-handoff-status', '⏳ 檢查專案是否已寫入 Stages 1–4 檔案...', 'info');
+      try {
+        const d = await apiJson(`/api/projects/${encodeURIComponent(pid)}`);
+        const p = d.project || d;
+        const stages = p.stages || {};
+        const done14 = ['research', 'script', 'scenes', 'prompts'].every(s => stages[s]?.status === 'COMPLETED');
+        if (!done14) {
+          _setBoxStatus('creator-handoff-status', '⚠️ 尚未偵測到完整的 Stages 1–4 結果。請確認 Agent 已呼叫 apply API，或直接將 JSON 貼到上方欄位。', 'warn');
+          return;
+        }
+        await apiJson(`/api/projects/${encodeURIComponent(pid)}/resume`, { method: 'POST' });
+        _setBoxStatus('creator-handoff-status', '✅ 已偵測到 Stages 1–4，正在啟動 Stage 5！', 'ok');
+        startPolling();
+      } catch (err) {
+        _setBoxStatus('creator-handoff-status', `❌ 檢查失敗：${err.message}`, 'err');
+      }
+    }
+    window.resumeCreatorHandoffProject = resumeCreatorHandoffProject;
+
+    async function openLlmPromptHandoffModal({ projectId = null, task, title, subtitle, promptUrl = null, applyUrl = null, extra = {}, onApplied = null }) {
+      const target = getPreferredPromptAgent();
+      setPreferredPromptAgent(target);
+      const resolvedPromptUrl = promptUrl || `/api/projects/${encodeURIComponent(projectId)}/prompt-handoff`;
+      const resolvedApplyUrl = applyUrl || `/api/projects/${encodeURIComponent(projectId)}/prompt-handoff/apply`;
+      _handoffModalState = {
+        projectId, task, title: title || `Prompt Handoff (${task})`,
+        subtitle: subtitle || 'Copy prompt into Antigravity or Codex, then paste the JSON result below.',
+        promptUrl: resolvedPromptUrl, applyUrl: resolvedApplyUrl, extra: extra || {},
+        agentTarget: target, prompt: '', onApplied,
+      };
+      const modal = document.getElementById('llm-prompt-handoff-modal');
+      if (modal) modal.style.display = 'flex';
+      const titleEl = document.getElementById('handoff-modal-title');
+      if (titleEl) titleEl.textContent = _handoffModalState.title;
+      const subEl = document.getElementById('handoff-modal-subtitle');
+      if (subEl) subEl.textContent = _handoffModalState.subtitle;
+      const jsonEl = document.getElementById('handoff-modal-json-input');
+      if (jsonEl) jsonEl.value = '';
+      await _fetchHandoffModalPrompt(target);
+    }
+    window.openLlmPromptHandoffModal = openLlmPromptHandoffModal;
+
+    async function _fetchHandoffModalPrompt(target) {
+      const pathEl = document.getElementById('handoff-modal-path');
+      const promptEl = document.getElementById('handoff-modal-prompt');
+      if (promptEl) promptEl.value = 'Generating prompt...';
+      _setBoxStatus('handoff-modal-status', `⏳ Generating ${target === 'codex' ? 'Codex' : 'Antigravity'} prompt (0 paid LLM tokens)...`, 'info');
+      try {
+        const isTopicDiscover = String(_handoffModalState.promptUrl).includes('/api/topics/discover-prompt');
+        const body = isTopicDiscover
+          ? { type: _handoffModalState.task, agent_target: target }
+          : { task: _handoffModalState.task, agent_target: target, extra: _handoffModalState.extra || {} };
+        const res = await apiJson(_handoffModalState.promptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        _handoffModalState.agentTarget = target;
+        _handoffModalState.prompt = res.prompt || '';
+        if (pathEl) pathEl.textContent = res.prompt_path || (isTopicDiscover ? 'data/topic_queue.json (on import)' : '--');
+        if (promptEl) promptEl.value = res.prompt || '';
+        const copied = await _copyTextSafe(res.prompt || '');
+        _setBoxStatus(
+          'handoff-modal-status',
+          copied
+            ? `✅ Prompt copied to clipboard! Paste into ${target === 'codex' ? 'Codex' : 'Antigravity'}, then paste JSON below.`
+            : `✅ Prompt ready! Click "Copy Prompt" and paste into ${target === 'codex' ? 'Codex' : 'Antigravity'}.`,
+          'ok'
+        );
+      } catch (err) {
+        _setBoxStatus('handoff-modal-status', `❌ Failed to build prompt: ${err.message}`, 'err');
+      }
+    }
+
+    async function switchHandoffModalTarget(target) {
+      setPreferredPromptAgent(target);
+      if (_handoffModalState.promptUrl) {
+        await _fetchHandoffModalPrompt(target);
+      }
+    }
+    window.switchHandoffModalTarget = switchHandoffModalTarget;
+
+    async function copyHandoffModalPrompt() {
+      const promptEl = document.getElementById('handoff-modal-prompt');
+      const copied = await _copyTextSafe(promptEl?.value || '');
+      if (copied) _setBoxStatus('handoff-modal-status', '📋 Prompt copied to clipboard!', 'ok');
+      else {
+        promptEl?.select();
+        _setBoxStatus('handoff-modal-status', 'Please press Ctrl+C to copy.', 'warn');
+      }
+    }
+    window.copyHandoffModalPrompt = copyHandoffModalPrompt;
+
+    function closeLlmPromptHandoffModal() {
+      const modal = document.getElementById('llm-prompt-handoff-modal');
+      if (modal) modal.style.display = 'none';
+    }
+    window.closeLlmPromptHandoffModal = closeLlmPromptHandoffModal;
+
+    async function applyHandoffModalResult() {
+      const rawJson = document.getElementById('handoff-modal-json-input')?.value?.trim() || '';
+      if (!rawJson) return _setBoxStatus('handoff-modal-status', '⚠️ Paste the JSON returned by Antigravity or Codex first.', 'warn');
+      const btn = document.getElementById('btn-handoff-modal-apply');
+      if (btn) btn.disabled = true;
+      _setBoxStatus('handoff-modal-status', '⏳ Validating & applying JSON result...', 'info');
+      try {
+        const isTopicImport = String(_handoffModalState.applyUrl).includes('/api/topics/queue/import');
+        const body = isTopicImport
+          ? { type: _handoffModalState.task, raw_json: rawJson }
+          : { task: _handoffModalState.task, raw_json: rawJson, extra: _handoffModalState.extra || {} };
+        const res = await apiJson(_handoffModalState.applyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        _setBoxStatus('handoff-modal-status', '✅ Applied successfully!', 'ok');
+        if (typeof _handoffModalState.onApplied === 'function') {
+          await _handoffModalState.onApplied(res);
+        }
+        setTimeout(() => closeLlmPromptHandoffModal(), 350);
+      } catch (err) {
+        _setBoxStatus('handoff-modal-status', `❌ Failed to apply JSON: ${err.message}`, 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    window.applyHandoffModalResult = applyHandoffModalResult;
+
+    async function reloadAfterHandoffModal() {
+      const cb = _handoffModalState.onApplied;
+      const pid = _handoffModalState.projectId || currentProjectId;
+      const task = _handoffModalState.task;
+      closeLlmPromptHandoffModal();
+      if (['research', 'script', 'scenes', 'prompts'].includes(task) && typeof loadStageStudio === 'function') {
+        await loadStageStudio(task);
+      } else if (String(_handoffModalState.applyUrl).includes('/api/topics/queue/import')) {
+        try {
+          const q = await apiJson('/api/topics/queue');
+          topicQueue = q.queue || [];
+          renderTopicQueueDropdown(topicQueue[0]?.id || null);
+        } catch (_) {}
+      } else if (typeof cb === 'function' && pid) {
+        await loadProjectsList();
+        selectProject(pid);
+      }
+    }
+    window.reloadAfterHandoffModal = reloadAfterHandoffModal;
+
     function applyStageModelPreset(preset) {
       const isDrama = currentCreatorProjectMode === 'short_drama';
-      if (preset === 'local') {
+      if (preset === 'prompt_handoff') {
+        setVal('model-stage-research', 'antigravity_codex');
+        setVal('model-stage-script', 'antigravity_codex');
+        setVal('model-stage-scenes', 'antigravity_codex');
+        setVal('model-stage-prompts', 'antigravity_codex');
+        setVal('model-stage-fact-check', 'antigravity_codex');
+      } else if (preset === 'local') {
         setVal('model-stage-research', 'ollama');
         setVal('model-stage-script', 'ollama');
         setVal('model-stage-scenes', 'ollama');
@@ -2952,6 +3303,7 @@
       switch (stName) {
         case 'research':
           return [
+            { val: 'antigravity_codex', label: '🤖 Antigravity / Codex Prompt ($0 LLM)' },
             { val: 'gemini_search', label: 'Cloud: Gemini Search' },
             { val: 'gemini_4_carbon', label: 'Cloud: Gemini 4 Carbon' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
@@ -2961,6 +3313,7 @@
           ];
         case 'script':
           return [
+            { val: 'antigravity_codex', label: '🤖 Antigravity / Codex Prompt ($0 LLM)' },
             { val: 'ollama', label: 'Local GPU: Ollama' },
             { val: 'gemini', label: 'Cloud: Gemini Flash' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
@@ -2973,6 +3326,7 @@
         case 'scenes':
         case 'prompts':
           return [
+            { val: 'antigravity_codex', label: '🤖 Antigravity / Codex Prompt ($0 LLM)' },
             { val: 'ollama', label: 'Local GPU: Ollama' },
             { val: 'gemini', label: 'Cloud: Gemini Flash' },
             { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
@@ -2981,6 +3335,16 @@
             { val: 'gpt-6.2-astra', label: 'Cloud: OpenAI GPT-6.2 Astra' },
             { val: 'gpt-6.2-sol', label: 'Cloud: OpenAI GPT-6.2 Sol' },
             { val: 'gpt-6-luna', label: 'Cloud: OpenAI GPT-6 Luna' }
+          ];
+        case 'fact_check':
+          return [
+            { val: 'antigravity_codex', label: '🤖 Antigravity / Codex Prompt ($0 LLM)' },
+            { val: 'openai_compat', label: 'Cloud: GPT-6 Luna' },
+            { val: 'gemini-4-hydrogen', label: 'Cloud: Gemini 4 Hydrogen' },
+            { val: 'gemini-4-neon', label: 'Cloud: Gemini 4 Neon' },
+            { val: 'gemini_4_carbon', label: 'Cloud: Gemini 4 Carbon' },
+            { val: 'gemini', label: 'Cloud: Gemini Flash' },
+            { val: 'ollama', label: 'Local: Ollama' }
           ];
         case 'images':
           return CANONICAL_IMAGE_ENGINES;
@@ -3083,16 +3447,21 @@
       const stages = ['research', 'script', 'scenes', 'prompts', 'images', 'voice', 'animation', 'presenter', 'subtitles', 'render', 'fact_check'];
       let cloudCount = 0;
       let localCount = 0;
+      let handoffCount = 0;
       stages.forEach(st => {
         const el = document.getElementById('model-stage-' + st);
         if (el) {
-          if (cloudOpts.includes(el.value)) cloudCount++;
+          if (isPromptHandoffModel(el.value)) handoffCount++;
+          else if (cloudOpts.includes(el.value)) cloudCount++;
           else localCount++;
         }
       });
       const badge = document.getElementById('stage-model-mode-badge');
       if (badge) {
-        if (cloudCount === 0) {
+        if (handoffCount > 0) {
+          badge.className = 'badge badge-ok';
+          badge.textContent = `🤖 Antigravity / Codex Prompt ($0 LLM · ${handoffCount} stages)`;
+        } else if (cloudCount === 0) {
           badge.className = 'badge badge-ok';
           badge.textContent = '100% Local GPU/CPU';
         } else if (localCount <= 2) {
@@ -5428,15 +5797,23 @@
 
       const okBtn = document.getElementById('btn-ok-create-confirm');
       const modalTitleHint = document.getElementById('confirm-modal-antigravity-banner');
-      if (modalTitleHint) modalTitleHint.style.display = 'none';
-      applyConfirmModalButtonStyle(false);
+      const modalDescHint = document.getElementById('confirm-modal-antigravity-desc');
+      const importingPlan = document.getElementById('creator-import-stage14').checked;
+      const usesPromptHandoff = !importingPlan && ['research', 'script', 'scenes', 'prompts'].some(st => shouldUseDocumentaryPromptHandoff(stageModels[st], null));
+      if (modalTitleHint) {
+        modalTitleHint.style.display = usesPromptHandoff ? 'block' : 'none';
+        if (usesPromptHandoff && modalDescHint) {
+          const tgt = getPreferredPromptAgent() === 'codex' ? 'Codex' : 'Antigravity';
+          modalDescHint.textContent = `確認後會建立專案並輸出完整 Stages 1–4 Prompt 供貼入 ${tgt}（不消耗外部付費 LLM API Token；完成後將 JSON 貼回即可繼續 Stage 5）。`;
+        }
+      }
+      applyConfirmModalButtonStyle(usesPromptHandoff);
 
       pendingCreationAction = () => executeCreation();
 
       const pauseStage1Row = document.getElementById('confirm-modal-pause-stage1-row');
-      const importingPlan = document.getElementById('creator-import-stage14').checked;
-      if (pauseStage1Row) pauseStage1Row.style.display = importingPlan ? 'none' : 'block';
-      document.getElementById('confirm-modal-pause-stage3-row').style.display = importingPlan ? 'none' : 'block';
+      if (pauseStage1Row) pauseStage1Row.style.display = (importingPlan || usesPromptHandoff) ? 'none' : 'block';
+      document.getElementById('confirm-modal-pause-stage3-row').style.display = (importingPlan || usesPromptHandoff) ? 'none' : 'block';
       syncPauseAfterResearchCheckboxes(isPauseAfterResearchChecked());
       syncPauseAfterStage3Checkboxes(isPauseAfterStage3Checked());
 
@@ -6745,6 +7122,14 @@
       const researchMode = researchModeEl ? researchModeEl.value : 'auto';
       const pauseAfterResearch = isPauseAfterResearchChecked();
       const pauseAfterStage3 = isPauseAfterStage3Checked();
+      const usesPromptHandoff = !importStage14 && ['research', 'script', 'scenes', 'prompts'].some(st => shouldUseDocumentaryPromptHandoff(stageModels[st], null));
+      if (usesPromptHandoff) {
+        ['research', 'script', 'scenes', 'prompts', 'fact_check'].forEach(st => {
+          if (shouldUseDocumentaryPromptHandoff(stageModels[st], null)) {
+            stageModels[st] = 'antigravity_codex';
+          }
+        });
+      }
 
       const btn = document.getElementById('btn-create-video');
       const btn2 = document.getElementById('btn-create-video-bottom');
@@ -6810,12 +7195,17 @@
             character_real_ratio: (parseInt(document.getElementById('creator-real-character-ratio')?.value || '90', 10) / 100),
             project_mode: 'documentary',
             aspect_ratio: '16:9',
-            start_now: true
+            start_now: !usesPromptHandoff
           })
         });
 
-
-
+        if (usesPromptHandoff) {
+          showToast(`🤖 Project created: ${data.project_id} — generating Antigravity / Codex prompt (0 paid LLM tokens).`);
+          await loadProjectsList();
+          selectProject(data.project_id);
+          await showCreatorPromptHandoffCard(data.project_id, 'stage14', getPreferredPromptAgent());
+          return;
+        }
 
         projectStartTime = Date.now();
         showToast(importStage14 ? 'Stage 1–4 已匯入，從 Stage 5 開始產生圖片' : pauseAfterStage3
@@ -6897,6 +7287,14 @@
           }
         }
 
+        if (p.state === 'paused' && p.settings && p.settings.pending_prompt_handoff) {
+          const ph = p.settings.pending_prompt_handoff;
+          const actEl = document.getElementById('hero-activity');
+          if (actEl && !actEl.dataset.handoffPrompted) {
+            actEl.dataset.handoffPrompted = `${p.id}:${ph.stage}`;
+            showToast(`🤖 Stage '${ph.stage}' paused for Antigravity / Codex prompt handoff — click Run Stage to open prompt.`, 7000);
+          }
+        }
         const isRenderRunning = isRunning && (
           p.stage === 'render' ||
           (p.stages && p.stages.render && p.stages.render.status === 'RUNNING') ||
@@ -11867,6 +12265,21 @@
       const scene = inspectedStageData?.scenes?.[sceneIndex];
       const resultEl = document.getElementById(`insp-alignment-${sceneIndex}`);
       if (!scene || !resultEl || !currentProjectId) return;
+      const sm = currentProject?.settings?.stage_models || {};
+      if (shouldUseDocumentaryPromptHandoff(sm.prompts || sm.scenes, currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: 'scene_alignment',
+          title: `Scene #${sceneId} Alignment Check Prompt`,
+          subtitle: 'Copy into Antigravity or Codex to check narration vs. image prompt (zero paid LLM tokens).',
+          extra: { scene_id: sceneId, narration: scene.narration, image_prompt: scene.prompt },
+          onApplied: (result) => {
+            const color = result.score >= 90 ? '#86efac' : result.score >= 70 ? '#fcd34d' : '#fca5a5';
+            resultEl.innerHTML = `<b style="color:${color}">Relevance ${result.score}/100</b> — ${escapeHtml(result.explanation)}${result.suggestion ? `<div style="margin-top:4px;color:#cbd5e1;">Suggestion: ${escapeHtml(result.suggestion)}</div>` : ''}`;
+          },
+        });
+        return;
+      }
       const button = document.getElementById(`insp-alignment-button-${sceneIndex}`);
       if (button) button.disabled = true;
       resultEl.textContent = 'Checking narration against image prompt…';
@@ -11888,6 +12301,19 @@
 
     async function runSingleStage(stName, confirmedImageRegeneration = false) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (['research', 'script', 'scenes', 'prompts'].includes(stName) && shouldUseDocumentaryPromptHandoff(getProjectStageModel(currentProject, stName), currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: stName,
+          title: `Stage '${stName}' Prompt Handoff`,
+          subtitle: `Run Stage '${stName}' using Antigravity or Codex instead of a paid LLM API.`,
+          onApplied: async () => {
+            await loadProjectsList();
+            if (typeof loadStageStudio === 'function') await loadStageStudio(stName);
+          },
+        });
+        return;
+      }
       if (stName === 'images' && !confirmedImageRegeneration && !confirmImageRegeneration({ allScenes: true })) return;
       if (stName === 'presenter') {
         openRerenderAvatarModal();
@@ -14479,6 +14905,29 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const styleEl = document.getElementById('insp-prompt-style');
       const modelEl = document.getElementById('insp-prompt-model');
       if (!styleEl || !modelEl) return;
+      if (shouldUseDocumentaryPromptHandoff(getProjectStageModel(currentProject, 'prompts'), currentProject)) {
+        try {
+          await apiRequest(`/api/projects/${currentProjectId}/image_settings`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visual_style: styleEl.value, checkpoint: modelEl.value, apply_to_prompts: false })
+          });
+          await openLlmPromptHandoffModal({
+            projectId: currentProjectId,
+            task: 'prompts',
+            title: 'Regenerate Prompts for New Visual Style',
+            subtitle: `Visual style saved (${styleEl.value}). Copy prompt into Antigravity or Codex to update scene prompts.`,
+            extra: { visual_style: styleEl.value },
+            onApplied: async () => {
+              showToast('New prompts applied.');
+              openStageInspector('prompts');
+            },
+          });
+        } catch (e) {
+          alert("Error: " + e.message);
+        }
+        return;
+      }
       const payload = {
         visual_style: styleEl.value,
         checkpoint: modelEl.value,
@@ -14982,6 +15431,20 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function triggerStudioFactCheck(btn) {
       if (!currentProjectId) return;
+      const sm = currentProject?.settings?.stage_models || {};
+      if (shouldUseDocumentaryPromptHandoff(sm.fact_check || sm.research, currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: 'fact_check',
+          title: 'Stage 1 Fact Check Prompt Handoff',
+          subtitle: 'Verify claims in Antigravity or Codex (zero paid LLM tokens), then paste the JSON report below.',
+          onApplied: async () => {
+            if (typeof showToast === 'function') showToast('✓ 事實查核報告已套用！');
+            if (typeof loadStageStudio === 'function') await loadStageStudio('research');
+          },
+        });
+        return;
+      }
       const oldHtml = btn.innerHTML;
       btn.innerHTML = '⏳ 正在雙重查核事實中...';
       btn.disabled = true;
@@ -19734,6 +20197,19 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function runStudioStageOnly(stKey, confirmedImageRegeneration = false) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (['research', 'script', 'scenes', 'prompts'].includes(stKey) && shouldUseDocumentaryPromptHandoff(getProjectStageModel(currentProject, stKey), currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: stKey,
+          title: `Stage '${stKey}' Prompt Handoff`,
+          subtitle: `Run Stage '${stKey}' via Antigravity or Codex ($0 paid LLM tokens).`,
+          onApplied: async () => {
+            await loadProjectsList();
+            if (typeof loadStageStudio === 'function') await loadStageStudio(stKey);
+          },
+        });
+        return;
+      }
       if (stKey === 'images' && !confirmedImageRegeneration && !confirmImageRegeneration({ allScenes: true })) return;
       try {
         const d = await apiJson(`/api/projects/${currentProjectId}/run_stage/${stKey}`, { method: 'POST' });
@@ -19776,6 +20252,29 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function autoGenerateWorldSetting(btn) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (shouldUseDocumentaryPromptHandoff(getProjectStageModel(currentProject, 'research'), currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: 'world_setting',
+          title: 'World Setting Prompt Handoff',
+          subtitle: 'Generate English World Setting spec in Antigravity or Codex (zero paid LLM tokens).',
+          onApplied: (data) => {
+            const ws = data.world_setting || {};
+            const eraEl = document.getElementById('studio-ws-era');
+            if (eraEl) eraEl.value = ws.temporal_era || '';
+            const envEl = document.getElementById('studio-ws-env');
+            if (envEl) envEl.value = ws.environment_reality || '';
+            const setEl = document.getElementById('studio-ws-settings');
+            if (setEl) setEl.value = ws.key_settings || '';
+            const ensEl = document.getElementById('studio-ws-ensemble');
+            if (ensEl) ensEl.value = ws.ensemble_specs || '';
+            const negEl = document.getElementById('studio-ws-negatives');
+            if (negEl) negEl.value = Array.isArray(ws.negative_anachronisms) ? ws.negative_anachronisms.join('\n') : (ws.negative_anachronisms || '');
+            syncWorldSettingToJson();
+          },
+        });
+        return;
+      }
       const origHtml = btn ? btn.innerHTML : '';
       if (btn) {
         btn.disabled = true;
@@ -19989,6 +20488,27 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     async function buildStudioVisualPlan() {
       const status = document.getElementById('studio-visual-plan-status');
       if (!currentProjectId || !studioStageData || !Array.isArray(studioStageData.scenes)) return;
+      if (shouldUseDocumentaryPromptHandoff(getProjectStageModel(currentProject, 'scenes'), currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: 'visual_plan',
+          title: 'Visual Treatment Plan Prompt Handoff',
+          subtitle: 'Analyze scenes in Antigravity or Codex ($0 LLM tokens), then paste the JSON plan.',
+          onApplied: (result) => {
+            const plans = new Map((result.plans || []).map(plan => [Number(plan.scene_id), plan]));
+            studioStageData.scenes.forEach(scene => {
+              const plan = plans.get(Number(scene.scene_id));
+              if (!plan) return;
+              scene.meta = scene.meta || {};
+              scene.meta.visual_plan = plan;
+            });
+            const rows = document.getElementById('studio-visual-plan-rows');
+            if (rows) rows.innerHTML = renderStudioVisualPlanRows(studioStageData.scenes);
+            if (status) status.textContent = `Applied visual plan for ${plans.size} scenes from Antigravity/Codex.`;
+          },
+        });
+        return;
+      }
       if (status) status.textContent = 'Analyzing scenes…';
       try {
         const result = await apiJson(`/api/projects/${currentProjectId}/visual-plan/build`, { method: 'POST' });
@@ -20636,6 +21156,19 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function runCascadeFrom(fromStage) {
       if (!currentProjectId) return alert("Please select or create a project first.");
+      if (['script', 'scenes'].includes(fromStage) && shouldUseDocumentaryPromptHandoff(getProjectStageModel(currentProject, fromStage), currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: fromStage,
+          title: `Cascade '${fromStage}' Prompt Handoff`,
+          subtitle: `Generate '${fromStage}' via Antigravity or Codex ($0 LLM tokens) before running downstream stages.`,
+          onApplied: async () => {
+            await loadProjectsList();
+            if (typeof loadStageStudio === 'function') await loadStageStudio(fromStage);
+          },
+        });
+        return;
+      }
       const isFull = (fromStage === 'script');
       const confirmMsg = isFull
         ? "⚠️ Confirm full video regeneration?\n\nThis will automatically cascade through:\n1. Fresh narration script based on research\n2. Storyboard with World Setting constraints\n3. Historical image prompts & high-res generation\n4. Cloned voiceover audio\n5. Subtitles & 1080p final video render\n\nContinue?"
@@ -20772,9 +21305,59 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       refreshYouTubeDurationSyncBanner();
     }
 
+    async function openYouTubeMetadataPromptHandoff() {
+      const pid = (currentYouTubeMetadata && currentYouTubeMetadata.project_id) || currentProjectId;
+      if (!pid) return;
+      await openLlmPromptHandoffModal({
+        projectId: pid,
+        task: 'youtube_metadata',
+        title: 'YouTube Title / SEO / Growth Brief / Launch Kit Prompt',
+        subtitle: 'Generate high-CTR titles, 5-tier SEO tags, description, growth brief, and launch kit in Antigravity or Codex ($0 LLM tokens).',
+        onApplied: (res) => {
+          if (res.best_title) {
+            const tEl = document.getElementById('yt-modal-title');
+            if (tEl) { tEl.value = res.best_title; if (typeof updateTitleCounter === 'function') updateTitleCounter(); }
+            const tSt = document.getElementById('yt-title-ai-status');
+            if (tSt) tSt.textContent = '🤖 已套用 Antigravity/Codex 標題';
+          }
+          if (Array.isArray(res.tags) && res.tags.length) {
+            const tagsEl = document.getElementById('yt-modal-tags');
+            if (tagsEl) { tagsEl.value = res.tags.join(', '); if (typeof updateTagsCounter === 'function') updateTagsCounter(); }
+            const tagSt = document.getElementById('yt-tags-ai-status');
+            if (tagSt) tagSt.textContent = `🤖 已套用 ${res.tags.length} 個 SEO 標籤`;
+          }
+          if (res.description) {
+            const dEl = document.getElementById('yt-modal-description');
+            if (dEl) dEl.value = res.description;
+          }
+          if (res.growth_brief) {
+            const aEl = document.getElementById('yt-brief-audience');
+            const cEl = document.getElementById('yt-brief-click-reason');
+            const ntEl = document.getElementById('yt-brief-next-title');
+            const nuEl = document.getElementById('yt-brief-next-url');
+            if (aEl && res.growth_brief.target_audience) aEl.value = res.growth_brief.target_audience;
+            if (cEl && res.growth_brief.click_reason) cEl.value = res.growth_brief.click_reason;
+            if (ntEl && res.growth_brief.next_step_video_title) ntEl.value = res.growth_brief.next_step_video_title;
+            if (nuEl && res.growth_brief.next_step_video_url) nuEl.value = res.growth_brief.next_step_video_url;
+          }
+          if (res.launch_kit) {
+            const pinEl = document.getElementById('yt-kit-pinned-comment');
+            const comEl = document.getElementById('yt-kit-community-post');
+            if (pinEl && res.launch_kit.pinned_comment) pinEl.value = res.launch_kit.pinned_comment;
+            if (comEl && res.launch_kit.community_post) comEl.value = res.launch_kit.community_post;
+          }
+          if (typeof showToast === 'function') showToast('🤖 已套用 YouTube 標題 / SEO / 成長營運包！');
+        },
+      });
+    }
+    window.openYouTubeMetadataPromptHandoff = openYouTubeMetadataPromptHandoff;
+
     async function refreshYouTubeSeoTags() {
       const pid = (currentYouTubeMetadata && currentYouTubeMetadata.project_id) || currentProjectId;
       if (!pid) return;
+      if (isDocumentaryPromptHandoffProject(currentProject)) {
+        return openYouTubeMetadataPromptHandoff();
+      }
       const statusEl = document.getElementById('yt-tags-ai-status');
       const btn = document.getElementById('btn-yt-refresh-tags');
       if (statusEl) statusEl.textContent = '✨ 正在分析 YouTube 熱搜詞與長尾關鍵字...';
@@ -21094,8 +21677,13 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           uploadedBanner.style.display = hasUploaded ? 'flex' : 'none';
         }
 
-        // Progressive enrichment #1: AI high-CTR title (non-blocking)
-        if (meta.title_pending) {
+        // Progressive enrichment #1: AI high-CTR title (non-blocking; skipped in Documentary prompt-handoff mode)
+        const skipAutoPaidYt = isDocumentaryPromptHandoffProject(currentProject);
+        if (skipAutoPaidYt && (meta.title_pending || meta.tags_pending)) {
+          if (titleAiStatus) titleAiStatus.textContent = '🤖 可點選「產生標題/SEO Prompt」用 Antigravity / Codex 零成本生成';
+          if (tagsAiStatus) tagsAiStatus.textContent = '🤖 Prompt Handoff ($0 Tokens)';
+        }
+        if (!skipAutoPaidYt && meta.title_pending) {
           if (titleAiStatus) titleAiStatus.textContent = '✨ AI 優化爆款標題中...';
           apiJson(`/api/projects/${pid}/youtube_metadata/luring_title`, { method: 'POST' })
             .then((res) => {
@@ -21137,7 +21725,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         }
 
         // Progressive enrichment #2: Styled 1280x720 thumbnail render (non-blocking, long-form only)
-        if (!meta.is_short && meta.thumbnail_pending) {
+        if (!skipAutoPaidYt && !meta.is_short && meta.thumbnail_pending) {
           apiJson(`/api/projects/${pid}/youtube_metadata/thumbnail`, { method: 'POST' })
             .then((res) => {
               if (sessionId !== ytModalSessionId) return;
@@ -21163,7 +21751,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         }
 
         // Progressive enrichment #3: 5-tier AI YouTube SEO tags + live Taiwan autocomplete (non-blocking)
-        if (meta.tags_pending) {
+        if (!skipAutoPaidYt && meta.tags_pending) {
           if (tagsAiStatus) tagsAiStatus.textContent = '✨ AI 分析 YouTube 熱搜標籤中...';
           apiJson(`/api/projects/${pid}/youtube_metadata/seo_tags`, { method: 'POST' })
             .then((res) => {
@@ -21813,7 +22401,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           const value = document.getElementById(id).value.trim();
           return !value || genericSubtitleDefaults.has(value);
         };
-        if (!cfg.clear_text && !hasAnyRealSubtitle) {
+        if (!cfg.clear_text && !hasAnyRealSubtitle && !isDocumentaryPromptHandoffProject(currentProject)) {
           document.getElementById('ts-render-status').textContent = '正在根據影片內容生成預設副標…';
           try {
             const copyData = await apiJson(`/api/projects/${currentProjectId}/thumbnail/auto-copy`, { method: 'POST' });
@@ -21846,6 +22434,26 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function autoGenerateThumbnailCopy() {
       if (!currentProjectId) return;
+      if (isDocumentaryPromptHandoffProject(currentProject)) {
+        await openLlmPromptHandoffModal({
+          projectId: currentProjectId,
+          task: 'thumbnail_copy',
+          title: 'High-CTR Thumbnail Copy Prompt Handoff',
+          subtitle: 'Generate mobile-friendly Traditional Chinese thumbnail copy in Antigravity or Codex ($0 LLM tokens).',
+          onApplied: async (d) => {
+            if (d.copy) {
+              document.getElementById('ts-top-kicker').value = d.copy.top_kicker || '';
+              document.getElementById('ts-main-title').value = d.copy.main_title || '';
+              document.getElementById('ts-left-1').value = d.copy.left_line1 || '';
+              document.getElementById('ts-left-2').value = d.copy.left_line2 || '';
+              document.getElementById('ts-right-1').value = d.copy.right_line1 || '';
+              document.getElementById('ts-right-2').value = d.copy.right_line2 || '';
+              await renderCustomThumbnail(false);
+            }
+          },
+        });
+        return;
+      }
       const btn = document.getElementById('btn-ts-ai-copy');
       const oldTxt = btn.textContent;
       btn.textContent = '⏳ AI 撰寫繁中文案中...';
@@ -23050,6 +23658,29 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     }
 
     async function discoverPopularTopic(topicType = 'trend') {
+      const normType = (topicType === 'ai' || topicType === 'ai_news' || topicType === 'ai_tech')
+        ? 'ai'
+        : ((topicType === 'history' || topicType === 'dynasty') ? 'history' : 'trend');
+      const labelMap = {
+        ai: '全球 AI 科技前沿 (Global AI Technology)',
+        history: '朝代冷知識歷史 (Chinese Dynasty Trivia)',
+        trend: '時事科技熱搜 (Live Trending Topic)',
+      };
+      await openLlmPromptHandoffModal({
+        task: normType,
+        title: `Topic Discovery Prompt — ${labelMap[normType]}`,
+        subtitle: 'Copy into Antigravity or Codex (zero paid LLM tokens), then paste the topic JSON to add it to your queue.',
+        promptUrl: '/api/topics/discover-prompt',
+        applyUrl: '/api/topics/queue/import',
+        onApplied: (data) => {
+          topicQueue = data.queue || [];
+          renderTopicQueueDropdown(data.topic ? data.topic.id : null);
+          showToast(`🤖 已匯入主題："${(data.topic && data.topic.topic) || 'New Topic'}"`);
+        },
+      });
+    }
+
+    async function _legacyDiscoverPopularTopicDisabled(topicType = 'trend') {
       const isAI = topicType === 'ai' || topicType === 'ai_news' || topicType === 'ai_tech';
       const isHistory = topicType === 'history' || topicType === 'dynasty';
 
@@ -25545,6 +26176,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function autoDraftYouTubeGrowthBrief() {
       if (!currentProjectId) return;
+      if (isDocumentaryPromptHandoffProject(currentProject)) {
+        return openYouTubeMetadataPromptHandoff();
+      }
       const st = document.getElementById('yt-brief-status');
       if (st) st.textContent = '✨ AI 草擬中…';
       try {
@@ -25623,6 +26257,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
     async function loadYouTubeLaunchKit(forceRefresh = false, videoUrl = '') {
       if (!currentProjectId) return;
+      if (isDocumentaryPromptHandoffProject(currentProject)) {
+        return openYouTubeMetadataPromptHandoff();
+      }
       const pinEl = document.getElementById('yt-kit-pinned-comment');
       const repEl = document.getElementById('yt-kit-reply-questions');
       const comEl = document.getElementById('yt-kit-community-post');

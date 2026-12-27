@@ -76,6 +76,7 @@
     "static_058": function(event) { shuffleCreatorTrack() },
     "static_059": function(event) { previewCreatorMusic() },
     "static_060": function(event) { onCreatorTrackChange(this.value) },
+    "preset_prompt_handoff": function(event) { applyStageModelPreset('prompt_handoff') },
     "static_061": function(event) { applyStageModelPreset('local') },
     "static_062": function(event) { applyStageModelPreset('cloud') },
     "static_063": function(event) { applyStageModelPreset('hybrid') },

@@ -294,7 +294,7 @@ def _build_title_bait_retention_block(
     length_guide = (
         "`14–26` 個中文字（不含 `#Shorts` 標籤），手機 Shorts 動態流一眼可讀"
         if is_short
-        else "`20–34` 個中文字（嚴禁加上任何 `5分鐘瞭解:` 或 `X分鐘瞭解:` 前綴，節省手機版標題字數），手機版列表頁完全不截斷"
+        else "`20–28` 個全形中文字（核心鉤子務必放在前 26 字內，上限不超過 30 字；嚴禁加上任何 `5分鐘瞭解:` 或 `X分鐘瞭解:` 前綴，節省手機版標題字數），手機版列表頁完全不截斷"
     )
     if is_short and short_purpose == "lure_for_long":
         retention_line = (
@@ -353,6 +353,25 @@ def _build_long_thumbnail_style_block() -> str:
         "  - 暖奶油紙紋底（`#FAF5E4`），搭配赭金屋頂幾何線框與頂端小旗（`#E2A829`）；右側放大主體置於赭金虛線＋森林綠圓環內。\n"
         "  - 左側保留 `<= 3` 區塊：森林綠主標（`#008B45`／`#0D3B26` + 赭金立體陰影 `#E6B63A`）＋ 折疊綠緞帶短副標（`#00994C` 白字）。\n"
         "- **手機安全區**：兩張皆須保持右下角 `>= 22%` 寬 × `>= 20%` 高無文字遮擋，避開 YouTube 手機版片長標籤，並通過 `audit_mobile_thumbnail_readability >= 9.0/10`。"
+    )
+
+
+def _build_growth_conversion_block(project_id: str, spec: dict[str, Any] | None = None) -> str:
+    """Build subscription-conversion, final loudness, Taiwan Mandarin hygiene, and 48h Launch Kit rules."""
+    s = spec if isinstance(spec, dict) else {}
+    if not bool(s.get("retention_guardrails", True)):
+        return ""
+    return (
+        "\n\n### 📈 訂閱轉換、音訊響度與 48h 成長營運包（Max Subscription & Retention Launch Kit，系統預設）\n"
+        "- **最終母帶響度（`-14 LUFS`）與手機 390×220 實測**：成片最終混音母帶必須對齊 **`-14 LUFS`（`TP=-1.5 dB`、平均音量 `>= -18 dB`）**，確保手機外放清晰響亮（避免低於 `-20 dB` 被品質審查扣分）；渲染後務必檢視 `final/mobile_preview_390w.png`，確認手機直握視窗（`390×220`）整體清晰且底部字幕區反差達標（`sub_std >= 28.0`）。\n"
+        "- **台灣正體中文與旁白／字幕衛生**：全文與字幕嚴格使用**台灣繁體中文與台灣慣用語**（嚴禁「視頻／軟件／芯片／特朗普」等非台灣用語，以及「其實呢／值得一提的是／也就是說」等贅詞）；旁白數字禁止加千分位逗號（寫 `1000` 非 `1,000`），嚴禁外洩 `[00:00-00:30]`／`Act 1` 等結構標記；字幕斷行**嚴禁將阿拉伯數字跨行切斷**，單行中文字幕嚴格 `<= 24–26` 字；畫面章節膠囊與標題**嚴禁出現 `HOOK`、`INTRO`、`Act 1`、`Ch1`、`冷開場：`、`講者定錨：` 等內部腳本標籤**。\n"
+        "- **片尾訂閱轉換與連看動能（End Screen + 無縫口播過渡 + 導流短片切點）**：結尾**嚴禁**出現「總結來說／以上就是…」等觸發秒關的收尾訊號；須以 **1 句具體收穫口播**無縫過渡至頻道最相關的**指定下一支延伸推薦影片**（絕不留白或用「最符合觀眾需求」），並確認啟用 `end_message` 訂閱＋推薦片尾卡（含 `?sub_confirmation=1`，或由上傳管線自動附加）；於 `youtube_metadata.md` 額外標註 **1 段 35–45 秒 `lure_for_long` 導流短片候選切點**（留懸念、不爆雷最終解法）以利持續拉新訂閱。\n"
+        "- **成長營運包寫入 `youtube_metadata.md` 與 `project.json`（Check 1–7 × 5 層 SEO）**：\n"
+        f"  1. **3 題成長策略簡報（寫入 `projects/{project_id}/project.json` 的 `settings.growth_brief`）**：明確填入目標受眾（做給誰看）、<1 秒點擊理由，以及看完下一步推薦影片與具體收穫。\n"
+        "  2. **常青搜尋簡介與章節（Check 6）**：第一段使用**第一人稱（80–150 字）**且**第一句自然包含台灣觀眾真實搜尋詞**（嚴禁第三人稱「本影片將為您介紹…」）；附 `00:00` 起跳、每章 **`>= 45 秒`** 的可點擊章節、`?sub_confirmation=1` 訂閱連結與延伸推薦影片連結。\n"
+        "  3. **5 層台灣 SEO 標籤與 Hashtag**：產出 `<= 480` 字元台灣搜尋標籤（核心詞／長尾問句／中英實體／領域群組／頻道品牌，禁用 `AI影片`/`YouTube` 等泛用垃圾詞）與嚴格 **3–5 個 Hashtag**。\n"
+        "  4. **黃金第一小時啟動包（Check 2–3）**：產出「引導看下一支影片」的**任務型置頂留言**（1 句具體收穫＋下一支片連結＋1 句提問，嚴禁只寫「記得訂閱」或裸連結）、**3 句「反問式」留言回覆範本**，以及 **YouTube 社群貼文草稿**（僅針對精準受眾擴散，嚴禁丟親友群組／個人臉書）。\n"
+        "  5. **Check 1 & 48h 紀律（Check 4–7）**：上傳預設先設 **`unlisted`（不公開）**，用手機實測縮圖、標題、音量與前 5 秒後再公開；公開後 48 小時內（或曝光未滿 2,000 次前）不慌張改標題、絕不刪片重傳，盯緊 **0:30 續看率 ≥ 70%**。"
     )
 
 
@@ -430,6 +449,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
     )
     retention_block = "" if is_short_mode else _build_retention_guardrails_block(spec)
     long_thumb_block = "" if is_short_mode else _build_long_thumbnail_style_block()
+    growth_conversion_block = "" if is_short_mode else _build_growth_conversion_block(project_id, spec)
     player_reg_block = _build_webapp_player_registration_block(project_id, mode, spec)
 
     if mode == "video_summary_studio":
@@ -449,9 +469,9 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         )
         music_mode = str(music_cfg.get("mode") or "auto").strip()
         music_line = (
-            f"自動從 `data/music/` 依主題氛圍挑選環境配樂（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -27)} dB`）"
+            f"自動從 `data/music/` 依主題氛圍挑選環境配樂（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -21)} dB`；僅於旁白段落播放，原音精華片段完全不加配樂；保留 `>= 20 dB` 人聲餘裕並衰減人聲頻段，確保旁白清晰不受干擾）"
             if music_mode == "auto"
-            else f"指定曲目 `{music_cfg.get('track') or '（未指定）'}`（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -27)} dB`）"
+            else f"指定曲目 `{music_cfg.get('track') or '（未指定）'}`（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -21)} dB`；僅於旁白段落播放，原音精華片段完全不加配樂；保留 `>= 20 dB` 人聲餘裕並衰減人聲頻段，確保旁白清晰不受干擾）"
             if music_mode == "manual"
             else "無背景配樂"
         )
@@ -465,20 +485,21 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"- **旁白聲音與語速**：voice=`{voice_cfg.get('profile') or '依 Avatar 綁定或系統預設'}`、speed=`{voice_cfg.get('speed', 1.0)}x`\n"
             f"- **背景環境配樂**：{music_line}\n"
             f"- **視覺框架（避免 720p 原片全螢幕模糊，兼顧手機滿版清晰度）**：`{framework}`（{framework_label}）— 請以 **1920×1080** 渲染。摘要段落將 720p 參考原片置於 **46%–54% 精緻子母畫面小框**內，並於框外呈現**漸進式高亮（當前焦點 100%＋發光框、其餘 ~40% 透明度）的 10–14 字精簡重點卡（>= 44px）**；`kind=\"interview\"` 深色原音引用畫面則將影片框放大至畫布寬度 **85%–90%**，移除多餘微型標籤與細小時間戳，字幕拉高至底邊 **8%–10%（96px）**。\n\n"
-            f"### 🎬 動態敘事節奏（原音精華導引 × 30 秒講者定錨 × 國語重點摘要交替，拒絕平鋪直敘）\n"
-            f"1. **冷開場鉤子（Cold Open Hook）**：影片最開頭**先播放原片最具張力的原音精華片段**（`kind=\"interview\"`，保留原片人聲＋精準中譯大字幕，約 6–12 秒）直接拋出衝突／爆點。\n"
-            f"2. **30 秒講者背景介紹（建立觀點分量）**：緊接在冷開場鉤子之後，先安排約 **30 秒**的中文開場旁白（`kind=\"clip\"`，原片於子母框續播），清楚介紹講者的**身分資歷、代表背景、為何他的觀點具有權威性或引發熱議**，再引出本集主題與看點，讓觀眾充分理解這番觀點的重量。\n"
+            f"### 🎬 動態敘事節奏（極短原音冷開場 × 12–15 秒講者定錨 × 國語重點摘要交替，拒絕平鋪直敘）\n"
+            f"1. **極短冷開場鉤子（Cold Open Hook，5–7 秒）**：影片最開頭**先播放原片最具張力的原音精華片段**（`kind=\"interview\"`，保留原片人聲＋精準中譯大字幕，嚴格控制在 **5–7 秒**內）直接拋出衝突／爆點並於前 5 秒呼應標題懸念，零寒暄且不爆雷最終答案。\n"
+            f"2. **12–15 秒快節奏講者定錨（拆為 2–3 鏡，每鏡 4–6 秒）**：緊接冷開場之後，安排 **12–15 秒**的精煉中文定錨旁白（`kind=\"clip\"`，原片於子母框續播並拆分為 **2–3 段短分鏡**，每鏡 4–6 秒搭配漸進高亮字卡），快速交代講者的**權威身分、代表背景與觀點分量**後立刻切入本集懸念，確保 **`Hook + 講者介紹 <= 22 秒`**、**第 25 秒前拋出第一章第一個具體衝突／證據**，且前 30 秒內具備 **4–6 次視覺切換**（守住 0:30 ≥ 70% 續看線）。\n"
             f"3. **每章節「先播原音精華，再國語總結」交替節奏**：進入每一個核心章節時，**務必先播放該章節的原片原音精華片段**（`kind=\"interview\"`，約 8–15 秒，保留原講者原音＋同步中譯字幕，讓觀眾親耳聽到原片語氣與金句），緊接著切換至**旁白以繁體中文進行深度摘要與拆解**（`kind=\"clip\"`）。\n"
             f"4. **摘要期間原片持續於子母畫面（PiP）續播**：旁白進行國語摘要時，原片須**接續前段原音片段的時間軸**於精緻小框（Picture-in-Picture）內持續靜音播放（避免靜止定格或無關畫面），框外同步顯示該章節核心重點字卡（Key Messages）與高對比中文大字幕。\n\n"
             f"### 🚦 執行步驟（務必先展示腳本再產片）\n"
             f"1. **取得原片與逐字稿**：若是 YouTube 連結，下載 720p H.264/AAC（可用 `-c copy` 快速封裝，避免重編碼），並優先透過 `yt-dlp` 擷取 YouTube 字幕／自動字幕作為逐字稿（若無字幕再以獨立 Whisper 轉錄，避免啟動大型 CosyVoice TTS 伺服器造成卡死）。\n"
             f"2. **先產出完整摘要腳本給我審閱（暫停等待確認）**：在開始 TTS 配音、虛擬講者生成與 Remotion 渲染**之前**，請先列出完整分鏡腳本（明確區分每段為 `interview` 原音精華片段或 `clip` 國語摘要段落，含標題、原片起訖時間、原音中譯字幕／完整旁白文字、框外 Key Messages），等我確認或微調後再繼續產片。\n"
-            f"3. **確認後依 Webapp 完整流程產出成片**：合成國語旁白 TTS、對 `interview` 原音片段進行響度正規化（`-16 LUFS`）與雙語／中譯字幕對齊、生成前 `{presenter.get('seconds', 10)}` 秒虛擬講者開場（若啟用）、自動挑選／混音背景環境配樂、以 `remotion-video/src/summary-entry.tsx`（`framework=\"{framework}\"`）渲染 `1920×1080` MP4。\n"
-            f"4. **YouTube 上傳就緒收尾**：建立標準專案結構 `projects/{project_id}/project.json`，產出高點擊率 `1280×720` 縮圖 `output/thumbnail.png`、執行 `core/video_quality_review.py` 品質評分，並產出 `youtube_metadata.md` 與設為 `completed`，使 Webapp 可一鍵上傳至 YouTube。"
+            f"3. **確認後依 Webapp 完整流程產出成片**：合成國語旁白 TTS、對 `interview` 原音片段進行響度正規化（`-16 LUFS`）與雙語／中譯字幕對齊、生成前 `{presenter.get('seconds', 10)}` 秒虛擬講者開場（若啟用）、自動挑選／混音背景環境配樂、以 `remotion-video/src/summary-entry.tsx`（`framework=\"{framework}\"`）渲染 `1920×1080` MP4；全片最終混音母帶對齊 **`-14 LUFS`（`TP=-1.5 dB`）** 確保手機外放清晰，結尾無縫過渡銜接頻道推薦影片與 `end_message` 訂閱片尾卡。\n"
+            f"4. **YouTube 上傳就緒收尾**：建立標準專案結構 `projects/{project_id}/project.json`，檢視 `final/mobile_preview_390w.png` 確認手機視窗字幕反差，產出高點擊率 `1280×720` 雙風格縮圖（`output/thumbnail.png` 與 `output/thumbnails/style_cream_emerald_editorial.png`）、執行 `core/video_quality_review.py` 品質評分，並產出完整成長營運版 `youtube_metadata.md`（預設 `unlisted` 上傳手機實測）與設為 `completed`，使 Webapp 可一鍵上傳至 YouTube。"
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
             f"{long_thumb_block}"
+            f"{growth_conversion_block}"
             f"{player_reg_block}"
         )
 
@@ -510,6 +531,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{title_strategy_block}"
             f"{retention_block}"
             f"{long_thumb_block}"
+            f"{growth_conversion_block}"
             f"{player_reg_block}"
         )
 
@@ -531,6 +553,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{title_strategy_block}"
             f"{retention_block}"
             f"{long_thumb_block}"
+            f"{growth_conversion_block}"
             f"{player_reg_block}"
         )
 
@@ -747,6 +770,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{title_strategy_block}"
             f"{retention_block}"
             f"{long_thumb_block}"
+            f"{growth_conversion_block}"
             f"{player_reg_block}"
         )
 
@@ -874,6 +898,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"{title_strategy_block}"
             f"{retention_block}"
             f"{long_thumb_block}"
+            f"{growth_conversion_block}"
             f"{player_reg_block}"
         )
 
@@ -982,6 +1007,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         f"{title_strategy_block}"
         f"{retention_block}"
         f"{long_thumb_block}"
+        f"{growth_conversion_block}"
         f"{post_render_actions}"
         f"{player_reg_block}"
     )

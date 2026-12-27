@@ -727,6 +727,13 @@ class BasePipeline:
             with project_usage_context(self.p.id):
                 stage_methods[stage_name]()
 
+            if self.p.data.settings.get("pending_prompt_handoff"):
+                with self.p.lock:
+                    self.p.data.state = "paused"
+                    self.p.save()
+                log.info("Stage '%s' paused for Antigravity/Codex prompt handoff", stage_name)
+                return
+
             # Snapshot newly completed output as the active version
 
             try:
@@ -2012,6 +2019,10 @@ class BasePipeline:
         if self._cancel_flag:
 
             raise PipelineCancelled()
+
+        if self.p.data.settings.get("pending_prompt_handoff"):
+
+            return True
 
         if current_stage == "research" and self.p.data.settings.get("pause_after_research"):
 

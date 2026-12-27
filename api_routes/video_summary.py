@@ -27,6 +27,16 @@ REMOTION = ROOT / "remotion-video"
 FPS = 24
 JOB_LOCK = Lock()
 BULLET_MAX_CJK_CHARS = 14
+FrameworkId = Literal[
+    "editorial_split",
+    "broadcast_studio",
+    "cinema_lower_deck",
+    "paper_editorial",
+    "mint_pop",
+    "sky_social",
+    "gallery_red",
+    "poster_yellow",
+]
 
 
 def count_cjk_units(text: str) -> float:
@@ -78,14 +88,9 @@ class Draft(BaseModel):
     speed: float = Field(default=1, ge=.5, le=2)
     music_mode: Literal["auto", "manual", "none"] = "auto"
     music: str = ""
-    music_db: float = Field(default=-27, ge=-60, le=0)
+    music_db: float = Field(default=-21, ge=-60, le=-18)
     music_lowpass_hz: int = Field(default=2200, ge=0, le=20000)
-    framework: Literal[
-        "editorial_split",
-        "broadcast_studio",
-        "cinema_lower_deck",
-        "paper_editorial",
-    ] = "editorial_split"
+    framework: FrameworkId = "editorial_split"
 
 
 def run(args, timeout=3600, cwd=None):
@@ -312,14 +317,9 @@ def create_antigravity_spec(
     speed: float = Form(1.0, ge=0.5, le=2.0),
     music_mode: Literal["auto", "manual", "none"] = Form("auto"),
     music: str = Form(""),
-    music_db: float = Form(-27.0, ge=-60.0, le=0.0),
+    music_db: float = Form(-21.0, ge=-60.0, le=-18.0),
     music_lowpass_hz: int = Form(2200, ge=0, le=20000),
-    framework: Literal[
-        "editorial_split",
-        "broadcast_studio",
-        "cinema_lower_deck",
-        "paper_editorial",
-    ] = Form("editorial_split"),
+    framework: FrameworkId = Form("editorial_split"),
     framework_label: str = Form(""),
     notes: str = Form(""),
 ):
@@ -426,7 +426,12 @@ def save(project_id: str, draft: Draft):
 
 def render_summary(path, draft):
     try:
-        from api_routes.remotion_console import _split_subtitles
+        from api_routes.remotion_console import (
+            SUBTITLE_CJK_TARGET_MAX_CHARS,
+            _split_long_cjk_clause,
+            _split_subtitles,
+            validate_subtitle_captions,
+        )
         from generators.avatar_generator import generate_talking_avatar, load_avatar
         from generators.voice_generator import load_profile
         from providers.tts import get_tts_provider
@@ -556,10 +561,39 @@ def render_summary(path, draft):
             af_parts = []
             if draft.music_lowpass_hz and draft.music_lowpass_hz > 0:
                 af_parts.append(f"lowpass=f={int(draft.music_lowpass_hz)}")
+            af_parts.append("equalizer=f=1600:t=q:w=1.2:g=-4")
             af_parts.append("loudnorm=I=-16:TP=-1.5:LRA=11")
             ffmpeg("-stream_loop", -1, "-i", track, "-vn", "-t", total / FPS,
                    "-af", ",".join(af_parts), "-c:a", "aac", assets / music)
             state(path, selected_music=selected_music)
+        # Pre-render caption line-length gate: auto-resplit any overlong CJK cues before Remotion renders
+        for s_idx, sc_item in enumerate(scenes):
+            caps = sc_item.get("captions") or []
+            if caps and validate_subtitle_captions(caps):
+                fixed_caps = []
+                for cap in caps:
+                    txt = str(cap.get("text") or "").strip()
+                    chunks = _split_long_cjk_clause(txt, max_chars=SUBTITLE_CJK_TARGET_MAX_CHARS)
+                    if len(chunks) <= 1:
+                        fixed_caps.append(cap)
+                        continue
+                    c_start = int(cap.get("start") or 0)
+                    c_frames = max(len(chunks), int(cap.get("frames") or 1))
+                    tot_ch = max(1, sum(len(ch) for ch in chunks))
+                    cur_off = 0
+                    for ci, ch in enumerate(chunks):
+                        if ci == len(chunks) - 1:
+                            cf = max(1, c_frames - cur_off)
+                        else:
+                            rem = len(chunks) - ci - 1
+                            cf = max(1, min(int(round(c_frames * (len(ch) / tot_ch))), c_frames - cur_off - rem))
+                        fixed_caps.append({"start": c_start + cur_off, "frames": cf, "text": ch})
+                        cur_off += cf
+                sc_item["captions"] = fixed_caps
+            rem_violations = validate_subtitle_captions(sc_item.get("captions") or [])
+            if rem_violations:
+                log.warning("Pre-render subtitle warning in scene %d: %s", s_idx + 1, "; ".join(rem_violations[:3]))
+
         from generators.antigravity_bridge import get_mobile_readability_config
 
         mob_cfg = get_mobile_readability_config()
@@ -568,7 +602,7 @@ def render_summary(path, draft):
             "scenes": scenes,
             "frames": total,
             "music": music,
-            "gain": 10 ** (draft.music_db / 20),
+            "gain": min(10 ** (draft.music_db / 20), 10 ** (-18.0 / 20)),
             "fps": FPS,
             "width": 1920,
             "height": 1080,

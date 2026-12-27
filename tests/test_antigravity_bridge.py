@@ -603,7 +603,7 @@ def test_max_bait_retention_title_directives_injected_across_all_modes(monkeypat
     assert "Max Bait & Retention Focus" in data["prompt"]
     assert "Retention Focus" in data["prompt"]
     assert "Open Loop" in data["prompt"]
-    assert "`20–34`" in data["prompt"]
+    assert "`20–28`" in data["prompt"]
 
     saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
     assert saved["spec"]["title_max_bait_retention"] is True
@@ -623,7 +623,7 @@ def test_max_bait_retention_title_directives_injected_across_all_modes(monkeypat
         if expect_short_len:
             assert "`14–26`" in p_text
         else:
-            assert "`20–34`" in p_text
+            assert "`20–28`" in p_text
 
 
 def test_max_bait_retention_title_directive_can_be_disabled_explicitly():
@@ -813,4 +813,70 @@ def test_long_video_prompts_include_thumbnail_style_reference_and_shorts_omit_it
         )
         assert "data/thumbnails/long_video_reference_style.jpg" not in p_short
         assert "data/thumbnails/long_video_reference_style_cream_emerald.jpg" not in p_short
+
+
+def test_video_summary_resolves_30s_bio_conflict_and_includes_growth_conversion_rules():
+    p_vs = bridge.build_antigravity_prompt(
+        "video_summary_studio",
+        "原片摘要成長規則測試",
+        Path("projects/specs/vs_test.json"),
+        {
+            "source_url": "https://youtu.be/L8HdlknRkA4",
+            "framework": "poster_yellow",
+            "project_id": "vs_growth_test_01",
+        },
+    )
+    # Conflict removed
+    assert "30 秒講者" not in p_vs
+    assert "約 30 秒" not in p_vs
+    assert "約 6–12 秒" not in p_vs
+    # Resolved pacing & retention rules present
+    for token in (
+        "5–7 秒",
+        "12–15 秒",
+        "Hook + 講者介紹 <= 22 秒",
+        "-14 LUFS",
+        "mobile_preview_390w.png",
+        "end_message",
+        "sub_confirmation=1",
+        "lure_for_long",
+        "growth_brief",
+        "unlisted",
+        "置頂留言",
+        "反問",
+        ">= 45 秒",
+        "<= 480",
+    ):
+        assert token in p_vs, f"Missing {token!r} in video_summary_studio prompt"
+
+    # Other long-form modes also get the growth conversion block
+    for mode, extra in (
+        ("explainer_video", {"style_id": "bluetooth-ecosystem-lab", "duration_seconds": 300}),
+        ("documentary_creator_antigravity", {"duration_minutes": 5}),
+        ("remotion_dual_host", {"sections": [{"title": "Intro"}]}),
+    ):
+        p_long = bridge.build_antigravity_prompt(mode, "長片成長規則測試", Path(f"projects/specs/{mode}.json"), extra)
+        for token in ("-14 LUFS", "growth_brief", "置頂留言", "sub_confirmation=1"):
+            assert token in p_long, f"Missing {token!r} in mode={mode}"
+
+    # Short modes must NOT receive the long-form growth conversion block
+    for mode, extra in (
+        ("short_from_project_antigravity", {"source_project_id": "p1", "aspect_ratio": "9:16"}),
+        ("shorts_studio_antigravity", {"script": "短片測試", "aspect_ratio": "9:16"}),
+    ):
+        p_short = bridge.build_antigravity_prompt(mode, "短片測試", Path(f"projects/specs/{mode}.json"), extra)
+        assert "growth_brief" not in p_short, f"Unexpected growth_brief in short mode={mode}"
+        assert "end_message" not in p_short, f"Unexpected end_message in short mode={mode}"
+        assert ">= 45 秒" not in p_short, f"Unexpected >= 45 秒 chapters in short mode={mode}"
+
+    # Explicit disable via retention_guardrails=False
+    p_off = bridge.build_antigravity_prompt(
+        "video_summary_studio",
+        "關閉成長護欄測試",
+        Path("projects/specs/vs_off.json"),
+        {"source_url": "https://youtu.be/abc", "retention_guardrails": False},
+    )
+    assert "Max Subscription & Retention Launch Kit" not in p_off
+    assert "growth_brief" not in p_off
+
 
