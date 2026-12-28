@@ -1,0 +1,311 @@
+{
+  "projectId": "doc_20261228_a8b53d84_short_d1bc426a",
+  "title": "剪刀在耳邊竟秒睡？大腦被關機的真相 #Shorts",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1183,
+  "totalSeconds": 39.433,
+  "masterAudio": "haircut-sleep-short-d1bc426a/audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "sceneId": 1,
+      "section": "剪髮椅秒睡之謎",
+      "text": "剪刀就在耳邊喀嚓響，隨時可能剪壞頭髮，你為什麼坐上剪髮椅卻直接秒睡？",
+      "brollFiles": [
+        "haircut-sleep-short-d1bc426a/broll/s03_scissors_ear.png",
+        "haircut-sleep-short-d1bc426a/broll/s02_cape_drowsy.png"
+      ],
+      "clipFile": "",
+      "beatSplits": [
+        0.48
+      ],
+      "startFrame": 0,
+      "speechStartFrame": 4,
+      "speechEndFrame": 215,
+      "endFrame": 222,
+      "durationInFrames": 222,
+      "durationSec": 7.025
+    },
+    {
+      "scene": "s02_paradox",
+      "sceneId": 2,
+      "section": "清醒反差",
+      "text": "昨晚明明睡滿八小時、早上還喝了黑咖啡，但斗篷一圍上，不到五分鐘大腦就被強制關機。",
+      "brollFiles": [
+        "haircut-sleep-short-d1bc426a/broll/s01_salon_chair.png"
+      ],
+      "clipFile": "haircut-sleep-short-d1bc426a/clips/clip_salon.mp4",
+      "beatSplits": [
+        0.46
+      ],
+      "startFrame": 222,
+      "speechStartFrame": 222,
+      "speechEndFrame": 442,
+      "endFrame": 449,
+      "durationInFrames": 227,
+      "durationSec": 7.316
+    },
+    {
+      "scene": "s03_credibility",
+      "sceneId": 3,
+      "section": "神經科學揭密",
+      "text": "神經科學指出，這根本不是你太累，而是理髮椅精準觸發了三個生理陷阱，直接繞過你的理性警戒。",
+      "brollFiles": [
+        "haircut-sleep-short-d1bc426a/broll/s06_scalp_massage.png"
+      ],
+      "clipFile": "",
+      "beatSplits": [
+        0.34,
+        0.66
+      ],
+      "startFrame": 449,
+      "speechStartFrame": 449,
+      "speechEndFrame": 691,
+      "endFrame": 698,
+      "durationInFrames": 249,
+      "durationSec": 8.05
+    },
+    {
+      "scene": "s04_escalation",
+      "sceneId": 4,
+      "section": "強制休眠誤判",
+      "text": "就算你心裡拼命警告自己「頭不能亂晃」，大腦還是會把耳邊的剪刀誤判成絕對安全，直接拉下總電源。",
+      "brollFiles": [
+        "haircut-sleep-short-d1bc426a/broll/s20_head_drop_stylist.png",
+        "haircut-sleep-short-d1bc426a/broll/s10_upright_nodding.png"
+      ],
+      "clipFile": "",
+      "beatSplits": [
+        0.5
+      ],
+      "startFrame": 698,
+      "speechStartFrame": 698,
+      "speechEndFrame": 942,
+      "endFrame": 949,
+      "durationInFrames": 251,
+      "durationSec": 8.131
+    },
+    {
+      "scene": "s05_bridge_cta",
+      "sceneId": 5,
+      "section": "完整版揭曉",
+      "text": "到底哪三個生理開關在劫持你的大腦，又該怎麼對抗？點左下角完整版，一次揭曉真相。",
+      "brollFiles": [
+        "haircut-sleep-short-d1bc426a/broll/s09_hair_wash.png",
+        "haircut-sleep-short-d1bc426a/broll/thumb_hero.png"
+      ],
+      "clipFile": "",
+      "beatSplits": [
+        0.5
+      ],
+      "startFrame": 949,
+      "speechStartFrame": 949,
+      "speechEndFrame": 1159,
+      "endFrame": 1183,
+      "durationInFrames": 234,
+      "durationSec": 6.997
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "sceneId": 1,
+      "text": "剪刀就在耳邊喀嚓響，",
+      "startFrame": 4,
+      "endFrame": 66,
+      "startSec": 0.133,
+      "endSec": 2.2
+    },
+    {
+      "index": 2,
+      "sceneId": 1,
+      "text": "隨時可能剪壞頭髮，",
+      "startFrame": 66,
+      "endFrame": 122,
+      "startSec": 2.2,
+      "endSec": 4.067
+    },
+    {
+      "index": 3,
+      "sceneId": 1,
+      "text": "你為什麼坐上剪髮椅卻直接秒睡？",
+      "startFrame": 122,
+      "endFrame": 215,
+      "startSec": 4.067,
+      "endSec": 7.167
+    },
+    {
+      "index": 4,
+      "sceneId": 2,
+      "text": "昨晚明明睡滿八小時、",
+      "startFrame": 222,
+      "endFrame": 277,
+      "startSec": 7.4,
+      "endSec": 9.233
+    },
+    {
+      "index": 5,
+      "sceneId": 2,
+      "text": "早上還喝了黑咖啡，",
+      "startFrame": 277,
+      "endFrame": 327,
+      "startSec": 9.233,
+      "endSec": 10.9
+    },
+    {
+      "index": 6,
+      "sceneId": 2,
+      "text": "但斗篷一圍上，",
+      "startFrame": 327,
+      "endFrame": 365,
+      "startSec": 10.9,
+      "endSec": 12.167
+    },
+    {
+      "index": 7,
+      "sceneId": 2,
+      "text": "不到五分鐘大腦就被強制關機。",
+      "startFrame": 365,
+      "endFrame": 442,
+      "startSec": 12.167,
+      "endSec": 14.733
+    },
+    {
+      "index": 8,
+      "sceneId": 3,
+      "text": "神經科學指出，",
+      "startFrame": 449,
+      "endFrame": 487,
+      "startSec": 14.967,
+      "endSec": 16.233
+    },
+    {
+      "index": 9,
+      "sceneId": 3,
+      "text": "這根本不是你太累，",
+      "startFrame": 487,
+      "endFrame": 537,
+      "startSec": 16.233,
+      "endSec": 17.9
+    },
+    {
+      "index": 10,
+      "sceneId": 3,
+      "text": "而是理髮椅精準觸發了三個生",
+      "startFrame": 537,
+      "endFrame": 609,
+      "startSec": 17.9,
+      "endSec": 20.3
+    },
+    {
+      "index": 11,
+      "sceneId": 3,
+      "text": "理陷阱，",
+      "startFrame": 609,
+      "endFrame": 631,
+      "startSec": 20.3,
+      "endSec": 21.033
+    },
+    {
+      "index": 12,
+      "sceneId": 3,
+      "text": "直接繞過你的理性警戒。",
+      "startFrame": 631,
+      "endFrame": 691,
+      "startSec": 21.033,
+      "endSec": 23.033
+    },
+    {
+      "index": 13,
+      "sceneId": 4,
+      "text": "就算你心裡拼命警告自己「頭",
+      "startFrame": 698,
+      "endFrame": 767,
+      "startSec": 23.267,
+      "endSec": 25.567
+    },
+    {
+      "index": 14,
+      "sceneId": 4,
+      "text": "不能亂晃」，",
+      "startFrame": 767,
+      "endFrame": 799,
+      "startSec": 25.567,
+      "endSec": 26.633
+    },
+    {
+      "index": 15,
+      "sceneId": 4,
+      "text": "大腦還是會把耳邊的剪刀誤判",
+      "startFrame": 799,
+      "endFrame": 868,
+      "startSec": 26.633,
+      "endSec": 28.933
+    },
+    {
+      "index": 16,
+      "sceneId": 4,
+      "text": "成絕對安全，",
+      "startFrame": 868,
+      "endFrame": 900,
+      "startSec": 28.933,
+      "endSec": 30.0
+    },
+    {
+      "index": 17,
+      "sceneId": 4,
+      "text": "直接拉下總電源。",
+      "startFrame": 900,
+      "endFrame": 942,
+      "startSec": 30.0,
+      "endSec": 31.4
+    },
+    {
+      "index": 18,
+      "sceneId": 5,
+      "text": "到底哪三個生理開關在劫持你",
+      "startFrame": 949,
+      "endFrame": 1019,
+      "startSec": 31.633,
+      "endSec": 33.967
+    },
+    {
+      "index": 19,
+      "sceneId": 5,
+      "text": "的大腦，",
+      "startFrame": 1019,
+      "endFrame": 1041,
+      "startSec": 33.967,
+      "endSec": 34.7
+    },
+    {
+      "index": 20,
+      "sceneId": 5,
+      "text": "又該怎麼對抗？",
+      "startFrame": 1041,
+      "endFrame": 1079,
+      "startSec": 34.7,
+      "endSec": 35.967
+    },
+    {
+      "index": 21,
+      "sceneId": 5,
+      "text": "點左下角完整版，",
+      "startFrame": 1079,
+      "endFrame": 1122,
+      "startSec": 35.967,
+      "endSec": 37.4
+    },
+    {
+      "index": 22,
+      "sceneId": 5,
+      "text": "一次揭曉真相。",
+      "startFrame": 1122,
+      "endFrame": 1159,
+      "startSec": 37.4,
+      "endSec": 38.633
+    }
+  ]
+}

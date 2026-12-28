@@ -6100,7 +6100,7 @@
           min_subtitle_font_px: parseInt(remCfg.min_subtitle_font_px || 58, 10),
         };
         const agMobileEl = document.getElementById('agdoc-mobile-first');
-        if (agMobileEl) {
+        if (agMobileEl && agMobileEl.dataset.preservedRestored !== '1') {
           agMobileEl.checked = window._agdocMobileDefaults.enabled;
         }
 
@@ -24190,8 +24190,198 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         closeMobileNavDrawer();
       }
     });
+    const PRESERVED_UI_STATE_KEY = 'yt_creator_preserved_ui_state_v1';
+    const PRESERVED_UI_STATE_TTL_MS = 5 * 60 * 1000;
+
+    function injectTabRefreshButtons() {
+      const panels = document.querySelectorAll('#app-main-content > .tab-content');
+      panels.forEach(panel => {
+        if (panel.querySelector(':scope > .tab-page-refresh-bar')) return;
+        const bar = document.createElement('div');
+        bar.className = 'tab-page-refresh-bar';
+        bar.innerHTML =
+          '<button type="button" class="tab-page-refresh-btn" data-tab-refresh-btn="1" ' +
+          'onclick="refreshCurrentTabPreservingInputs(this)" ' +
+          'title="重新載入最新介面與新功能，並保留您目前已填寫的所有欄位與選單設定">' +
+          '🔄 Refresh Tab UI (Keep Inputs)</button>';
+        panel.insertBefore(bar, panel.firstChild);
+      });
+    }
+
+    function _collectFieldsSnapshot(rootEl) {
+      const fields = {};
+      if (!rootEl) return fields;
+      rootEl.querySelectorAll('input, textarea, select').forEach(el => {
+        if (!el.id) return;
+        const tag = el.tagName.toLowerCase();
+        const type = (el.type || '').toLowerCase();
+        if (tag === 'input' && (type === 'file' || type === 'password')) return;
+        if (tag === 'input' && (type === 'checkbox' || type === 'radio')) {
+          fields[el.id] = { tag, type, checked: Boolean(el.checked) };
+        } else if (tag === 'select' && el.multiple) {
+          fields[el.id] = { tag, multiple: true, values: Array.from(el.selectedOptions).map(o => o.value) };
+        } else if (tag === 'select') {
+          fields[el.id] = { tag, value: el.value };
+        } else {
+          fields[el.id] = { tag, type, value: el.value };
+        }
+      });
+      return fields;
+    }
+
+    function capturePreservedUiState() {
+      const activeNav = document.querySelector('.nav-tab.active[data-tab]');
+      const activePanel = document.querySelector('#app-main-content > .tab-content.active');
+      const activeTab = activeNav?.dataset?.tab
+        || (activePanel?.id ? activePanel.id.replace(/^tab-/, '') : 'creator');
+      const mainRoot = document.getElementById('app-main-content');
+      const payload = {
+        ts: Date.now(),
+        activeTab,
+        scrollY: window.scrollY || 0,
+        currentProjectId: (typeof currentProjectId === 'string' && currentProjectId) ? currentProjectId : null,
+        explainerStyleId: document.querySelector('#tab-explainer .ev-style-card.selected')?.dataset?.styleId || null,
+        fields: _collectFieldsSnapshot(mainRoot),
+      };
+      try {
+        sessionStorage.setItem(PRESERVED_UI_STATE_KEY, JSON.stringify(payload));
+      } catch (_err) {
+        try {
+          payload.fields = _collectFieldsSnapshot(activePanel);
+          sessionStorage.setItem(PRESERVED_UI_STATE_KEY, JSON.stringify(payload));
+        } catch (_err2) {}
+      }
+    }
+
+    function refreshCurrentTabPreservingInputs(btnEl) {
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '⏳ Reloading UI...';
+      }
+      capturePreservedUiState();
+      window.location.reload();
+    }
+    window.refreshCurrentTabPreservingInputs = refreshCurrentTabPreservingInputs;
+
+    function _applyPreservedField(el, entry) {
+      if (!el || !entry) return false;
+      el.dataset.preservedRestored = '1';
+      if (entry.tag === 'input' && (entry.type === 'checkbox' || entry.type === 'radio')) {
+        el.checked = Boolean(entry.checked);
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      if (entry.tag === 'select' && entry.multiple && Array.isArray(entry.values)) {
+        const optionVals = new Set(Array.from(el.options).map(o => o.value));
+        if (!entry.values.every(v => optionVals.has(v))) return false;
+        const wanted = new Set(entry.values);
+        Array.from(el.options).forEach(o => { o.selected = wanted.has(o.value); });
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      if (entry.tag === 'select') {
+        const exists = Array.from(el.options).some(o => o.value === entry.value);
+        if (!exists) return false;
+        el.value = entry.value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      el.value = entry.value ?? '';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+
+    function restorePreservedUiStateIfPresent() {
+      let raw = null;
+      try {
+        raw = sessionStorage.getItem(PRESERVED_UI_STATE_KEY);
+        sessionStorage.removeItem(PRESERVED_UI_STATE_KEY);
+      } catch (_err) {
+        return;
+      }
+      if (!raw) return;
+
+      let saved = null;
+      try { saved = JSON.parse(raw); } catch (_err) { return; }
+      if (!saved || typeof saved !== 'object') return;
+      if (!saved.ts || (Date.now() - saved.ts) > PRESERVED_UI_STATE_TTL_MS) return;
+
+      if (saved.currentProjectId) {
+        currentProjectId = saved.currentProjectId;
+      }
+      if (saved.activeTab && saved.activeTab !== 'creator') {
+        switchTab(saved.activeTab);
+      }
+
+      const fields = saved.fields && typeof saved.fields === 'object' ? saved.fields : {};
+      const pendingSelects = new Map();
+      Object.entries(fields).forEach(([id, entry]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const ok = _applyPreservedField(el, entry);
+        if (!ok && entry.tag === 'select') {
+          pendingSelects.set(id, entry);
+        }
+      });
+
+      const observers = [];
+      pendingSelects.forEach((entry, id) => {
+        const el = document.getElementById(id);
+        if (!el || typeof MutationObserver === 'undefined') return;
+        const obs = new MutationObserver(() => {
+          if (!pendingSelects.has(id)) {
+            obs.disconnect();
+            return;
+          }
+          if (_applyPreservedField(el, entry)) {
+            pendingSelects.delete(id);
+            obs.disconnect();
+          }
+        });
+        obs.observe(el, { childList: true, subtree: true });
+        observers.push(obs);
+      });
+
+      let explainerRestored = !saved.explainerStyleId;
+      const runRetrySweep = () => {
+        Array.from(pendingSelects.entries()).forEach(([id, entry]) => {
+          const el = document.getElementById(id);
+          if (el && _applyPreservedField(el, entry)) {
+            pendingSelects.delete(id);
+          }
+        });
+        if (!explainerRestored && saved.explainerStyleId) {
+          const card = document.querySelector(`#tab-explainer .ev-style-card[data-style-id="${CSS.escape(saved.explainerStyleId)}"]`);
+          if (card) {
+            card.click();
+            explainerRestored = true;
+          }
+        }
+      };
+
+      setTimeout(runRetrySweep, 400);
+      setTimeout(runRetrySweep, 1000);
+      setTimeout(runRetrySweep, 2200);
+      setTimeout(() => {
+        observers.forEach(obs => { try { obs.disconnect(); } catch (_e) {} });
+        document.querySelectorAll('[data-preserved-restored="1"]').forEach(el => {
+          delete el.dataset.preservedRestored;
+        });
+      }, 6000);
+
+      if (typeof saved.scrollY === 'number' && saved.scrollY > 0) {
+        setTimeout(() => { window.scrollTo(0, saved.scrollY); }, 120);
+      }
+      if (typeof showToast === 'function') {
+        showToast('🔄 已重新載入最新介面並保留您已填寫的欄位與選單設定！', 5000);
+      }
+    }
+
     // Initialize application
     window.addEventListener('DOMContentLoaded', () => {
+      injectTabRefreshButtons();
       let savedLook = 'new';
       try { savedLook = localStorage.getItem(UI_LOOK_STORAGE_KEY) || 'new'; } catch (error) {}
       setUiLook(savedLook);
@@ -24209,6 +24399,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       loadTopicQueue();
       loadDramaFormulas();
       loadCharactersLibrary();
+      restorePreservedUiStateIfPresent();
 
       // Dynamic two-way listeners for Stage Model Selection
       const mProg = document.getElementById('music-progression-select');

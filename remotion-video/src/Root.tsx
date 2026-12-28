@@ -95,6 +95,19 @@ import {
   TaiwanGnssVideo,
   TAIWAN_GNSS_TOTAL_FRAMES,
 } from "./taiwan-gnss/TaiwanGnssVideo";
+import {
+  HaircutSleepVideo,
+  HAIRCUT_SLEEP_TOTAL_FRAMES,
+} from "./haircut-sleep/HaircutSleepVideo";
+import {
+  CubaAirstrikeVideo,
+  CUBA_AIRSTRIKE_TOTAL_FRAMES,
+} from "./cuba-airstrike/CubaAirstrikeVideo";
+import {
+  HaircutSleepShortVideo,
+  HAIRCUT_SLEEP_SHORT_TOTAL_FRAMES,
+} from "./haircut-sleep-short-d1bc426a/HaircutSleepShortVideo";
+import { HaircutSleepShortThumbnail } from "./haircut-sleep-short-d1bc426a/HaircutSleepShortThumbnail";
 import { TaiwanGnssThumbnail } from "./taiwan-gnss/TaiwanGnssThumbnail";
 import {
   Hou2028Video,
@@ -155,6 +168,32 @@ export const RemotionRoot: React.FC = () => {
         component={GlobalMilitarySpendingVideo}
         durationInFrames={MILITARY_VIDEO_TOTAL_FRAMES}
         {...videoDimensions}
+      />
+      <Composition
+        id="HaircutSleepVideo"
+        component={HaircutSleepVideo}
+        durationInFrames={HAIRCUT_SLEEP_TOTAL_FRAMES}
+        {...videoDimensions}
+      />
+      <Composition
+        id="CubaAirstrikeVideo"
+        component={CubaAirstrikeVideo}
+        durationInFrames={CUBA_AIRSTRIKE_TOTAL_FRAMES}
+        {...videoDimensions}
+      />
+      <Composition
+        id="HaircutSleepShortD1bc426a"
+        component={HaircutSleepShortVideo}
+        durationInFrames={HAIRCUT_SLEEP_SHORT_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="HaircutSleepShortD1bc426aThumb"
+        component={HaircutSleepShortThumbnail}
+        width={1080}
+        height={1920}
       />
       <Composition
         id="TaiwanGnssVideo"

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from core.narration_text import normalize_spoken_narration
-from core.tts_pronunciation import apply_tts_pronunciation
+from core.tts_pronunciation import apply_tts_pronunciation, audit_script_pronunciation_risks
 from generators.voice_generator import prepare_text
 
 
@@ -60,3 +60,26 @@ def test_custom_replacements_from_json_config(tmp_path: Path):
     assert apply_tts_pronunciation("BLE 與 LDAC 在 2.4GHz 運作。", config_path=cfg) == (
         "B L E 與 L-DAC 在 2.4 gigahertz 運作。"
     )
+
+
+def test_cjk_pronunciation_override_adds_no_spurious_spaces():
+    raw = "醫學上稱為「社會性理毛」。"
+    sub_text = normalize_spoken_narration(raw)
+    assert "社會性理毛" in sub_text
+    assert "裡毛" not in sub_text
+    assert apply_tts_pronunciation(raw) == "醫學上稱為「社會性裡毛」。"
+    assert prepare_text(raw) == "醫學上稱為社會性裡毛。"
+    # Verify standalone CJK-to-CJK boundary stays seamless without spaces
+    assert apply_tts_pronunciation("動物在互相理毛時心率下降") == "動物在互相裡毛時心率下降"
+    # Verify longest-match protects 梳理毛髮 from greedy 理毛 substitution
+    assert apply_tts_pronunciation("互相梳理毛髮與社會性理毛") == "互相梳理毛髮與社會性裡毛"
+
+
+def test_audit_script_pronunciation_risks_flags_covered_and_uncovered():
+    sample = "靈長類每天進行社會性理毛，也會重新調整警戒狀態。"
+    risks = audit_script_pronunciation_risks(sample)
+    by_term = {r["term"]: r for r in risks}
+    assert "社會性理毛" in by_term
+    assert by_term["社會性理毛"]["covered"] is True
+    assert by_term["社會性理毛"]["override"] == "社會性裡毛"
+    assert "重新" in by_term

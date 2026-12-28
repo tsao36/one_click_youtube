@@ -8049,4 +8049,20 @@ if UI_DIR.exists():
     def serve_styles_css():
         return _no_cache_ui_file("styles.css", "text/css")
 
+    @app.get("/explainer_video.js")
+    def serve_explainer_video_js():
+        return _no_cache_ui_file("explainer_video.js", "application/javascript")
+
+    @app.get("/explainer_studio.js")
+    def serve_explainer_studio_js():
+        return _no_cache_ui_file("explainer_studio.js", "application/javascript")
+
+    @app.get("/video-summary.html")
+    def serve_video_summary_html():
+        return _no_cache_ui_file("video-summary.html", "text/html")
+
+    @app.get("/video-summary.js")
+    def serve_video_summary_js():
+        return _no_cache_ui_file("video-summary.js", "application/javascript")
+
     app.mount("/", StaticFiles(directory=str(UI_DIR), html=True), name="ui")

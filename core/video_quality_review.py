@@ -318,7 +318,8 @@ def _review_sampled_frames_with_vision(video_path: Path, duration: float) -> lis
     if not api_key or duration < 5:
         return []
 
-    sample_times = [round(duration * r, 1) for r in (0.18, 0.40, 0.62, 0.84)]
+    ratios = (0.08, 0.20, 0.34, 0.48, 0.62, 0.76, 0.90) if duration >= 60 else (0.18, 0.40, 0.62, 0.84)
+    sample_times = [round(duration * r, 1) for r in ratios]
     parts: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="vq-frames-") as td:
         for ts in sample_times:
@@ -346,6 +347,7 @@ def _review_sampled_frames_with_vision(video_path: Path, duration: float) -> lis
         "1. Garbled/gibberish AI-generated text (malformed Chinese characters, misspelled English headings, or leaked image-generation prompt text on slides/charts).\n"
         "2. Subtitle collisions (e.g., burned-in captions overlapping a news lower-third ticker or UI element).\n"
         "3. Severe visual glitches (corrupted frames, blank black screens during narration, obvious broken anatomy).\n"
+        "4. Overlay/pill/card text overflow or clipping (any badge, pill, callout box, or HUD label whose characters poke outside or cross its rounded border, or get clipped at frame edges).\n"
         "Do NOT complain about clean intentional subtitles or normal cartoon aesthetics. "
         "Return strict JSON: {\"findings\": [{\"title\": \"...\", \"severity\": \"critical|warning|info\", "
         "\"detail\": \"...\", \"timestamp_seconds\": 12.3}]}. Return empty list if clean."

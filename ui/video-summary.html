@@ -98,7 +98,10 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
 .script-key-pill{font-size:12px;background:rgba(255,208,68,.12);border:1px solid rgba(255,208,68,.35);color:#fde68a;padding:2px 8px;border-radius:999px}
 .script-narration{margin:0;color:#e2e8f0;font-size:14px;line-height:1.6;white-space:pre-wrap}
 </style></head><body><main>
-<a href="/">← Workspace</a>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+  <a href="/">← Workspace</a>
+  <button type="button" id="vs-refresh-ui-btn" title="重新載入最新介面並保留已填寫欄位" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:12px;font-weight:700;border-radius:8px;background:rgba(20,31,54,.88);border:1px solid rgba(124,145,182,.42);color:#cbd5e1;cursor:pointer">🔄 Refresh Page UI (Keep Inputs)</button>
+</div>
 <h1>Video Summary Studio</h1>
 <p class="subtitle">Configure your source video, virtual presenter, ambient music &amp; 720p-safe framed layout, then generate a ready-to-run Antigravity prompt.</p>
 
@@ -285,4 +288,105 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
   <div id="output-duration-sync" hidden></div>
   <a id="download" download="video-summary.mp4">Download MP4</a>
 </section>
-</main><script src="/video-summary.js?v=20261227b"></script></body></html>
+</main><script src="/video-summary.js?v=20261227b"></script>
+<script>
+(function () {
+  var KEY = 'vs_preserved_ui_state_v1';
+  var TTL = 5 * 60 * 1000;
+  function capture() {
+    var fields = {};
+    document.querySelectorAll('input, textarea, select').forEach(function (el) {
+      if (!el.id) return;
+      var tag = el.tagName.toLowerCase();
+      var type = (el.type || '').toLowerCase();
+      if (tag === 'input' && (type === 'file' || type === 'password')) return;
+      if (tag === 'input' && (type === 'checkbox' || type === 'radio')) {
+        fields[el.id] = { tag: tag, type: type, checked: !!el.checked };
+      } else if (tag === 'select' && el.multiple) {
+        fields[el.id] = { tag: tag, multiple: true, values: Array.from(el.selectedOptions).map(function (o) { return o.value; }) };
+      } else {
+        fields[el.id] = { tag: tag, type: type, value: el.value };
+      }
+    });
+    try { sessionStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), scrollY: window.scrollY || 0, fields: fields })); } catch (_) {}
+  }
+  function apply(el, entry) {
+    if (!el || !entry) return false;
+    if (entry.tag === 'input' && (entry.type === 'checkbox' || entry.type === 'radio')) {
+      el.checked = !!entry.checked;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    if (entry.tag === 'select' && entry.multiple && Array.isArray(entry.values)) {
+      var optSet = new Set(Array.from(el.options).map(function (o) { return o.value; }));
+      if (!entry.values.every(function (v) { return optSet.has(v); })) return false;
+      var want = new Set(entry.values);
+      Array.from(el.options).forEach(function (o) { o.selected = want.has(o.value); });
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    if (entry.tag === 'select') {
+      if (!Array.from(el.options).some(function (o) { return o.value === entry.value; })) return false;
+      el.value = entry.value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    el.value = entry.value != null ? entry.value : '';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  function restore() {
+    var raw = null;
+    try { raw = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (_) { return; }
+    if (!raw) return;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (_) { return; }
+    if (!saved || !saved.ts || (Date.now() - saved.ts) > TTL || !saved.fields) return;
+    var pending = new Map();
+    Object.keys(saved.fields).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (!apply(el, saved.fields[id]) && saved.fields[id].tag === 'select') {
+        pending.set(id, saved.fields[id]);
+      }
+    });
+    var obsList = [];
+    pending.forEach(function (entry, id) {
+      var el = document.getElementById(id);
+      if (!el || typeof MutationObserver === 'undefined') return;
+      var obs = new MutationObserver(function () {
+        if (!pending.has(id)) { obs.disconnect(); return; }
+        if (apply(el, entry)) { pending.delete(id); obs.disconnect(); }
+      });
+      obs.observe(el, { childList: true, subtree: true });
+      obsList.push(obs);
+    });
+    var sweep = function () {
+      Array.from(pending.entries()).forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (el && apply(el, pair[1])) pending.delete(pair[0]);
+      });
+    };
+    setTimeout(sweep, 400);
+    setTimeout(sweep, 1000);
+    setTimeout(sweep, 2200);
+    setTimeout(function () { obsList.forEach(function (o) { try { o.disconnect(); } catch (_) {} }); }, 6000);
+    if (saved.scrollY > 0) setTimeout(function () { window.scrollTo(0, saved.scrollY); }, 120);
+    var statusEl = document.getElementById('status');
+    if (statusEl) statusEl.textContent = '🔄 已重新載入最新介面並保留您已填寫的欄位與選單設定！';
+  }
+  var btn = document.getElementById('vs-refresh-ui-btn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      btn.textContent = '⏳ Reloading UI...';
+      capture();
+      window.location.reload();
+    });
+  }
+  window.addEventListener('DOMContentLoaded', restore);
+})();
+</script>
+</body></html>

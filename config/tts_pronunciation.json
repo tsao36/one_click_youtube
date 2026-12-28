@@ -1,5 +1,5 @@
 {
-  "description": "TTS-only spoken pronunciation overrides applied right before speech synthesis (never alters visible subtitles or script text). Add custom acronyms or units under custom_replacements.",
+  "description": "TTS-only spoken pronunciation overrides applied right before speech synthesis (never alters visible subtitles or script text). Add custom acronyms or units under custom_replacements, and Mandarin tone/polyphone overrides under cjk_pronunciation.",
   "units": {
     "THz": "terahertz",
     "GHz": "gigahertz",
@@ -8,5 +8,10 @@
     "KHz": "kilohertz",
     "Hz": "hertz"
   },
-  "custom_replacements": {}
+  "custom_replacements": {},
+  "cjk_pronunciation": {
+    "梳理毛髮": "梳理毛髮",
+    "社會性理毛": "社會性裡毛",
+    "理毛": "裡毛"
+  }
 }

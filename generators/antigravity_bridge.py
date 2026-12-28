@@ -241,7 +241,8 @@ def _build_mobile_design_block(spec: dict[str, Any] | None = None, *, is_short: 
             f"- **重點字卡字數上限與漸進式聚焦（Progressive Highlighting）**：每張摘要重點卡片嚴格限制 **{max_chars - 4}–{max_chars} 個繁體中文字**（只留關鍵詞，禁止寫成完整長句）；同時顯示最多 3 張卡片時，**隨旁白進度高亮當前條目（100% 對比＋柔光邊框），其餘未講到或已講完的條目壓暗至 ~40% 透明度**，引導手機觀眾視線聚焦。\n"
             "- **9:16 Shorts 介面安全區（YouTube Overlay Safe Zone）**：底部字幕與動態 CTA 按鈕必須避開**底部 `420–480px`（約 22%–25%）**的 YouTube Shorts 資訊覆蓋區（頻道名稱、標題與「相關影片」按鈕），右側須預留 **`>= 140–160px`** 安全邊距避開按讚／留言／分享圖示。\n"
             "- **移除無法閱讀的微型標籤**：嚴禁在畫面放置微型時間戳或無意義小字標籤；若非必要直接移除，必須保留時字體需放大至 `>= 32px`。\n"
-            "- **版面減法與手機高對比構圖**：每個直式分鏡只聚焦 **1 個核心重點** 與 **最多 2–3 張大卡片／大色塊**；圖表折線與箭頭線條加粗至 `>= 4–6px`，深底搭配高對比亮色文字，縮圖亦須確保在手機列表頁小縮圖尺寸下主標一眼可讀。"
+            "- **禁止固定寬度 SVG 文字框（Auto-Sizing HTML Pills Only）**：嚴禁將中文 `<text>` 放進固定寬度 `<svg><rect>` 內，一律改用自動撐寬的 HTML `<div>`（`display: inline-flex; width: fit-content; padding`）。算圖前 QA 必須覆蓋每個多階段分鏡的**所有子階段**，並執行 `python -m core.remotion_layout_audit <remotion_src_dir>` 確認零 `fail` 後才可算圖。\n"
+        "- **版面減法與手機高對比構圖**：每個直式分鏡只聚焦 **1 個核心重點** 與 **最多 2–3 張大卡片／大色塊**；圖表折線與箭頭線條加粗至 `>= 4–6px`，深底搭配高對比亮色文字，縮圖亦須確保在手機列表頁小縮圖尺寸下主標一眼可讀。"
         )
     return (
         "\n\n### 📱 手機小螢幕大字體與高可讀性設計規範（Mobile-First Large-Font Design，系統預設）\n"
@@ -251,6 +252,7 @@ def _build_mobile_design_block(spec: dict[str, Any] | None = None, *, is_short: 
         f"- **深色原音引用框縮減留白**：`kind=\"interview\"` 深底引用畫面將嵌入式訪談視窗寬度拉大至 **`85%–90%`（預設 `{quote_pct}%`）**，僅保留精簡頂部章節列與底部字幕安全區。\n"
         f"- **移除無法閱讀的微型標籤**：嚴禁在畫面放置「原片子母畫面播」「原片子母框續播」或細小時間戳（如 `CBS 60 Minutes · 32:04–33:05`）；若非必要直接移除，必須保留時字體需放大至 `>= 32px`。\n"
         f"- **拉高底部字幕安全距離**：橫式 1920×1080 底部字幕膠囊須距離底邊 **8%–10%（預設 `{sub_bottom}px`）**，確保完整避開手機版 YouTube 進度條與右下角全螢幕按鈕。\n"
+        "- **禁止固定寬度 SVG 文字框（Auto-Sizing HTML Pills Only）**：嚴禁將中文 `<text>` 放進固定寬度 `<svg><rect>` 內，一律改用自動撐寬的 HTML `<div>`（`display: inline-flex; width: fit-content; padding`）。算圖前 QA 必須覆蓋每個多階段分鏡的**所有子階段**，並執行 `python -m core.remotion_layout_audit <remotion_src_dir>` 確認零 `fail` 後才可算圖。\n"
         "- **版面減法與手機高對比構圖**：每個 Remotion HUD / 圖卡分鏡只聚焦 **1 個核心重點** 與 **最多 2–3 張大卡片／大色塊**；地圖標記、折線與箭頭線條加粗至 `>= 4–6px`，留足安全邊距，深底搭配高對比亮色文字，縮圖亦須確保在手機列表頁小縮圖尺吋下主標一眼可讀。"
     )
 
@@ -365,6 +367,7 @@ def _build_growth_conversion_block(project_id: str, spec: dict[str, Any] | None 
         "\n\n### 📈 訂閱轉換、音訊響度與 48h 成長營運包（Max Subscription & Retention Launch Kit，系統預設）\n"
         "- **最終母帶響度（`-14 LUFS`）與手機 390×220 實測**：成片最終混音母帶必須對齊 **`-14 LUFS`（`TP=-1.5 dB`、平均音量 `>= -18 dB`）**，確保手機外放清晰響亮（避免低於 `-20 dB` 被品質審查扣分）；渲染後務必檢視 `final/mobile_preview_390w.png`，確認手機直握視窗（`390×220`）整體清晰且底部字幕區反差達標（`sub_std >= 28.0`）。\n"
         "- **台灣正體中文與旁白／字幕衛生**：全文與字幕嚴格使用**台灣繁體中文與台灣慣用語**（嚴禁「視頻／軟件／芯片／特朗普」等非台灣用語，以及「其實呢／值得一提的是／也就是說」等贅詞）；旁白數字禁止加千分位逗號（寫 `1000` 非 `1,000`），嚴禁外洩 `[00:00-00:30]`／`Act 1` 等結構標記；字幕斷行**嚴禁將阿拉伯數字跨行切斷**，單行中文字幕嚴格 `<= 24–26` 字；畫面章節膠囊與標題**嚴禁出現 `HOOK`、`INTRO`、`Act 1`、`Ch1`、`冷開場：`、`講者定錨：` 等內部腳本標籤**。\n"
+        "- **TTS 破音字與發音覆寫稽核（Pronunciation QA）**：專有名詞、生僻雙字詞與破音字（如 `社會性理毛`）請維護於 `config/tts_pronunciation.json` 的 `cjk_pronunciation` 區段（僅覆寫送往 TTS 的讀音，絕不改動可見字幕），並在全片算圖前以 `core.tts_pronunciation.audit_audio_pronunciation_with_gemini()` 驗證實際語音聲調正確。\n"
         "- **片尾訂閱轉換與連看動能（End Screen + 無縫口播過渡 + 導流短片切點）**：結尾**嚴禁**出現「總結來說／以上就是…」等觸發秒關的收尾訊號；須以 **1 句具體收穫口播**無縫過渡至頻道最相關的**指定下一支延伸推薦影片**（絕不留白或用「最符合觀眾需求」），並確認啟用 `end_message` 訂閱＋推薦片尾卡（含 `?sub_confirmation=1`，或由上傳管線自動附加）；於 `youtube_metadata.md` 額外標註 **1 段 35–45 秒 `lure_for_long` 導流短片候選切點**（留懸念、不爆雷最終解法）以利持續拉新訂閱。\n"
         "- **成長營運包寫入 `youtube_metadata.md` 與 `project.json`（Check 1–7 × 5 層 SEO）**：\n"
         f"  1. **3 題成長策略簡報（寫入 `projects/{project_id}/project.json` 的 `settings.growth_brief`）**：明確填入目標受眾（做給誰看）、<1 秒點擊理由，以及看完下一步推薦影片與具體收穫。\n"

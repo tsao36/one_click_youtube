@@ -3351,3 +3351,37 @@ pre {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+.tab-page-refresh-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tab-page-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  background: rgba(20, 31, 54, 0.88);
+  border: 1px solid rgba(124, 145, 182, 0.42);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.tab-page-refresh-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  color: #e0f2fe;
+  background: rgba(14, 165, 233, 0.16);
+}
+
+.tab-page-refresh-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

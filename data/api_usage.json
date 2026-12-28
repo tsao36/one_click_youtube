@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-26T00:07:46.316194",
-  "updated_at": "2026-12-28T09:54:55.083272",
+  "updated_at": "2026-12-28T19:36:45.412602",
   "daily": {
     "2026-12-26": {
       "date": "2026-12-26",
@@ -179,39 +179,63 @@
       "date": "2026-12-28",
       "stages": {
         "script": {
-          "prompt_tokens": 902,
+          "prompt_tokens": 19303,
           "cached_tokens": 0,
-          "completion_tokens": 4456,
-          "thoughts_tokens": 4365,
-          "total_tokens": 5358,
-          "wasted_tokens": 0,
-          "cost_usd": 0.069546,
-          "requests": 1,
-          "failed_requests": 0,
+          "completion_tokens": 58704,
+          "thoughts_tokens": 55545,
+          "total_tokens": 78007,
+          "wasted_tokens": 30777,
+          "cost_usd": 0.938469,
+          "requests": 12,
+          "failed_requests": 3,
           "models": {
             "gemini-4-neon": {
-              "prompt_tokens": 902,
+              "prompt_tokens": 19303,
               "cached_tokens": 0,
-              "completion_tokens": 4456,
-              "thoughts_tokens": 4365,
-              "total_tokens": 5358,
+              "completion_tokens": 58704,
+              "thoughts_tokens": 55545,
+              "total_tokens": 78007,
+              "wasted_tokens": 30777,
+              "cost_usd": 0.938469,
+              "requests": 12,
+              "failed_requests": 3
+            }
+          }
+        },
+        "images": {
+          "prompt_tokens": 0,
+          "cached_tokens": 0,
+          "completion_tokens": 0,
+          "thoughts_tokens": 0,
+          "total_tokens": 0,
+          "wasted_tokens": 0,
+          "cost_usd": 0.3528,
+          "requests": 21,
+          "failed_requests": 0,
+          "models": {
+            "gemini-3.1-flash-lite-image": {
+              "prompt_tokens": 0,
+              "cached_tokens": 0,
+              "completion_tokens": 0,
+              "thoughts_tokens": 0,
+              "total_tokens": 0,
               "wasted_tokens": 0,
-              "cost_usd": 0.069546,
-              "requests": 1,
+              "cost_usd": 0.3528,
+              "requests": 21,
               "failed_requests": 0
             }
           }
         }
       },
-      "total_tokens": 5358,
-      "prompt_tokens": 902,
+      "total_tokens": 78007,
+      "prompt_tokens": 19303,
       "cached_tokens": 0,
-      "completion_tokens": 4456,
-      "thoughts_tokens": 4365,
-      "wasted_tokens": 0,
-      "cost_usd": 0.069546,
-      "requests": 1,
-      "failed_requests": 0
+      "completion_tokens": 58704,
+      "thoughts_tokens": 55545,
+      "wasted_tokens": 30777,
+      "cost_usd": 1.291269,
+      "requests": 33,
+      "failed_requests": 3
     }
   },
   "projects": {
@@ -319,26 +343,26 @@
         }
       },
       "script": {
-        "prompt_tokens": 46539,
+        "prompt_tokens": 64940,
         "cached_tokens": 0,
-        "completion_tokens": 158140,
-        "thoughts_tokens": 149191,
-        "total_tokens": 204679,
-        "wasted_tokens": 39518,
-        "cost_usd": 2.511717,
-        "requests": 38,
-        "failed_requests": 4,
+        "completion_tokens": 212388,
+        "thoughts_tokens": 200371,
+        "total_tokens": 277328,
+        "wasted_tokens": 70295,
+        "cost_usd": 3.38064,
+        "requests": 49,
+        "failed_requests": 7,
         "models": {
           "gemini-4-neon": {
-            "prompt_tokens": 46539,
+            "prompt_tokens": 64940,
             "cached_tokens": 0,
-            "completion_tokens": 158140,
-            "thoughts_tokens": 149191,
-            "total_tokens": 204679,
-            "wasted_tokens": 39518,
-            "cost_usd": 2.511717,
-            "requests": 38,
-            "failed_requests": 4
+            "completion_tokens": 212388,
+            "thoughts_tokens": 200371,
+            "total_tokens": 277328,
+            "wasted_tokens": 70295,
+            "cost_usd": 3.38064,
+            "requests": 49,
+            "failed_requests": 7
           }
         }
       },
@@ -373,8 +397,8 @@
         "thoughts_tokens": 0,
         "total_tokens": 0,
         "wasted_tokens": 0,
-        "cost_usd": 0.0336,
-        "requests": 2,
+        "cost_usd": 0.3864,
+        "requests": 23,
         "failed_requests": 0,
         "models": {
           "gemini-3.1-flash-lite-image": {
@@ -384,21 +408,21 @@
             "thoughts_tokens": 0,
             "total_tokens": 0,
             "wasted_tokens": 0,
-            "cost_usd": 0.0336,
-            "requests": 2,
+            "cost_usd": 0.3864,
+            "requests": 23,
             "failed_requests": 0
           }
         }
       }
     },
-    "total_tokens": 256655,
-    "prompt_tokens": 72694,
+    "total_tokens": 329304,
+    "prompt_tokens": 91095,
     "cached_tokens": 0,
-    "completion_tokens": 183961,
-    "thoughts_tokens": 164511,
-    "wasted_tokens": 39518,
-    "cost_usd": 2.717595,
-    "requests": 59,
-    "failed_requests": 4
+    "completion_tokens": 238209,
+    "thoughts_tokens": 215691,
+    "wasted_tokens": 70295,
+    "cost_usd": 3.939318,
+    "requests": 91,
+    "failed_requests": 7
   }
 }

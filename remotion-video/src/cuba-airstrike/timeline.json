@@ -1,0 +1,1242 @@
+{
+  "projectId": "doc_20261228_e84748bf",
+  "title": "川普突襲古巴真正目的？美軍開火背後的 5 個致命盤算",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "totalFrames": 6143,
+  "totalSeconds": 204.767,
+  "masterAudioSrc": "cuba-airstrike/audio/master_mix.mp3",
+  "acts": [
+    {
+      "act": "hook",
+      "section": "Hook",
+      "chapterLabel": "距離佛州僅 90 英里",
+      "eyebrow": "CARIBBEAN FLASHPOINT",
+      "startFrame": 0,
+      "endFrame": 518,
+      "durationInFrames": 518,
+      "startSec": 0.0,
+      "endSec": 17.267,
+      "scenes": {
+        "s01": {
+          "sceneId": 1,
+          "key": "s01",
+          "startFrame": 6,
+          "endFrame": 167,
+          "localStart": 6,
+          "localEnd": 167,
+          "durationFrames": 161,
+          "callout": "距離佛州僅 90 英里"
+        },
+        "s02": {
+          "sceneId": 2,
+          "key": "s02",
+          "startFrame": 173,
+          "endFrame": 305,
+          "localStart": 173,
+          "localEnd": 305,
+          "durationFrames": 132,
+          "callout": "供電都快斷的國家"
+        },
+        "s03": {
+          "sceneId": 3,
+          "key": "s03",
+          "startFrame": 311,
+          "endFrame": 514,
+          "localStart": 311,
+          "localEnd": 514,
+          "durationFrames": 203,
+          "callout": "5 個隱藏盤算"
+        }
+      }
+    },
+    {
+      "act": "intro",
+      "section": "Introduction",
+      "chapterLabel": "五層暗盤交織",
+      "eyebrow": "STRATEGIC CONTEXT",
+      "startFrame": 518,
+      "endFrame": 864,
+      "durationInFrames": 346,
+      "startSec": 17.267,
+      "endSec": 28.8,
+      "scenes": {
+        "s04a": {
+          "sceneId": 4,
+          "key": "s04a",
+          "startFrame": 528,
+          "endFrame": 636,
+          "localStart": 10,
+          "localEnd": 118,
+          "durationFrames": 108,
+          "callout": "絕非突發軍事行動"
+        },
+        "s04b": {
+          "sceneId": 5,
+          "key": "s04b",
+          "startFrame": 642,
+          "endFrame": 758,
+          "localStart": 124,
+          "localEnd": 240,
+          "durationFrames": 116,
+          "callout": "四條暗線交織佈局"
+        },
+        "s05": {
+          "sceneId": 6,
+          "key": "s05",
+          "startFrame": 764,
+          "endFrame": 860,
+          "localStart": 246,
+          "localEnd": 342,
+          "durationFrames": 96,
+          "callout": "關鍵在華盛頓"
+        }
+      }
+    },
+    {
+      "act": "act1",
+      "section": "Act 1",
+      "chapterLabel": "窗口期與海岸版圖",
+      "eyebrow": "TIMING & REAL ESTATE",
+      "startFrame": 864,
+      "endFrame": 2416,
+      "durationInFrames": 1552,
+      "startSec": 28.8,
+      "endSec": 80.533,
+      "scenes": {
+        "s06a": {
+          "sceneId": 7,
+          "key": "s06a",
+          "startFrame": 874,
+          "endFrame": 1010,
+          "localStart": 10,
+          "localEnd": 146,
+          "durationFrames": 136,
+          "callout": "盤算一：國會交接窗口"
+        },
+        "s06b": {
+          "sceneId": 8,
+          "key": "s06b",
+          "startFrame": 1016,
+          "endFrame": 1543,
+          "localStart": 152,
+          "localEnd": 679,
+          "durationFrames": 527,
+          "callout": "盤算一：戰爭權力法調查"
+        },
+        "s07": {
+          "sceneId": 9,
+          "key": "s07",
+          "startFrame": 1549,
+          "endFrame": 2412,
+          "localStart": 685,
+          "localEnd": 1548,
+          "durationFrames": 863,
+          "callout": "盤算二：觀光地產版圖"
+        }
+      }
+    },
+    {
+      "act": "act2",
+      "section": "Act 2",
+      "chapterLabel": "大國威懾與內政公關",
+      "eyebrow": "DETERRENCE & OPTICS",
+      "startFrame": 2416,
+      "endFrame": 3809,
+      "durationInFrames": 1393,
+      "startSec": 80.533,
+      "endSec": 126.967,
+      "scenes": {
+        "s08": {
+          "sceneId": 10,
+          "key": "s08",
+          "startFrame": 2426,
+          "endFrame": 3145,
+          "localStart": 10,
+          "localEnd": 729,
+          "durationFrames": 719,
+          "callout": "盤算三：大國實彈示範"
+        },
+        "s09": {
+          "sceneId": 11,
+          "key": "s09",
+          "startFrame": 3151,
+          "endFrame": 3805,
+          "localStart": 735,
+          "localEnd": 1389,
+          "durationFrames": 654,
+          "callout": "盤算四：政治焦點轉移"
+        }
+      }
+    },
+    {
+      "act": "climax",
+      "section": "Climax",
+      "chapterLabel": "軍方財團 GAESA",
+      "eyebrow": "THE ULTIMATUM",
+      "startFrame": 3809,
+      "endFrame": 5099,
+      "durationInFrames": 1290,
+      "startSec": 126.967,
+      "endSec": 169.967,
+      "scenes": {
+        "s10": {
+          "sceneId": 12,
+          "key": "s10",
+          "startFrame": 3819,
+          "endFrame": 5095,
+          "localStart": 10,
+          "localEnd": 1286,
+          "durationFrames": 1276,
+          "callout": "盤算五：逼 GAESA 選邊站"
+        }
+      }
+    },
+    {
+      "act": "conclusion",
+      "section": "Conclusion",
+      "chapterLabel": "下一個關鍵指標",
+      "eyebrow": "NEXT SIGNAL",
+      "startFrame": 5099,
+      "endFrame": 6143,
+      "durationInFrames": 1044,
+      "startSec": 169.967,
+      "endSec": 204.767,
+      "scenes": {
+        "s11": {
+          "sceneId": 13,
+          "key": "s11",
+          "startFrame": 5109,
+          "endFrame": 6038,
+          "localStart": 10,
+          "localEnd": 939,
+          "durationFrames": 929,
+          "callout": "下一個關鍵指標"
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "sceneId": 1,
+      "key": "s01",
+      "section": "Hook",
+      "actId": "hook",
+      "visualType": "remotion_hud",
+      "cameraMotion": "slow_zoom_in",
+      "callout": "距離佛州僅 90 英里",
+      "text": "2026 年 12 月 28 日，美軍 F-35 戰機突然空襲距離佛羅里達只有 90 英里的哈瓦那港。",
+      "durationSec": 5.359,
+      "startFrame": 6,
+      "endFrame": 167,
+      "durationFrames": 161,
+      "localStart": 6,
+      "localEnd": 167
+    },
+    {
+      "sceneId": 2,
+      "key": "s02",
+      "section": "Hook",
+      "actId": "hook",
+      "visualType": "ai_cinema",
+      "cameraMotion": "pan_right",
+      "callout": "供電都快斷的國家",
+      "text": "官方理由是清除無人機倉庫，但問題來了，一個連全國供電都快斷掉的國家，",
+      "durationSec": 4.399,
+      "startFrame": 173,
+      "endFrame": 305,
+      "durationFrames": 132,
+      "localStart": 173,
+      "localEnd": 305
+    },
+    {
+      "sceneId": 3,
+      "key": "s03",
+      "section": "Hook",
+      "actId": "hook",
+      "visualType": "remotion_hud",
+      "cameraMotion": "slow_zoom_out",
+      "callout": "5 個隱藏盤算",
+      "text": "真的值得美國選在聖誕節後這周動手嗎？今天我們跳過官方說詞，一次拆解華府背後最狠的 5 個隱藏盤算。",
+      "durationSec": 6.758,
+      "startFrame": 311,
+      "endFrame": 514,
+      "durationFrames": 203,
+      "localStart": 311,
+      "localEnd": 514
+    },
+    {
+      "sceneId": 4,
+      "key": "s04a",
+      "section": "Introduction",
+      "actId": "intro",
+      "visualType": "remotion_hud",
+      "cameraMotion": "pan_left",
+      "callout": "絕非突發軍事行動",
+      "text": "如果把時間軸拉開來看，你會發現這場空襲根本不是突發事件，",
+      "durationSec": 3.591,
+      "startFrame": 528,
+      "endFrame": 636,
+      "durationFrames": 108,
+      "localStart": 10,
+      "localEnd": 118
+    },
+    {
+      "sceneId": 5,
+      "key": "s04b",
+      "section": "Introduction",
+      "actId": "intro",
+      "visualType": "remotion_hud",
+      "cameraMotion": "pan_left",
+      "callout": "四條暗線交織佈局",
+      "text": "而是一連串政治、房地產、地緣威懾與軍方密約交織出的結果。",
+      "durationSec": 3.839,
+      "startFrame": 642,
+      "endFrame": 758,
+      "durationFrames": 116,
+      "localStart": 124,
+      "localEnd": 240
+    },
+    {
+      "sceneId": 6,
+      "key": "s05",
+      "section": "Introduction",
+      "actId": "intro",
+      "visualType": "ai_cinema",
+      "cameraMotion": "slow_zoom_in",
+      "callout": "關鍵在華盛頓",
+      "text": "而且真正的關鍵，甚至不在古巴島上，而在華盛頓特區。",
+      "durationSec": 3.197,
+      "startFrame": 764,
+      "endFrame": 860,
+      "durationFrames": 96,
+      "localStart": 246,
+      "localEnd": 342
+    },
+    {
+      "sceneId": 7,
+      "key": "s06a",
+      "section": "Act 1",
+      "actId": "act1",
+      "visualType": "remotion_hud",
+      "cameraMotion": "slow_zoom_in",
+      "callout": "盤算一：國會交接窗口",
+      "text": "先看第一個最現實的盤算，叫做國會交接前的最後窗口期。",
+      "durationSec": 4.507,
+      "startFrame": 874,
+      "endFrame": 1010,
+      "durationFrames": 136,
+      "localStart": 10,
+      "localEnd": 146
+    },
+    {
+      "sceneId": 8,
+      "key": "s06b",
+      "section": "Act 1",
+      "actId": "act1",
+      "visualType": "remotion_hud",
+      "cameraMotion": "slow_zoom_in",
+      "callout": "盤算一：戰爭權力法調查",
+      "text": "2027 年 1 月，民主黨就會重新掌控美國眾議院，甚至已經揚言要針對古巴動武啟動嚴格的戰爭權力法調查。白宮選在 12 月 28 日這個歐美政壇最安靜的聖誕跨年空檔，打完一場快閃式精準打擊，等於是在國會換屆關門前，把生米煮成熟飯。",
+      "durationSec": 17.538,
+      "startFrame": 1016,
+      "endFrame": 1543,
+      "durationFrames": 527,
+      "localStart": 152,
+      "localEnd": 679
+    },
+    {
+      "sceneId": 9,
+      "key": "s07",
+      "section": "Act 1",
+      "actId": "act1",
+      "visualType": "remotion_hud",
+      "cameraMotion": "pan_right",
+      "callout": "盤算二：觀光地產版圖",
+      "text": "再看第二個盤算，很多人都在猜美國是不是想搶古巴的鎳礦跟鈷礦。但老實說，古巴的採礦設備早就不堪使用，重建成本高到根本不划算。真正值錢的，反而是哈瓦那距離邁阿密只有 90 英里的絕佳海岸線。2026 年的能源封鎖已經讓古巴外國觀光人數暴跌約 58%，一旦舊政權撐不下去，這整座島嶼的飯店、郵輪與賭場開發權，才是美式資本夢寐以求的加勒比海黃金地段。",
+      "durationSec": 28.758,
+      "startFrame": 1549,
+      "endFrame": 2412,
+      "durationFrames": 863,
+      "localStart": 685,
+      "localEnd": 1548
+    },
+    {
+      "sceneId": 10,
+      "key": "s08",
+      "section": "Act 2",
+      "actId": "act2",
+      "visualType": "remotion_hud",
+      "cameraMotion": "slow_zoom_out",
+      "callout": "盤算三：大國實彈示範",
+      "text": "如果說前兩個盤算偏向錢跟國內時程，第三個盤算就直接瞄準了北京跟莫斯科。別忘了，就在空襲前幾天，美國才剛收緊對中國的先進半導體出口限制，加上中東荷姆茲海峽還處於高度緊張狀態。此時對自家後院開火，其實是一場給大國看的實彈示範，傳達的訊號非常清楚：無論美國在其他戰區有多忙，西半球依然是美國說了算。",
+      "durationSec": 23.951,
+      "startFrame": 2426,
+      "endFrame": 3145,
+      "durationFrames": 719,
+      "localStart": 10,
+      "localEnd": 729
+    },
+    {
+      "sceneId": 11,
+      "key": "s09",
+      "section": "Act 2",
+      "actId": "act2",
+      "visualType": "remotion_hud",
+      "cameraMotion": "pan_left",
+      "callout": "盤算四：政治焦點轉移",
+      "text": "第四個盤算，則是華府最經典的政治轉移焦點戲碼。期中選舉失利加上伊朗戰事帶來的疲乏感，讓美國國內情緒緊繃。一場零美軍傷亡、油價只微幅波動約 1% 的漂亮空襲，既能瞬間霸佔 2027 年開年頭條，又能穩固佛羅里達州古巴裔選民的基本盤，簡直是教科書等級的政治公關操作。",
+      "durationSec": 21.789,
+      "startFrame": 3151,
+      "endFrame": 3805,
+      "durationFrames": 654,
+      "localStart": 735,
+      "localEnd": 1389
+    },
+    {
+      "sceneId": 12,
+      "key": "s10",
+      "section": "Climax",
+      "actId": "climax",
+      "visualType": "remotion_hud",
+      "cameraMotion": "slow_zoom_in",
+      "callout": "盤算五：逼 GAESA 選邊站",
+      "text": "但前面這四個推演，可能都還不是最核心的那一刀。真正決定古巴命運的第五個盤算，藏在古巴軍方自己手裡。過去外界都知道，華府曾私下施壓古巴高層流亡土耳其，卻始終沒有成功。而真正握有古巴經濟命脈的，並不是街頭抗議群眾，而是古巴軍方控制的商業集團 GAESA，這個集團長期掌控了全國大約 37% 的經濟活動。美軍這次刻意只炸哈瓦那港的四座軍事設施倉庫，而不是全面開戰，極可能是在對古巴將領們送出一封沒有寫在紙上的最後通牒：現在出來談條件、交出高層，你們的資產還能保住；如果不配合，下一次被精準清除的，就是你們手裡的軍方金庫。",
+      "durationSec": 42.509,
+      "startFrame": 3819,
+      "endFrame": 5095,
+      "durationFrames": 1276,
+      "localStart": 10,
+      "localEnd": 1286
+    },
+    {
+      "sceneId": 13,
+      "key": "s11",
+      "section": "Conclusion",
+      "actId": "conclusion",
+      "visualType": "ai_cinema",
+      "cameraMotion": "slow_zoom_out",
+      "callout": "下一個關鍵指標",
+      "text": "回頭看這五個盤算，從國會時程、觀光版圖、大國威懾、內政公關，到逼迫軍方集團 GAESA 選邊站，每一層都比單純的「無人機威脅」來得更有解釋力。接下來最值得觀察的指標，不是美軍會不會派第二波戰機，而是哈瓦那內部的軍方高層會不會出現異常人事異動。你覺得這五個盤算裡，哪一個最接近華府的真實想法？如果想知道 GAESA 一旦倒戈會如何改變加勒比海局勢，我們下一支影片接著拆解。",
+      "durationSec": 30.936,
+      "startFrame": 5109,
+      "endFrame": 6038,
+      "durationFrames": 929,
+      "localStart": 10,
+      "localEnd": 939
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "sceneId": 1,
+      "actId": "hook",
+      "text": "2026 年 12 月 28 日，",
+      "startFrame": 6,
+      "endFrame": 61,
+      "startSec": 0.2,
+      "endSec": 2.033
+    },
+    {
+      "index": 2,
+      "sceneId": 1,
+      "actId": "hook",
+      "text": "美軍 F-35 戰機突然空襲距離佛羅里達只有",
+      "startFrame": 61,
+      "endFrame": 132,
+      "startSec": 2.033,
+      "endSec": 4.4
+    },
+    {
+      "index": 3,
+      "sceneId": 1,
+      "actId": "hook",
+      "text": "90 英里的哈瓦那港。",
+      "startFrame": 132,
+      "endFrame": 167,
+      "startSec": 4.4,
+      "endSec": 5.567
+    },
+    {
+      "index": 4,
+      "sceneId": 2,
+      "actId": "hook",
+      "text": "官方理由是清除無人機倉庫，但問題來了，",
+      "startFrame": 173,
+      "endFrame": 247,
+      "startSec": 5.767,
+      "endSec": 8.233
+    },
+    {
+      "index": 5,
+      "sceneId": 2,
+      "actId": "hook",
+      "text": "一個連全國供電都快斷掉的國家，",
+      "startFrame": 247,
+      "endFrame": 305,
+      "startSec": 8.233,
+      "endSec": 10.167
+    },
+    {
+      "index": 6,
+      "sceneId": 3,
+      "actId": "hook",
+      "text": "真的值得美國選在聖誕節後這周動手嗎？",
+      "startFrame": 311,
+      "endFrame": 386,
+      "startSec": 10.367,
+      "endSec": 12.867
+    },
+    {
+      "index": 7,
+      "sceneId": 3,
+      "actId": "hook",
+      "text": "今天我們跳過官方說詞，",
+      "startFrame": 386,
+      "endFrame": 432,
+      "startSec": 12.867,
+      "endSec": 14.4
+    },
+    {
+      "index": 8,
+      "sceneId": 3,
+      "actId": "hook",
+      "text": "一次拆解華府背後最狠的 5 個隱藏盤算。",
+      "startFrame": 432,
+      "endFrame": 514,
+      "startSec": 14.4,
+      "endSec": 17.133
+    },
+    {
+      "index": 9,
+      "sceneId": 4,
+      "actId": "intro",
+      "text": "如果把時間軸拉開來看，",
+      "startFrame": 528,
+      "endFrame": 570,
+      "startSec": 17.6,
+      "endSec": 19.0
+    },
+    {
+      "index": 10,
+      "sceneId": 4,
+      "actId": "intro",
+      "text": "你會發現這場空襲根本不是突發事件，",
+      "startFrame": 570,
+      "endFrame": 636,
+      "startSec": 19.0,
+      "endSec": 21.2
+    },
+    {
+      "index": 11,
+      "sceneId": 5,
+      "actId": "intro",
+      "text": "而是一連串政治、房地產、",
+      "startFrame": 642,
+      "endFrame": 692,
+      "startSec": 21.4,
+      "endSec": 23.067
+    },
+    {
+      "index": 12,
+      "sceneId": 5,
+      "actId": "intro",
+      "text": "地緣威懾與軍方密約交織出的結果。",
+      "startFrame": 692,
+      "endFrame": 758,
+      "startSec": 23.067,
+      "endSec": 25.267
+    },
+    {
+      "index": 13,
+      "sceneId": 6,
+      "actId": "intro",
+      "text": "而且真正的關鍵，甚至不在古巴島上，",
+      "startFrame": 764,
+      "endFrame": 829,
+      "startSec": 25.467,
+      "endSec": 27.633
+    },
+    {
+      "index": 14,
+      "sceneId": 6,
+      "actId": "intro",
+      "text": "而在華盛頓特區。",
+      "startFrame": 829,
+      "endFrame": 860,
+      "startSec": 27.633,
+      "endSec": 28.667
+    },
+    {
+      "index": 15,
+      "sceneId": 7,
+      "actId": "act1",
+      "text": "先看第一個最現實的盤算，",
+      "startFrame": 874,
+      "endFrame": 937,
+      "startSec": 29.133,
+      "endSec": 31.233
+    },
+    {
+      "index": 16,
+      "sceneId": 7,
+      "actId": "act1",
+      "text": "叫做國會交接前的最後窗口期。",
+      "startFrame": 937,
+      "endFrame": 1010,
+      "startSec": 31.233,
+      "endSec": 33.667
+    },
+    {
+      "index": 17,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "2027 年 1 月，",
+      "startFrame": 1016,
+      "endFrame": 1066,
+      "startSec": 33.867,
+      "endSec": 35.533
+    },
+    {
+      "index": 18,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "民主黨就會重新掌控美國眾議院，",
+      "startFrame": 1066,
+      "endFrame": 1135,
+      "startSec": 35.533,
+      "endSec": 37.833
+    },
+    {
+      "index": 19,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "甚至已經揚言要針對古巴動武啟動嚴格的戰爭權力",
+      "startFrame": 1135,
+      "endFrame": 1236,
+      "startSec": 37.833,
+      "endSec": 41.2
+    },
+    {
+      "index": 20,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "法調查。",
+      "startFrame": 1236,
+      "endFrame": 1254,
+      "startSec": 41.2,
+      "endSec": 41.8
+    },
+    {
+      "index": 21,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "白宮選在 12 月 28 日這個歐美政壇最安",
+      "startFrame": 1254,
+      "endFrame": 1355,
+      "startSec": 41.8,
+      "endSec": 45.167
+    },
+    {
+      "index": 22,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "靜的聖誕跨年空檔，",
+      "startFrame": 1355,
+      "endFrame": 1396,
+      "startSec": 45.167,
+      "endSec": 46.533
+    },
+    {
+      "index": 23,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "打完一場快閃式精準打擊，",
+      "startFrame": 1396,
+      "endFrame": 1451,
+      "startSec": 46.533,
+      "endSec": 48.367
+    },
+    {
+      "index": 24,
+      "sceneId": 8,
+      "actId": "act1",
+      "text": "等於是在國會換屆關門前，把生米煮成熟飯。",
+      "startFrame": 1451,
+      "endFrame": 1543,
+      "startSec": 48.367,
+      "endSec": 51.433
+    },
+    {
+      "index": 25,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "再看第二個盤算，",
+      "startFrame": 1549,
+      "endFrame": 1589,
+      "startSec": 51.633,
+      "endSec": 52.967
+    },
+    {
+      "index": 26,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "很多人都在猜美國是不是想搶古巴的鎳礦跟鈷礦。",
+      "startFrame": 1589,
+      "endFrame": 1700,
+      "startSec": 52.967,
+      "endSec": 56.667
+    },
+    {
+      "index": 27,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "但老實說，古巴的採礦設備早就不堪使用，",
+      "startFrame": 1700,
+      "endFrame": 1796,
+      "startSec": 56.667,
+      "endSec": 59.867
+    },
+    {
+      "index": 28,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "重建成本高到根本不划算。真正值錢的，",
+      "startFrame": 1796,
+      "endFrame": 1887,
+      "startSec": 59.867,
+      "endSec": 62.9
+    },
+    {
+      "index": 29,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "反而是哈瓦那距離邁阿密只有 90 英里的絕佳",
+      "startFrame": 1887,
+      "endFrame": 1998,
+      "startSec": 62.9,
+      "endSec": 66.6
+    },
+    {
+      "index": 30,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "海岸線。",
+      "startFrame": 1998,
+      "endFrame": 2018,
+      "startSec": 66.6,
+      "endSec": 67.267
+    },
+    {
+      "index": 31,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "2026 年的能源封鎖已經讓古巴外國觀光人數",
+      "startFrame": 2018,
+      "endFrame": 2129,
+      "startSec": 67.267,
+      "endSec": 70.967
+    },
+    {
+      "index": 32,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "暴跌約 58%，",
+      "startFrame": 2129,
+      "endFrame": 2169,
+      "startSec": 70.967,
+      "endSec": 72.3
+    },
+    {
+      "index": 33,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "一旦舊政權撐不下去，這整座島嶼的飯店、",
+      "startFrame": 2169,
+      "endFrame": 2265,
+      "startSec": 72.3,
+      "endSec": 75.5
+    },
+    {
+      "index": 34,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "郵輪與賭場開發權，",
+      "startFrame": 2265,
+      "endFrame": 2310,
+      "startSec": 75.5,
+      "endSec": 77.0
+    },
+    {
+      "index": 35,
+      "sceneId": 9,
+      "actId": "act1",
+      "text": "才是美式資本夢寐以求的加勒比海黃金地段。",
+      "startFrame": 2310,
+      "endFrame": 2412,
+      "startSec": 77.0,
+      "endSec": 80.4
+    },
+    {
+      "index": 36,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "如果說前兩個盤算偏向錢跟國內時程，",
+      "startFrame": 2426,
+      "endFrame": 2510,
+      "startSec": 80.867,
+      "endSec": 83.667
+    },
+    {
+      "index": 37,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "第三個盤算就直接瞄準了北京跟莫斯科。別忘了，",
+      "startFrame": 2510,
+      "endFrame": 2618,
+      "startSec": 83.667,
+      "endSec": 87.267
+    },
+    {
+      "index": 38,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "就在空襲前幾天，",
+      "startFrame": 2618,
+      "endFrame": 2657,
+      "startSec": 87.267,
+      "endSec": 88.567
+    },
+    {
+      "index": 39,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "美國才剛收緊對中國的先進半導體出口限制，",
+      "startFrame": 2657,
+      "endFrame": 2755,
+      "startSec": 88.567,
+      "endSec": 91.833
+    },
+    {
+      "index": 40,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "加上中東荷姆茲海峽還處於高度緊張狀態。",
+      "startFrame": 2755,
+      "endFrame": 2849,
+      "startSec": 91.833,
+      "endSec": 94.967
+    },
+    {
+      "index": 41,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "此時對自家後院開火，",
+      "startFrame": 2849,
+      "endFrame": 2898,
+      "startSec": 94.967,
+      "endSec": 96.6
+    },
+    {
+      "index": 42,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "其實是一場給大國看的實彈示範，",
+      "startFrame": 2898,
+      "endFrame": 2972,
+      "startSec": 96.6,
+      "endSec": 99.067
+    },
+    {
+      "index": 43,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "傳達的訊號非常清楚：",
+      "startFrame": 2972,
+      "endFrame": 3021,
+      "startSec": 99.067,
+      "endSec": 100.7
+    },
+    {
+      "index": 44,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "無論美國在其他戰區有多忙，",
+      "startFrame": 3021,
+      "endFrame": 3085,
+      "startSec": 100.7,
+      "endSec": 102.833
+    },
+    {
+      "index": 45,
+      "sceneId": 10,
+      "actId": "act2",
+      "text": "西半球依然是美國說了算。",
+      "startFrame": 3085,
+      "endFrame": 3145,
+      "startSec": 102.833,
+      "endSec": 104.833
+    },
+    {
+      "index": 46,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "第四個盤算，",
+      "startFrame": 3151,
+      "endFrame": 3181,
+      "startSec": 105.033,
+      "endSec": 106.033
+    },
+    {
+      "index": 47,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "則是華府最經典的政治轉移焦點戲碼。",
+      "startFrame": 3181,
+      "endFrame": 3266,
+      "startSec": 106.033,
+      "endSec": 108.867
+    },
+    {
+      "index": 48,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "期中選舉失利加上伊朗戰事帶來的疲乏感，",
+      "startFrame": 3266,
+      "endFrame": 3361,
+      "startSec": 108.867,
+      "endSec": 112.033
+    },
+    {
+      "index": 49,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "讓美國國內情緒緊繃。一場零美軍傷亡、",
+      "startFrame": 3361,
+      "endFrame": 3451,
+      "startSec": 112.033,
+      "endSec": 115.033
+    },
+    {
+      "index": 50,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "油價只微幅波動約 1% 的漂亮空襲，",
+      "startFrame": 3451,
+      "endFrame": 3541,
+      "startSec": 115.033,
+      "endSec": 118.033
+    },
+    {
+      "index": 51,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "既能瞬間霸佔 2027 年開年頭條，",
+      "startFrame": 3541,
+      "endFrame": 3631,
+      "startSec": 118.033,
+      "endSec": 121.033
+    },
+    {
+      "index": 52,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "又能穩固佛羅里達州古巴裔選民的基本盤，",
+      "startFrame": 3631,
+      "endFrame": 3726,
+      "startSec": 121.033,
+      "endSec": 124.2
+    },
+    {
+      "index": 53,
+      "sceneId": 11,
+      "actId": "act2",
+      "text": "簡直是教科書等級的政治公關操作。",
+      "startFrame": 3726,
+      "endFrame": 3805,
+      "startSec": 124.2,
+      "endSec": 126.833
+    },
+    {
+      "index": 54,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "但前面這四個推演，",
+      "startFrame": 3819,
+      "endFrame": 3864,
+      "startSec": 127.3,
+      "endSec": 128.8
+    },
+    {
+      "index": 55,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "可能都還不是最核心的那一刀。",
+      "startFrame": 3864,
+      "endFrame": 3934,
+      "startSec": 128.8,
+      "endSec": 131.133
+    },
+    {
+      "index": 56,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "真正決定古巴命運的第五個盤算，",
+      "startFrame": 3934,
+      "endFrame": 4008,
+      "startSec": 131.133,
+      "endSec": 133.6
+    },
+    {
+      "index": 57,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "藏在古巴軍方自己手裡。過去外界都知道，",
+      "startFrame": 4008,
+      "endFrame": 4102,
+      "startSec": 133.6,
+      "endSec": 136.733
+    },
+    {
+      "index": 58,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "華府曾私下施壓古巴高層流亡土耳其，",
+      "startFrame": 4102,
+      "endFrame": 4186,
+      "startSec": 136.733,
+      "endSec": 139.533
+    },
+    {
+      "index": 59,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "卻始終沒有成功。而真正握有古巴經濟命脈的，",
+      "startFrame": 4186,
+      "endFrame": 4290,
+      "startSec": 139.533,
+      "endSec": 143.0
+    },
+    {
+      "index": 60,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "並不是街頭抗議群眾，",
+      "startFrame": 4290,
+      "endFrame": 4340,
+      "startSec": 143.0,
+      "endSec": 144.667
+    },
+    {
+      "index": 61,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "而是古巴軍方控制的商業集團 GAESA，",
+      "startFrame": 4340,
+      "endFrame": 4439,
+      "startSec": 144.667,
+      "endSec": 147.967
+    },
+    {
+      "index": 62,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "這個集團長期掌控了全國大約 37% 的經濟活動。",
+      "startFrame": 4439,
+      "endFrame": 4558,
+      "startSec": 147.967,
+      "endSec": 151.933
+    },
+    {
+      "index": 63,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "美軍這次刻意只炸哈瓦那港的四座軍事設施倉庫，",
+      "startFrame": 4558,
+      "endFrame": 4667,
+      "startSec": 151.933,
+      "endSec": 155.567
+    },
+    {
+      "index": 64,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "而不是全面開戰，",
+      "startFrame": 4667,
+      "endFrame": 4707,
+      "startSec": 155.567,
+      "endSec": 156.9
+    },
+    {
+      "index": 65,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "極可能是在對古巴將領們送出一封沒有寫在紙上的",
+      "startFrame": 4707,
+      "endFrame": 4816,
+      "startSec": 156.9,
+      "endSec": 160.533
+    },
+    {
+      "index": 66,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "最後通牒：",
+      "startFrame": 4816,
+      "endFrame": 4841,
+      "startSec": 160.533,
+      "endSec": 161.367
+    },
+    {
+      "index": 67,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "現在出來談條件、交出高層，",
+      "startFrame": 4841,
+      "endFrame": 4906,
+      "startSec": 161.367,
+      "endSec": 163.533
+    },
+    {
+      "index": 68,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "你們的資產還能保住；如果不配合，",
+      "startFrame": 4906,
+      "endFrame": 4985,
+      "startSec": 163.533,
+      "endSec": 166.167
+    },
+    {
+      "index": 69,
+      "sceneId": 12,
+      "actId": "climax",
+      "text": "下一次被精準清除的，就是你們手裡的軍方金庫。",
+      "startFrame": 4985,
+      "endFrame": 5095,
+      "startSec": 166.167,
+      "endSec": 169.833
+    },
+    {
+      "index": 70,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "回頭看這五個盤算，從國會時程、觀光版圖、",
+      "startFrame": 5109,
+      "endFrame": 5209,
+      "startSec": 170.3,
+      "endSec": 173.633
+    },
+    {
+      "index": 71,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "大國威懾、內政公關，",
+      "startFrame": 5209,
+      "endFrame": 5259,
+      "startSec": 173.633,
+      "endSec": 175.3
+    },
+    {
+      "index": 72,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "到逼迫軍方集團 GAESA 選邊站，",
+      "startFrame": 5259,
+      "endFrame": 5349,
+      "startSec": 175.3,
+      "endSec": 178.3
+    },
+    {
+      "index": 73,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "每一層都比單純的「無人機威脅」來得更有解釋力。",
+      "startFrame": 5349,
+      "endFrame": 5464,
+      "startSec": 178.3,
+      "endSec": 182.133
+    },
+    {
+      "index": 74,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "接下來最值得觀察的指標，",
+      "startFrame": 5464,
+      "endFrame": 5524,
+      "startSec": 182.133,
+      "endSec": 184.133
+    },
+    {
+      "index": 75,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "不是美軍會不會派第二波戰機，",
+      "startFrame": 5524,
+      "endFrame": 5594,
+      "startSec": 184.133,
+      "endSec": 186.467
+    },
+    {
+      "index": 76,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "而是哈瓦那內部的軍方高層會不會出現異常人事異動。",
+      "startFrame": 5594,
+      "endFrame": 5715,
+      "startSec": 186.467,
+      "endSec": 190.5
+    },
+    {
+      "index": 77,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "你覺得這五個盤算裡，",
+      "startFrame": 5715,
+      "endFrame": 5765,
+      "startSec": 190.5,
+      "endSec": 192.167
+    },
+    {
+      "index": 78,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "哪一個最接近華府的真實想法？",
+      "startFrame": 5765,
+      "endFrame": 5835,
+      "startSec": 192.167,
+      "endSec": 194.5
+    },
+    {
+      "index": 79,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "如果想知道 GAESA 一旦倒戈會如何改變加",
+      "startFrame": 5835,
+      "endFrame": 5945,
+      "startSec": 194.5,
+      "endSec": 198.167
+    },
+    {
+      "index": 80,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "勒比海局勢，",
+      "startFrame": 5945,
+      "endFrame": 5975,
+      "startSec": 198.167,
+      "endSec": 199.167
+    },
+    {
+      "index": 81,
+      "sceneId": 13,
+      "actId": "conclusion",
+      "text": "我們下一支影片接著拆解。",
+      "startFrame": 5975,
+      "endFrame": 6038,
+      "startSec": 199.167,
+      "endSec": 201.267
+    }
+  ]
+}
