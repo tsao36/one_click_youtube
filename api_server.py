@@ -254,6 +254,8 @@ class YouTubeUploadRequest(BaseModel):
     allow_comments: bool = True
     apply_end_message: Optional[bool] = None
     publish_at: Optional[str] = None
+    auto_add_to_playlist: Optional[bool] = None
+    playlist_name: Optional[str] = None
 
 
 class YouTubeAuthCodeRequest(BaseModel):
@@ -6947,6 +6949,8 @@ def youtube_upload(project_id: str, req: YouTubeUploadRequest):
         allow_comments=req.allow_comments,
         apply_end_message=req.apply_end_message,
         publish_at=req.publish_at,
+        auto_add_to_playlist=req.auto_add_to_playlist,
+        playlist_name=req.playlist_name,
     )
 
 

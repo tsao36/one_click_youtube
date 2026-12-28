@@ -149,6 +149,11 @@ youtube:
   include_asset_sources: true
   title_strategy: max_bait_and_retention
   title_max_bait_retention: true
+  auto_add_to_playlist: true
+  playlists:
+    tech_ai: '科技與 AI 深度解析'
+    politics_geopolitics: '台灣政治與國際局勢'
+    history_culture: '歷史奇聞與冷知識'
 visual_styles:
   plastic_model_kit:
     label: Plastic Model Kit / Gunpla-Inspired (組裝模型質感)

@@ -5545,6 +5545,26 @@
             </div>
           </div>
 
+          <!-- Auto-Add to Playlist Option -->
+          <div id="yt-modal-playlist-box" style="background:#080d16; border:1px solid rgba(16, 185, 129, 0.35); border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:220px;">
+                <input type="checkbox" id="yt-modal-auto-playlist" checked style="width:18px; height:18px; accent-color:#10b981; cursor:pointer;">
+                <label for="yt-modal-auto-playlist" style="font-size:13px; font-weight:700; cursor:pointer; color:#6ee7b7;">
+                  📚 上傳完成後自動加入對應播放清單
+                </label>
+              </div>
+              <select id="yt-modal-playlist-select" style="padding:6px 10px; font-size:12px; border-radius:6px; background:#0f172a; color:#f8fafc; border:1px solid #334155; min-width:190px;">
+                <option value="科技與 AI 深度解析">科技與 AI 深度解析</option>
+                <option value="台灣政治與國際局勢">台灣政治與國際局勢</option>
+                <option value="歷史奇聞與冷知識">歷史奇聞與冷知識</option>
+              </select>
+            </div>
+            <div id="yt-modal-playlist-scope-warn" style="display:none; margin-top:6px; font-size:11px; color:#fde68a; line-height:1.45;">
+              ⚠️ 目前的 YouTube OAuth 憑證尚未包含播放清單寫入權限（<code>youtube</code>）。上傳影片仍會正常進行；若要啟用自動加入播放清單，請至 YouTube 設定重新授權一次。
+            </div>
+          </div>
+
           <!-- Description with Chapters -->
           <div class="form-group" style="margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -5663,6 +5683,8 @@
             </div>
             <button class="btn-sec" data-ui-click="static_231" style="font-size: 12px; padding:5px 10px; white-space:nowrap;">📋 Copy</button>
           </div>
+
+          <div id="yt-complete-playlist-status" style="display:none; max-width:560px; margin:0 auto 10px auto; padding:8px 12px; border-radius:8px; font-size:12px; text-align:left; line-height:1.45;"></div>
 
           <div style="max-width:560px; margin:0 auto 16px auto; padding:8px 12px; border-radius:8px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:11.5px; text-align:left; line-height:1.45;">
             ⚠️ <b>Check 3 擴散衛生警告</b>：請勿將連結丟到家族群組、朋友群組或個人臉書！「給面子點進來 10 秒就關」會直接毒害 YouTube 的續看率調查訊號。請只發給 YouTube 社群精準受眾。

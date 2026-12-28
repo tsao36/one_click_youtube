@@ -682,10 +682,16 @@ def _append_upload_hashtags(description: str, tags: list[str], max_total: int = 
         body = body[:max(0, 5000 - len(suffix))].rstrip()
     return (body + suffix)[:5000]
 
-# Standard scopes for uploading videos, setting thumbnails, and reading channel info
+# Standard scopes for uploading videos, setting thumbnails, reading channel info, and managing playlists.
+PLAYLIST_WRITE_SCOPES = (
+    "https://www.googleapis.com/auth/youtube",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
+)
+
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/youtube",
 ]
 
 CLIENT_SECRETS_FILE = YOUTUBE_DIR / "client_secrets.json"
@@ -803,13 +809,15 @@ def save_client_secrets_data(data: dict | str) -> bool:
 
 
 def get_credentials() -> Optional[Credentials]:
-    """Load valid credentials or refresh them if expired."""
+    """Load valid credentials or refresh them if expired (preserving legacy token scopes)."""
     ensure_youtube_dir()
     if not TOKEN_FILE.exists():
         return None
 
     try:
-        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+        # Do NOT pass expanded SCOPES here: tokens minted before playlist support only hold
+        # upload+readonly, and forcing the new scope list triggers invalid_scope on refresh.
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE))
         if creds and creds.expired and creds.refresh_token:
             log.info("YouTube token expired. Refreshing token...")
             creds.refresh(Request())
@@ -819,6 +827,22 @@ def get_credentials() -> Optional[Credentials]:
     except Exception as e:
         log.warning("Failed to load or refresh YouTube credentials: %s", e)
         return None
+
+
+def has_playlist_write_scope(creds: Optional[Credentials] = None) -> bool:
+    """Return True if the active YouTube OAuth token includes playlist write permission."""
+    active_creds = creds if creds is not None else get_credentials()
+    scopes: list[str] = []
+    if active_creds is not None and getattr(active_creds, "scopes", None):
+        scopes = [str(s) for s in active_creds.scopes if s]
+    elif TOKEN_FILE.exists():
+        try:
+            raw = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict) and isinstance(raw.get("scopes"), list):
+                scopes = [str(s) for s in raw["scopes"] if s]
+        except Exception:
+            scopes = []
+    return any(s in PLAYLIST_WRITE_SCOPES for s in scopes)
 
 
 def disconnect_youtube() -> bool:
@@ -978,6 +1002,8 @@ def get_youtube_status(force_refresh: bool = False) -> dict[str, Any]:
         "default_privacy": settings.get("default_privacy", "unlisted"),
         "default_category_id": settings.get("default_category_id", "28"),
         "default_allow_comments": bool(settings.get("allow_comments", True)),
+        "default_auto_add_to_playlist": bool(settings.get("auto_add_to_playlist", True)),
+        "has_playlist_scope": has_playlist_write_scope(creds) if is_authenticated else False,
         "studio_upload_defaults_url": studio_url,
     }
 
@@ -1549,17 +1575,173 @@ def sanitize_youtube_description(description: str, channel_handle: str = "@tsaot
     return out
 
 
+_DEFAULT_PLAYLIST_MAP = {
+    "tech_ai": "科技與 AI 深度解析",
+    "politics_geopolitics": "台灣政治與國際局勢",
+    "history_culture": "歷史奇聞與冷知識",
+}
+
+
+def _get_playlist_map() -> dict[str, str]:
+    """Return configured playlist title mapping from settings.yaml with defaults."""
+    yt_cfg = (load_settings() or {}).get("youtube") or {}
+    raw_map = yt_cfg.get("playlists") if isinstance(yt_cfg.get("playlists"), dict) else {}
+    return {
+        key: str(raw_map.get(key) or default_title).strip() or default_title
+        for key, default_title in _DEFAULT_PLAYLIST_MAP.items()
+    }
+
+
+def get_configured_playlists() -> list[str]:
+    """Return the deduplicated ordered list of configured YouTube playlist titles."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for title in _get_playlist_map().values():
+        key = title.casefold()
+        if title and key not in seen:
+            seen.add(key)
+            out.append(title)
+    return out
+
+
 def classify_youtube_playlist(title: str, topic: str = "", tags: Optional[list[str]] = None) -> str:
     """Classify a video into one of the channel's 3 topical YouTube playlists."""
     from core.end_message import _detect_niche_cluster
 
+    mapping = _get_playlist_map()
     cluster = _detect_niche_cluster(f"{title or ''} {topic or ''}", tags=tags)
-    mapping = {
-        "tech_ai": "科技與 AI 深度解析",
-        "politics_geopolitics": "台灣政治與國際局勢",
-        "history_culture": "歷史奇聞與冷知識",
-    }
-    return mapping.get(cluster, "歷史奇聞與冷知識")
+    return mapping.get(cluster, mapping["history_culture"])
+
+
+def add_video_to_playlist_by_title(
+    service: Resource,
+    video_id: str,
+    playlist_title: str,
+    *,
+    create_if_missing: bool = True,
+    privacy_status: str = "public",
+) -> dict[str, Any]:
+    """Add an uploaded video to a YouTube playlist matched by title (creating it if missing)."""
+    target = str(playlist_title or "").strip()
+    if not video_id or not target:
+        return {
+            "status": "skipped",
+            "playlist_id": None,
+            "playlist_title": target or None,
+            "playlist_url": None,
+            "created_playlist": False,
+            "error": None,
+        }
+
+    try:
+        playlist_id: Optional[str] = None
+        resolved_title = target
+        created = False
+
+        page_token: Optional[str] = None
+        for _ in range(5):
+            list_kwargs: dict[str, Any] = {
+                "part": "snippet,status",
+                "mine": True,
+                "maxResults": 50,
+            }
+            if page_token:
+                list_kwargs["pageToken"] = page_token
+            resp = service.playlists().list(**list_kwargs).execute()
+            for item in resp.get("items") or []:
+                snip = item.get("snippet") or {}
+                item_title = str(snip.get("title") or "").strip()
+                if item_title.casefold() == target.casefold():
+                    playlist_id = str(item.get("id") or "") or None
+                    resolved_title = item_title
+                    break
+            if playlist_id:
+                break
+            page_token = resp.get("nextPageToken")
+            if not page_token:
+                break
+
+        if not playlist_id and create_if_missing:
+            created_resp = service.playlists().insert(
+                part="snippet,status",
+                body={
+                    "snippet": {"title": target},
+                    "status": {"privacyStatus": privacy_status},
+                },
+            ).execute()
+            playlist_id = str(created_resp.get("id") or "") or None
+            resolved_title = str((created_resp.get("snippet") or {}).get("title") or target).strip()
+            created = bool(playlist_id)
+
+        if not playlist_id:
+            return {
+                "status": "failed",
+                "playlist_id": None,
+                "playlist_title": target,
+                "playlist_url": None,
+                "created_playlist": False,
+                "error": f"Playlist '{target}' was not found and could not be created.",
+            }
+
+        service.playlistItems().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "playlistId": playlist_id,
+                    "resourceId": {
+                        "kind": "youtube#video",
+                        "videoId": video_id,
+                    },
+                }
+            },
+        ).execute()
+
+        playlist_url = f"https://www.youtube.com/playlist?list={playlist_id}"
+        log.info("Added YouTube video %s to playlist '%s' (%s)", video_id, resolved_title, playlist_id)
+        return {
+            "status": "added",
+            "playlist_id": playlist_id,
+            "playlist_title": resolved_title,
+            "playlist_url": playlist_url,
+            "created_playlist": created,
+            "error": None,
+        }
+    except HttpError as he:
+        err_text = str(he)
+        err_low = err_text.lower()
+        status_code = getattr(getattr(he, "resp", None), "status", None)
+        if status_code == 403 and any(
+            tok in err_low for tok in ("insufficient", "insufficientpermissions", "scope", "forbidden")
+        ):
+            msg = "YouTube OAuth token lacks playlist write permission; re-authorize once to enable auto-playlist."
+            log.warning("Auto-playlist skipped for %s (%s): %s", video_id, target, msg)
+            return {
+                "status": "needs_reauth",
+                "playlist_id": None,
+                "playlist_title": target,
+                "playlist_url": None,
+                "created_playlist": False,
+                "error": msg,
+            }
+        log.warning("Auto-playlist HttpError for %s (%s): %s", video_id, target, err_text)
+        return {
+            "status": "failed",
+            "playlist_id": None,
+            "playlist_title": target,
+            "playlist_url": None,
+            "created_playlist": False,
+            "error": err_text,
+        }
+    except Exception as exc:
+        log.warning("Auto-playlist failed for %s (%s): %s", video_id, target, exc)
+        return {
+            "status": "failed",
+            "playlist_id": None,
+            "playlist_title": target,
+            "playlist_url": None,
+            "created_playlist": False,
+            "error": str(exc),
+        }
 
 
 def ensure_youtube_seo_tags(project: Project, force_refresh: bool = False) -> dict[str, Any]:
@@ -1972,6 +2154,9 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "target_channel": channel_handle,
         "target_channel_url": channel_url,
         "suggested_playlist": classify_youtube_playlist(title, topic=clean_topic, tags=cleaned_tags),
+        "auto_add_to_playlist": (not is_short) and bool(settings.get("auto_add_to_playlist", True)),
+        "playlist_options": get_configured_playlists(),
+        "has_playlist_scope": has_playlist_write_scope(),
         "chapters_count": 0 if is_short else len(chapters),
         "end_message_enabled": False if is_short else bool(em_cfg.get("enabled")),
         "end_message_applied": bool((project.data.outputs.get("end_message_applied") or {}).get("enabled")),
@@ -1996,6 +2181,8 @@ def _upload_video_worker(
     cancel_event: threading.Event,
     apply_end_message: Optional[bool] = None,
     publish_at: Optional[str] = None,
+    auto_add_to_playlist: Optional[bool] = None,
+    playlist_name: Optional[str] = None,
 ) -> None:
     """Background worker that performs the resumable video upload to YouTube."""
     global active_uploads
@@ -2266,6 +2453,49 @@ def _upload_video_worker(
         project.data.outputs["youtube_privacy"] = privacy_status
         project.data.outputs["youtube_allow_comments"] = bool(allow_comments)
         project.data.outputs["youtube_uploaded_at"] = datetime.now().isoformat()
+
+        # Optionally add uploaded video to its matching YouTube playlist
+        suggested_playlist = classify_youtube_playlist(
+            title,
+            topic=str(project.data.topic or ""),
+            tags=tags,
+        )
+        explicit_pl = str(playlist_name or "").strip()
+        if explicit_pl.lower() in ("none", "__none__"):
+            should_add_playlist = False
+        elif auto_add_to_playlist is not None:
+            should_add_playlist = bool(auto_add_to_playlist)
+        else:
+            should_add_playlist = (not is_short) and bool(yt_settings.get("auto_add_to_playlist", True))
+
+        target_playlist = (
+            explicit_pl
+            if (explicit_pl and explicit_pl.lower() not in ("auto", "__auto__", "none", "__none__"))
+            else suggested_playlist
+        )
+        if should_add_playlist and target_playlist:
+            playlist_result = add_video_to_playlist_by_title(
+                service,
+                video_id,
+                target_playlist,
+                create_if_missing=True,
+                privacy_status="public",
+            )
+        else:
+            playlist_result = {
+                "status": "skipped",
+                "playlist_id": None,
+                "playlist_title": None,
+                "playlist_url": None,
+                "created_playlist": False,
+                "error": None,
+            }
+
+        project.data.outputs["youtube_playlist_status"] = playlist_result["status"]
+        if playlist_result.get("playlist_id"):
+            project.data.outputs["youtube_playlist_id"] = playlist_result["playlist_id"]
+            project.data.outputs["youtube_playlist_title"] = playlist_result["playlist_title"]
+            project.data.outputs["youtube_playlist_url"] = playlist_result["playlist_url"]
         project.save()
 
         # Move final video to external drive (D:\youtube channel video) to save C: drive space
@@ -2320,7 +2550,12 @@ def _upload_video_worker(
                 "linked_long_video_url": funnel["linked_long_video_url"],
                 "channel_title": channel_info.get("title", ""),
                 "channel_handle": channel_info.get("handle", ""),
-                "suggested_playlist": classify_youtube_playlist(title, topic=str(project.data.topic or ""), tags=tags),
+                "suggested_playlist": suggested_playlist,
+                "playlist_status": playlist_result["status"],
+                "playlist_id": playlist_result.get("playlist_id"),
+                "playlist_title": playlist_result.get("playlist_title"),
+                "playlist_url": playlist_result.get("playlist_url"),
+                "playlist_error": playlist_result.get("error"),
                 "allow_comments": bool(allow_comments),
                 "completed_at": datetime.now().isoformat(),
                 "error": None,
@@ -2362,6 +2597,8 @@ def start_video_upload(
     allow_comments: bool = True,
     apply_end_message: Optional[bool] = None,
     publish_at: Optional[str] = None,
+    auto_add_to_playlist: Optional[bool] = None,
+    playlist_name: Optional[str] = None,
 ) -> dict[str, Any]:
     """Start asynchronous upload of final video to YouTube."""
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
@@ -2402,6 +2639,8 @@ def start_video_upload(
             cancel_event,
             apply_end_message,
             publish_at,
+            auto_add_to_playlist,
+            playlist_name,
         ),
         daemon=True,
     )

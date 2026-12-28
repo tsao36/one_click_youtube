@@ -412,3 +412,231 @@ def test_upload_video_worker_syncs_duration_and_sanitizes_description(monkeypatc
     finally:
         yu.active_uploads.pop(p.id, None)
         Project.delete_project(p.id)
+
+
+def test_has_playlist_write_scope_and_backward_compat_credentials(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import patch
+
+    assert "https://www.googleapis.com/auth/youtube" in yu.SCOPES
+
+    tok = tmp_path / "token.json"
+    tok.write_text(json.dumps({"scopes": ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]}), encoding="utf-8")
+    monkeypatch.setattr(yu, "TOKEN_FILE", tok)
+
+    legacy_creds = MagicMock(valid=True, expired=False, refresh_token="r", scopes=["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"])
+    assert yu.has_playlist_write_scope(legacy_creds) is False
+
+    full_creds = MagicMock(valid=True, expired=False, refresh_token="r", scopes=list(yu.SCOPES))
+    assert yu.has_playlist_write_scope(full_creds) is True
+
+    # Ensure get_credentials() calls from_authorized_user_file WITHOUT forcing expanded SCOPES
+    captured_args: list[tuple] = []
+    def _fake_from_file(*args, **kwargs):
+        captured_args.append(args)
+        return legacy_creds
+
+    monkeypatch.setattr(yu, "ensure_youtube_dir", lambda: tmp_path)
+    with patch.object(yu.Credentials, "from_authorized_user_file", side_effect=_fake_from_file):
+        loaded = yu.get_credentials()
+    assert loaded is legacy_creds
+    assert captured_args == [(str(tok),)]
+
+
+def test_add_video_to_playlist_by_title_existing_and_create_missing_and_reauth():
+    from googleapiclient.errors import HttpError
+    import httplib2
+
+    inserted_items: list[dict] = []
+    created_playlists: list[dict] = []
+
+    class _Exec:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def execute(self):
+            return self._payload
+
+    class _PlaylistsExisting:
+        def list(self, **kwargs):
+            return _Exec({"items": [{"id": "PL_TECH_1", "snippet": {"title": "科技與 AI 深度解析"}}]})
+
+        def insert(self, part, body):
+            created_playlists.append(body)
+            return _Exec({"id": "PL_NEW_1", "snippet": {"title": body["snippet"]["title"]}})
+
+    class _PlaylistItems:
+        def insert(self, part, body):
+            inserted_items.append(body)
+            return _Exec({"id": "ITEM_1"})
+
+    svc_existing = MagicMock()
+    svc_existing.playlists.return_value = _PlaylistsExisting()
+    svc_existing.playlistItems.return_value = _PlaylistItems()
+
+    res_existing = yu.add_video_to_playlist_by_title(svc_existing, "VID_111", "科技與 AI 深度解析")
+    assert res_existing["status"] == "added"
+    assert res_existing["playlist_id"] == "PL_TECH_1"
+    assert res_existing["created_playlist"] is False
+    assert res_existing["playlist_url"] == "https://www.youtube.com/playlist?list=PL_TECH_1"
+    assert created_playlists == []
+    assert inserted_items[-1]["snippet"]["resourceId"]["videoId"] == "VID_111"
+
+    class _PlaylistsEmpty:
+        def list(self, **kwargs):
+            return _Exec({"items": []})
+
+        def insert(self, part, body):
+            created_playlists.append(body)
+            return _Exec({"id": "PL_CREATED_2", "snippet": {"title": body["snippet"]["title"]}})
+
+    svc_create = MagicMock()
+    svc_create.playlists.return_value = _PlaylistsEmpty()
+    svc_create.playlistItems.return_value = _PlaylistItems()
+
+    res_created = yu.add_video_to_playlist_by_title(svc_create, "VID_222", "歷史奇聞與冷知識")
+    assert res_created["status"] == "added"
+    assert res_created["playlist_id"] == "PL_CREATED_2"
+    assert res_created["created_playlist"] is True
+    assert created_playlists[0]["snippet"]["title"] == "歷史奇聞與冷知識"
+
+    # 403 insufficient scope -> needs_reauth (never raises)
+    class _PlaylistsDenied:
+        def list(self, **kwargs):
+            resp = httplib2.Response({"status": "403"})
+            raise HttpError(resp, b'{"error": {"message": "Request had insufficient authentication scopes."}}')
+
+    svc_denied = MagicMock()
+    svc_denied.playlists.return_value = _PlaylistsDenied()
+    res_denied = yu.add_video_to_playlist_by_title(svc_denied, "VID_333", "科技與 AI 深度解析")
+    assert res_denied["status"] == "needs_reauth"
+    assert res_denied["playlist_id"] is None
+
+
+def test_upload_video_worker_auto_adds_playlist_and_skips_shorts(monkeypatch):
+    long_p = Project.create("test_yt_worker_auto_playlist_long")
+    short_p = Project.create("test_yt_worker_auto_playlist_short")
+    try:
+        for pr in (long_p, short_p):
+            final_file = pr.path("final", f"{pr.id}.mp4")
+            final_file.parent.mkdir(parents=True, exist_ok=True)
+            final_file.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+            pr.data.outputs["final"] = f"final/{pr.id}.mp4"
+            pr.save()
+        short_p.data.settings["project_mode"] = "shorts_via_antigravity"
+        short_p.data.settings["aspect_ratio"] = "9:16"
+        short_p.save()
+
+        playlist_calls: list[tuple[str, str]] = []
+
+        class _FakeInsert:
+            def next_chunk(self, num_retries=4):
+                return None, {"id": "FAKE_VID_PL"}
+
+        class _FakeVideos:
+            def insert(self, part, body, media_body):
+                return _FakeInsert()
+
+        class _FakeService:
+            def videos(self):
+                return _FakeVideos()
+
+        def _fake_add(svc, vid, pl_title, **kwargs):
+            playlist_calls.append((vid, pl_title))
+            return {
+                "status": "added",
+                "playlist_id": "PL_99",
+                "playlist_title": pl_title,
+                "playlist_url": "https://www.youtube.com/playlist?list=PL_99",
+                "created_playlist": False,
+                "error": None,
+            }
+
+        monkeypatch.setattr(yu, "get_youtube_service", lambda timeout=90: _FakeService())
+        monkeypatch.setattr(yu, "get_channel_info", lambda force_refresh=False: {"title": "曹曹瞭事", "handle": "@tsaotsao64"})
+        monkeypatch.setattr(yu, "add_video_to_playlist_by_title", _fake_add)
+        monkeypatch.setattr(yu.shutil, "copy2", lambda src, dst: (_ for _ in ()).throw(OSError("skip")))
+        monkeypatch.setattr(yu.os, "unlink", lambda path: None)
+
+        yu._upload_video_worker(
+            project_id=long_p.id,
+            title="川普突襲古巴與 F-35 盤算",
+            description="測試政治",
+            tags=["川普", "地緣政治"],
+            privacy_status="unlisted",
+            category_id="28",
+            upload_thumbnail=False,
+            thumbnail_path=None,
+            allow_comments=True,
+            cancel_event=threading.Event(),
+            apply_end_message=False,
+            auto_add_to_playlist=True,
+            playlist_name=None,
+        )
+        assert playlist_calls == [("FAKE_VID_PL", "台灣政治與國際局勢")]
+        assert yu.active_uploads[long_p.id]["playlist_status"] == "added"
+        assert yu.active_uploads[long_p.id]["playlist_title"] == "台灣政治與國際局勢"
+        reloaded = Project(long_p.id)
+        assert reloaded.data.outputs["youtube_playlist_id"] == "PL_99"
+        assert reloaded.data.outputs["youtube_playlist_status"] == "added"
+
+        # Shorts skip auto-playlist by default
+        yu._upload_video_worker(
+            project_id=short_p.id,
+            title="AI 教父反擊黃仁勳 #Shorts",
+            description="測試短影音",
+            tags=["AI"],
+            privacy_status="unlisted",
+            category_id="28",
+            upload_thumbnail=False,
+            thumbnail_path=None,
+            allow_comments=True,
+            cancel_event=threading.Event(),
+            apply_end_message=False,
+        )
+        assert len(playlist_calls) == 1
+        assert yu.active_uploads[short_p.id]["playlist_status"] == "skipped"
+    finally:
+        yu.active_uploads.pop(long_p.id, None)
+        yu.active_uploads.pop(short_p.id, None)
+        Project.delete_project(long_p.id)
+        Project.delete_project(short_p.id)
+
+
+def test_api_youtube_upload_forwards_playlist_fields_and_ui_elements(monkeypatch):
+    fake_project = MagicMock()
+    fake_project.id = "proj_mock_pl"
+    captured_calls: list[dict] = []
+
+    monkeypatch.setattr(api_server, "get_project", lambda pid: fake_project)
+    monkeypatch.setattr(
+        api_server,
+        "start_video_upload",
+        lambda **kwargs: (captured_calls.append(kwargs) or {"status": "started", "project_id": kwargs["project_id"]}),
+    )
+
+    client = TestClient(api_server.app)
+    resp = client.post(
+        "/api/projects/proj_mock_pl/youtube_upload",
+        json={
+            "title": "Wi-Fi 7 測試",
+            "description": "測試說明",
+            "tags": ["Wi-Fi 7"],
+            "auto_add_to_playlist": True,
+            "playlist_name": "科技與 AI 深度解析",
+        },
+    )
+    assert resp.status_code == 200
+    assert captured_calls[-1]["auto_add_to_playlist"] is True
+    assert captured_calls[-1]["playlist_name"] == "科技與 AI 深度解析"
+
+    html = Path("ui/index.html").read_text(encoding="utf-8")
+    js = Path("ui/app.js").read_text(encoding="utf-8")
+    assert 'id="yt-modal-playlist-box"' in html
+    assert 'id="yt-modal-auto-playlist"' in html
+    assert 'id="yt-modal-playlist-select"' in html
+    assert 'id="yt-modal-playlist-scope-warn"' in html
+    assert 'id="yt-complete-playlist-status"' in html
+    assert "function syncYouTubeModalPlaylistUI(meta)" in js
+    assert "auto_add_to_playlist: autoAddToPlaylist" in js
+    assert "playlist_name: playlistName" in js

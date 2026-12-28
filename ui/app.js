@@ -21846,6 +21846,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         updateYouTubeModalLureBanner(meta);
         const modalAllowCommentsEl = document.getElementById('yt-modal-allow-comments');
         if (modalAllowCommentsEl) modalAllowCommentsEl.checked = meta.allow_comments !== false;
+        syncYouTubeModalPlaylistUI(meta);
         if (status && status.studio_upload_defaults_url) {
           const modalStudioLink = document.getElementById('yt-modal-studio-defaults-link');
           if (modalStudioLink) modalStudioLink.href = status.studio_upload_defaults_url;
@@ -22984,6 +22985,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         updateTagsCounter();
         const modalAllowCommentsEl = document.getElementById('yt-modal-allow-comments');
         if (modalAllowCommentsEl) modalAllowCommentsEl.checked = meta.allow_comments !== false;
+        syncYouTubeModalPlaylistUI(meta);
       } catch (e) {
         alert("Failed to rebuild metadata: " + e.message);
       }
@@ -23370,6 +23372,39 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     }
     window.autoSelectYouTubeModalLinkedLong = autoSelectYouTubeModalLinkedLong;
 
+    function syncYouTubeModalPlaylistUI(meta) {
+      const box = document.getElementById('yt-modal-playlist-box');
+      const chk = document.getElementById('yt-modal-auto-playlist');
+      const sel = document.getElementById('yt-modal-playlist-select');
+      const warn = document.getElementById('yt-modal-playlist-scope-warn');
+      if (!box) return;
+      const isShort = Boolean(meta && meta.is_short);
+      box.style.display = isShort ? 'none' : 'block';
+      if (chk) {
+        chk.checked = !isShort && (meta?.auto_add_to_playlist !== false);
+      }
+      if (sel) {
+        const opts = (Array.isArray(meta?.playlist_options) && meta.playlist_options.length)
+          ? meta.playlist_options
+          : ['科技與 AI 深度解析', '台灣政治與國際局勢', '歷史奇聞與冷知識'];
+        const suggested = meta?.suggested_playlist || opts[0];
+        sel.innerHTML = '';
+        opts.forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          sel.appendChild(opt);
+        });
+        if (suggested && opts.includes(suggested)) {
+          sel.value = suggested;
+        }
+      }
+      if (warn) {
+        warn.style.display = (meta && meta.has_playlist_scope === false) ? 'block' : 'none';
+      }
+    }
+    window.syncYouTubeModalPlaylistUI = syncYouTubeModalPlaylistUI;
+
     function applyYouTubeModalShortMode(meta, pid = '') {
       const isShort = Boolean(meta && meta.is_short);
       const shortBadge = document.getElementById('yt-modal-short-badge');
@@ -23409,6 +23444,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (emApplyChk) {
         emApplyChk.checked = isShort ? false : (meta?.end_message_enabled !== false);
       }
+      syncYouTubeModalPlaylistUI(meta);
 
       const doUploadSpan = document.querySelector('#btn-modal-do-upload span');
       if (doUploadSpan) {
@@ -23591,6 +23627,10 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const allowComments = document.getElementById('yt-modal-allow-comments')?.checked ?? true;
       const applyEndMessageEl = document.getElementById('yt-modal-apply-end-message');
       const applyEndMessage = isShort ? false : (applyEndMessageEl ? applyEndMessageEl.checked : null);
+      const autoPlaylistEl = document.getElementById('yt-modal-auto-playlist');
+      const playlistSelEl = document.getElementById('yt-modal-playlist-select');
+      const autoAddToPlaylist = isShort ? false : Boolean(autoPlaylistEl?.checked);
+      const playlistName = isShort ? null : (playlistSelEl?.value || null);
 
       if (!title) return alert("Please provide a video title.");
 
@@ -23628,6 +23668,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           allow_comments: allowComments,
           apply_end_message: applyEndMessage,
           publish_at: publishAtIso,
+          auto_add_to_playlist: autoAddToPlaylist,
+          playlist_name: playlistName,
         };
 
         const d = await apiJson(`/api/projects/${currentProjectId}/youtube_upload`, {
@@ -23685,6 +23727,35 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             document.getElementById('yt-modal-uploading-view').style.display = 'none';
             document.getElementById('yt-modal-complete-view').style.display = 'block';
             document.getElementById('yt-complete-url-display').textContent = d.video_url;
+            const plStatusEl = document.getElementById('yt-complete-playlist-status');
+            if (plStatusEl) {
+              if (d.playlist_status === 'added' && d.playlist_title) {
+                plStatusEl.style.display = 'block';
+                plStatusEl.style.background = 'rgba(16,185,129,0.12)';
+                plStatusEl.style.border = '1px solid rgba(16,185,129,0.45)';
+                plStatusEl.style.color = '#a7f3d0';
+                const safeTitle = escapeHtml(d.playlist_title);
+                const plLink = d.playlist_url
+                  ? ` <a href="${escapeHtml(d.playlist_url)}" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">開啟播放清單 ↗</a>`
+                  : '';
+                plStatusEl.innerHTML = `📚 已自動加入播放清單：<b>${safeTitle}</b>${plLink}`;
+              } else if (d.playlist_status === 'needs_reauth') {
+                plStatusEl.style.display = 'block';
+                plStatusEl.style.background = 'rgba(245,158,11,0.14)';
+                plStatusEl.style.border = '1px solid rgba(245,158,11,0.5)';
+                plStatusEl.style.color = '#fde68a';
+                plStatusEl.textContent = '⚠️ 影片已成功上傳，但目前 OAuth 憑證尚未包含播放清單寫入權限。請至 YouTube 設定重新授權一次，之後就會自動加入播放清單。';
+              } else if (d.playlist_status === 'failed') {
+                plStatusEl.style.display = 'block';
+                plStatusEl.style.background = 'rgba(239,68,68,0.12)';
+                plStatusEl.style.border = '1px solid rgba(239,68,68,0.45)';
+                plStatusEl.style.color = '#fecaca';
+                plStatusEl.textContent = `⚠️ 影片已上傳，但自動加入播放清單失敗：${d.playlist_error || '未知錯誤'}`;
+              } else {
+                plStatusEl.style.display = 'none';
+                plStatusEl.innerHTML = '';
+              }
+            }
             document.getElementById('yt-modal-watch-btn').href = d.video_url;
             const studioEditUrl = d.studio_edit_url || `https://studio.youtube.com/video/${d.video_id}/edit`;
             document.getElementById('yt-modal-studio-btn').href = studioEditUrl;
