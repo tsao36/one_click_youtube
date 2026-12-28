@@ -239,8 +239,11 @@ def discover_trending_topic(exclude_topics: list[str] | None = None) -> dict[str
         url = rt.get("url") or f"https://www.google.com/search?q={requests.utils.quote(q)}"
         src = rt.get("source") or "Google Trends"
         traf = rt.get("traffic") or "熱搜即時上升"
-        topic_title = f"{q} 引爆全網關注！事件始末與背後關鍵深度解析"
-        logline = f"深度梳理「{q}」引發熱烈討論的關鍵核心，從背景脈絡到各界反應完整解密。"
+        if headline and headline != f"{q} 最新發展與即時焦點":
+            topic_title = headline if q.lower() in headline.lower() else f"{q}：{headline}"
+        else:
+            topic_title = f"{q} 焦點事件與關鍵脈絡"
+        logline = f"梳理「{q}」引發關注的關鍵脈絡與各方反應。"
         return {
             "id": f"tq_{int(time.time() * 1000)}",
             "topic": normalize_to_taiwan_mandarin(topic_title),

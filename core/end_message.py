@@ -704,6 +704,49 @@ _GENERIC_RECOMMEND_TAGS = {
     "時事分析", "國際局勢", "商業思維", "新聞", "科普", "懶人包",
 }
 
+_NICHE_CLUSTER_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "tech_ai": (
+        "ai", "artificial intelligence", "人工智慧", "超智慧", "辛頓", "geoffrey hinton",
+        "anthropic", "openai", "claude", "chatgpt", "llm", "輝達", "nvidia", "黃仁勳",
+        "b300", "gpu", "晶片", "半導體", "tsmc", "台積電", "wi-fi", "wifi", "mlo",
+        "be200", "intel", "藍芽", "藍牙", "bluetooth", "airtag", "airpods", "路由器",
+        "後量子密碼", "加密", "密碼學", "資安", "漏洞", "演算法", "算力", "網卡", "伺服器",
+    ),
+    "politics_geopolitics": (
+        "中共", "中國", "民進黨", "國民黨", "民眾黨", "總統", "大選", "立委", "補選",
+        "驗票", "投開票", "國安", "軍費", "軍隊", "軍事", "f-35", "美軍", "川普",
+        "古巴", "伊朗", "戰爭", "地緣政治", "中美", "中日", "兩岸", "民主陣營",
+        "石油美元", "美國金融", "911", "江學勤", "國企", "鐵飯碗", "叛國", "貝當",
+        "盧秀燕", "蔣萬安", "侯友宜", "鄭麗文", "黃國昌", "沈伯洋", "2028", "2026",
+    ),
+    "history_culture": (
+        "布農族", "伊庫倫", "傳說", "神話", "戰國", "德川家康", "豐臣秀吉", "小牧",
+        "長久手", "朝鮮", "甲午戰爭", "百日謊言", "二戰", "鴉片", "三菱", "三井",
+        "北宋", "古籍", "女巫", "山手線", "關東大地震", "yodobashi", "bic camera",
+        "友都八喜", "suica", "企鵝", "米高・肯恩", "米高肯恩", "michael caine",
+        "黃金小戰士", "鋼彈", "顏社", "饒舌", "cypher", "剪髮", "生理陷阱", "大腦",
+        "歷史", "民俗", "考古",
+    ),
+}
+
+
+def _detect_niche_cluster(text: str, tags: list[str] | None = None) -> str:
+    """Classify a video into one of the channel's topical clusters."""
+    combined = f"{text or ''} {' '.join(tags or [])}".replace("臺", "台").casefold()
+    if not combined.strip():
+        return ""
+    scores: dict[str, int] = {}
+    for cluster, keywords in _NICHE_CLUSTER_KEYWORDS.items():
+        score = 0
+        for kw in keywords:
+            if kw in combined:
+                score += 2 if len(kw) >= 3 else 1
+        if score > 0:
+            scores[cluster] = score
+    if not scores:
+        return ""
+    return max(scores, key=lambda k: scores[k])
+
 
 def _project_is_short(project: Any) -> bool:
     data = getattr(project, "data", None)
@@ -796,14 +839,21 @@ def _score_recommended_candidate(project: Any, candidate: dict[str, Any]) -> flo
 
     shared_tags = _clean_tag_set(seo_cache.get("tags")) & _clean_tag_set(candidate.get("tags"))
 
+    src_cluster = _detect_niche_cluster(src_text, list(seo_cache.get("tags") or []))
+    cand_cluster = _detect_niche_cluster(cand_text, list(candidate.get("tags") or []))
+    cluster_adj = 0.0
+    if src_cluster and cand_cluster:
+        cluster_adj = 4.0 if src_cluster == cand_cluster else -2.0
+
     score = (
         min(3, len(shared_quoted)) * 6.0
         + min(3, len(shared_g3)) * 6.0
         + min(4, len(novel_g2)) * 2.5
         + min(4, len(shared_ascii)) * 5.0
         + min(4, len(shared_tags)) * 3.0
+        + cluster_adj
     )
-    return round(score, 2)
+    return round(max(0.0, score), 2)
 
 
 def resolve_end_message_assets(

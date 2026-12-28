@@ -7521,7 +7521,7 @@
           heroYtBtn.style.display = hasFinalVideo ? 'inline-flex' : 'none';
           const txt = document.getElementById('hero-yt-upload-text');
           if (txt) {
-            txt.textContent = (p.outputs && p.outputs.youtube_url) ? 'Re-upload to YouTube' : 'Upload to YouTube (@tsao36)';
+            txt.textContent = (p.outputs && p.outputs.youtube_url) ? 'Re-upload to YouTube' : 'Upload to YouTube (@tsaotsao64)';
           }
         }
         if (heroYtLink) {
@@ -7536,7 +7536,7 @@
           creatorYtBtn.style.display = hasFinalVideo ? 'inline-flex' : 'none';
           const txt = document.getElementById('btn-creator-yt-upload-text');
           if (txt) {
-            txt.textContent = (p.outputs && p.outputs.youtube_url) ? 'Re-upload to YouTube (@tsao36)' : 'Upload to YouTube (@tsao36)';
+            txt.textContent = (p.outputs && p.outputs.youtube_url) ? 'Re-upload to YouTube (@tsaotsao64)' : 'Upload to YouTube (@tsaotsao64)';
           }
         }
         if (hasFinalVideo && typeof loadSavedVideoQualityReview === 'function') {
@@ -8119,9 +8119,9 @@
           ytBtn.style.display = 'inline-flex';
           const spanText = ytBtn.querySelector('span');
           if (p && p.outputs && p.outputs.youtube_url) {
-            if (spanText) spanText.textContent = 'Re-upload to YouTube (@tsao36)';
+            if (spanText) spanText.textContent = 'Re-upload to YouTube (@tsaotsao64)';
           } else {
-            if (spanText) spanText.textContent = 'Upload to YouTube (@tsao36)';
+            if (spanText) spanText.textContent = 'Upload to YouTube (@tsaotsao64)';
           }
         }
         if (ytLink) {
@@ -18342,9 +18342,9 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                 <a href="${vSrc}" download class="button" style="text-decoration: none;">
                   <button style="padding: 10px 20px;">Download Final MP4 (1080p)</button>
                 </a>
-                <button class="btn-primary" style="padding: 10px 18px; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, #dc2626, #b91c1c); border-color: #b91c1c; display: inline-flex; align-items: center; gap: 6px;" onclick="openYouTubeUploadModal()" title="Upload finished video to YouTube channel @tsao36">
+                <button class="btn-primary" style="padding: 10px 18px; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, #dc2626, #b91c1c); border-color: #b91c1c; display: inline-flex; align-items: center; gap: 6px;" onclick="openYouTubeUploadModal()" title="Upload finished video to YouTube channel @tsaotsao64">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                  <span>📺 Upload to YouTube (@tsao36)</span>
+                  <span>📺 Upload to YouTube (@tsaotsao64)</span>
                 </button>
                 ${isRunning ? `
                   <button class="btn-sec btn-danger" style="padding: 10px 18px; font-size: 13px; font-weight: 700;" onclick="stopRenderingVideo()">
@@ -21398,7 +21398,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       }
     }
 
-    // ---------------- YouTube Integration (@tsao36) ----------------
+    // ---------------- YouTube Integration (@tsaotsao64) ----------------
     let currentYouTubeStatus = null;
     let currentYouTubeMetadata = null;
     let ytUploadPollTimer = null;
@@ -21639,12 +21639,12 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           if (warnBox) warnBox.style.display = 'none';
           const ch = data.channel;
           if (badgeEl) {
-            badgeEl.innerHTML = `<span style="background:#064e3b; border:1px solid #059669; color:#34d399; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">🟢 Connected: ${ch.title} (${ch.handle || '@tsao36'})</span>`;
+            badgeEl.innerHTML = `<span style="background:#064e3b; border:1px solid #059669; color:#34d399; padding:4px 10px; border-radius:4px; font-size:12px; font-weight:700;">🟢 Connected: ${ch.title} (${ch.handle || '@tsaotsao64'})</span>`;
           }
           if (cardEl) {
             cardEl.style.display = 'flex';
             document.getElementById('yt-settings-channel-title').textContent = ch.title;
-            document.getElementById('yt-settings-channel-handle').textContent = ch.handle || '@tsao36';
+            document.getElementById('yt-settings-channel-handle').textContent = ch.handle || '@tsaotsao64';
             document.getElementById('yt-settings-channel-subs').textContent = `Subscribers: ${ch.subscriber_count || '0'} • Videos: ${ch.video_count || '0'}`;
             if (ch.avatar_url) {
               document.getElementById('yt-settings-avatar').src = ch.avatar_url;
@@ -21794,8 +21794,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
 
         // Fill Channel Info
         const ch = status.channel || {};
-        document.getElementById('yt-modal-channel-title').textContent = ch.title || 'tsao36';
-        document.getElementById('yt-modal-channel-handle').textContent = ch.handle || '@tsao36';
+        document.getElementById('yt-modal-channel-title').textContent = ch.title || '曹曹瞭事';
+        document.getElementById('yt-modal-channel-handle').textContent = ch.handle || '@tsaotsao64';
         if (ch.avatar_url) {
           document.getElementById('yt-modal-channel-avatar').src = ch.avatar_url;
         }
@@ -22994,7 +22994,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     async function startYouTubeOAuth() {
       const msgEl = document.getElementById('yt-auth-status-msg');
       const modalMsg = document.getElementById('yt-modal-auth-msg');
-      const promptText = "⏳ Generating Google Sign-in link for @tsao36...";
+      const promptText = "⏳ Generating Google Sign-in link for @tsaotsao64...";
       if (msgEl) msgEl.textContent = promptText;
       if (modalMsg) modalMsg.textContent = promptText;
 
@@ -23040,13 +23040,13 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           if (st && st.is_authenticated) {
             clearInterval(ytAuthPollTimer);
             ytAuthPollTimer = null;
-            if (msgEl) msgEl.textContent = "✓ Connected to " + (st.channel ? st.channel.handle : '@tsao36');
+            if (msgEl) msgEl.textContent = "✓ Connected to " + (st.channel ? st.channel.handle : '@tsaotsao64');
             if (modalMsg) modalMsg.textContent = "✓ Channel connected!";
             const boxSettings = document.getElementById('yt-active-auth-box');
             if (boxSettings) boxSettings.style.display = 'none';
             const boxModal = document.getElementById('yt-modal-active-auth-box');
             if (boxModal) boxModal.style.display = 'none';
-            alert("YouTube channel @tsao36 connected successfully!");
+            alert("YouTube channel @tsaotsao64 connected successfully!");
             const modal = document.getElementById('youtube-upload-modal');
             if (modal && modal.style.display === 'flex') {
               openYouTubeUploadModal();
@@ -23094,7 +23094,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           clearInterval(ytAuthPollTimer);
           ytAuthPollTimer = null;
         }
-        alert("YouTube channel @tsao36 connected successfully!");
+        alert("YouTube channel @tsaotsao64 connected successfully!");
         const boxSettings = document.getElementById('yt-active-auth-box');
         if (boxSettings) boxSettings.style.display = 'none';
         const boxModal = document.getElementById('yt-modal-active-auth-box');
@@ -23413,8 +23413,8 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       const doUploadSpan = document.querySelector('#btn-modal-do-upload span');
       if (doUploadSpan) {
         doUploadSpan.textContent = isShort
-          ? '🚀 Upload Short to @tsao36 Now'
-          : '🚀 Upload to @tsao36 Now';
+          ? '🚀 Upload Short to @tsaotsao64 Now'
+          : '🚀 Upload to @tsaotsao64 Now';
       }
     }
     window.applyYouTubeModalShortMode = applyYouTubeModalShortMode;
@@ -23730,7 +23730,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
             }
             const ytBtn = document.getElementById('btn-yt-upload');
             if (ytBtn && ytBtn.querySelector('span')) {
-              ytBtn.querySelector('span').textContent = 'Re-upload to YouTube (@tsao36)';
+              ytBtn.querySelector('span').textContent = 'Re-upload to YouTube (@tsaotsao64)';
             }
             if (agdocSelectedProjectId === pid) {
               const agWatch = document.getElementById('agdoc-yt-watch-link');

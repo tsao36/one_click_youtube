@@ -594,3 +594,62 @@ def test_resolve_end_message_assets_prefers_same_topic_non_short_over_recent_unr
         assets = resolve_end_message_assets(cur_proj)
         assert assets["recommended_video"]["project_id"] == "wifi8_ldpc"
         assert assets["recommended_video"]["youtube_video_id"] == "WIFI8_VID_1"
+
+
+def test_resolve_end_message_assets_prefers_same_cluster_history_over_newer_mascot(tmp_path: Path):
+    from core.end_message import resolve_end_message_assets
+
+    mascot_dir = tmp_path / "suica_penguin"
+    (mascot_dir / "output").mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (640, 360), (120, 80, 180)).save(mascot_dir / "output" / "thumbnail.png")
+    (mascot_dir / "project.json").write_text(
+        json.dumps({
+            "id": "suica_penguin",
+            "title": "AI 晶片戰爭與輝達 B300 算力黑市",
+            "topic": "輝達 B300 伺服器黑市價格飆漲",
+            "settings": {"aspect_ratio": "16:9", "project_mode": "explainer_video"},
+            "outputs": {
+                "youtube_video_id": "TECH_VID_NEW",
+                "youtube_url": "https://www.youtube.com/watch?v=TECH_VID_NEW",
+                "youtube_uploaded_at": "2026-12-27T12:00:00",
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    hist_dir = tmp_path / "joseon_history"
+    (hist_dir / "output").mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (640, 360), (180, 120, 40)).save(hist_dir / "output" / "thumbnail.png")
+    (hist_dir / "project.json").write_text(
+        json.dumps({
+            "id": "joseon_history",
+            "title": "《百日謊言》真實血淚：朝鮮如何用26年滅國？",
+            "topic": "朝鮮 1884 至 1910 年滅國歷史",
+            "settings": {"aspect_ratio": "16:9", "project_mode": "explainer_video"},
+            "outputs": {
+                "youtube_video_id": "HIST_VID_OLD",
+                "youtube_url": "https://www.youtube.com/watch?v=HIST_VID_OLD",
+                "youtube_uploaded_at": "2026-12-02T12:00:00",
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    cur_dir = tmp_path / "sengoku_battle"
+    cur_dir.mkdir(parents=True, exist_ok=True)
+    cur_proj = _make_mock_project(
+        cur_dir,
+        settings={
+            "aspect_ratio": "16:9",
+            "project_mode": "explainer_video",
+            "end_message": {"enabled": True, "style": "template_backdrop"},
+        },
+    )
+    cur_proj.id = "sengoku_battle"
+    cur_proj.data.title = "德川家康怎麼打贏豐臣秀吉？小牧長久手之戰"
+    cur_proj.data.topic = "日本戰國時代 小牧・長久手之戰"
+
+    with patch("core.project_manager.PROJECTS_DIR", tmp_path):
+        assets = resolve_end_message_assets(cur_proj)
+        assert assets["recommended_video"]["project_id"] == "joseon_history"
+        assert assets["recommended_video"]["youtube_video_id"] == "HIST_VID_OLD"

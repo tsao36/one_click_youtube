@@ -307,3 +307,108 @@ def test_suggest_linked_long_video_for_short_by_title(tmp_path, monkeypatch):
     finally:
         Project.delete_project(short_p.id)
         Project.delete_project(unrelated_short.id)
+
+
+def test_settings_yaml_uses_tsaotsao64_handle():
+    yt = load_settings().get("youtube", {})
+    assert yt.get("channel_handle") == "@tsaotsao64"
+    assert yt.get("channel_url") == "https://www.youtube.com/@tsaotsao64"
+
+
+def test_sanitize_youtube_description_and_metadata_fallback_opening(monkeypatch):
+    dirty = (
+        "# 標題不該有井字號\n"
+        "*Topic:* 叛國者都在想什麼？\n"
+        "*Words:* 937 (target 937)\n"
+        "## 開場：標籤的重量\n\n\n\n"
+        "訂閱頻道：https://www.youtube.com/@tsao36 (@tsao36)\n"
+        "#歷史冷知識 #叛國者"
+    )
+    cleaned = yu.sanitize_youtube_description(dirty)
+    assert "*Topic:*" not in cleaned
+    assert "*Words:*" not in cleaned
+    assert not any(ln.startswith("# ") or ln.startswith("## ") for ln in cleaned.splitlines())
+    assert "標題不該有井字號" in cleaned
+    assert "開場：標籤的重量" in cleaned
+    assert "@tsao36" not in cleaned
+    assert "https://www.youtube.com/@tsaotsao64" in cleaned
+    assert "@tsaotsao64" in cleaned
+    assert "#歷史冷知識 #叛國者" in cleaned
+
+    p = Project.create("test_yt_fallback_cjk_title")
+    try:
+        p.data.topic = "The Godfather of AI Geoffrey Hinton on AI Risks | TEDAI Vienna 2026 (Summary)"
+        p.data.title = "諾貝爾AI教父回擊黃仁勳！還曝超智慧只須一句鐵律"
+        s1 = Scene(scene_id=1, section="開場", narration="辛頓在 TED 演講。", audio_duration=5.0)
+        s2 = Scene(scene_id=2, section="核心", narration="超智慧風險警告。", audio_duration=5.0)
+        s3 = Scene(scene_id=3, section="結尾", narration="唯一鐵律是什麼。", audio_duration=5.0)
+        p.set_scenes([s1, s2, s3])
+
+        meta = yu.generate_youtube_metadata(p, defer_slow=True)
+        assert "如果你正在找" not in meta["description"]
+        assert "The Godfather" not in meta["description"].splitlines()[0]
+        assert "諾貝爾AI教父回擊黃仁勳" in meta["description"].splitlines()[0]
+        assert meta["suggested_playlist"] == "科技與 AI 深度解析"
+    finally:
+        Project.delete_project(p.id)
+
+
+def test_upload_video_worker_syncs_duration_and_sanitizes_description(monkeypatch):
+    p = Project.create("test_yt_worker_sanitize_dur")
+    try:
+        final_file = p.path("final", f"{p.id}.mp4")
+        final_file.parent.mkdir(parents=True, exist_ok=True)
+        final_file.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+        p.data.outputs["final"] = f"final/{p.id}.mp4"
+        p.data.total_duration_seconds = 538.0  # ~9 minutes
+        p.save()
+
+        captured_bodies: list[dict] = []
+
+        class _FakeInsert:
+            def next_chunk(self, num_retries=4):
+                return None, {"id": "FAKE_VID_999"}
+
+        class _FakeVideos:
+            def insert(self, part, body, media_body):
+                captured_bodies.append(body)
+                return _FakeInsert()
+
+        class _FakeService:
+            def videos(self):
+                return _FakeVideos()
+
+        monkeypatch.setattr(yu, "get_youtube_service", lambda timeout=90: _FakeService())
+        monkeypatch.setattr(yu, "get_channel_info", lambda force_refresh=False: {"title": "曹曹瞭事", "handle": "@tsaotsao64"})
+        monkeypatch.setattr(yu, "_resolve_actual_duration_seconds", lambda proj, fallback_seconds=0.0: 538.0)
+        monkeypatch.setattr(yu.shutil, "copy2", lambda src, dst: (_ for _ in ()).throw(OSError("skip")))
+        monkeypatch.setattr(yu.os, "unlink", lambda path: None)
+
+        yu._upload_video_worker(
+            project_id=p.id,
+            title="Anthropic AI 挖出全球加密漏洞",
+            description="# 標題\n*Topic:* test\n*Words:* 100\n我用5分鐘帶你看懂！\n訂閱 @tsao36\n#資安",
+            tags=["Anthropic", "資安"],
+            privacy_status="unlisted",
+            category_id="28",
+            upload_thumbnail=False,
+            thumbnail_path=None,
+            allow_comments=True,
+            cancel_event=threading.Event(),
+            apply_end_message=False,
+        )
+
+        assert len(captured_bodies) == 1
+        sent_desc = captured_bodies[0]["snippet"]["description"]
+        assert "我用9分鐘" in sent_desc
+        assert "我用5分鐘" not in sent_desc
+        assert "*Topic:*" not in sent_desc
+        assert "*Words:*" not in sent_desc
+        assert "@tsao36" not in sent_desc
+        assert "@tsaotsao64" in sent_desc
+        assert "#資安" in sent_desc
+        assert not sent_desc.startswith("# ")
+        assert yu.active_uploads[p.id]["suggested_playlist"] == "科技與 AI 深度解析"
+    finally:
+        yu.active_uploads.pop(p.id, None)
+        Project.delete_project(p.id)

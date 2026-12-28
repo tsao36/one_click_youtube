@@ -332,3 +332,38 @@ def test_extract_seed_queries_skips_generic_verbs_and_filters_irrelevant_autocom
         assert p.data.settings["youtube_seo_tags_cache"]["version"] == yseo.SEO_CACHE_VERSION
     finally:
         Project.delete_project(p.id)
+
+
+def test_extract_seed_queries_and_autocomplete_block_slicing_and_offtopic():
+    from core.taiwan_mandarin import normalize_to_taiwan_mandarin
+
+    assert normalize_to_taiwan_mandarin("美國國家安全局") == "美國國家安全局"
+
+    hinton_topic = "The Godfather of AI Geoffrey Hinton on AI Risks | TEDAI Vienna 2026 (Summary)"
+    hinton_seeds = yseo.extract_seed_queries(hinton_topic, "諾貝爾AI教父回擊黃仁勳！還曝超智慧只須一句鐵律")
+    for bad in ("The Godfat", "TEDAI Vien", "of AI", "on AI", "The Godfather", "Summary", "Risks"):
+        assert bad not in hinton_seeds, f"Unexpected sliced/junk seed {bad!r} in {hinton_seeds}"
+
+    sengoku_topic = "日本戰國時代 小牧・長久手之戰"
+    sengoku_seeds = yseo.extract_seed_queries(sengoku_topic, "10萬打3萬竟卡關9個月？家康靠1座小山反殺2萬精銳！")
+    for s in sengoku_seeds:
+        assert not s.endswith("・"), f"Dangling punctuation in seed {s!r}"
+        assert s != "日本戰國時代 小牧・"
+
+    noisy_ac = [
+        "anthropic ipo live",
+        "anthropic pronunciation",
+        "the man who sold the world david bowie",
+        "Anthropic AI 加密漏洞",
+        "AI 資安危機",
+    ]
+    clean_ac = yseo.filter_relevant_autocomplete_hits(
+        noisy_ac,
+        "Anthropic AI 挖出全球加密漏洞！CEO 急叩 NSA 攔截",
+        "Anthropic AI 挖出全球加密漏洞",
+    )
+    assert "anthropic ipo live" not in clean_ac
+    assert "anthropic pronunciation" not in clean_ac
+    assert "the man who sold the world david bowie" not in clean_ac
+    assert "Anthropic AI 加密漏洞" in clean_ac
+    assert "AI 資安危機" in clean_ac

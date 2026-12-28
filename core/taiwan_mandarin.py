@@ -1063,7 +1063,10 @@ def normalize_to_taiwan_mandarin(text: str) -> str:
             .replace("預設預設", "預設")
             .replace("網路網路", "網路")
             .replace("網際網際網路", "網際網路")
-            .replace("叫計程車叫車", "叫計程車"))
+            .replace("叫計程車叫車", "叫計程車")
+            .replace("安全域性", "安全局")
+            .replace("國家安全域", "國家安全局")
+            .replace("情報域性", "情報局"))
 
     return text
 

@@ -135,8 +135,8 @@ cloud:
 llm:
   json_retries: 3
 youtube:
-  channel_url: https://www.youtube.com/@tsao36
-  channel_handle: '@tsao36'
+  channel_url: https://www.youtube.com/@tsaotsao64
+  channel_handle: '@tsaotsao64'
   default_privacy: unlisted
   default_category_id: '28'
   allow_comments: true

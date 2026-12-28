@@ -1,7 +1,7 @@
 """YouTube SEO keyword research, autocomplete mining, tag packing, and hashtag optimization.
 
 Designed to maximize organic search discovery and suggested-video clustering for
-Traditional Chinese (Taiwan) knowledge/explainer YouTube channels (e.g. @tsao36).
+Traditional Chinese (Taiwan) knowledge/explainer YouTube channels (e.g. @tsaotsao64).
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any, Iterable, Optional
 from core.logging_setup import log
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 
-SEO_CACHE_VERSION = 4
+SEO_CACHE_VERSION = 5
 YOUTUBE_MAX_TAGS_CHARS = 500
 YOUTUBE_SAFE_TAGS_CHARS = 480
 YOUTUBE_MAX_TAGS_COUNT = 30
@@ -63,12 +63,71 @@ _GENERIC_SEED_STOPWORDS = {
 }
 
 _DANGLING_EDGE_CHARS = "的了嗎呢吧與和跟及或但卻竟才就也都把被從於為是有沒很太最更"
+_SEED_PUNCT_EDGE_CHARS = " \t\r\n・·•—–-:/|，、。；：！？（）()「」『』《》【】[]\"'#*~"
 _ENGLISH_STOPWORDS = {
     "the", "and", "for", "with", "from", "this", "that", "youtube", "what",
     "why", "how", "are", "was", "were", "have", "has", "had", "not", "but",
     "your", "our", "their", "into", "over", "about", "will", "can", "all",
     "new", "old", "get", "use", "via", "shorts", "video",
+    "of", "on", "in", "at", "to", "by", "is", "as", "an", "or", "vs",
+    "summary", "risks", "part", "episode", "interview", "live",
+    "pronunciation", "lyrics", "official", "music", "song", "movie",
+    "trailer", "reaction", "cover", "karaoke", "bgm", "ost",
+    "man", "who", "sold", "world", "godfather",
 }
+_ALLOWED_SHORT_ACRONYMS = {
+    "ai", "5g", "6g", "7g", "mlo", "nsa", "gdp", "ceo", "ipo", "b300", "f35", "wifi", "str",
+}
+_AUTOCOMPLETE_OFFTOPIC_PHRASES = (
+    "pronunciation", "ipo live", "lyrics", "karaoke", "david bowie",
+    "cover", "reaction", "full movie", "ost", "bgm", "mv",
+)
+
+
+def _clean_english_entity(raw: str) -> str:
+    """Trim leading/trailing English stopwords from a multi-word match."""
+    tokens = [tok for tok in re.split(r"\s+", str(raw or "").strip()) if tok]
+    while tokens and tokens[0].casefold() in _ENGLISH_STOPWORDS:
+        tokens.pop(0)
+    while tokens and tokens[-1].casefold() in _ENGLISH_STOPWORDS:
+        tokens.pop()
+    if not tokens:
+        return ""
+    cleaned = " ".join(tokens).strip(" ,.;:!?-—–/\\()[]{}\"'")
+    if len(cleaned) < 2:
+        return ""
+    compact = _normalize_alnum_compact(cleaned)
+    if not compact or compact in _ENGLISH_STOPWORDS:
+        return ""
+    return cleaned
+
+
+def _trim_seed_cleanly(seg: str, max_len: int = 12) -> str:
+    """Trim a seed clause without slicing mid-ASCII-word or leaving dangling punctuation."""
+    s = _strip_dangling_edges(str(seg or "")).strip(_SEED_PUNCT_EDGE_CHARS)
+    if not s:
+        return ""
+    if len(s) <= max_len:
+        return s
+    # If the clause contains ASCII tokens, avoid slicing in the middle of an English/numeric word.
+    if re.search(r"[A-Za-z0-9]", s):
+        prefix = s[:max_len]
+        # If the cut splits an ASCII token (char at max_len-1 and max_len are both alnum/hyphen),
+        # walk back to the nearest whitespace/separator/CJK boundary.
+        if re.match(r"[A-Za-z0-9\-]", s[max_len - 1]) and re.match(r"[A-Za-z0-9\-]", s[max_len]):
+            m = re.search(r"[\s・·•—–:/|，、\u4e00-\u9fff](?!.*[\s・·•—–:/|，、\u4e00-\u9fff])", prefix)
+            if m:
+                cut = m.end() if "\u4e00" <= m.group(0) <= "\u9fff" else m.start()
+                trimmed = _strip_dangling_edges(prefix[:cut]).strip(_SEED_PUNCT_EDGE_CHARS)
+                if len(trimmed) >= 2:
+                    return trimmed
+            # Single long ASCII token: keep whole if <= 18 chars, otherwise skip.
+            m_full = re.match(r"^[A-Za-z0-9][A-Za-z0-9\-\.\+ ]{1,17}(?=$|[\s・·•—–:/|，、])", s)
+            if m_full and len(m_full.group(0).strip()) <= 18:
+                return _strip_dangling_edges(m_full.group(0)).strip(_SEED_PUNCT_EDGE_CHARS)
+            return ""
+        return _strip_dangling_edges(prefix).strip(_SEED_PUNCT_EDGE_CHARS)
+    return _strip_dangling_edges(s[:max_len]).strip(_SEED_PUNCT_EDGE_CHARS)
 
 
 def _normalize_search_zh_tw(text: str) -> str:
@@ -205,22 +264,26 @@ def _extract_topical_anchors(topic: str, title: str = "", script_excerpt: str = 
 
     alnum_tokens: set[str] = set()
     for m in _ENGLISH_ENTITY_RE.finditer(combined_en):
-        ent = m.group(0).strip()
+        ent = _clean_english_entity(m.group(0))
+        if not ent:
+            continue
         low = ent.casefold()
         if low in _ENGLISH_STOPWORDS:
             continue
         compact = _normalize_alnum_compact(ent)
-        if len(compact) >= 2 and compact not in _ENGLISH_STOPWORDS:
+        if (len(compact) >= 3 or compact in _ALLOWED_SHORT_ACRONYMS) and compact not in _ENGLISH_STOPWORDS:
             alnum_tokens.add(compact)
         # Also add individual word/base parts (e.g., "Wi-Fi 7" -> "wifi7", "wifi")
-        for part in re.findall(r"[A-Za-z][A-Za-z0-9]{1,}", ent):
+        for part in re.findall(r"[A-Za-z0-9]{2,}", ent):
             pl = part.casefold()
-            if pl not in _ENGLISH_STOPWORDS:
+            if pl in _ENGLISH_STOPWORDS:
+                continue
+            if len(pl) >= 3 or pl in _ALLOWED_SHORT_ACRONYMS or part.isupper():
                 alnum_tokens.add(pl)
-        # Handle hyphenated tokens like "Wi-Fi" -> "wifi"
+        # Handle hyphenated tokens like "Wi-Fi" -> "wifi", "F-35" -> "f35"
         for hyph in re.findall(r"[A-Za-z][A-Za-z0-9\-]{1,}", ent):
             hc = _normalize_alnum_compact(hyph)
-            if len(hc) >= 2 and hc not in _ENGLISH_STOPWORDS:
+            if (len(hc) >= 3 or hc in _ALLOWED_SHORT_ACRONYMS) and hc not in _ENGLISH_STOPWORDS:
                 alnum_tokens.add(hc)
 
     cjk_ngrams: set[str] = set()
@@ -256,21 +319,37 @@ def filter_relevant_autocomplete_hits(
     if not alnum_tokens and not cjk_ngrams:
         return [clean_youtube_tag(s) for s in (suggestions or []) if clean_youtube_tag(s) and not _is_generic_seed(s)]
 
+    source_low = f"{topic or ''} {title or ''}".casefold()
     filtered: list[str] = []
     seen: set[str] = set()
     for raw in suggestions or []:
         cleaned = clean_youtube_tag(str(raw or ""))
         if len(cleaned) < 2 or _is_generic_seed(cleaned):
             continue
+        cleaned_low = cleaned.casefold()
+        # Reject off-topic music/movie/pronunciation/IPO-live suggestions unless explicitly in topic/title
+        if any(
+            re.search(rf"(?<![a-z]){re.escape(phrase)}(?![a-z])", cleaned_low)
+            and phrase not in source_low
+            for phrase in _AUTOCOMPLETE_OFFTOPIC_PHRASES
+        ):
+            continue
         key = _normalize_alnum_compact(cleaned)
         if not key or key in seen:
             continue
 
         matched = False
-        # 1. Check alphanumeric / technical entity match (e.g., wifi7, wifi, mlo, nvidia, b300)
+        # 1. Check alphanumeric / technical entity match (e.g., wifi7, wifi, mlo, nvidia, b300, ai)
         cand_compact = _normalize_alnum_compact(cleaned)
         for tok in alnum_tokens:
-            if tok and tok in cand_compact:
+            if not tok:
+                continue
+            if len(tok) <= 2:
+                # For 2-char acronyms (e.g. "ai"), require word boundary in original string
+                if re.search(rf"(?<![A-Za-z0-9]){re.escape(tok)}(?![A-Za-z0-9])", cleaned_low):
+                    matched = True
+                    break
+            elif tok in cand_compact:
                 matched = True
                 break
 
@@ -297,7 +376,7 @@ def extract_seed_queries(topic: str, title: str = "", script_excerpt: str = "") 
     def _add(q: str) -> None:
         cleaned = _normalize_search_zh_tw(q).strip()
         cleaned = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", "", cleaned, flags=re.IGNORECASE).strip()
-        cleaned = _strip_dangling_edges(cleaned)
+        cleaned = _strip_dangling_edges(cleaned).strip(_SEED_PUNCT_EDGE_CHARS)
         if len(cleaned) < 2 or len(cleaned) > 18:
             return
         if _is_generic_seed(cleaned):
@@ -314,8 +393,8 @@ def extract_seed_queries(topic: str, title: str = "", script_excerpt: str = "") 
     combined = f"{topic} {title} {script_excerpt[:400]}"
     entity_candidates: list[str] = []
     for m in _ENGLISH_ENTITY_RE.finditer(combined):
-        ent = m.group(0).strip()
-        if len(ent) >= 2 and ent.casefold() not in _ENGLISH_STOPWORDS and not _is_generic_seed(ent):
+        ent = _clean_english_entity(m.group(0))
+        if ent and ent.casefold() not in _ENGLISH_STOPWORDS and not _is_generic_seed(ent):
             entity_candidates.append(ent)
 
     # Next extract meaningful quoted phrases and non-generic clauses from topic/title
@@ -325,16 +404,24 @@ def extract_seed_queries(topic: str, title: str = "", script_excerpt: str = "") 
             continue
         clean_text = re.sub(r"^(?:\d+\s*分鐘瞭解\s*[:：]\s*)+", "", text, flags=re.IGNORECASE)
         for seg in _PUNCT_SPLIT_RE.split(clean_text):
-            seg = _strip_dangling_edges(seg)
+            seg = _strip_dangling_edges(seg).strip(_SEED_PUNCT_EDGE_CHARS)
             if not seg or _is_generic_seed(seg):
                 continue
             if 2 <= len(seg) <= 14:
-                clause_candidates.append(seg)
+                cleaned_seg = _clean_english_entity(seg) if re.fullmatch(r"[A-Za-z0-9\s\-\.\+]+", seg) else seg
+                if cleaned_seg and not _is_generic_seed(cleaned_seg):
+                    clause_candidates.append(cleaned_seg)
             elif len(seg) > 14:
-                # Take concise leading clause as a search seed
-                lead = _strip_dangling_edges(seg[:10])
-                if lead and not _is_generic_seed(lead):
-                    clause_candidates.append(lead)
+                # Take concise leading clause on a clean word/punctuation boundary (no mid-word slicing)
+                for sub_seg in re.split(r"[・·•]+", seg):
+                    sub_seg = _strip_dangling_edges(sub_seg).strip(_SEED_PUNCT_EDGE_CHARS)
+                    if not sub_seg or _is_generic_seed(sub_seg):
+                        continue
+                    lead = _trim_seed_cleanly(sub_seg, max_len=12)
+                    if lead and re.fullmatch(r"[A-Za-z0-9\s\-\.\+]+", lead):
+                        lead = _clean_english_entity(lead)
+                    if lead and not _is_generic_seed(lead):
+                        clause_candidates.append(lead)
 
     # Prefer clause candidates that contain an entity or are longer/more specific,
     # while ensuring top technical entities are always included in the first 4 seeds.
@@ -436,7 +523,7 @@ def build_fast_fallback_tags(
     topic: str,
     title: str = "",
     script_text: str = "",
-    channel_handle: str = "@tsao36",
+    channel_handle: str = "@tsaotsao64",
 ) -> list[str]:
     """Deterministic, zero-latency fallback tags (used when defer_slow=True before AI enrichment)."""
     raw_candidates: list[str] = []
@@ -455,8 +542,8 @@ def build_fast_fallback_tags(
 
     # Extract English / proper noun entities
     for m in _ENGLISH_ENTITY_RE.finditer(f"{topic} {title} {(script_text or '')[:800]}"):
-        ent = m.group(0).strip()
-        if len(ent) >= 2 and ent.lower() not in {"the", "and", "for", "with", "from", "this", "that", "youtube"}:
+        ent = _clean_english_entity(m.group(0))
+        if ent and ent.lower() not in _ENGLISH_STOPWORDS:
             raw_candidates.append(ent)
 
     # High-signal Taiwan knowledge-explainer cluster + channel anchors
@@ -500,7 +587,7 @@ def generate_youtube_seo_bundle(
     topic: str,
     title: str = "",
     script_text: str = "",
-    channel_handle: str = "@tsao36",
+    channel_handle: str = "@tsaotsao64",
     force_refresh: bool = False,
     use_autocomplete: bool = True,
 ) -> dict[str, Any]:
@@ -544,7 +631,7 @@ def generate_youtube_seo_bundle(
         except Exception as exc:
             log.debug("Autocomplete fetch failed for %s: %s", getattr(project, "id", "?"), exc)
 
-    clean_handle = channel_handle.lstrip("@").strip() or "tsao36"
+    clean_handle = channel_handle.lstrip("@").strip() or "tsaotsao64"
     topic_ctx = f"{clean_topic} {clean_title}"
 
     # Step 2: Use Gemini 4 Neon to synthesize 5-tier high-CTR / high-search-volume SEO tags

@@ -1,6 +1,6 @@
 """YouTube Data API v3 uploader and OAuth manager for local-first video generation.
 
-Supports one-click uploads to user's YouTube channel (e.g. @tsao36),
+Supports one-click uploads to user's YouTube channel (e.g. @tsaotsao64),
 automatic chapter timestamp generation, OAuth credentials flow, and progress tracking.
 """
 from __future__ import annotations
@@ -937,8 +937,8 @@ def get_channel_info(force_refresh: bool = False) -> Optional[dict[str, Any]]:
 def get_youtube_status(force_refresh: bool = False) -> dict[str, Any]:
     """Get the aggregate YouTube connection status."""
     settings = load_settings().get("youtube", {})
-    target_channel = settings.get("channel_handle", "@tsao36")
-    target_url = settings.get("channel_url", "https://www.youtube.com/@tsao36")
+    target_channel = settings.get("channel_handle", "@tsaotsao64")
+    target_url = settings.get("channel_url", "https://www.youtube.com/@tsaotsao64")
 
     secrets_path = get_client_secrets_path()
     has_secrets = secrets_path is not None
@@ -1040,8 +1040,8 @@ class OAuthCallbackHandler(BaseHTTPRequestHandler):
                 TOKEN_FILE.write_text(_active_flow.credentials.to_json(), encoding="utf-8")
                 invalidate_channel_info_cache()
                 ch_info = get_channel_info(force_refresh=True)
-                ch_handle = ch_info.get("handle", "@tsao36") if ch_info else "@tsao36"
-                ch_title = ch_info.get("title", "tsao36") if ch_info else "tsao36"
+                ch_handle = ch_info.get("handle", "@tsaotsao64") if ch_info else "@tsaotsao64"
+                ch_title = ch_info.get("title", "曹曹瞭事") if ch_info else "曹曹瞭事"
 
                 with _auth_lock:
                     _auth_state = {
@@ -1209,8 +1209,8 @@ def submit_auth_code(code_or_url: str) -> dict[str, Any]:
     TOKEN_FILE.write_text(flow.credentials.to_json(), encoding="utf-8")
     invalidate_channel_info_cache()
     ch_info = get_channel_info(force_refresh=True)
-    ch_handle = ch_info.get("handle", "@tsao36") if ch_info else "@tsao36"
-    ch_title = ch_info.get("title", "tsao36") if ch_info else "tsao36"
+    ch_handle = ch_info.get("handle", "@tsaotsao64") if ch_info else "@tsaotsao64"
+    ch_title = ch_info.get("title", "曹曹瞭事") if ch_info else "曹曹瞭事"
 
     with _auth_lock:
         _auth_state = {
@@ -1527,12 +1527,47 @@ def ensure_luring_youtube_title(project: Project, force_refresh: bool = False) -
         }
 
 
+def sanitize_youtube_description(description: str, channel_handle: str = "@tsaotsao64") -> str:
+    """Remove leaked prompt metadata, raw Markdown heading markers, and legacy handles."""
+    handle = str(channel_handle or "@tsaotsao64").strip()
+    if handle and not handle.startswith("@"):
+        handle = f"@{handle}"
+    text = str(description or "")
+    if not text:
+        return ""
+    cleaned_lines: list[str] = []
+    for line in text.splitlines():
+        if re.match(r"^\s*\*?(?:Topic|Words)\*?\s*[:：].*$", line, flags=re.IGNORECASE):
+            continue
+        # Strip raw Markdown heading prefixes ("# Title", "## Section") without touching "#Hashtag".
+        line = re.sub(r"^#{1,6}\s+", "", line)
+        cleaned_lines.append(line)
+    out = "\n".join(cleaned_lines)
+    out = re.sub(r"https?://(?:www\.)?youtube\.com/@tsao36\b", f"https://www.youtube.com/{handle}", out, flags=re.IGNORECASE)
+    out = re.sub(r"@tsao36\b", handle, out, flags=re.IGNORECASE)
+    out = re.sub(r"\n{3,}", "\n\n", out).strip()
+    return out
+
+
+def classify_youtube_playlist(title: str, topic: str = "", tags: Optional[list[str]] = None) -> str:
+    """Classify a video into one of the channel's 3 topical YouTube playlists."""
+    from core.end_message import _detect_niche_cluster
+
+    cluster = _detect_niche_cluster(f"{title or ''} {topic or ''}", tags=tags)
+    mapping = {
+        "tech_ai": "科技與 AI 深度解析",
+        "politics_geopolitics": "台灣政治與國際局勢",
+        "history_culture": "歷史奇聞與冷知識",
+    }
+    return mapping.get(cluster, "歷史奇聞與冷知識")
+
+
 def ensure_youtube_seo_tags(project: Project, force_refresh: bool = False) -> dict[str, Any]:
     """Generate (or return cached) 5-tier high-discovery YouTube SEO tags, hashtags, and SEO hook."""
     lock = _get_project_enrich_lock(_seo_tags_locks, project.id)
     with lock:
         settings = load_settings().get("youtube", {})
-        channel_handle = settings.get("channel_handle", "@tsao36")
+        channel_handle = settings.get("channel_handle", "@tsaotsao64")
         raw_title = _raw_project_title(project)
         cached_title_pair = _get_cached_luring_title(project, raw_title)
         effective_title = cached_title_pair[0] if cached_title_pair else raw_title
@@ -1675,8 +1710,8 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
     )
 
     # 4. Generate High-Discovery YouTube SEO Tags (5-tier Taiwan search + autocomplete + 500-char budget)
-    channel_handle = settings.get("channel_handle", "@tsao36")
-    channel_url = settings.get("channel_url", "https://www.youtube.com/@tsao36")
+    channel_handle = settings.get("channel_handle", "@tsaotsao64")
+    channel_url = settings.get("channel_url", "https://www.youtube.com/@tsaotsao64")
     topic_str = pdata.topic or raw_title
     clean_topic = normalize_to_taiwan_mandarin(str(topic_str or "").strip())
     clean_luring = normalize_to_taiwan_mandarin(str(luring_title or raw_title or "").strip())
@@ -1727,11 +1762,20 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
             hook_text = sync_duration_mentions_in_description(hook_text, target_minutes_for_desc)
         desc_lines.append(hook_text)
     else:
-        topic_tc = MINUTES_PREFIX_RE.sub("", normalize_to_taiwan_mandarin(pdata.topic or title)).strip()
-        primary_kw = cleaned_tags[0] if cleaned_tags else topic_tc
-        desc_lines.append(
-            f"如果你正在找「{primary_kw}」，這支影片我用 {target_minutes_for_desc} 分鐘直接帶你看懂「{topic_tc}」背後最關鍵的真相、數據反差與真正影響。"
-        )
+        raw_topic_tc = MINUTES_PREFIX_RE.sub("", normalize_to_taiwan_mandarin(pdata.topic or "")).strip()
+        clean_title_tc = re.sub(r"\s*#shorts\b", "", MINUTES_PREFIX_RE.sub("", normalize_to_taiwan_mandarin(title or "")), flags=re.IGNORECASE).strip()
+        if raw_topic_tc and re.search(r"[\u4e00-\u9fff]", raw_topic_tc):
+            display_topic = raw_topic_tc
+        elif clean_title_tc and re.search(r"[\u4e00-\u9fff]", clean_title_tc):
+            display_topic = clean_title_tc
+        else:
+            display_topic = raw_topic_tc or clean_title_tc
+        if is_short:
+            desc_lines.append(f"這支短影音帶你快速看懂「{display_topic}」最關鍵的真相與重點。")
+        else:
+            desc_lines.append(
+                f"這支影片我用 {target_minutes_for_desc} 分鐘帶你看懂「{display_topic}」背後最關鍵的脈絡、核心數據與實際影響。"
+            )
 
     desc_lines.append("")
     if is_short and funnel["short_purpose"] == "lure_for_long" and funnel["linked_long_video_url"]:
@@ -1792,7 +1836,10 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
     if hashtags:
         desc_lines.append(hashtags)
 
-    full_description = normalize_to_taiwan_mandarin("\n".join(desc_lines))
+    full_description = sanitize_youtube_description(
+        normalize_to_taiwan_mandarin("\n".join(desc_lines)),
+        channel_handle=channel_handle,
+    )
     if len(full_description) > 4950:
         full_description = full_description[:4940] + "\n..."
 
@@ -1924,6 +1971,7 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
         "upload_thumbnail_default": not is_short,
         "target_channel": channel_handle,
         "target_channel_url": channel_url,
+        "suggested_playlist": classify_youtube_playlist(title, topic=clean_topic, tags=cleaned_tags),
         "chapters_count": 0 if is_short else len(chapters),
         "end_message_enabled": False if is_short else bool(em_cfg.get("enabled")),
         "end_message_applied": bool((project.data.outputs.get("end_message_applied") or {}).get("enabled")),
@@ -1979,6 +2027,8 @@ def _upload_video_worker(
 
     # Ensure title, description (with chapters), and tags are converted to Taiwan Traditional Chinese
     # and strictly packed within YouTube's 500-char tag budget & <=5 hashtag policy.
+    yt_settings = load_settings().get("youtube", {})
+    upload_channel_handle = yt_settings.get("channel_handle", "@tsaotsao64")
     actual_duration_sec = 0.0 if is_short else _resolve_actual_duration_seconds(project)
     title = _format_youtube_title(
         title,
@@ -1987,6 +2037,11 @@ def _upload_video_worker(
         preserve_explicit_minutes=True,
     )
     description = normalize_to_taiwan_mandarin(description)
+    if not is_short and actual_duration_sec > 0:
+        _, target_minutes, duration_drifted = resolve_duration_minutes_prefix(actual_duration_sec)
+        if duration_drifted:
+            description = sync_duration_mentions_in_description(description, target_minutes)
+    description = sanitize_youtube_description(description, channel_handle=upload_channel_handle)
     tags = pack_youtube_tags(
         tags or [],
         max_chars=YOUTUBE_SAFE_TAGS_CHARS,
@@ -2265,6 +2320,7 @@ def _upload_video_worker(
                 "linked_long_video_url": funnel["linked_long_video_url"],
                 "channel_title": channel_info.get("title", ""),
                 "channel_handle": channel_info.get("handle", ""),
+                "suggested_playlist": classify_youtube_playlist(title, topic=str(project.data.topic or ""), tags=tags),
                 "allow_comments": bool(allow_comments),
                 "completed_at": datetime.now().isoformat(),
                 "error": None,
