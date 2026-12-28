@@ -1,0 +1,213 @@
+{
+  "projectId": "https_youtu_be_l8hdlknrka4_20261226__short_c9dd8720",
+  "sourceProjectId": "https_youtu_be_l8hdlknrka4_20261226_4c536902",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 978,
+  "totalDurationSec": 32.6,
+  "masterAudio": "hinton-ted-short-c9dd8720/audio/master_mix.mp3",
+  "voiceProfile": "voai_明達",
+  "voiceSpeed": 1.25,
+  "musicTrack": "chill/Taipei Midnight.wav",
+  "musicDb": -21.0,
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "section": "維也納 TED 警告",
+      "kind": "narrator",
+      "text": "諾貝爾AI教父當場反擊黃仁勳，還警告走錯一步人類恐淪為AI奴隸！",
+      "enQuote": "",
+      "clipFile": "hinton-ted-short-c9dd8720/clips/s01_hook.mp4",
+      "stillFile": "hinton-ted-short-c9dd8720/stills/cand_852.png",
+      "startFrame": 0,
+      "endFrame": 183,
+      "durationInFrames": 183,
+      "durationSec": 6.1,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s02_interview_clapback",
+      "section": "原音直擊",
+      "kind": "interview",
+      "text": "我覺得說風險為零 才不負責任， 他就是這樣講的， 他說2030年前風險是零。",
+      "enQuote": "I think it's irresponsible to say the risk is zero, which I think is what he said. He said it was zero by 2030.",
+      "clipFile": "hinton-ted-short-c9dd8720/clips/s02_interview_clapback.mp4",
+      "stillFile": "",
+      "startFrame": 183,
+      "endFrame": 378,
+      "durationInFrames": 195,
+      "durationSec": 6.5,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s03_credibility_cue",
+      "section": "教父為何急了",
+      "kind": "narrator",
+      "text": "別忘了，辛頓當年比黃仁勳還早三年看準輝達潛力，如今卻說連自己都看不透AI內部運作！",
+      "enQuote": "",
+      "clipFile": "hinton-ted-short-c9dd8720/clips/s03_credibility_cue.mp4",
+      "stillFile": "hinton-ted-short-c9dd8720/stills/cand_1362.png",
+      "startFrame": 378,
+      "endFrame": 570,
+      "durationInFrames": 192,
+      "durationSec": 6.4,
+      "beatSplits": [
+        0.5
+      ]
+    },
+    {
+      "scene": "s04_paradox_escalation",
+      "section": "美中竟能聯手？",
+      "kind": "narrator",
+      "text": "更反直覺的是，美中算力搶破頭，辛頓卻斷言只要給超智慧立下一句唯一鐵律，兩國竟非合作不可！",
+      "enQuote": "",
+      "clipFile": "hinton-ted-short-c9dd8720/clips/s04_paradox_escalation.mp4",
+      "stillFile": "hinton-ted-short-c9dd8720/stills/cand_1188.png",
+      "startFrame": 570,
+      "endFrame": 785,
+      "durationInFrames": 215,
+      "durationSec": 7.167,
+      "beatSplits": [
+        0.48
+      ]
+    },
+    {
+      "scene": "s05_bridge_cta",
+      "section": "完整版揭曉",
+      "kind": "narrator",
+      "text": "能阻止超智慧毀滅人類的那句鐵律到底是什麼？點左下角完整版，直接聽辛頓原音揭曉！",
+      "enQuote": "",
+      "clipFile": "hinton-ted-short-c9dd8720/clips/s05_bridge_cta.mp4",
+      "stillFile": "hinton-ted-short-c9dd8720/stills/cand_1188.png",
+      "startFrame": 785,
+      "endFrame": 978,
+      "durationInFrames": 193,
+      "durationSec": 6.433,
+      "beatSplits": [
+        0.52
+      ]
+    }
+  ],
+  "subtitles": [
+    {
+      "text": "諾貝爾AI教父",
+      "startFrame": 0,
+      "endFrame": 40
+    },
+    {
+      "text": "當場反擊黃仁勳，",
+      "startFrame": 40,
+      "endFrame": 86
+    },
+    {
+      "text": "還警告走錯一步",
+      "startFrame": 86,
+      "endFrame": 127
+    },
+    {
+      "text": "人類恐淪為AI奴隸！",
+      "startFrame": 127,
+      "endFrame": 183
+    },
+    {
+      "text": "我覺得說風險為零",
+      "startFrame": 183,
+      "endFrame": 228
+    },
+    {
+      "text": "才不負責任，",
+      "startFrame": 228,
+      "endFrame": 261
+    },
+    {
+      "text": "他就是這樣講的，",
+      "startFrame": 261,
+      "endFrame": 306
+    },
+    {
+      "text": "他說2030年前風險是零。",
+      "startFrame": 306,
+      "endFrame": 378
+    },
+    {
+      "text": "別忘了，",
+      "startFrame": 378,
+      "endFrame": 397
+    },
+    {
+      "text": "辛頓當年比黃仁勳還",
+      "startFrame": 397,
+      "endFrame": 439
+    },
+    {
+      "text": "早三年看準輝達潛力，",
+      "startFrame": 439,
+      "endFrame": 486
+    },
+    {
+      "text": "如今卻說連自己",
+      "startFrame": 486,
+      "endFrame": 522
+    },
+    {
+      "text": "都看不透AI內部運作！",
+      "startFrame": 522,
+      "endFrame": 570
+    },
+    {
+      "text": "更反直覺的是，",
+      "startFrame": 570,
+      "endFrame": 604
+    },
+    {
+      "text": "美中算力搶破頭，",
+      "startFrame": 604,
+      "endFrame": 643
+    },
+    {
+      "text": "辛頓卻斷言",
+      "startFrame": 643,
+      "endFrame": 668
+    },
+    {
+      "text": "只要給超智慧立下",
+      "startFrame": 668,
+      "endFrame": 708
+    },
+    {
+      "text": "一句唯一鐵律，",
+      "startFrame": 708,
+      "endFrame": 741
+    },
+    {
+      "text": "兩國竟非合作不可！",
+      "startFrame": 741,
+      "endFrame": 785
+    },
+    {
+      "text": "能阻止超智慧毀滅人類",
+      "startFrame": 785,
+      "endFrame": 834
+    },
+    {
+      "text": "的那句鐵律到底是什麼？",
+      "startFrame": 834,
+      "endFrame": 888
+    },
+    {
+      "text": "點左下角完整版，",
+      "startFrame": 888,
+      "endFrame": 928
+    },
+    {
+      "text": "直接聽辛頓原音揭曉！",
+      "startFrame": 928,
+      "endFrame": 978
+    }
+  ]
+}

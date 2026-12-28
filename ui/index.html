@@ -694,7 +694,7 @@
         <input type="text" id="agdoc-topic" placeholder="例如：年賺一萬六卻幫飛彈指路？揭密全台 47 座神秘屋頂天線背後的國安破口" style="width:100%; box-sizing:border-box;">
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:12px; margin-bottom:14px;">
         <div class="form-group" style="margin-bottom:0; min-width:0;">
           <label for="agdoc-duration">Target Duration / 預估片長</label>
           <select id="agdoc-duration" style="width:100%; box-sizing:border-box;">
@@ -726,6 +726,22 @@
             <span>🎭</span>
             <span id="agdoc-avatar-voice-sync-text">已自動對齊出鏡虛擬講者專屬 TTS 音色</span>
           </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agdoc-speech-rate">Narration Speed / 旁白語速</label>
+          <select id="agdoc-speech-rate" style="width:100%; box-sizing:border-box;">
+            <option value="auto" selected>預設（依系統／音色設定 · Default）</option>
+            <option value="0.85">0.85x（較慢・沉穩敘事）</option>
+            <option value="0.90">0.90x（從容）</option>
+            <option value="0.95">0.95x（微慢）</option>
+            <option value="1.00">1.00x（標準自然）</option>
+            <option value="1.05">1.05x（微快）</option>
+            <option value="1.10">1.10x（明快・科普推薦）</option>
+            <option value="1.12">1.12x（系統中文預設）</option>
+            <option value="1.15">1.15x（緊湊・高留存）</option>
+            <option value="1.20">1.20x（快節奏・Shorts 推薦）</option>
+            <option value="1.25">1.25x（極速上限）</option>
+          </select>
         </div>
       </div>
 
@@ -809,6 +825,26 @@
           <option value="remotion_hud_plus_ai_cinema">🎞️ Remotion 戰情 HUD 疊層 + AI 寫實紀錄片畫面</option>
           <option value="default">預設紀錄片風格（由 Antigravity 依腳本決定）</option>
         </select>
+
+        <div style="margin-top:12px; padding-top:12px; border-top:1px dashed rgba(129, 140, 248, 0.35);">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="agdoc-art-style" style="font-weight:700; color:#e0e7ff; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>🎨 AI 圖像畫風（AI Image Art Style）</span>
+              <span id="agdoc-art-style-count" class="badge" style="background:rgba(99,102,241,0.18); color:#c7d2fe; border:1px solid rgba(129,140,248,0.4); font-size:11px;">Loading styles...</span>
+            </label>
+            <select id="agdoc-art-style" onchange="onAgDocArtStyleChange()" style="width:100%; box-sizing:border-box;">
+              <option value="auto">✨ 自動依腳本主題搭配（Auto — Let Antigravity choose）</option>
+            </select>
+          </div>
+
+          <div id="agdoc-art-style-custom-wrap" style="display:none; margin-top:8px;">
+            <label for="agdoc-art-style-custom" style="font-size:12px; color:#fde68a;">自訂 AI 圖像畫風描述（支援中英文，建議描述媒材、光影與色調）</label>
+            <input type="text" id="agdoc-art-style-custom" placeholder="例如：暖光日系水彩繪本風、高對比美式復古漫畫網點、手作黏土微縮定格攝影..." style="width:100%; box-sizing:border-box; font-size:12.5px;">
+          </div>
+
+          <div id="agdoc-art-style-preview" style="display:none; margin-top:8px; padding:8px 12px; border-radius:8px; background:rgba(5,8,15,0.72); border:1px solid rgba(129,140,248,0.3); font-size:11.5px; color:#cbd5e1; line-height:1.5;"></div>
+        </div>
+
         <div style="margin-top:10px; padding:8px 12px; border-radius:8px; background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.32); display:flex; align-items:flex-start; gap:8px;">
           <input type="checkbox" id="agdoc-mobile-first" checked style="width:16px; height:16px; margin-top:2px; cursor:pointer; accent-color:#38bdf8;">
           <label for="agdoc-mobile-first" style="margin:0; font-size:12.5px; color:#bae6fd; cursor:pointer; line-height:1.45;">
@@ -897,7 +933,7 @@
           <span style="font-size:24px;">⚡</span>
           <div>
             <div style="font-size:18px; font-weight:800; color:#fce7f3;">Shorts Studio via Antigravity</div>
-            <div style="font-size:12px; color:#f9a8d4; margin-top:2px;">只需貼上短影片腳本並選擇 TTS 音色，立即產生給 Antigravity 的 9:16 YouTube Shorts 完整製作指令</div>
+            <div style="font-size:12px; color:#f9a8d4; margin-top:2px;">只需貼上短影片腳本、選擇 TTS 音色與 AI 圖像畫風，立即產生給 Antigravity 的 9:16 YouTube Shorts 完整製作指令</div>
           </div>
         </div>
         <span id="agshorts-connection-badge" class="badge" style="background:rgba(99,102,241,0.18); color:#c7d2fe; border:1px solid rgba(139,92,246,0.45); font-size:12px;">⏳ 檢查 Antigravity 連線中...</span>
@@ -914,8 +950,8 @@
         <span class="badge" style="background:rgba(34,197,94,0.16); color:#86efac;">4. 顯示 Ready &amp; YouTube 一鍵上傳</span>
       </div>
 
-      <!-- 1. TTS Voice Profile & Optional Title -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
+      <!-- 1. TTS Voice Profile, Speed & Optional Title -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
         <div class="form-group" style="margin-bottom:0; min-width:0;">
           <label for="agshorts-voice" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <span>Voice Profile / TTS 旁白聲音</span>
@@ -926,9 +962,46 @@
         </div>
 
         <div class="form-group" style="margin-bottom:0; min-width:0;">
+          <label for="agshorts-speech-rate">Narration Speed / 旁白語速</label>
+          <select id="agshorts-speech-rate" onchange="updateAgShortsScriptStats()" style="width:100%; box-sizing:border-box;">
+            <option value="auto" selected>預設（依系統／音色設定 · Default）</option>
+            <option value="0.85">0.85x（較慢・沉穩敘事）</option>
+            <option value="0.90">0.90x（從容）</option>
+            <option value="0.95">0.95x（微慢）</option>
+            <option value="1.00">1.00x（標準自然）</option>
+            <option value="1.05">1.05x（微快）</option>
+            <option value="1.10">1.10x（明快・科普推薦）</option>
+            <option value="1.12">1.12x（系統中文預設）</option>
+            <option value="1.15">1.15x（緊湊・高留存）</option>
+            <option value="1.20">1.20x（快節奏・Shorts 推薦）</option>
+            <option value="1.25">1.25x（極速上限）</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0; min-width:0;">
           <label for="agshorts-title">Video Title / 影片標題（選填）</label>
           <input type="text" id="agshorts-title" placeholder="留白將自動擷取腳本第一行作為標題" style="width:100%; box-sizing:border-box;">
         </div>
+      </div>
+
+      <!-- 1a. AI Image Art Style Selector -->
+      <div style="margin-bottom:14px; padding:12px 14px; border-radius:10px; background:rgba(15,23,42,0.62); border:1px solid rgba(244,114,182,0.28);">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="agshorts-art-style" style="font-weight:700; color:#f9a8d4; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span>🎨 AI 圖像畫風（AI Image Art Style）</span>
+            <span id="agshorts-art-style-count" class="badge" style="background:rgba(244,114,182,0.16); color:#fbcfe8; border:1px solid rgba(244,114,182,0.35); font-size:11px;">Loading styles...</span>
+          </label>
+          <select id="agshorts-art-style" onchange="onAgShortsArtStyleChange()" style="width:100%; box-sizing:border-box;">
+            <option value="auto">✨ 自動依腳本主題搭配（Auto — Let Antigravity choose）</option>
+          </select>
+        </div>
+
+        <div id="agshorts-art-style-custom-wrap" style="display:none; margin-top:10px;">
+          <label for="agshorts-art-style-custom" style="font-size:12px; color:#fde68a;">自訂 AI 圖像畫風描述（支援中英文，建議描述媒材、光影與色調）</label>
+          <input type="text" id="agshorts-art-style-custom" placeholder="例如：暖光日系水彩繪本風、高對比美式復古漫畫網點、手作黏土微縮定格攝影..." style="width:100%; box-sizing:border-box; font-size:12.5px;">
+        </div>
+
+        <div id="agshorts-art-style-preview" style="display:none; margin-top:10px; padding:8px 12px; border-radius:8px; background:rgba(5,8,15,0.72); border:1px solid rgba(148,163,184,0.25); font-size:11.5px; color:#cbd5e1; line-height:1.5;"></div>
       </div>
 
       <!-- 1b. Short Purpose / 導流設定 (Standalone vs. Lure for 5-Min Video) -->
@@ -1251,6 +1324,10 @@
           <label class="ev-check-row" style="margin-top:10px;">
             <input type="checkbox" id="ev-mobile-first" checked>
             <span>📱 Mobile-First High-Readability Rules (ensure crisp legibility on phones)</span>
+          </label>
+          <label class="ev-check-row" style="margin-top:8px;">
+            <input type="checkbox" id="ev-cinematic-craft" checked>
+            <span>✨ Museum-Grade Realistic 3D &amp; Animation Craft (sculpted figures, PBR textures, secondary motion — default ON)</span>
           </label>
 
           <div id="ev-font-preview" class="ev-font-preview" aria-live="polite">
@@ -7005,10 +7082,10 @@
 
   <script src="/api.js?v=20261214_voices_v1"></script>
   <script src="/events.js?v=20261214_remove_scene_overlay_v1"></script>
-  <script src="/app.js?v=20261220_short_auto_match_v4"></script>
+  <script src="/app.js?v=20261228_narration_speed_v1"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
   <script src="/storage_manager.js?v=20261216_storage_v1"></script>
-  <script src="/explainer_video.js?v=20261222_explainer_v2"></script>
+  <script src="/explainer_video.js?v=20261227_explainer_v3"></script>
   <script src="/explainer_studio.js?v=20261223_studio_v1"></script>
 
   <!-- Formula Manager Modal -->

@@ -57,9 +57,17 @@ def _scene(sid: int, nar: str, dur: float = 5.0, section: str = "Body"):
 
 
 def test_mobile_title_truncation_detection():
+    from core.growth_checklist import MOBILE_TITLE_SAFE_UNITS
+
+    assert MOBILE_TITLE_SAFE_UNITS == 26.0
+
     short_ok = audit_mobile_title("5分鐘瞭解:花1兆美元竟造不出船？美軍死穴")
     assert short_ok["status"] == "pass"
     assert short_ok["will_truncate"] is False
+
+    hinton_over = audit_mobile_title("人類只配守發電廠當奴隸？AI教父反擊黃仁勳，留下一句震撼鐵律")
+    assert hinton_over["status"] == "warning"
+    assert hinton_over["will_truncate"] is True
 
     too_long = audit_mobile_title("5分鐘瞭解:為什麼美軍花了一兆美元的國防預算最後竟然連一艘主力軍艦都造不出來背後的驚人真相")
     assert too_long["status"] == "warning"

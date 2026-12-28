@@ -621,7 +621,8 @@ def test_max_bait_retention_title_directives_injected_across_all_modes(monkeypat
         p_text = bridge.build_antigravity_prompt(mode, "測試標題", Path(f"projects/specs/{mode}.json"), extra_spec)
         assert "Max Bait & Retention Focus" in p_text, f"Missing title directive in mode={mode}"
         if expect_short_len:
-            assert "`14–26`" in p_text
+            assert "`15–20`" in p_text
+            assert "<= 25" in p_text
         else:
             assert "`20–28`" in p_text
 
@@ -878,5 +879,299 @@ def test_video_summary_resolves_30s_bio_conflict_and_includes_growth_conversion_
     )
     assert "Max Subscription & Retention Launch Kit" not in p_off
     assert "growth_brief" not in p_off
+
+
+def test_lure_for_long_same_question_open_loop_rules():
+    for mode, extra in (
+        (
+            "short_from_project_antigravity",
+            {"source_project_id": "p_long", "aspect_ratio": "9:16", "short_purpose": "lure_for_long"},
+        ),
+        (
+            "shorts_studio_antigravity",
+            {"script": "導流短片測試", "aspect_ratio": "9:16", "short_purpose": "lure_for_long"},
+        ),
+    ):
+        prompt = bridge.build_antigravity_prompt(
+            mode,
+            "導流反劇透測試",
+            Path(f"projects/specs/{mode}_lure.json"),
+            extra,
+        )
+        for token in (
+            "頭尾同一個懸念",
+            "Same-Question Open Loop",
+            "嚴禁中段把標題鉤子講完",
+            "Topic Pivot",
+            "Credibility Cue Only",
+            "Withhold 1 Core Payoff Only",
+            "30–40",
+            ">= 20 dB",
+            "1600 Hz",
+        ):
+            assert token in prompt, f"Missing {token!r} in lure_for_long prompt for mode={mode}"
+
+
+def test_regular_video_modes_enable_dynamic_choreography_by_default(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    cases = [
+        ("documentary_creator", {"duration_minutes": 5, "language": "Traditional Chinese"}),
+        ("remotion_data_journalism", {"topic": "半導體封裝演進", "scenes": [{"id": "s1"}]}),
+        ("shorts_studio_antigravity", {"script": "測試短片腳本", "aspect_ratio": "9:16"}),
+        ("short_from_project_antigravity", {"source_project_id": "src_proj", "aspect_ratio": "9:16"}),
+    ]
+    for mode, spec in cases:
+        resp = client.post(
+            "/api/antigravity/create-video-conversation",
+            json={"mode": mode, "title": f"Dynamic Craft {mode}", "spec": spec},
+        )
+        assert resp.status_code == 200, f"Failed for mode={mode}"
+        data = resp.json()
+        saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+        assert saved["spec"]["cinematic_craft"] is True, f"cinematic_craft missing for {mode}"
+        assert saved["spec"]["animation_quality"] == "museum_grade", f"tier mismatch for {mode}"
+        assert saved["spec"]["multi_phase_choreography"] is True, f"multi_phase_choreography missing for {mode}"
+        assert saved["spec"]["macro_context_map_intro"] is True, f"macro_context_map_intro missing for {mode}"
+        assert saved["spec"]["figure_portrait_namecards"] is True, f"figure_portrait_namecards missing for {mode}"
+        assert "動態多階段視覺編排與寫實工藝標準" in data["prompt"], f"craft block missing in prompt for {mode}"
+        if mode in ("shorts_studio_antigravity", "short_from_project_antigravity"):
+            assert "Frame-0 Peak-Action Shock" in data["prompt"], f"frame-0 shock missing in prompt for {mode}"
+            assert "Shorts 禁第 0 秒放巨觀大地圖" in data["prompt"], f"macro-map defer rule missing in prompt for {mode}"
+        else:
+            assert "巨觀地理背景開場與關鍵人物陣營名牌卡" in data["prompt"], f"macro/card rule missing in prompt for {mode}"
+        assert "core/map_tiles.py" in data["prompt"], f"1:1 map proportion rule missing in prompt for {mode}"
+        assert "嚴格 1:1 地圖比例鎖定" in data["prompt"], f"1:1 map heading missing in prompt for {mode}"
+        assert "延伸至地平線" in data["prompt"], f"horizon-scale rule missing in prompt for {mode}"
+
+
+def test_shorts_high_bait_four_guardrails(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+    client = TestClient(app)
+
+    for mode, spec in (
+        ("short_from_project_antigravity", {"source_project_id": "src_lure", "aspect_ratio": "9:16", "short_purpose": "lure_for_long", "max_duration_seconds": 58}),
+        ("shorts_studio_antigravity", {"script": "測試高誘餌導流短片", "aspect_ratio": "9:16", "short_purpose": "lure_for_long", "max_duration_seconds": 58}),
+    ):
+        resp = client.post(
+            "/api/antigravity/create-video-conversation",
+            json={"mode": mode, "title": f"High Bait {mode}", "spec": spec},
+        )
+        assert resp.status_code == 200, f"Failed for {mode}"
+        prompt = resp.json()["prompt"]
+        # 1. Frame-0 Peak-Action Shock + ban macro map at t=0
+        assert "Frame-0 Peak-Action Shock" in prompt, mode
+        assert "Shorts 禁第 0 秒放巨觀大地圖" in prompt, mode
+        # 2. Zero textbook date opening + 0-5s title keyword echo
+        assert "0–4 秒冷開場鐵律" in prompt, mode
+        assert "嚴禁以編年教科書句式開場" in prompt, mode
+        assert "標題與前 15 秒期望兌現" in prompt, mode
+        # 3. Hard <= 40s cap (28-38s)
+        assert "28–38" in prompt, mode
+        assert "硬上限 `<= 40` 秒" in prompt, mode
+        # 4. Tighter title budget including #Shorts
+        assert "`15–20` 個中文字" in prompt, mode
+        assert "<= 25" in prompt, mode
+
+
+def test_regular_video_modes_respect_cinematic_craft_opt_out(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator",
+            "title": "Opt Out Craft Documentary",
+            "spec": {"duration_minutes": 5, "cinematic_craft": False},
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["cinematic_craft"] is False
+    assert saved["spec"]["animation_quality"] == "standard"
+    assert saved["spec"]["multi_phase_choreography"] is False
+    assert "動態多階段視覺編排與寫實工藝標準" not in data["prompt"]
+
+
+def test_shorts_studio_antigravity_preset_art_style_resolved_from_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "shorts_studio_antigravity",
+            "title": "Squibble Art Shorts",
+            "spec": {
+                "script": "你知道為什麼一坐上剪髮椅就想睡覺嗎？",
+                "visual_style": "squibble_art",
+                "aspect_ratio": "9:16",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["visual_style"] == "squibble_art"
+
+    prompt = data["prompt"]
+    assert "squibble_art" in prompt
+    assert "Squibble Art / Hand-Drawn Colored Pencil & Ink" in prompt
+    assert "hand-drawn squibble folk-art illustration" in prompt
+    assert "**Negative**" in prompt
+    assert "settings.video.visual_style" in prompt
+
+
+def test_shorts_studio_antigravity_custom_art_style():
+    prompt = bridge.build_antigravity_prompt(
+        mode="shorts_studio_antigravity",
+        title="Custom Style Shorts",
+        spec_path=Path("projects/specs/ag_test.json"),
+        spec={
+            "script": "測試自訂畫風短片",
+            "visual_style": "custom",
+            "art_style_prompt": "warm gouache storybook illustration",
+            "aspect_ratio": "9:16",
+        },
+    )
+    assert "AI 圖像畫風指定" in prompt
+    assert "warm gouache storybook illustration" in prompt
+    assert '"visual_style": "custom"' in prompt
+    assert "必須嚴格遵循上述自訂畫風" in prompt
+
+
+def test_shorts_studio_antigravity_auto_art_style_omits_locked_block():
+    prompt = bridge.build_antigravity_prompt(
+        mode="shorts_studio_antigravity",
+        title="Auto Style Shorts",
+        spec_path=Path("projects/specs/ag_test_auto.json"),
+        spec={
+            "script": "測試自動畫風短片",
+            "visual_style": "auto",
+            "aspect_ratio": "9:16",
+        },
+    )
+    assert "AI 圖像畫風（Art Style）" in prompt
+    assert "自動依腳本主題搭配（Auto）" in prompt
+    assert "AI 圖像畫風指定" not in prompt
+
+
+def test_documentary_creator_antigravity_preset_art_style_resolved_from_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "documentary_creator_antigravity",
+            "title": "Squibble Art Documentary",
+            "spec": {
+                "duration_minutes": 5,
+                "visual_style": "squibble_art",
+            },
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["visual_style"] == "squibble_art"
+
+    prompt = data["prompt"]
+    assert "AI 圖像畫風（Art Style）" in prompt
+    assert "AI 圖像畫風指定" in prompt
+    assert "squibble_art" in prompt
+    assert "Squibble Art / Hand-Drawn Colored Pencil & Ink" in prompt
+    assert "hand-drawn squibble folk-art illustration" in prompt
+    assert "**Negative**" in prompt
+    assert "settings.video.visual_style" in prompt
+
+
+def test_documentary_creator_antigravity_custom_art_style():
+    prompt = bridge.build_antigravity_prompt(
+        mode="documentary_creator_antigravity",
+        title="Custom Style Documentary",
+        spec_path=Path("projects/specs/ag_doc_custom.json"),
+        spec={
+            "duration_minutes": 5,
+            "visual_style": "custom",
+            "art_style_prompt": "warm gouache editorial illustration",
+        },
+    )
+    assert "AI 圖像畫風指定" in prompt
+    assert "warm gouache editorial illustration" in prompt
+    assert '"visual_style": "custom"' in prompt
+    assert "必須嚴格遵循上述自訂畫風" in prompt
+
+
+def test_documentary_creator_antigravity_auto_art_style_omits_locked_block():
+    prompt = bridge.build_antigravity_prompt(
+        mode="documentary_creator_antigravity",
+        title="Auto Style Documentary",
+        spec_path=Path("projects/specs/ag_doc_auto.json"),
+        spec={
+            "duration_minutes": 5,
+            "visual_style": "auto",
+        },
+    )
+    assert "AI 圖像畫風（Art Style）" in prompt
+    assert "自動依腳本主題搭配（Auto）" in prompt
+    assert "AI 圖像畫風指定" not in prompt
+
+
+def test_shorts_and_documentary_narration_speed_override(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    for mode, spec in (
+        ("shorts_studio_antigravity", {"script": "測試語速覆寫短片", "speech_rate": 1.2, "aspect_ratio": "9:16"}),
+        ("documentary_creator_antigravity", {"duration_minutes": 5, "speech_rate": 1.2}),
+    ):
+        resp = client.post(
+            "/api/antigravity/create-video-conversation",
+            json={"mode": mode, "title": f"Speed Test {mode}", "spec": spec},
+        )
+        assert resp.status_code == 200, mode
+        data = resp.json()
+        saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+        assert saved["spec"]["speech_rate"] == 1.2, mode
+        prompt = data["prompt"]
+        assert "1.20x" in prompt, mode
+        assert "Narration Speed Override" in prompt, mode
+        assert "settings.voice.speech_rate = 1.20" in prompt, mode
+        assert "重複疊加倍率" in prompt, mode
+
+
+def test_shorts_and_documentary_narration_speed_auto_omits_override():
+    for mode, spec in (
+        ("shorts_studio_antigravity", {"script": "測試預設語速短片", "speech_rate": None, "aspect_ratio": "9:16"}),
+        ("shorts_studio_antigravity", {"script": "測試自動語速短片", "speech_rate": "auto", "aspect_ratio": "9:16"}),
+        ("documentary_creator_antigravity", {"duration_minutes": 5, "speech_rate": None}),
+        ("documentary_creator_antigravity", {"duration_minutes": 5, "speech_rate": "auto"}),
+    ):
+        prompt = bridge.build_antigravity_prompt(
+            mode=mode,
+            title="Auto Speed Test",
+            spec_path=Path("projects/specs/ag_speed_auto.json"),
+            spec=spec,
+        )
+        assert "Narration Speed Override" not in prompt, (mode, spec)
+
+
+
 
 

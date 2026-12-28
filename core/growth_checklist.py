@@ -45,8 +45,8 @@ from typing import Any, Optional
 from core.logging_setup import log
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
 
-MOBILE_TITLE_SAFE_UNITS = 28.0       # ~28 full-width CJK chars visible on mobile feed before truncation
-MOBILE_TITLE_WARN_UNITS = 32.0
+MOBILE_TITLE_SAFE_UNITS = 26.0       # ~26 full-width CJK chars visible on mobile feed before truncation
+MOBILE_TITLE_WARN_UNITS = 30.0
 MOBILE_AUDIO_MIN_MEAN_DB = -20.0     # Tighter than -28 dB so mobile phone speakers stay clear
 RETENTION_30S_BENCHMARK_PCT = 70.0   # Greyson's 70% benchmark at 0:30
 TITLE_EDIT_MIN_IMPRESSIONS = 2000    # Wait for >= 2,000-3,000 impressions before judging CTR

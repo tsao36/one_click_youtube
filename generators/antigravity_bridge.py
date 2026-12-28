@@ -292,13 +292,13 @@ def _build_title_bait_retention_block(
     if not cfg["enabled"]:
         return ""
     length_guide = (
-        "`14–26` 個中文字（不含 `#Shorts` 標籤），手機 Shorts 動態流一眼可讀"
+        "`15–20` 個中文字（加 ` #Shorts` 總寬度嚴格 `<= 25` 手機寬度單位，避免手機列表截斷），且核心鉤子詞必於前 0–5 秒旁白直接呼應"
         if is_short
         else "`20–28` 個全形中文字（核心鉤子務必放在前 26 字內，上限不超過 30 字；嚴禁加上任何 `5分鐘瞭解:` 或 `X分鐘瞭解:` 前綴，節省手機版標題字數），手機版列表頁完全不截斷"
     )
     if is_short and short_purpose == "lure_for_long":
         retention_line = (
-            "- **Retention Focus（長片導流短片 Open Loop，拒絕把答案講光）**：標題的強烈誘餌必須 100% 錨定真實衝突與數據——於**開場 0–3 秒立刻呼應懸念**，中段提供 **1–2 個真實機制／證據**建立信任，但**刻意保留最終關鍵解法／完整步驟作為 Open Loop 留給導流長片揭曉**，切勿在短片內就把所有答案收尾講完。\n"
+            "- **Retention Focus（長片導流短片｜頭尾同一個懸念 Same-Question Open Loop，嚴禁自解鉤子）**：標題與開場 **0–4 秒冷開場**拋出的**核心疑問必須維持到結尾且絕對不可在短片內揭曉答案**；**嚴禁以編年教科書句式開場（如「1584年，某某帶著大軍…」）**，第一句必直接呼應標題核心關鍵字（確保通過 `標題與前 15 秒期望兌現`）；中段僅允許 1 句摘要級可信度鋪陳或 1 段原音張力，**嚴禁中段把標題鉤子講完、最後 5 秒才臨時硬塞另一組新話題當導流（Topic Pivot）**，把唯一核心揭曉留給導流長片。\n"
         )
     else:
         retention_line = (
@@ -388,6 +388,116 @@ def get_antigravity_connection_info() -> dict[str, Any]:
     }
 
 
+def get_cinematic_craft_config(spec: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return normalized Museum-Grade 3D & Animation Craft config (default ON)."""
+    anim_defaults = (load_settings().get("animation") or {}) if callable(load_settings) else {}
+    s = spec if isinstance(spec, dict) else {}
+    raw_flag = s.get("cinematic_craft")
+    raw_quality = str(s.get("animation_quality") or "").strip().lower()
+    default_enabled = bool(anim_defaults.get("cinematic_craft", True))
+    default_tier = str(anim_defaults.get("animation_quality") or "museum_grade").strip() or "museum_grade"
+    if raw_flag is False or raw_quality == "standard":
+        return {
+            "enabled": False,
+            "tier": "standard",
+            "procedural_pbr_textures": False,
+            "sculpted_characters": False,
+            "secondary_motion": False,
+            "atmospheric_fx": False,
+            "multi_phase_choreography": False,
+            "motion_progression_qa": False,
+            "macro_context_map_intro": False,
+            "figure_portrait_namecards": False,
+        }
+    enabled = bool(raw_flag) if raw_flag is not None else default_enabled
+    if not enabled:
+        return {
+            "enabled": False,
+            "tier": "standard",
+            "procedural_pbr_textures": False,
+            "sculpted_characters": False,
+            "secondary_motion": False,
+            "atmospheric_fx": False,
+            "multi_phase_choreography": False,
+            "motion_progression_qa": False,
+            "macro_context_map_intro": False,
+            "figure_portrait_namecards": False,
+        }
+    return {
+        "enabled": True,
+        "tier": default_tier if default_tier != "standard" else "museum_grade",
+        "procedural_pbr_textures": True,
+        "sculpted_characters": True,
+        "secondary_motion": True,
+        "atmospheric_fx": True,
+        "multi_phase_choreography": bool(anim_defaults.get("multi_phase_choreography", True)),
+        "motion_progression_qa": bool(anim_defaults.get("require_motion_progression_qa", True)),
+        "macro_context_map_intro": bool(anim_defaults.get("macro_context_map_intro", True)),
+        "figure_portrait_namecards": bool(anim_defaults.get("figure_portrait_namecards", True)),
+        "tier1_real_dem_terrain": bool(anim_defaults.get("tier1_real_dem_terrain", True)),
+        "tray_free_instanced_armies": bool(anim_defaults.get("tray_free_instanced_armies", True)),
+        "strong_historical_sat_grading": bool(anim_defaults.get("strong_historical_sat_grading", True)),
+        "travel_guide_epilogue_historical": bool(anim_defaults.get("travel_guide_epilogue_historical", True)),
+        "strict_historical_accuracy": bool(anim_defaults.get("strict_historical_accuracy", True)),
+    }
+
+
+def _build_explainer_cinematic_craft_block(spec: dict[str, Any] | None = None) -> str:
+    """Return the default-ON first-pass museum-grade 3D & animation craft directive."""
+    cfg = get_cinematic_craft_config(spec)
+    if not cfg["enabled"]:
+        return ""
+    return (
+        "\n\n### ✨ 博物館級寫實精緻 3D 與動畫工藝標準（Museum-Grade Realistic 3D & Animation Craft — 系統預設，首輪即達標）\n"
+        "1. **嚴禁粗糙幾何積木與素色球體（Zero Primitive Placeholders）**：人物／兵團／建築／載具／硬體／植栽必須以多部件雕塑幾何建構（例如人物具服飾或鎧甲層次、頭盔前立、武器與背旗；騎兵／載具具解剖結構與可動部件；建築具底座、多層結構、窗格／屋簷／裝飾尖頂；樹木具多層次樹冠，嚴禁單一圓球、素色方塊或圓柱充數）。\n"
+        "2. **程序化 PBR 材質與凹凸細節（Procedural PBR & Bump Textures）**：啟動時預先生成並共用高解析程序化 `CanvasTexture`＋`bumpMap`／`roughness`／`metalness`／`clearcoat`（如石垣砌塊、白漆喰＋木格子窗、瓦屋根、鎧甲威し、地層斷面、金屬拉絲、木紋與手繪地圖紋理），搭配 `RoomEnvironment` IBL、`PCFSoftShadowMap` 真實陰影，以及多幕光影交替（日景／晨光／月夜／黃昏／剖面棚燈）。\n"
+        "3. **博物館級地形、全視野連續戰場與多層剖面構造（Engraved Terrain, Full-Horizon Scale & Grounded Cutaways）**：地圖採用高解析平滑底紋（`>= 1536px` 繪製板）、雙粗細等高線、下坡陰影短線（hachures）、水波反光與完整高程貼合（**嚴禁任何部隊、建築、道路或物件陷入地形以下或懸空**）；近景剖面／拆解場景呈現真實多層內部結構（草皮＋多層土石岩層、支撐木樁、馬防柵、繩結竹束、射擊台與操作人員，或硬體內部多葉風扇／散熱鰭片／導熱管／IC）。**嚴禁孤立微型桌面切片方塊（No Miniature Floating Cutaway Slabs）**：壕溝、防線與陣地剖面僅切開**前景橫斷面邊緣**，後方戰場、土壘、空堀、遠山與兩軍須**連續延伸至地平線並搭配大氣霧化淡出**（防衛工事視覺高度須明顯高於部隊底座）；所有構築動畫（土壘、木柵、竹束、支砦）須從**接地基座由下往上生長**，嚴禁懸空降落。\n"
+        "4. **鮮活二次動態與多階段戰役／物理編排（Rich Multi-Phase Choreography, Army Scale & Atmospheric FX）**：嚴禁物件僵硬平推滑行，更**嚴禁 60 秒內僅 3–6 個方塊做單一緩慢線性移動**！戰役／戰術題材須以 `mergeGeometries`／`InstancedMesh` 建構**具規模的多編隊軍團（每幕 12–22+ 單位）**，依旁白節奏編排**多階段真實戰術演進**（集結推進 → 迂迴包抄 → 波浪衝鋒／擊退 → 伏擊反轉 → 潰敗逃竄），搭配**多關鍵幀動態運鏡與接戰微震、行進律動、奔跑腿部循環、隨風飄揚的家紋背旗／絲質指揮旗、流動虛線指令箭頭、飛行彈道齊射、接戰煙霧／火花與騎兵揚塵**，所有動態皆為時間 `t` 的純確定性函數（禁用 `Math.random()`）。\n"
+        "5. **高辨識度視覺編碼與首輪精修交付**：陣營、角色與關鍵實體以造型＋紋章＋底座色塊雙重區分（特殊兵種保留己方底座色塊＋專屬標籤避免誤認）；所有 3D 標註與旗幟在 `16:9` 與 `9:16` 雙比例皆避開標題框與字幕膠囊；擷取 `storyboard/` 1920×1080 關鍵影格並檢查 `readcheck.mjs` 的 `intraSceneMotion` 動態遙測（確認無停滯呆板場景，必要時附 `--motion-strip` 檢視），**逐張目視檢查確認零穿模、零沉陷、零粗糙方塊**，**首輪即直接達到精修寫實品質，無須等使用者二次要求才精緻化**。\n"
+        "6. **效能與共享資產紀律**：所有程序化紋理、材質與基礎幾何體於啟動時建立並跨場景共用（`sceneGroups` 切換可見性、零逐幀配置記憶體），維持流暢 30fps 算圖與快速 Readcheck。\n"
+        "7. **巨觀戰略地圖開場 → 局部戰場切入（Macro Strategic Context Map → Local Tactical Cut）**：歷史戰役、地緣政治或區域衝突題材於開場介紹背景脈絡時，須**先呈現全國／全區域級 3D 戰略立體地圖**（完整海岸線、代表性地標、隨旁白動態演進的陣營領土色塊與戰區聚焦環），建立宏觀戰略格局後，再於戰火引爆點俯衝切入高細節局部戰術地圖。**嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖一律透過 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先依目標版面比例擴展經緯度範圍再決定圖磚列數與行數（嚴禁裁切夾邊拉寬／拉扁，須滿足 `|crop_ar - target_ar| < 0.005`）；所有 3D 地理／戰略地圖經度軸須依中心緯度乘上 `cos(lat)` 等比縮放。\n"
+        "8. **歷史人物／武將登場名牌卡（Historical Figure Portrait Name Cards with Battle Allegiance）**：凡旁白提及關鍵歷史人物或武將時，於不遮擋標題、地圖焦點與底部字幕的安全區彈出**精緻歷史人物肖像名牌卡**（含該人物具辨識度的寫實／浮世繪歷史肖像插畫、姓名、戰役職務／稱號，以及**高對比陣營徽章明確標示「該戰役當下效力於哪一方陣營」**，例如 `效力：羽柴秀吉軍` vs `效力：德川家康軍`，避免陣營轉換或特殊鎧甲造成觀眾混淆，且須通過雙比例 `readcheck.mjs` 零重疊驗證）。\n"
+        "9. **非 100% 漢字地名括號標註原名（Non-100%-Kanji Place-Name Rule）**：凡地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`），避免觀眾誤以為錯字。\n"
+        "10. **跨幕兵力／傷亡數據一致性檢查（Cross-Scene Casualty Consistency）**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾（區分總兵力與實際陣亡人數，潰敗請用「慘敗擊潰／徹底崩潰瓦解」），渲染前須通過 `core/script_consistency.py` 與 `readcheck.mjs` 自動檢核。\n"
+        "11. **Tier-1 實景高程地形 × 無底座軍團 × 體積硝煙 × 現代交通巡禮尾聲（Default Battle Quality）**：歷史戰役優先透過 `core/satellite_terrain.py` 擷取 Google 衛星圖層與真實 DEM 高程（預設 `strength=\"strong\"` 強歷史校色淡化現代道路建物、保留真實山勢與河流）；**優先採用無矩形底座的密集多材質雕塑兵團**搭配 3D 體積硝煙與 `EffectComposer` 細膩泛光調色；重要戰役片尾可銜接 1:1 比例現代 Google Maps 古戰場巡禮與最近車站交通指南。\n"
+        "12. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：所有歷史旁白、年份日期、戰役先後順序、兵力與傷亡估計、武將當時效力陣營、條約與地理關係**必須 100% 符合權威史實**（嚴禁杜撰事件、虛構對白或誇大「全殲」；史料分歧須明標估計區間）；地圖領土、城池歸屬、家紋旗幟須對應確切史實日期且跨幕保留錨點地標。**AI 圖像／B-roll 三柱寫實考證 Gate（禁低步數 `flux/schnell` 產出歷史關鍵幀）**：歷史主視覺關鍵幀須改用高精模型（如 `nano-banana-2.1`、`fal-ai/flux-pro/v1.1`、`fal-ai/flux/dev`），算圖前必依場景描述逐格審查三大支柱：(a) **人物服裝與階級多樣性**（符合確切世紀鎧甲服飾與足輕／武將差異，嚴禁複製人鹿角頭盔軍團或歐美／蒙古混搭甲）；(b) **兵器與旗幟物理構造**（以實物結構描述，如戰國種子島火繩槍＝八角鐵管＋銅箍＋細長無槍托木柄＋火繩，**嚴禁現代步槍／彈匣／瞄具、燃燒奇幻長矛、歐洲三角燕尾旗或燈籠／旗幟亂碼漢字**）；(c) **背景視野緊扣場景描述**（地形、工事、植栽、天色與行軍方向必須對應旁白，如竹束立於土壘前俯瞰平原而非一戰木箱戰壕、陣幕炊煙而非現代玻璃窗起火木屋），凡任一柱不符史實一律立即重算替換。"
+    )
+
+
+def _build_dynamic_animation_craft_block(spec: dict[str, Any] | None = None, *, is_short: bool = False) -> str:
+    """Return default-ON dynamic multi-phase choreography directive for regular video modes."""
+    cfg = get_cinematic_craft_config(spec)
+    if not cfg["enabled"]:
+        return ""
+    if is_short:
+        return (
+            "\n\n### 🎬 動態多階段視覺編排與寫實工藝標準（Dynamic Multi-Phase Choreography & Visual Craft — 系統預設，首輪即達標）\n"
+            "1. **第 0 秒高能視覺衝擊＋拒絕單調靜止（Frame-0 Peak-Action Shock & Multi-Phase Choreography）**：直式短片第 `0:00` 格**必須直接切入全片最具張力的動態衝突／高潮畫面**（如騎兵衝鋒、伏兵近景、危機爆點或強烈反差數據），**嚴禁以靜態標題卡、緩慢拉遠大地圖或平淡背景開場**；之後每 **2–4 秒** 切換明確視覺階段（衝擊鉤子 → 衝突推進 → 關鍵反轉 → 懸念定格）。\n"
+            "2. **具規模的實體細節與寫實質感（Scale & Sculpted Realism）**：戰役／歷史／工程／硬體畫面呈現具說服力的單位規模、多部件造型細節與前後景深；陣地與壕溝剖面須延伸至地平線（僅切開前景斷面），嚴禁微型浮空方塊切片或懸空降落構築。\n"
+            "3. **多關鍵幀動態運鏡與次級物理特效（Multi-Keyframe Camera & Secondary FX）**：依轉折安排多關鍵幀推拉與衝擊微震，搭配純確定性次級動態（動態軌跡、揚塵／光束、煙霧火花與高對比數據跳動）。\n"
+            "4. **算圖前動態演進自檢（Pre-Render Motion Progression Check）**：渲染前抽檢多時間點畫面，確認實體位移、鏡頭調度與特效皆有實質推進，首輪即達高張力成片水準。\n"
+            "5. **Shorts 禁第 0 秒放巨觀大地圖（Move Macro Context Map to Mid-Turn / CTA Only）＋關鍵人物陣營名牌卡**：**第 0–4 秒必須保留給高能動態鉤子畫面**，任何全國／全區域戰略地圖僅能移至中段轉折或片尾 CTA（`>= 4s`）交代脈絡；每逢關鍵武將／人物登場時仍顯示含歷史肖像、姓名職務與「當下所屬／效力陣營」的名牌卡。\n"
+            "6. **非 100% 漢字地名括號標註原名**：地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`）。\n"
+            "7. **嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖須使用 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先擴展目標長寬比再抓取完整圖磚網格（`|crop_ar - target_ar| < 0.005`，嚴禁拉伸變形）；3D 地理地圖須以 `cos(lat)` 校正經度比例。\n"
+            "8. **跨幕兵力／傷亡數據一致性**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾；渲染前須通過 `core/script_consistency.py` 自動檢核。\n"
+            "9. **Tier-1 實景高程與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py` 強歷史校色衛星＋真實 DEM 高程、無矩形底座密集兵團與 3D 體積硝煙。\n"
+            "10. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：旁白、日期、戰役時序、兵力傷亡、武將效力陣營與地圖城池歸屬必須 100% 符合權威史實（零杜撰、零年代錯亂）；**AI 圖像／B-roll 禁低步數 `flux/schnell`**，須逐格審查三柱：(a) 人物服裝與階級差異（無複製人將領／異文化混甲）、(b) 兵器與旗幟物理構造（無現代步槍／彈匣、奇幻火焰矛、歐洲三角旗或亂碼文字）、(c) 背景視野與建築緊扣旁白（無一戰戰壕／現代玻璃窗木屋），不符即重算。"
+        )
+    return (
+        "\n\n### 🎬 動態多階段視覺編排與寫實工藝標準（Dynamic Multi-Phase Choreography & Visual Craft — 系統預設，首輪即達標）\n"
+        "1. **拒絕單調靜止與單一緩慢平移（Multi-Phase Motion Choreography）**：每段 15–60 秒核心段落（戰役、事件、技術機制或數據演化）須依旁白節奏推進 **3–5 個明確視覺階段**（佈局 → 推進／衝突 → 關鍵反轉 → 結果驗證），嚴禁以單張靜圖緩慢縮放或少數方塊單一線性滑行撐場。\n"
+        "2. **具規模的實體細節與寫實質感（Scale & Sculpted Realism）**：戰役／歷史／工程／硬體畫面須呈現具說服力的單位規模、多部件造型細節與前後景深（Three.js/Canvas 以 `mergeGeometries`/`InstancedMesh` 批次呈現多編隊；壕溝／防線剖面僅切開前景斷面並連續延伸至地平線淡出，防衛工事須高於部隊底座且由接地基座向上生長，嚴禁微型浮空切片或懸空降落；Remotion HUD 結合動態地圖軌跡、即時數據收斂、階層標註與景深光影；AI 圖像分鏡強調動作張力與環境層次）。\n"
+        "3. **多關鍵幀動態運鏡與次級物理特效（Multi-Keyframe Camera & Secondary FX）**：依劇情轉折安排多關鍵幀推拉／俯仰／環繞運鏡與接戰微震，搭配純確定性次級動態（行進律動、旗幟飄揚、騎兵揚塵、彈道／訊號光束、流動虛線指令箭頭、煙霧火花與漸進數字跳動）。\n"
+        "4. **算圖前動態演進自檢（Pre-Render Motion Progression Check）**：啟動全片 1080p MP4 算圖前，須檢查關鍵衝突／高潮段落的多時間點連續演進畫面，確認實體位移、鏡頭調度與特效皆有實質推進，首輪即達高張力成片水準。\n"
+        "5. **巨觀地理背景開場與關鍵人物陣營名牌卡**：歷史／地緣題材先以全國或全區域戰略地圖定錨格局再切入局部現場；每逢關鍵武將／人物登場時顯示含歷史肖像、姓名職務與「當下所屬／效力陣營」的名牌卡。\n"
+        "6. **非 100% 漢字地名括號標註原名**：地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`）。\n"
+        "7. **嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖須使用 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先擴展目標長寬比再抓取完整圖磚網格（`|crop_ar - target_ar| < 0.005`，嚴禁拉伸變形）；3D 地理地圖須以 `cos(lat)` 校正經度比例。\n"
+        "8. **跨幕兵力／傷亡數據一致性**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾；渲染前須通過 `core/script_consistency.py` 自動檢核。\n"
+        "9. **Tier-1 實景高程與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py` 強歷史校色衛星＋真實 DEM 高程、無矩形底座密集兵團與 3D 體積硝煙。\n"
+        "10. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：旁白、日期、戰役時序、兵力傷亡、武將效力陣營與地圖城池歸屬必須 100% 符合權威史實（零杜撰、零年代錯亂）；**AI 圖像／B-roll 禁低步數 `flux/schnell`**，須逐格審查三柱：(a) 人物服裝與階級差異（無複製人將領／異文化混甲）、(b) 兵器與旗幟物理構造（無現代步槍／彈匣、奇幻火焰矛、歐洲三角旗或亂碼文字）、(c) 背景視野與建築緊扣旁白（無一戰戰壕／現代玻璃窗木屋），不符即重算。"
+    )
+
+
 def save_video_spec(mode: str, title: str, spec: dict[str, Any]) -> Path:
     """Persist the complete structured video specification to projects/specs/."""
     SPECS_DIR.mkdir(parents=True, exist_ok=True)
@@ -408,6 +518,13 @@ def save_video_spec(mode: str, title: str, spec: dict[str, Any]) -> Path:
     normalized_spec.setdefault("title_max_bait_retention", title_cfg["enabled"])
     normalized_spec.setdefault("youtube_title_strategy", title_cfg)
     normalized_spec.setdefault("retention_guardrails", True)
+    craft_cfg = get_cinematic_craft_config(normalized_spec)
+    normalized_spec["cinematic_craft"] = craft_cfg["enabled"]
+    normalized_spec["animation_quality"] = craft_cfg["tier"]
+    normalized_spec["multi_phase_choreography"] = craft_cfg["multi_phase_choreography"]
+    normalized_spec["macro_context_map_intro"] = craft_cfg["macro_context_map_intro"]
+    normalized_spec["figure_portrait_namecards"] = craft_cfg["figure_portrait_namecards"]
+    normalized_spec.setdefault("cinematic_craft_config", craft_cfg)
     payload = {
         "mode": mode,
         "project_id": project_id,
@@ -426,6 +543,89 @@ def _relative_or_abs(path: Path) -> str:
         return str(path).replace("\\", "/")
 
 
+def _resolve_ai_image_art_style(spec: dict[str, Any], project_id: str) -> tuple[str, str]:
+    """Resolve AI image art style summary line and locked prompt block from spec / settings.yaml."""
+    visual_style_key = str(spec.get("visual_style") or spec.get("art_style") or "").strip()
+    if not visual_style_key or visual_style_key.lower() == "auto":
+        return "自動依腳本主題搭配（Auto）", ""
+
+    if visual_style_key.lower() == "custom":
+        custom_prompt = str(
+            spec.get("art_style_prompt")
+            or spec.get("art_style_label")
+            or spec.get("custom_art_style")
+            or ""
+        ).strip()
+        if not custom_prompt:
+            return "自動依腳本主題搭配（Auto）", ""
+        summary = f"自訂畫風（Custom）：{custom_prompt}"
+        block = (
+            "\n### 🎨 AI 圖像畫風指定（AI Image Art Style — 嚴格鎖定）\n"
+            "- **畫風模式**：`custom`（自訂畫風）\n"
+            f"- **自訂畫風描述**：{custom_prompt}\n"
+            "- **套用規定**：所有 AI 生成分鏡圖片／B-roll 關鍵幀與封面主視覺**必須嚴格遵循上述自訂畫風**；"
+            "`scenes.json` 的 `prompt` / `visual_prompt` 一律轉譯為純英文描述，並於 "
+            f"`projects/{project_id}/project.json` 的 `settings` 與 `settings.video` 寫入 "
+            "`\"visual_style\": \"custom\"` 及 `\"art_style_prompt\"`。\n"
+        )
+        return summary, block
+
+    all_styles = (load_settings().get("visual_styles") or {}) if callable(load_settings) else {}
+    preset = all_styles.get(visual_style_key) if isinstance(all_styles, dict) else None
+    preset = preset if isinstance(preset, dict) else {}
+    style_label = str(spec.get("art_style_label") or preset.get("label") or visual_style_key).strip()
+    style_prompt = str(spec.get("art_style_prompt") or preset.get("style") or "").strip()
+    style_lighting = str(spec.get("art_style_lighting") or preset.get("lighting") or "").strip()
+    style_lens = str(spec.get("art_style_lens") or preset.get("lens") or "").strip()
+    style_mood = str(spec.get("art_style_mood") or preset.get("mood") or "").strip()
+    style_negative = str(spec.get("art_style_negative") or preset.get("negative") or "").strip()
+    style_model = str(spec.get("art_style_recommended_model") or preset.get("recommended_model") or "").strip()
+
+    summary = f"`{visual_style_key}`（{style_label}）"
+    style_lines = [
+        "\n### 🎨 AI 圖像畫風指定（AI Image Art Style — 嚴格鎖定）",
+        f"- **指定畫風**：`{visual_style_key}`（{style_label}）",
+    ]
+    if style_prompt:
+        style_lines.append(f"- **Style**：{style_prompt}")
+    if style_lighting:
+        style_lines.append(f"- **Lighting**：{style_lighting}")
+    if style_lens:
+        style_lines.append(f"- **Lens**：{style_lens}")
+    if style_mood:
+        style_lines.append(f"- **Mood**：{style_mood}")
+    if style_negative:
+        style_lines.append(f"- **Negative**：{style_negative}")
+    if style_model:
+        style_lines.append(f"- **Recommended Model**：`{style_model}`")
+    style_lines.append(
+        "- **套用規定**：所有 AI 生成分鏡圖片／B-roll 關鍵幀與封面主視覺**必須嚴格統一套用此畫風**（`scenes.json` 維持純英文提示詞）；"
+        f"並於 `projects/{project_id}/project.json` 的 `settings.visual_style` 與 `settings.video.visual_style` 寫入 `\"{visual_style_key}\"`。"
+    )
+    return summary, "\n".join(style_lines) + "\n"
+
+
+def _format_narration_speed_directive(spec: dict[str, Any], project_id: str) -> tuple[str, str]:
+    """Return (inline_tag, directive_line) for an explicit narration speech_rate override."""
+    raw = spec.get("speech_rate") if spec.get("speech_rate") not in (None, "") else spec.get("voice_speed")
+    if raw is None or raw == "" or (isinstance(raw, str) and raw.strip().lower() == "auto"):
+        return "", ""
+    try:
+        rate = float(raw)
+    except (TypeError, ValueError):
+        return "", ""
+    if not (0.0 < rate):
+        return "", ""
+    rate = max(0.5, min(2.0, rate))
+    inline_tag = f"（目標語速：`{rate:.2f}x`）"
+    directive = (
+        f"- **旁白語速覆寫（Narration Speed Override）**：請將最終 TTS 目標語速鎖定為 **`{rate:.2f}x`**"
+        f"（寫入 `projects/{project_id}/project.json` 的 `settings.voice.speech_rate = {rate:.2f}`；"
+        "**嚴禁**在已加速的音色設定檔上重複疊加倍率，並依實際合成音訊長度自動驅動分鏡與字幕時間軸）。\n"
+    )
+    return inline_tag, directive
+
+
 def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[str, Any]) -> str:
     """Build an explicit Traditional Chinese instruction referencing the spec JSON."""
     project_id = resolve_project_id(mode, title, spec, spec_path)
@@ -442,6 +642,12 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
     if resolved_short_purpose not in ("standalone", "lure_for_long"):
         resolved_short_purpose = "lure_for_long" if mode == "short_from_project_antigravity" else "standalone"
     mobile_block = _build_mobile_design_block(spec, is_short=is_short_mode)
+    cinematic_craft_block = (
+        _build_explainer_cinematic_craft_block(spec)
+        if mode in ("explainer_video", "explainer_video_restyle")
+        else ""
+    )
+    dynamic_craft_block = _build_dynamic_animation_craft_block(spec, is_short=is_short_mode)
     title_strategy_block = _build_title_bait_retention_block(
         spec,
         is_short=is_short_mode,
@@ -549,6 +755,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"- **環境配樂**：track=`{audio.get('bgmTrack') or '預設'}`、volume=`{audio.get('bgmVolume', 0.14)}`\n"
             f"- **分鏡數**：{scenes_count} 個分鏡\n\n"
             f"請依照 `{spec_ref}` 內的分鏡與配音設定，利用工作區 `generators/dual_host_remotion.py` / `api_routes/remotion_console.py` 與 `remotion-video/` 完成 TTS 合成、字幕對齊、配樂混音與 1080p 渲染驗證；完成影片後請產出高點擊率（High-CTR）`1280×720` 縮圖至 `projects/{project_id}/output/thumbnail.png`（註冊 `outputs[\"thumbnail\"]`），執行品質評分 `final/quality_review.json`（`POST /api/projects/{project_id}/quality-review`），並將專案標記為 `completed`（ready for YouTube upload）。"
+            f"{dynamic_craft_block}"
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
@@ -591,15 +798,19 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
                 target_lines.append(f"  - 目標長片網址：{linked_long_video_url}")
             target_desc = ("\n" + "\n".join(target_lines)) if target_lines else "\n  - 目標長片：沿用來源專案"
             purpose_block = (
-                f"\n### 🪝 短影音定位：長片導流短片（`lure_for_long` — Tease–Prove–Withhold–Bridge）\n"
+                f"\n### 🪝 短影音定位：長片導流短片（`lure_for_long` — Same-Question Open Loop）\n"
                 f"- **導流目標長片**：{target_desc}\n"
-                f"- **嚴禁爆雷完整解答（No Full Summary Rule）**：本短片為導流預告，**禁止**將長片所有章節或完整解法壓縮講完；只挑 **1–2 個最具衝擊力的真實機制／證據**建立信任，刻意保留**最終關鍵解法／完整步驟／剩餘地雷**留給長片揭曉。\n"
-                f"- **黃金導流片長（35–45 秒）**：將腳本精煉於 **`35–45` 秒**（上限不超過 `{max_duration_sec}` 秒），追求高完播率與懸念張力，避免做成流水帳摘要。\n"
-                f"- **無縫口播導流（Zero-Pause Spoken Bridge CTA）**：最後 5–7 秒**嚴禁**出現「總結來說」「以上就是…」等收尾語氣；須在懸念最高點直接用口播點出長片獨有的具體收穫（例如「哪幾個開關怎麼改」），並同步顯示指向**左下角相關影片（Related video）**的高對比動態按鈕（`↙ ...｜點左下角看完整版`，置於底部 `420–480px` 安全區之上）。\n"
+                f"- **嚴禁爆雷與自解鉤子（3 大反劇透導流鐵律）**：\n"
+                f"  1. **頭尾同一個懸念（Same-Question Open Loop，嚴禁自解鉤子）**：短片標題與前 0–3 秒拋出的核心疑問，必須一路維持到結尾且**絕對不可在短片內揭曉答案**；嚴禁中段把標題鉤子講完、最後 5 秒才臨時硬塞另外 1–2 個新話題當導流（Topic Pivot）。\n"
+                f"  2. **證據降噪原則（Credibility Cue Only，禁爆長片金句細節）**：中段最多只用 1 句「摘要級」背景或 1 段原音張力建立講者可信度，**嚴禁提前把長片最精彩的具體數字、故事細節或核心機制講光**（否則觀眾滿足感已閉環就會滑走）。\n"
+                f"  3. **單一未解懸念（Withhold 1 Core Payoff Only）**：只押注 **1 個** 最讓人坐立難安的核心揭曉導流至長片，不要列清單式硬塞 2–3 個章節。\n"
+                f"- **0–4 秒冷開場鐵律（Zero Textbook Date Intro & Title-Keyword Mirror）**：**嚴禁以編年教科書句式開場（如「1584年，某某帶著大軍…」）**；第一句（`0–4` 秒內）必須直接拋出衝突反差／核心疑問，並**在最初 `0–5` 秒口播中直接呼應標題核心關鍵字**（確保通過 `標題與前 15 秒期望兌現` 審查，杜絕前 2 秒滑走）。\n"
+                f"- **黃金導流片長（28–38 秒｜硬上限 `<= 40` 秒）**：將腳本精煉於 **`28–38` 秒**（黃金 `30–40` 秒導流區間，**硬上限 `<= 40` 秒**；嚴禁拖長成 `45–58` 秒的編年流水帳摘要，即使規格欄寫 `{max_duration_sec}` 秒亦須優先壓在 `<= 40` 秒），前 30 秒每鏡 `3–7` 秒快節奏推進，追求高完播率與懸念張力。\n"
+                f"- **無縫口播導流（Zero-Pause Spoken Bridge CTA）**：最後 5–7 秒**嚴禁**出現「總結來說」「以上就是…」等收尾語氣；須在懸念最高點直接用口播點出長片獨有的具體收穫（例如「哪一句鐵律／哪幾個開關怎麼改」），並同步顯示指向**左下角相關影片（Related video）**的高對比動態按鈕（`↙ ...｜點左下角看完整版`，置於底部 `420–480px` 安全區之上）。\n"
                 f"- **專案設定寫入**：請於新短片專案 `project.json` 的 `settings` 寫入 `\"short_purpose\": \"lure_for_long\"` 及對應的 `linked_long_project_id` / `linked_long_video_id` / `linked_long_video_title` / `linked_long_video_url`（同時保留 `source_project_id: \"{source_project_id}\"`）。\n"
             )
             step1_line = (
-                f"1. **提煉導流懸念（Tease–Prove–Withhold–Bridge）**：讀取 `projects/{source_project_id}/project.json`、腳本／旁白／字幕（如 `script.json`、`timeline.json`、`subtitles/`）與成片素材，只挑 **1–2 個最具衝擊力的真實機制／證據**，改寫為 **`35–45` 秒**（上限 ≤ `{max_duration_sec}` 秒）的繁體中文導流腳本；**嚴禁爆雷最終解法**，前 2–3 秒強鉤子破題，每 2–4 秒切換視覺重點，結尾無縫口播導流至左下角相關影片。"
+                f"1. **提煉單一未解懸念（Same-Question Open Loop）**：讀取 `projects/{source_project_id}/project.json`、腳本／旁白／字幕（如 `script.json`、`timeline.json`、`subtitles/`）與成片素材，改寫為 **`28–38` 秒**（黃金 `30–40` 秒，**硬上限 `<= 40` 秒**）的繁體中文導流腳本；**第 0 秒直接進高能動態畫面、0–4 秒冷開場直呼標題關鍵字（嚴禁「1584年…」編年句式）**；**頭尾鎖定同一個未解疑問，嚴禁中段把標題鉤子講完再硬塞新話題（Topic Pivot）**，中段最多保留 1 句摘要級可信度鋪陳與 1 段原音張力，前 30 秒每鏡 `3–7` 秒切鏡，結尾無縫口播導流至左下角相關影片。"
             )
         else:
             purpose_block = (
@@ -657,8 +868,9 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"### 🎬 從來源長片製作 Shorts 的標準流程\n"
             f"{step1_line}\n"
             f"2. **建立獨立 Shorts 新專案**：於 `projects/{project_id}/` 建立新的標準專案結構（切勿覆蓋來源長片專案），寫入 `project.json`（含 `project_mode: \"shorts_via_antigravity\"`、`aspect_ratio: \"9:16\"`、`source_project_id: \"{source_project_id}\"`、`short_purpose: \"{short_purpose}\"`）。\n"
-            f"3. **配音、混音與 1080×1920 直式渲染**：沿用來源音色（`{voice_profile}`）合成旁白，搭配 `data/music/` 環境配樂（低通 `2200 Hz`、音量 `12%–14%`、預先混音為單軌立體聲 `master_mix.mp3`），使用 Remotion (`remotion-video/`) 或工作區現有渲染工具產出 `final/{project_id}.mp4`（含安全區大字體高對比直式字幕）。\n"
+            f"3. **配音、混音與 1080×1920 直式渲染**：沿用來源音色（`{voice_profile}`）合成旁白，搭配 `data/music/` 環境配樂（低通 `2200 Hz`、原音訪談片段配樂完全靜音（`0%`）、旁白段落維持 `>= 20 dB` 人聲餘裕並以 `1600 Hz` EQ 讓位、預先混音為單軌立體聲 `master_mix.mp3`），使用 Remotion (`remotion-video/`) 或工作區現有渲染工具產出 `final/{project_id}.mp4`（含安全區大字體高對比直式字幕）。\n"
             f"4. **縮圖、品質評分與 Metadata 收尾**：產出高點擊率封面／縮圖至 `output/thumbnail.png`（mtime 晚於 `final/{project_id}.mp4`，並註冊 `outputs[\"thumbnail\"]`），執行 `core/video_quality_review.py` 寫入 `final/quality_review.json`，產出含 `#Shorts` 的 `youtube_metadata.md`，並將專案 `state` 設為 `completed`。"
+            f"{dynamic_craft_block}"
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{upload_block}"
@@ -688,10 +900,14 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
                 target_lines.append(f"  - 目標長片網址：{linked_long_video_url}")
             target_desc = ("\n" + "\n".join(target_lines)) if target_lines else "\n  - 目標長片：尚未指定（請於 Webapp 上傳前或完成後選擇）"
             purpose_block = (
-                f"\n### 🪝 短影音定位：5 分鐘長片導流短片（`lure_for_long` — Tease–Prove–Withhold–Bridge）\n"
+                f"\n### 🪝 短影音定位：5 分鐘長片導流短片（`lure_for_long` — Same-Question Open Loop）\n"
                 f"- **導流目標長片**：{target_desc}\n"
-                f"- **嚴禁爆雷完整解答（No Full Summary Rule）**：本短片為導流預告，**禁止**將長片所有章節或完整解法壓縮講完；只挑 **1–2 個最具衝擊力的真實機制／證據**建立信任，刻意保留**最終關鍵解法／完整步驟／剩餘地雷**留給長片揭曉。\n"
-                f"- **黃金導流片長（35–45 秒）**：將腳本精煉於 **`35–45` 秒**（上限不超過 `{max_duration_sec}` 秒），追求高完播率與懸念張力，避免做成流水帳摘要。\n"
+                f"- **嚴禁爆雷與自解鉤子（3 大反劇透導流鐵律）**：\n"
+                f"  1. **頭尾同一個懸念（Same-Question Open Loop，嚴禁自解鉤子）**：短片標題與前 0–3 秒拋出的核心疑問，必須一路維持到結尾且**絕對不可在短片內揭曉答案**；嚴禁中段把標題鉤子講完、最後 5 秒才臨時硬塞另外 1–2 個新話題當導流（Topic Pivot）。\n"
+                f"  2. **證據降噪原則（Credibility Cue Only，禁爆長片金句細節）**：中段最多只用 1 句「摘要級」背景或 1 段原音張力建立講者可信度，**嚴禁提前把長片最精彩的具體數字、故事細節或核心機制講光**（否則觀眾滿足感已閉環就會滑走）。\n"
+                f"  3. **單一未解懸念（Withhold 1 Core Payoff Only）**：只押注 **1 個** 最讓人坐立難安的核心揭曉導流至長片，不要列清單式硬塞 2–3 個章節。\n"
+                f"- **0–4 秒冷開場鐵律（Zero Textbook Date Intro & Title-Keyword Mirror）**：**嚴禁以編年教科書句式開場（如「1584年，某某帶著大軍…」）**；第一句（`0–4` 秒內）必須直接拋出衝突反差／核心疑問，並**在最初 `0–5` 秒口播中直接呼應標題核心關鍵字**（確保通過 `標題與前 15 秒期望兌現` 審查，杜絕前 2 秒滑走）。\n"
+                f"- **黃金導流片長（28–38 秒｜硬上限 `<= 40` 秒）**：將腳本精煉於 **`28–38` 秒**（黃金 `30–40` 秒導流區間，**硬上限 `<= 40` 秒**；嚴禁拖長成 `45–58` 秒的編年流水帳摘要，即使規格欄寫 `{max_duration_sec}` 秒亦須優先壓在 `<= 40` 秒），前 30 秒每鏡 `3–7` 秒快節奏推進，追求高完播率與懸念張力。\n"
                 f"- **無縫口播導流（Zero-Pause Spoken Bridge CTA）**：最後 5–7 秒**嚴禁**出現「總結來說」「以上就是…」等收尾語氣；須在懸念最高點直接用口播點出長片獨有的具體收穫，並同步顯示指向**左下角相關影片（Related video）**的高對比動態按鈕（`↙ ...｜點左下角看完整版`，置於底部 `420–480px` 安全區之上）。\n"
                 f"- **專案設定寫入**：請於 `project.json` 的 `settings` 寫入 `\"short_purpose\": \"lure_for_long\"` 及對應的 `linked_long_project_id` / `linked_long_video_id` / `linked_long_video_title` / `linked_long_video_url`。\n"
                 f"- **上傳策略**：Webapp 會自動將隱私權預設為 **`unlisted`（不公開）**，上傳完成後一鍵複製目標長片標題並開啟 YouTube Studio 編輯頁，方便綁定「相關影片」後再公開。\n"
@@ -704,19 +920,26 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
                 f"- **上傳策略**：完成後可直接以 **`public`（公開）** 一鍵發佈至 YouTube Shorts。\n"
             )
 
+        art_style_summary, art_style_block = _resolve_ai_image_art_style(spec, project_id)
+        speed_inline, speed_directive = _format_narration_speed_directive(spec, project_id)
+
         return (
             f"請閱讀設定檔 `{spec_ref}`（絕對路徑：`{abs_ref}`），在工作區為我製作並驗證以下 **YouTube Shorts 直式短影片**（優先使用 Antigravity 工作流程與本機現有工具）：\n\n"
             f"- **專案 ID（Project ID）**：`{project_id}`\n"
             f"- **專案模式**：YouTube Shorts 直式短影片（`{aspect_ratio}`、`{resolution}`、30fps、目標片長 ≤ `{max_duration_sec}` 秒）\n"
             f"- **影片標題**：{title}\n"
-            f"- **TTS 旁白聲音**：`{voice_profile}`\n"
+            f"- **TTS 旁白聲音**：`{voice_profile}`{speed_inline}\n"
+            f"- **AI 圖像畫風（Art Style）**：{art_style_summary}\n"
             f"- **逐字稿鎖定**：`spec[\"script\"]` 內已提供定稿短片旁白腳本。**嚴禁改寫、刪減或更動任何旁白句子**；請直接依逐字稿分段呼叫指定 TTS 音色（`{voice_profile}`）合成旁白。\n"
-            f"{purpose_block}\n"
+            f"{purpose_block}"
+            f"{art_style_block}\n"
             f"### 🎬 視覺與音訊規範\n"
+            f"{speed_directive}"
             f"- 使用工作區 Remotion (`remotion-video/`) 與現有工具渲染 `1080×1920`（{aspect_ratio}）30fps 直式影片。\n"
             f"- **短影音節奏**：前 2 秒強鉤子破題，每 2–4 秒切換視覺重點／數據卡／動態標題或精選 B-roll。\n"
             f"- **安全區字幕**：使用大字體、高對比直式字幕，並避開 YouTube Shorts 右側互動按鈕與底部資訊列安全區。\n"
-            f"- **背景配樂**：從工作區 `data/music/` 自動挑選合適環境配樂（低通濾波 `2200 Hz`、音量約 `12%–14%`，對白出現時自動閃避，並預先混音為單軌立體聲 `master_mix.mp3`，避免在 Windows Remotion 同時掛載多條 `<Audio>`）。\n"
+            f"- **背景配樂**：從工作區 `data/music/` 自動挑選合適環境配樂（低通濾波 `2200 Hz`、原音訪談片段配樂完全靜音（`0%`）、旁白段落維持 `>= 20 dB` 人聲餘裕並以 `1600 Hz` EQ 讓位，對白出現時自動閃避，並預先混音為單軌立體聲 `master_mix.mp3`，避免在 Windows Remotion 同時掛載多條 `<Audio>`）。\n"
+            f"{dynamic_craft_block}"
             f"{mobile_block}\n\n"
             f"### ✅ 與 5 分鐘紀錄片一致的 YouTube 上傳就緒收尾流程\n"
             f"1. **建立標準專案結構**：在 `projects/{project_id}/` 建立 `project.json`（含 `project_mode: \"shorts_via_antigravity\"`、`aspect_ratio: \"9:16\"`、`short_purpose: \"{short_purpose}\"`、`outputs[\"final\"]`）。\n"
@@ -766,6 +989,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"3. **通過逐句雙比例 Readcheck 與兩階段先審後算 Gate（Hard Pause Before Full MP4）**：將 `beats` 傳入 `new ExplainerStage(...)`、呼叫 `stage.registerThreeScene(scene, camera)` 並為所有 3D 標籤精靈設定 `userData.readcheckText`，再執行 `node explainer-video/core/render/readcheck.mjs projects/{project_id}/index.html --aspect both --contact-sheet projects/{project_id}/storyboard/contact_sheet.png`。確認：①靜音一秒看懂、②嚴禁無端點或無標示的懸空線條／弧線／條狀物／方塊、③**波源對齊實體天線且隱藏重複天線部件**、④**近景硬體內部具真實拆機結構**、⑤2D/3D 標籤零重疊。**先輸出 `contact_sheet.png` 並暫停等待使用者確認後，再啟動全片 1080p MP4 算圖。**\n"
             f"4. **重新渲染成片與縮圖**：使用 `node explainer-video/core/render/render-video.mjs` 搭配既有的 `audio/master_mix.wav` 覆寫 `final/{project_id}.mp4` 與 `output/poster.webp`；再依新風格更新並重新渲染 `output/thumbnail.png`（確保 `mtime` 晚於 `final/{project_id}.mp4`）。\n"
             f"5. **抽幀檢視與品質評分收尾**：用 `ffmpeg` 抽幀確認新風格視覺品質，更新 `project.json`（`explainer_style: \"{style_id}\"`、`state: \"completed\"`），並執行 `core/video_quality_review.py` 完成品質驗證。"
+            f"{cinematic_craft_block}"
             f"{mobile_block}"
             f"{title_strategy_block}"
             f"{retention_block}"
@@ -828,6 +1052,12 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             bgm_desc = f"程序化配樂 `{bgm_mode}`（音量 `{vol_pct}`，自動 sidechain ducking 至 `-14 LUFS`）"
 
         qa_mode = (spec.get("readcheck_qa") or "both").strip()
+        craft_cfg = get_cinematic_craft_config(spec)
+        craft_line = (
+            f"\n- **3D 與動畫工藝等級**：`{craft_cfg['tier']}`（博物館級寫實雕塑模型＋程序化 PBR 凹凸紋理＋二次動態與煙硝特效）"
+            if craft_cfg["enabled"]
+            else f"\n- **3D 與動畫工藝等級**：`{craft_cfg['tier']}`"
+        )
         accent_override = (spec.get("accent_color") or "").strip()
         outputs = spec.get("outputs") or {}
         out_items = ["1080p H.264 MP4"]
@@ -881,13 +1111,15 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"- **程序化 Foley 音效**：`{'開啟（whoosh/pop/click/sub_drop/chime 等 14 種音效）' if foley_enabled else '關閉'}`\n"
             f"- **Readcheck 視覺 QA Gate**：`{qa_mode}`（執行 `node core/render/readcheck.mjs` 確保文字無裁切或重疊）\n"
             f"- **輸出檔案**：{'、'.join(out_items)}"
+            f"{craft_line}"
             f"{extra_block}\n\n"
             f"### 🎬 電影級多場景 3D 分鏡先審流程（Explainer Stage Studio Storyboard Gate）\n"
             f"{EXPLAINER_VISUAL_QA}"
             f"1. **強制視覺隱喻評選與獨立導演審查（寫程式前必過，參考 `explainer-video/skills/explainer-video/references/visual-metaphor-selection.md`）**：每一幕技術解說必須先回答 5 個問題（觀眾學到什麼、成因、改變什麼、能否直接展示真實機制、靜音 3 秒能否看懂），依 5 層優先序（**真實情境示範 ＞ 真實機制動畫 ＞ 工程剖面 ＞ 日常類比 ＞ 抽象物理隱喻**）提出 **3 組競爭方案**並依加權量表（技術正確 25%／直覺理解 20%／根因解釋 20%／因果可見 15%／實務關聯 10%／視覺吸引 10%）評分，淘汰遺漏關鍵機制的方案；接著進行 **獨立視覺導演批判審查（Independent Visual Director Critique）**，將結果寫入 `projects/{project_id}/storyboard.json` 各幕的 `metaphorSelection` 並通過 `node explainer-video/core/render/metaphor-check.mjs projects/{project_id}/storyboard.json --strict` 後，才開始撰寫 `index.html`。\n"
             f"2. **拒絕單一背景 + 2D 卡片**：請為每個主要章節打造**獨立的 3D 物理世界與具象硬體/原理模型**（至少 6–8 幕獨立 3D 場景，使用 `RoomEnvironment` PBR 反射、`RoundedBoxGeometry`、`MeshPhysicalMaterial` 與 3D 空間標註），避免用大片不透明 2D 文字框遮擋 3D 主體。\n"
             f"3. **3D 標籤防撞註冊、波源物理對齊與拆機質感門檻**：請將 `beats` 傳入 `new ExplainerStage(...)`、呼叫 `stage.registerThreeScene(scene, camera)`，並對所有 3D 標籤精靈設定 `userData.readcheckText`；所有抽象示意物件（封包、時槽、閘門、天線波束）都必須直接印上文字或具象因果關係，**嚴禁無端點或無標示的懸空線條／弧線／條狀物／方塊**。**所有電磁波／波束必須緊貼可見實體天線發射，並隱藏共用 GLB 模型中衝突的多餘天線部件**；畫面中超過 25% 寬度的近景硬體模型內部須具備真實拆機結構（如多葉風扇、散熱鰭片、導熱管、電池與 IC，嚴禁實心圓盤／積木）。\n"
-            f"4. **兩階段先審後算（Hard Pause Before Full MP4）**：在開始耗時的全片 1080p MP4 算圖前，先輸出 `projects/{project_id}/storyboard.json`（含每幕 `sceneIndex`、`title`、`previewTime`、`camera`、`visualMetaphor`、`metaphorSelection`、`previewImage`、`status: \"draft_for_review\"`），快速擷取各幕 1920×1080 PNG 分鏡圖至 `projects/{project_id}/storyboard/`，並執行 `node explainer-video/core/render/readcheck.mjs projects/{project_id}/index.html --aspect both --contact-sheet projects/{project_id}/storyboard/contact_sheet.png --require-metaphors`。逐格完成上述 5 點視覺物理檢查後，**先呈現 `contact_sheet.png` 與關鍵預覽圖給使用者確認，經確認後才啟動全片 1080p MP4 算圖**。\n\n"
+            f"4. **兩階段先審後算（Hard Pause Before Full MP4）**：在開始耗時的全片 1080p MP4 算圖前，先輸出 `projects/{project_id}/storyboard.json`（含每幕 `sceneIndex`、`title`、`previewTime`、`camera`、`visualMetaphor`、`metaphorSelection`、`previewImage`、`status: \"draft_for_review\"`），快速擷取各幕 1920×1080 PNG 分鏡圖至 `projects/{project_id}/storyboard/`，並執行 `node explainer-video/core/render/readcheck.mjs projects/{project_id}/index.html --aspect both --contact-sheet projects/{project_id}/storyboard/contact_sheet.png --require-metaphors`。逐格完成上述 5 點視覺物理檢查後，**先呈現 `contact_sheet.png` 與關鍵預覽圖給使用者確認，經確認後才啟動全片 1080p MP4 算圖**。"
+            f"{cinematic_craft_block}\n\n"
             f"### ✅ 與 Webapp 一致的完成收尾流程\n"
             f"1. **建立標準專案結構**：在 `projects/{project_id}/` 建立 `project.json`（含 `project_mode: \"explainer_video\"`、`aspect_ratio: \"{aspect}\"`、`outputs[\"final\"]`）。\n"
             f"2. **執行 Readcheck QA 與 `-14 LUFS` 混音輸出**：使用 `explainer-video/core/build-film.mjs`（若當前 Python 缺 `scipy` 可用 `core/render/render-video.mjs` + `ffmpeg` 混音並 `loudnorm=I=-14:TP=-1.5:LRA=11`）。\n"
@@ -909,6 +1141,8 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
     presenter = spec.get("default_avatar") or "未指定"
     placement = spec.get("presenter_placement", "none")
     remotion_style = spec.get("remotion_style") or (spec.get("stage_models") or {}).get("animation") or "預設"
+    art_style_summary, art_style_block = _resolve_ai_image_art_style(spec, project_id)
+    speed_inline, speed_directive = _format_narration_speed_directive(spec, project_id)
     user_research_text = str(spec.get("user_research") or "")
     verbatim_markers = ("## 逐字旁白腳本", "逐字旁白", "## Script", "### Hook", "已定稿")
     has_final_script = any(marker in user_research_text for marker in verbatim_markers)
@@ -996,13 +1230,17 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         f"- **專案 ID（Project ID）**：`{project_id}`\n"
         f"- **影片主題**：{title}\n"
         f"- **預估片長 / 語言**：{duration_min} 分鐘 / {language}\n"
-        f"- **旁白聲音**：{voice_profile}\n"
+        f"- **旁白聲音**：{voice_profile}{speed_inline}\n"
         f"- **虛擬講者 / 位置**：{presenter} / {placement}\n"
-        f"- **視覺 / 動畫風格**：{remotion_style}"
+        f"- **視覺 / 動畫風格**：{remotion_style}\n"
+        f"- **AI 圖像畫風（Art Style）**：{art_style_summary}"
         f"{music_note}"
         f"{visual_route_block}"
-        f"{script_lock_note}\n\n"
+        f"{script_lock_note}\n"
+        f"{art_style_block}"
+        f"{speed_directive}\n"
         f"{tail_note}"
+        f"{dynamic_craft_block}"
         f"{mobile_block}"
         f"{title_strategy_block}"
         f"{retention_block}"

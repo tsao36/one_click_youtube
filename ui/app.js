@@ -2632,17 +2632,40 @@
       return '';
     }
 
+    function parseProjectCreatedMs(p) {
+      let raw = String(p?.created_at || p?.started_at || p?.updated_at || '').trim();
+      if (!raw) return 0;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) raw += 'T00:00:00';
+      const ms = Date.parse(raw);
+      return Number.isFinite(ms) ? ms : 0;
+    }
+
+    function formatProjectCreatedDate(p) {
+      const raw = String(p?.created_at || p?.started_at || '').trim();
+      const match = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+      return match ? match[1] : '';
+    }
+
+    function sortProjectsByCreatedDesc(list) {
+      return [...(list || [])].sort((a, b) => {
+        const diff = parseProjectCreatedMs(b) - parseProjectCreatedMs(a);
+        if (diff !== 0) return diff;
+        return String(b?.id || '').localeCompare(String(a?.id || ''));
+      });
+    }
+
     async function loadProjectsList() {
       try {
         const projects = await apiJson('/api/projects');
+        const sortedProjects = sortProjectsByCreatedDesc(projects || []);
 
-        allProjectsCache = projects || [];
+        allProjectsCache = sortedProjects;
         const sel = document.getElementById('global-project-select');
         const prevSel = document.getElementById('preview-project-select');
         if (sel) sel.innerHTML = '';
         if (prevSel) prevSel.innerHTML = '';
 
-        if (!projects || projects.length === 0) {
+        if (!sortedProjects.length) {
           if (sel) sel.innerHTML = '<option value="">No Projects Yet</option>';
           if (prevSel) prevSel.innerHTML = '<option value="">No Projects Yet</option>';
           currentProjectId = null;
@@ -2676,7 +2699,7 @@
           return;
         }
 
-        projects.forEach(p => {
+        sortedProjects.forEach(p => {
           const opt = document.createElement('option');
           opt.value = p.id;
           const statusIcon = p.state === 'running' ? '🟢 RUNNING: ' : (p.state === 'completed' ? '✓ ' : '');
@@ -2691,7 +2714,9 @@
             prevOpt.value = p.id;
             const hasFinal = Boolean(p.outputs && p.outputs.final);
             const readyTag = hasFinal ? '▶ [1080p 可播放] ' : (p.state === 'running' ? '⏳ [生成中] ' : '⏸️ [無影片] ');
-            prevOpt.textContent = `${readyTag}${projectModeOf(p) === 'short_drama' ? '🎭 ' : '🎬 '}[${p.id}] ${dispTitle}${durText}`;
+            const createdDate = formatProjectCreatedDate(p);
+            const dateTag = createdDate ? `[${createdDate}] ` : '';
+            prevOpt.textContent = `${dateTag}${readyTag}${projectModeOf(p) === 'short_drama' ? '🎭 ' : '🎬 '}[${p.id}] ${dispTitle}${durText}`;
             if (p.id === currentProjectId) prevOpt.selected = true;
             prevSel.appendChild(prevOpt);
           }
@@ -2701,13 +2726,13 @@
         // 1. If currently running project exists, pick it
         // 2. Else pick currentProjectId if valid
         // 3. Else pick first in list
-        const runningProj = projects.find(p => p.state === 'running');
+        const runningProj = sortedProjects.find(p => p.state === 'running');
         if (runningProj) {
           selectProject(runningProj.id);
-        } else if (currentProjectId && projects.some(p => p.id === currentProjectId)) {
+        } else if (currentProjectId && sortedProjects.some(p => p.id === currentProjectId)) {
           selectProject(currentProjectId);
         } else {
-          selectProject(projects[0].id);
+          selectProject(sortedProjects[0].id);
         }
       } catch (e) {
         console.error("Failed to load projects", e);
@@ -5823,6 +5848,7 @@
 
     let agdocInitialized = false;
     let agdocCachedVoices = [];
+    let agdocCachedArtStyles = {};
     let agdocCachedAvatars = [];
     let agdocCachedMusicTracks = [];
     let agdocCachedMusicCategories = {};
@@ -5875,6 +5901,64 @@
         sel.value = prev;
       }
     }
+
+    function populateAgDocArtStyleSelect(stylesMap) {
+      const sel = document.getElementById('agdoc-art-style');
+      const countBadge = document.getElementById('agdoc-art-style-count');
+      if (!sel) return;
+      const cur = sel.value || 'auto';
+      const rawEntries = Object.entries(stylesMap || {}).filter(([, v]) => v && typeof v === 'object');
+      let entries = rawEntries;
+      if (!entries.length && Array.isArray(VISUAL_STYLE_DEFINITIONS)) {
+        entries = VISUAL_STYLE_DEFINITIONS.map(def => [def.value, { label: def.cloudLabel || def.localLabel || def.value }]);
+      }
+
+      const opts = ['<option value="auto">✨ 自動依腳本主題搭配（Auto — Let Antigravity choose）</option>']
+        .concat(entries.map(([key, st]) => `<option value="${escapeHtml(key)}">${escapeHtml(st.label || key)}</option>`))
+        .concat(['<option value="custom">✍️ 自訂 AI 繪圖畫風（Custom Art Style）</option>']);
+      sel.innerHTML = opts.join('');
+
+      if (cur && Array.from(sel.options).some(o => o.value === cur)) {
+        sel.value = cur;
+      } else {
+        sel.value = 'auto';
+      }
+      if (countBadge) {
+        countBadge.textContent = `${entries.length} 種畫風 + 自訂`;
+      }
+      onAgDocArtStyleChange();
+    }
+
+    function onAgDocArtStyleChange() {
+      const sel = document.getElementById('agdoc-art-style');
+      const customWrap = document.getElementById('agdoc-art-style-custom-wrap');
+      const preview = document.getElementById('agdoc-art-style-preview');
+      const val = sel ? sel.value : 'auto';
+
+      if (customWrap) {
+        customWrap.style.display = (val === 'custom') ? 'block' : 'none';
+      }
+      if (!preview) return;
+
+      if (val && val !== 'auto' && val !== 'custom') {
+        const st = agdocCachedArtStyles && agdocCachedArtStyles[val];
+        if (st && typeof st === 'object') {
+          const lines = [];
+          if (st.style) lines.push(`<div><b style="color:#a5b4fc;">Style:</b> ${escapeHtml(st.style)}</div>`);
+          if (st.lighting) lines.push(`<div><b style="color:#fde68a;">Lighting:</b> ${escapeHtml(st.lighting)}</div>`);
+          if (st.mood) lines.push(`<div><b style="color:#93c5fd;">Mood:</b> ${escapeHtml(st.mood)}</div>`);
+          if (st.recommended_model) lines.push(`<div><b style="color:#6ee7b7;">Recommended Model:</b> <code>${escapeHtml(st.recommended_model)}</code></div>`);
+          if (lines.length) {
+            preview.innerHTML = lines.join('');
+            preview.style.display = 'block';
+            return;
+          }
+        }
+      }
+      preview.innerHTML = '';
+      preview.style.display = 'none';
+    }
+    window.onAgDocArtStyleChange = onAgDocArtStyleChange;
 
     function syncAgDocMusicModeUi() {
       const mode = document.getElementById('agdoc-music-mode')?.value || 'ambient_library';
@@ -5995,13 +6079,17 @@
       }
 
       try {
-        const [agStatus, voicesRes, avatarsRes, musicRes, settingsRes] = await Promise.all([
+        const [agStatus, voicesRes, avatarsRes, musicRes, settingsRes, stylesRes] = await Promise.all([
           apiJson('/api/antigravity/status').catch(() => ({ connected: false })),
           apiJson('/api/voices').catch(() => []),
           apiJson('/api/avatars').catch(() => []),
           apiJson('/api/remotion-console/music-tracks').catch(() => ({ tracks: [], categories: {} })),
           apiJson('/api/settings').catch(() => ({})),
+          apiJson('/api/images/styles').catch(() => ({})),
         ]);
+
+        agdocCachedArtStyles = (stylesRes && typeof stylesRes === 'object' && !Array.isArray(stylesRes)) ? stylesRes : {};
+        populateAgDocArtStyleSelect(agdocCachedArtStyles);
 
         const remCfg = settingsRes?.settings?.remotion || {};
         window._agdocMobileDefaults = {
@@ -6304,7 +6392,11 @@
       const languageLabel = langSel?.selectedOptions?.[0]?.textContent?.trim() || language;
       const voiceSel = document.getElementById('agdoc-voice');
       const voiceProfile = voiceSel ? voiceSel.value : '';
-      const voiceLabel = voiceSel?.selectedOptions?.[0]?.textContent?.trim() || voiceProfile || '系統預設';
+      const voiceBaseLabel = voiceSel?.selectedOptions?.[0]?.textContent?.trim() || voiceProfile || '系統預設';
+      const speechRateRaw = document.getElementById('agdoc-speech-rate')?.value || 'auto';
+      const speechRate = speechRateRaw === 'auto' ? null : parseFloat(speechRateRaw);
+      const hasSpeechRate = Number.isFinite(speechRate);
+      const voiceLabel = hasSpeechRate ? `${voiceBaseLabel} · 語速 ${speechRate.toFixed(2)}x` : voiceBaseLabel;
 
       const placementSel = document.getElementById('agdoc-placement');
       const placement = placementSel ? placementSel.value : 'none';
@@ -6326,6 +6418,21 @@
       const routeSel = document.getElementById('agdoc-visual-route');
       const visualRoute = routeSel ? routeSel.value : 'hybrid_all';
       const visualRouteLabel = routeSel?.selectedOptions?.[0]?.textContent?.trim() || visualRoute;
+
+      const artStyleKey = document.getElementById('agdoc-art-style')?.value || 'auto';
+      const customArtStyle = document.getElementById('agdoc-art-style-custom')?.value?.trim() || '';
+      if (artStyleKey === 'custom' && !customArtStyle) {
+        const customInput = document.getElementById('agdoc-art-style-custom');
+        if (customInput) customInput.focus();
+        setAgDocStatus('⚠️ 請輸入自訂 AI 圖像畫風描述，或切換回預設畫風。', 'warn');
+        return;
+      }
+      const styleObj = (artStyleKey !== 'auto' && artStyleKey !== 'custom')
+        ? (agdocCachedArtStyles[artStyleKey] || null)
+        : null;
+      const artStyleDisplay = artStyleKey === 'custom'
+        ? `自訂：${customArtStyle}`
+        : (styleObj?.label || (artStyleKey === 'auto' ? 'Auto' : artStyleKey));
 
       const userResearch = document.getElementById('agdoc-script')?.value?.trim() || null;
       const authorConclusion = document.getElementById('agdoc-author-take')?.value?.trim() || null;
@@ -6352,6 +6459,7 @@
         duration_minutes: durationMin,
         language,
         voice_profile: voiceProfile,
+        speech_rate: hasSpeechRate ? speechRate : null,
         auto_presenter: placement !== 'none' && Boolean(avatarName),
         presenter_placement: placement,
         default_avatar: avatarName || null,
@@ -6363,6 +6471,14 @@
         },
         visual_route: visualRoute,
         visual_route_label: visualRouteLabel,
+        visual_style: artStyleKey,
+        art_style_label: artStyleKey === 'custom' ? customArtStyle : (styleObj?.label || (artStyleKey === 'auto' ? 'Auto' : artStyleKey)),
+        art_style_prompt: artStyleKey === 'custom' ? customArtStyle : (styleObj?.style || ''),
+        art_style_lighting: styleObj?.lighting || '',
+        art_style_lens: styleObj?.lens || '',
+        art_style_mood: styleObj?.mood || '',
+        art_style_negative: styleObj?.negative || '',
+        art_style_recommended_model: styleObj?.recommended_model || '',
         mobile_first_design: mobileFirstEnabled,
         mobile_readability: {
           ...mobileDefaults,
@@ -6388,7 +6504,7 @@
         placementLabel: placement !== 'none' ? placementLabel : null,
         maskHtml,
         languageLabel,
-        remotionStyleLabel: `${visualRouteLabel}（原片與亮點由 Antigravity 自動萃取）`,
+        remotionStyleLabel: `${visualRouteLabel}（原片與亮點由 Antigravity 自動萃取）${artStyleKey !== 'auto' ? ` · 🎨 畫風：${artStyleDisplay}` : ''}`,
         extraIcon: '🎵',
         extraTitle: 'Background Music / 背景環境配樂',
         extraLabel: musicSummary,
@@ -6400,6 +6516,7 @@
 
     let agshortsInitialized = false;
     let agshortsCachedVoices = [];
+    let agshortsCachedArtStyles = {};
     let agshortsCompletedProjects = [];
     let agshortsLongProjects = [];
     let agshortsSelectedProjectId = null;
@@ -6448,6 +6565,64 @@
       checkAgShortsPurposeScriptMismatch();
     }
     window.onAgShortsPurposeChange = onAgShortsPurposeChange;
+
+    function populateAgShortsArtStyleSelect(stylesMap) {
+      const sel = document.getElementById('agshorts-art-style');
+      const countBadge = document.getElementById('agshorts-art-style-count');
+      if (!sel) return;
+      const cur = sel.value || 'auto';
+      const rawEntries = Object.entries(stylesMap || {}).filter(([, v]) => v && typeof v === 'object');
+      let entries = rawEntries;
+      if (!entries.length && Array.isArray(VISUAL_STYLE_DEFINITIONS)) {
+        entries = VISUAL_STYLE_DEFINITIONS.map(def => [def.value, { label: def.cloudLabel || def.localLabel || def.value }]);
+      }
+
+      const opts = ['<option value="auto">✨ 自動依腳本主題搭配（Auto — Let Antigravity choose）</option>']
+        .concat(entries.map(([key, st]) => `<option value="${escapeHtml(key)}">${escapeHtml(st.label || key)}</option>`))
+        .concat(['<option value="custom">✍️ 自訂 AI 繪圖畫風（Custom Art Style）</option>']);
+      sel.innerHTML = opts.join('');
+
+      if (cur && Array.from(sel.options).some(o => o.value === cur)) {
+        sel.value = cur;
+      } else {
+        sel.value = 'auto';
+      }
+      if (countBadge) {
+        countBadge.textContent = `${entries.length} 種畫風 + 自訂`;
+      }
+      onAgShortsArtStyleChange();
+    }
+
+    function onAgShortsArtStyleChange() {
+      const sel = document.getElementById('agshorts-art-style');
+      const customWrap = document.getElementById('agshorts-art-style-custom-wrap');
+      const preview = document.getElementById('agshorts-art-style-preview');
+      const val = sel ? sel.value : 'auto';
+
+      if (customWrap) {
+        customWrap.style.display = (val === 'custom') ? 'block' : 'none';
+      }
+      if (!preview) return;
+
+      if (val && val !== 'auto' && val !== 'custom') {
+        const st = agshortsCachedArtStyles && agshortsCachedArtStyles[val];
+        if (st && typeof st === 'object') {
+          const lines = [];
+          if (st.style) lines.push(`<div><b style="color:#f9a8d4;">Style:</b> ${escapeHtml(st.style)}</div>`);
+          if (st.lighting) lines.push(`<div><b style="color:#fde68a;">Lighting:</b> ${escapeHtml(st.lighting)}</div>`);
+          if (st.mood) lines.push(`<div><b style="color:#a5b4fc;">Mood:</b> ${escapeHtml(st.mood)}</div>`);
+          if (st.recommended_model) lines.push(`<div><b style="color:#6ee7b7;">Recommended Model:</b> <code>${escapeHtml(st.recommended_model)}</code></div>`);
+          if (lines.length) {
+            preview.innerHTML = lines.join('');
+            preview.style.display = 'block';
+            return;
+          }
+        }
+      }
+      preview.innerHTML = '';
+      preview.style.display = 'none';
+    }
+    window.onAgShortsArtStyleChange = onAgShortsArtStyleChange;
 
     function onAgShortsReadyPurposeChange() {
       const purpose = document.getElementById('agshorts-ready-purpose')?.value || 'standalone';
@@ -6594,8 +6769,12 @@
       const nonCjkText = text.replace(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g, ' ');
       const words = nonCjkText.split(/\s+/).filter(Boolean);
       const totalCount = cjkMatches.length + words.length;
-      const estSeconds = Math.round(cjkMatches.length / 4.2 + words.length / 2.5);
-      badge.textContent = `${totalCount} 字 · 預估 ~${estSeconds}s${estSeconds > 60 ? ' (超過 60s)' : ''}`;
+      const rateRaw = document.getElementById('agshorts-speech-rate')?.value || 'auto';
+      const effectiveRate = rateRaw === 'auto' ? 1.12 : (parseFloat(rateRaw) || 1.0);
+      const enRate = rateRaw === 'auto' ? 1.0 : effectiveRate;
+      const estSeconds = Math.round(cjkMatches.length / (3.8 * effectiveRate) + words.length / (2.5 * enRate));
+      const rateSuffix = rateRaw !== 'auto' ? ` @${effectiveRate.toFixed(2)}x` : '';
+      badge.textContent = `${totalCount} 字 · 預估 ~${estSeconds}s${rateSuffix}${estSeconds > 60 ? ' (超過 60s)' : ''}`;
       if (estSeconds > 60) {
         badge.style.background = 'rgba(245,158,11,0.18)';
         badge.style.color = '#fcd34d';
@@ -6606,6 +6785,7 @@
         badge.style.borderColor = 'rgba(16,185,129,0.4)';
       }
     }
+    window.updateAgShortsScriptStats = updateAgShortsScriptStats;
 
     function deriveAgShortsTitle(scriptText, explicitTitle) {
       const cleanExplicit = String(explicitTitle || '').trim();
@@ -6661,10 +6841,14 @@
       updateAgShortsScriptStats();
 
       try {
-        const [agStatus, voicesRes] = await Promise.all([
+        const [agStatus, voicesRes, stylesRes] = await Promise.all([
           apiJson('/api/antigravity/status').catch(() => ({ connected: false })),
           apiJson('/api/voices').catch(() => []),
+          apiJson('/api/images/styles').catch(() => ({})),
         ]);
+
+        agshortsCachedArtStyles = (stylesRes && typeof stylesRes === 'object' && !Array.isArray(stylesRes)) ? stylesRes : {};
+        populateAgShortsArtStyleSelect(agshortsCachedArtStyles);
 
         const badge = document.getElementById('agshorts-connection-badge');
         if (badge) {
@@ -6716,6 +6900,20 @@
       const title = deriveAgShortsTitle(script, document.getElementById('agshorts-title')?.value);
       const voiceSel = document.getElementById('agshorts-voice');
       const voiceProfile = voiceSel ? voiceSel.value : '';
+      const speechRateRaw = document.getElementById('agshorts-speech-rate')?.value || 'auto';
+      const speechRate = speechRateRaw === 'auto' ? null : parseFloat(speechRateRaw);
+      const hasSpeechRate = Number.isFinite(speechRate);
+      const artStyleKey = document.getElementById('agshorts-art-style')?.value || 'auto';
+      const customArtStyle = document.getElementById('agshorts-art-style-custom')?.value?.trim() || '';
+      if (artStyleKey === 'custom' && !customArtStyle) {
+        const customInput = document.getElementById('agshorts-art-style-custom');
+        if (customInput) customInput.focus();
+        setAgShortsStatus('⚠️ 請輸入自訂 AI 圖像畫風描述，或切換回預設畫風。', 'warn');
+        return;
+      }
+      const styleObj = (artStyleKey !== 'auto' && artStyleKey !== 'custom')
+        ? (agshortsCachedArtStyles[artStyleKey] || null)
+        : null;
       const shortPurpose = document.getElementById('agshorts-purpose')?.value || 'standalone';
       const linkedLongProjectId = shortPurpose === 'lure_for_long' ? (document.getElementById('agshorts-long-project')?.value || '') : '';
       const linkedLongTitle = shortPurpose === 'lure_for_long' ? (document.getElementById('agshorts-long-title')?.value?.trim() || '') : '';
@@ -6741,6 +6939,15 @@
               script,
               user_research: script,
               voice_profile: voiceProfile,
+              speech_rate: hasSpeechRate ? speechRate : null,
+              visual_style: artStyleKey,
+              art_style_label: artStyleKey === 'custom' ? customArtStyle : (styleObj?.label || (artStyleKey === 'auto' ? 'Auto' : artStyleKey)),
+              art_style_prompt: artStyleKey === 'custom' ? customArtStyle : (styleObj?.style || ''),
+              art_style_lighting: styleObj?.lighting || '',
+              art_style_lens: styleObj?.lens || '',
+              art_style_mood: styleObj?.mood || '',
+              art_style_negative: styleObj?.negative || '',
+              art_style_recommended_model: styleObj?.recommended_model || '',
               aspect_ratio: '9:16',
               resolution: '1080x1920',
               max_duration_seconds: 60,
@@ -21209,6 +21416,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
       if (titleInput) {
         titleInput.addEventListener('input', () => {
           ytModalTitleUserEdited = true;
+          if (typeof refreshYouTubeMobilePreview === 'function') refreshYouTubeMobilePreview();
           if (_ytModalTitleMatchTimer) clearTimeout(_ytModalTitleMatchTimer);
           _ytModalTitleMatchTimer = setTimeout(() => {
             const box = document.getElementById('yt-modal-short-link-box');
@@ -21316,7 +21524,11 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
         onApplied: (res) => {
           if (res.best_title) {
             const tEl = document.getElementById('yt-modal-title');
-            if (tEl) { tEl.value = res.best_title; if (typeof updateTitleCounter === 'function') updateTitleCounter(); }
+            if (tEl) {
+              tEl.value = res.best_title;
+              if (typeof updateTitleCounter === 'function') updateTitleCounter();
+              if (typeof refreshYouTubeMobilePreview === 'function') refreshYouTubeMobilePreview();
+            }
             const tSt = document.getElementById('yt-title-ai-status');
             if (tSt) tSt.textContent = '🤖 已套用 Antigravity/Codex 標題';
           }
@@ -21693,12 +21905,14 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
                   currentYouTubeMetadata.title = res.title;
                   currentYouTubeMetadata.title_candidates = res.title_candidates || [];
                   if (res.duration_label_sync) currentYouTubeMetadata.duration_label_sync = res.duration_label_sync;
+                  if (res.mobile_title_check) currentYouTubeMetadata.mobile_title_check = res.mobile_title_check;
                 }
                 if (!ytModalTitleUserEdited) {
                   const tEl = document.getElementById('yt-modal-title');
                   if (tEl) {
                     tEl.value = res.title;
                     updateTitleCounter();
+                    if (typeof refreshYouTubeMobilePreview === 'function') refreshYouTubeMobilePreview();
                   }
                   const dEl = document.getElementById('yt-modal-description');
                   if (dEl && !ytModalDescUserEdited && initialTitle && dEl.value.startsWith(initialTitle)) {
@@ -25959,14 +26173,16 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
     // -------------------------------------------------------------------------
 
     function _computeMobileTitleCut(title, isShort) {
-      const cutoff = isShort ? 24.0 : 28.0;
+      const cutoff = isShort ? 24.0 : 26.0;
       let acc = 0.0;
+      let totalUnits = 0.0;
       let vis = '';
       let tail = '';
       let cut = false;
       for (const ch of String(title || '').trim()) {
         const code = ch.charCodeAt(0);
         const w = code > 0x2E7F ? 1.0 : (/\s/.test(ch) ? 0.35 : 0.55);
+        totalUnits += w;
         if (!cut && acc + w <= cutoff) {
           vis += ch;
           acc += w;
@@ -25975,7 +26191,7 @@ function performResearchReplace(textareaId, findInputId, replaceInputId, matchCa
           tail += ch;
         }
       }
-      return { visible: vis, truncated: tail, units: Math.round(acc * 10) / 10, cutoff };
+      return { visible: vis, truncated: tail, units: Math.round(totalUnits * 10) / 10, cutoff };
     }
 
     function _setPillStyle(el, status, text) {

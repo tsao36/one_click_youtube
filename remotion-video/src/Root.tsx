@@ -132,6 +132,11 @@ import {
 } from "./bluetooth-disconnect-short-dba477bf/BluetoothDisconnectShortVideo";
 import { BluetoothDisconnectShortThumbnail } from "./bluetooth-disconnect-short-dba477bf/BluetoothDisconnectShortThumbnail";
 import {
+  HintonTedShortVideo,
+  HINTON_TED_SHORT_TOTAL_FRAMES,
+} from "./hinton-ted-short-c9dd8720/HintonTedShortVideo";
+import { HintonTedShortThumbnail } from "./hinton-ted-short-c9dd8720/HintonTedShortThumbnail";
+import {
   DataJournalismVideo,
   DataJournalismVideoSchema,
 } from "./data-journalism/DataJournalismVideo";
@@ -212,6 +217,20 @@ export const RemotionRoot: React.FC = () => {
         component={BluetoothDisconnectShortThumbnail}
         width={1280}
         height={720}
+      />
+      <Composition
+        id="HintonTedShortC9dd8720"
+        component={HintonTedShortVideo}
+        durationInFrames={HINTON_TED_SHORT_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="HintonTedShortC9dd8720Thumb"
+        component={HintonTedShortThumbnail}
+        width={1080}
+        height={1920}
       />
       <Still
         id="Hou2028Short1Thumbnail"

@@ -2367,6 +2367,15 @@ class BasePipeline:
             raise RenderError(err_msg)
         if getattr(self.p, "project_mode", "documentary") != "short_drama":
             self.ensure_consistent_project_voice()
+        if not bool((self.p.data.settings or {}).get("allow_script_contradictions", False)):
+            from core.script_consistency import audit_project_script_consistency
+            consistency = audit_project_script_consistency(self.p)
+            if not consistency["passed"]:
+                details = "; ".join(c["message"] for c in consistency["contradictions"][:4])
+                err_msg = f"Pre-render script consistency check failed: {details}"
+                log.error(err_msg)
+                self.p.set_stage("render", Status.FAILED, error=err_msg)
+                raise RenderError(err_msg)
         t0 = time.perf_counter()
         tot_st = 9 if (getattr(self.p, "project_mode", "documentary") == "short_drama") else 10
         self.p.activity(f"Stage {tot_st}/{tot_st}: Assembling final video with FFmpeg...")

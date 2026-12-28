@@ -38,6 +38,7 @@ script:
   speech_rate_wpm: 250
   research_enabled: false
   single_pass_word_limit: 350
+  strict_historical_accuracy: true
 scenes:
   average_duration: 4.0
   minimum_duration: 3.0
@@ -63,6 +64,17 @@ animation:
   min_motion_zoom: 1.04
   max_motion_zoom: 1.08
   oversample: 2
+  cinematic_craft: true
+  animation_quality: museum_grade
+  multi_phase_choreography: true
+  require_motion_progression_qa: true
+  macro_context_map_intro: true
+  figure_portrait_namecards: true
+  tier1_real_dem_terrain: true
+  tray_free_instanced_armies: true
+  strong_historical_sat_grading: true
+  travel_guide_epilogue_historical: true
+  strict_historical_accuracy: true
 voice:
   profile: mytsaovoice
   speech_rate: 1.12

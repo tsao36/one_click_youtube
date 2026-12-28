@@ -3319,7 +3319,20 @@ class DocumentaryPipeline(BasePipeline):
 
 
 
-                meta = v_provider.generate(img_path, s.visual_description, float(s.audio_duration or 6.0), out_clip, cancel=self.is_cancelled)
+                from agents.prompts_common import build_historically_grounded_video_prompt
+                _res_ws = (self.p.read_json("research/research.json", {}) or {}).get("world_setting") or {}
+                _strict_hist = bool(
+                    (self.p.data.settings.get("animation") or {}).get(
+                        "strict_historical_accuracy",
+                        (self.p.data.settings.get("script") or {}).get("strict_historical_accuracy", True),
+                    )
+                )
+                _video_prompt = build_historically_grounded_video_prompt(
+                    s.visual_description,
+                    world_setting=_res_ws,
+                    strict_historical_accuracy=_strict_hist,
+                )
+                meta = v_provider.generate(img_path, _video_prompt, float(s.audio_duration or 6.0), out_clip, cancel=self.is_cancelled)
 
 
 

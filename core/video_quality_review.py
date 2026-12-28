@@ -202,6 +202,13 @@ def _audit_script_and_narration(project, scenes: list[Any], scene_starts: dict[i
     checks.extend(neutrality["checks"])
     findings.extend(neutrality["findings"])
 
+    from core.script_consistency import audit_project_script_consistency
+    consistency = audit_project_script_consistency(project)
+    if not consistency["passed"]:
+        score -= 3.5
+    checks.extend(consistency["checks"])
+    findings.extend(consistency["findings"])
+
     return _clamp_score(score), checks, findings
 
 

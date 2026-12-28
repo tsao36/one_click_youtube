@@ -57,10 +57,76 @@ UNIVERSAL_TEXT_NEGATIVE = (
     "distorted typography, artificial glyphs, unreadable writing"
 )
 
+UNIVERSAL_ANACHRONISM_NEGATIVE = (
+    "modern weapons, bolt-action rifle, semi-automatic rifle, assault rifle, box magazine, "
+    "tactical scope, iron post rifle sight, plastic gun stock, flaming fantasy spear, glowing magic blade, "
+    "modern military uniform, modern helmet, European plate armor in Asian battles, Mongol or wrong-dynasty armor hybrid, "
+    "European triangular swallowtail pennant, clone army of identical horned helmets, gibberish kanji on lanterns or banners, "
+    "Chinese seal stamp, WWI dirt trench with wooden crates, modern glass-window cabin, modern buildings, skyscrapers, "
+    "asphalt roads, power lines, telephone poles, modern vehicles, anachronistic props, fantasy armor, sci-fi elements"
+)
+
+HISTORICAL_VISUAL_PILLARS_RULE = (
+    "3-PILLAR HISTORICAL VISUAL FIDELITY (COSTUME × WEAPON/PROP MECHANICS × CONTEXTUAL BACKGROUND VIEW):\n"
+    "   - Pillar 1 — Character Costume: Match the exact century/culture garment & armor silhouette, headgear, footwear, "
+    "fabric/lacquer materials, and faction colors with RANK-ACCURATE VARIETY (rank-and-file soldiers in plain period "
+    "headgear/armor vs. distinct officers — NEVER a clone army of identical horned generals or European/Mongol/wrong-dynasty hybrids).\n"
+    "   - Pillar 2 — Weapon & Prop Mechanics: Describe the LITERAL PHYSICAL CONSTRUCTION of period weapons, banners, and lighting "
+    "(e.g. 1584 Japanese tanegashima matchlock: slender octagonal dark-iron barrel bound with brass bands to a thin tapered wooden "
+    "cheek-stock with NO shoulder buttstock, brass serpentine matchlock with burning rope slow-match, zero box magazine/scope; "
+    "Japanese banners as tall narrow vertical rectangular nobori/sashimono on L-shaped bamboo poles with zero gibberish text, "
+    "NEVER European triangular pennants; plain pine torches or blank paper lanterns, NEVER flaming fantasy spears).\n"
+    "   - Pillar 3 — Background View in Scene Context: Background topography, fortifications, architecture, native foliage, weather, "
+    "time-of-day, and troop movement direction MUST strictly match the exact scene description (e.g. standing bundled bamboo take-taba "
+    "shields lashed atop a packed-earth rampart overlooking Japanese plains — NOT a WWI dirt trench with wooden crates; Sengoku cloth "
+    "jinmaku camp curtains and iron cooking pots in cedar mist — NOT a burning modern cabin with glass windows)."
+)
+
+UNIVERSAL_HISTORICAL_ACCURACY_RULE = (
+    "100% HISTORICAL FACT ACCURACY (ZERO FABRICATION / ZERO ANACHRONISMS): "
+    "Every historical date, year, battle chronology, troop size, casualty figure, commander name, "
+    "clan/faction allegiance at the exact time of the event, weapon/equipment, tactic, treaty, "
+    "and geographic location MUST adhere 100% strictly to verified historical facts and mainstream "
+    "academic consensus. ZERO fabricated events, ZERO invented dialogue or dramatic heroics, "
+    "ZERO conflated timelines, and ZERO exaggerated casualty/wipeout claims; when primary sources "
+    "give a scholarly range, state it explicitly as an attested estimate/range."
+)
+
 UNIVERSAL_QUALITY_NEGATIVE = (
     f"{UNIVERSAL_ANATOMY_NEGATIVE}, {UNIVERSAL_FACE_QUALITY_NEGATIVE}, "
     f"{UNIVERSAL_ANTI_CLONE_NEGATIVE}, {UNIVERSAL_TEXT_NEGATIVE}"
 )
+
+
+def build_historically_grounded_video_prompt(
+    prompt: str,
+    world_setting: dict | None = None,
+    strict_historical_accuracy: bool = True,
+) -> str:
+    """Append an era-locked 100% historical accuracy directive to AI image-to-video prompts."""
+    base = str(prompt or "").strip()
+    if not strict_historical_accuracy:
+        return base
+    ws = world_setting if isinstance(world_setting, dict) else {}
+    era = str(ws.get("temporal_era") or "").strip()
+    env = str(ws.get("environment_reality") or "").strip()
+    negs = ws.get("negative_anachronisms") or []
+    if isinstance(negs, list):
+        neg_str = ", ".join(str(x).strip() for x in negs if str(x).strip())
+    else:
+        neg_str = str(negs).strip()
+    parts = [
+        "100% historical accuracy across character costume/armor rank variety, literal period weapon/banner construction, "
+        "and contextual background view matching the exact scene description"
+    ]
+    if era and era.lower() not in {"contemporary", "modern"}:
+        parts.append(f"exact era: {era}")
+    if env and env.lower() not in {"realistic authentic environment"}:
+        parts.append(f"authentic setting: {env[:160]}")
+    avoid = neg_str or UNIVERSAL_ANACHRONISM_NEGATIVE
+    parts.append(f"strictly avoid anachronisms ({avoid[:240]})")
+    suffix = "; ".join(parts) + "."
+    return f"{base} {suffix}".strip() if base else suffix
 
 
 def build_image_system_prompt(negative_prompt: str | list[str] | None = None) -> str:
@@ -92,7 +158,10 @@ def build_image_system_prompt(negative_prompt: str | list[str] | None = None) ->
         "   - All signboards, digital screens, monitors, blueprints, newspapers, documents, street banners, and "
         "commercial billboards must be completely blank, unwritten, or contain purely abstract visual graphics/icons "
         "with zero readable text or characters.\n"
-        f"5. NEGATIVE PROMPT (STRICTLY AVOID AND EXCLUDE):\n"
+        "5. STRICT HISTORICAL & PERIOD ACCURACY (ZERO ANACHRONISMS):\n"
+        f"   - {HISTORICAL_VISUAL_PILLARS_RULE}\n"
+        "   - Strictly avoid anachronisms, modern buildings, asphalt roads, power lines, fantasy armor, or wrong-era insignia.\n"
+        f"6. NEGATIVE PROMPT (STRICTLY AVOID AND EXCLUDE):\n"
         f"   {full_neg}\n"
     )
 
@@ -138,4 +207,5 @@ NARRATION_RULES = f"""Rules for narration:
 - Never use these English buzzwords: {", ".join(BANNED_PHRASES)}.
 - When writing in Chinese, strictly use Taiwan Traditional Chinese (台灣正體中文 / 國語詞彙) and standard Taiwan translations (台灣翻譯名稱), and never use Mainland Chinese buzzwords, tech jargon, or translation names: {", ".join(BANNED_MAINLAND_PHRASES)}.
 - Strict factual grounding: Technical specifications, data rates, version features, and multipliers MUST strictly match the verified research dossier. Never guess or conflate version metrics (e.g. do not misattribute old speeds or bit rates to newer Bluetooth versions). Relative multipliers (e.g. "快上 X 倍") must mathematically agree with the referenced baseline number.
+- {UNIVERSAL_HISTORICAL_ACCURACY_RULE}
 """

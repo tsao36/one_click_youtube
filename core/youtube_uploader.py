@@ -28,6 +28,11 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 from core.config import DATA_DIR, YOUTUBE_DIR, load_settings
+from core.growth_checklist import (
+    MOBILE_TITLE_SAFE_UNITS,
+    audit_mobile_title,
+    compute_mobile_display_units,
+)
 from core.logging_setup import log
 from core.project_manager import Project
 from core.taiwan_mandarin import normalize_to_taiwan_mandarin
@@ -477,6 +482,11 @@ def _raw_project_title(project: Project) -> str:
     return raw_title.strip('"\'#*')
 
 
+def _mobile_safe_body_limit(is_short: bool) -> float:
+    """Max display-unit budget for the title body before optional #Shorts suffix."""
+    return 19.5 if is_short else MOBILE_TITLE_SAFE_UNITS
+
+
 def _get_cached_luring_title(project: Project, raw_title: str) -> Optional[tuple[str, list[str]]]:
     clean_raw = normalize_to_taiwan_mandarin(str(raw_title or "").strip().strip("\"'#*"))
     cached = project.data.settings.get("youtube_luring_title_cache") or {}
@@ -485,7 +495,11 @@ def _get_cached_luring_title(project: Project, raw_title: str) -> Optional[tuple
         and cached.get("source_title") == clean_raw
         and cached.get("best_title")
     ):
-        return str(cached["best_title"]), list(cached.get("candidates") or [cached["best_title"]])
+        best_title = str(cached["best_title"])
+        limit = _mobile_safe_body_limit(_is_short_project(project))
+        if compute_mobile_display_units(best_title) > limit and not cached.get("mobile_safe_v2"):
+            return None
+        return best_title, list(cached.get("candidates") or [best_title])
     return None
 
 
@@ -516,10 +530,12 @@ def generate_luring_youtube_title(
             excerpt = ""
 
     is_short = _is_short_project(project)
+    body_limit = _mobile_safe_body_limit(is_short)
+    prompt_max_chars = 20 if is_short else 26
     length_rule = (
-        "每個標題長度嚴格控制在 14～26 個中文字之間（不含 #Shorts，嚴禁加上 #Shorts 或任何「5分鐘瞭解:」「X分鐘瞭解:」前綴），確保手機 Shorts 滑動時一眼看完。"
+        "每個標題長度嚴格控制在 14～20 個全形中文字之間（不含 #Shorts，加上 #Shorts 後總寬度 <= 24 寬度單位；嚴禁加上 #Shorts 或任何「5分鐘瞭解:」「X分鐘瞭解:」前綴），確保手機 Shorts 滑動時一眼看完不截斷。"
         if is_short
-        else "每個標題長度嚴格控制在 20～34 個中文字之間（嚴禁加上任何「5分鐘瞭解:」或「X分鐘瞭解:」前綴，節省手機版標題字數），確保手機版列表頁完全不截斷。"
+        else "每個標題長度嚴格控制在 18～26 個全形中文字之間（<= 26 寬度單位；嚴禁加上任何「5分鐘瞭解:」或「X分鐘瞭解:」前綴，節省手機版標題字數），確保手機版列表頁完全不截斷。"
     )
 
     try:
@@ -534,7 +550,7 @@ def generate_luring_youtube_title(
 
 【極致誘餌 × 高留存率標題鐵則（Max Bait & Retention Focus）】
 1. **Max Bait（前 10～14 字瞬間開鉤）**：開頭必須直接引爆「極端反差數字」「顛覆常識衝突」「隱藏真相／不願曝光的漏洞」或「高利害關係疑問」（例如：`花1兆美元竟造不出船？美軍最怕曝光的致命死穴`、`這21國根本沒軍隊，為何敵國反而不敢動手？`、`你以為的贏家其實快崩盤？背後代價有多恐怖`）。
-2. **絕不在標題爆雷答案（Open Loop 懸念鎖定）**：把最關鍵的結果、原因、人名或最終反轉「藏起來」，用未解懸念逼迫觀眾非點不可（例如寫「最大贏家竟是『沒人提的他』？」而不是直接爆雷姓名）；並確保標題在手機端 `<= 28` 寬度單位內完整呈現核心鉤子，點進來後為了知道答案，自然一路看到中後段高潮。
+2. **絕不在標題爆雷答案（Open Loop 懸念鎖定）**：把最關鍵的結果、原因、人名或最終反轉「藏起來」，用未解懸念逼迫觀眾非點不可（例如寫「最大贏家竟是『沒人提的他』？」而不是直接爆雷姓名）；並確保標題在手機端 `<= {prompt_max_chars}` 寬度單位內完整呈現核心鉤子，點進來後為了知道答案，自然一路看到中後段高潮。
 3. **Retention Focus（留存率與完播率綁定，拒絕空殼假標題黨）**：所有高張力誘餌都必須精準錨定腳本裡**真實存在的核心衝突、反轉或震撼數據**，讓觀眾在開場前 5～15 秒立刻感到「點對影片了」而不秒退，並在中後段獲得完整解答（Delayed Payoff），最大化 30 秒留存率與完播率。
 4. **全面封殺平淡教科書句型**：嚴禁使用「深度解析」「全面了解」「帶你認識」「真相揭秘」「探討」「介紹」「整理」「總結」「懶人包」「為什麼只看…會誤判」等無聊字眼。
 5. **3 組候選必須走 3 種不同高誘餌切角**：
@@ -549,33 +565,84 @@ def generate_luring_youtube_title(
   "best_title": "點擊誘餌與留存張力最強的首選標題",
   "candidates": ["選項1", "選項2", "選項3"]
 }}"""
+        def _clean_pair(resp: Any) -> tuple[str, list[str]]:
+            b = normalize_to_taiwan_mandarin(str((resp or {}).get("best_title") or "").strip().strip("\"'#*"))
+            cs = [
+                normalize_to_taiwan_mandarin(str(c).strip().strip("\"'#*"))
+                for c in ((resp or {}).get("candidates") or [])
+                if str(c).strip()
+            ]
+            if b and b not in cs:
+                cs.insert(0, b)
+            return b, cs
+
+        def _fits(t: str) -> bool:
+            return bool(t) and compute_mobile_display_units(t) <= body_limit
+
         data = llm.json(
             prompt,
             system="You are an elite Taiwanese YouTube title strategist specializing in maximum-bait CTR and high-retention open-loop framing. Output strict JSON only.",
             temperature=0.8,
             max_tokens=1024,
         )
-        best = normalize_to_taiwan_mandarin(str((data or {}).get("best_title") or "").strip().strip("\"'#*"))
-        cands = [
-            normalize_to_taiwan_mandarin(str(c).strip().strip("\"'#*"))
-            for c in ((data or {}).get("candidates") or [])
-            if str(c).strip()
-        ]
+        best, cands = _clean_pair(data)
+
+        # Post-generation mobile-width gate
+        if best and not _fits(best):
+            fitting_cand = next((c for c in cands if _fits(c)), None)
+            if fitting_cand:
+                best = fitting_cand
+            else:
+                retry_prompt = f"""剛才產出的標題超過手機顯示寬度上限（必須 <= {prompt_max_chars} 個全形中文字／{body_limit:.1f} 寬度單位），在手機上會被截斷！
+超長標題：「{best}」（目前 {compute_mobile_display_units(best):.1f} 寬度單位）
+請在保留最強點擊誘餌與未解懸念的前提下，直接精簡改寫為 3 個手機完全不會截斷的繁體中文標題（每個嚴格 <= {prompt_max_chars} 個全形中文字，禁加片長前綴）。
+
+請只回傳嚴格 JSON：
+{{
+  "best_title": "精簡後最強標題",
+  "candidates": ["選項1", "選項2", "選項3"]
+}}"""
+                try:
+                    retry_data = llm.json(
+                        retry_prompt,
+                        system="You are an elite Taiwanese YouTube title editor enforcing strict mobile title width limits. Output strict JSON only.",
+                        temperature=0.5,
+                        max_tokens=512,
+                    )
+                    r_best, r_cands = _clean_pair(retry_data)
+                    all_pool = [t for t in [r_best, *r_cands, best, *cands] if t]
+                    dedup_pool = list(dict.fromkeys(all_pool))
+                    fit_pool = [t for t in dedup_pool if _fits(t)]
+                    if fit_pool:
+                        best = fit_pool[0]
+                        cands = fit_pool[:3] + [t for t in dedup_pool if t not in fit_pool][: max(0, 3 - len(fit_pool))]
+                    else:
+                        cands = sorted(dedup_pool, key=compute_mobile_display_units)[:3]
+                        best = cands[0]
+                except Exception as retry_exc:
+                    log.warning("Mobile-width retry failed for %s (%s)", project.id, retry_exc)
+
+                if not _fits(best) and _fits(clean_raw) and re.search(r"[\u4e00-\u9fff]", clean_raw):
+                    best = clean_raw
+                    cands = [clean_raw, *[t for t in cands if t != clean_raw]][:3]
+
         if best:
             if best not in cands:
                 cands.insert(0, best)
+            cands = cands[:3]
             try:
                 with project.lock:
                     project.data.settings["youtube_luring_title_cache"] = {
                         "source_title": clean_raw,
                         "best_title": best,
-                        "candidates": cands[:3],
+                        "candidates": cands,
                         "strategy": "max_bait_and_retention",
+                        "mobile_safe_v2": True,
                     }
                     project.save()
             except Exception:
                 pass
-            return best, cands[:3]
+            return best, cands
     except Exception as exc:
         log.warning("Luring YouTube title generation failed for %s (%s); using raw title", project.id, exc)
 
@@ -1456,6 +1523,7 @@ def ensure_luring_youtube_title(project: Project, force_refresh: bool = False) -
             "title_candidates": formatted_candidates,
             "title_pending": False,
             "duration_label_sync": duration_label_sync,
+            "mobile_title_check": audit_mobile_title(title, is_short=is_short),
         }
 
 

@@ -633,6 +633,7 @@
     const subPx = Number(el("ev-font-subtitle")?.value || 58);
     const fontScale = Number(el("ev-font-scale")?.value || 1.25);
     const mobileEnabled = Boolean(el("ev-mobile-first")?.checked);
+    const cinematicCraft = Boolean(el("ev-cinematic-craft")?.checked ?? true);
 
     return {
       title,
@@ -661,6 +662,8 @@
           subtitle_font_px: subPx,
         },
         mobile_first_design: mobileEnabled,
+        cinematic_craft: cinematicCraft,
+        animation_quality: cinematicCraft ? "museum_grade" : "standard",
         mobile_readability: {
           enabled: mobileEnabled,
           font_scale: fontScale,

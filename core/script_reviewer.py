@@ -28,6 +28,7 @@ def _is_ancient_story(research: dict[str, Any]) -> bool:
 def review_script(project, script: dict[str, Any], research: dict[str, Any], on_request=None) -> dict[str, Any]:
     ancient_story = _is_ancient_story(research)
     settings = getattr(getattr(project, "data", None), "settings", {}) or {}
+    strict_historical = bool((settings.get("script") or {}).get("strict_historical_accuracy", True))
     author_conclusion = str(settings.get("author_conclusion") or "").strip()
     system = ("You are a discerning documentary story editor. Improve information density, entertainment, and memorability: "
               "remove repetition, filler, vague adjectives, generic transitions and unsupported claims, but preserve vivid evidence-based scenes, "
@@ -39,7 +40,7 @@ def review_script(project, script: dict[str, Any], research: dict[str, Any], on_
               "Preserve essential context, caveats and meaningful opposing views. Never invent facts or sources. "
               "Preserve the creator's supplied conclusion and its core stance in the final concluding section. Return only JSON.")
     task = "Review and finalize this script; fact-check claims against research and cite reliable sources. Improve the curiosity arc, pacing, and evidence-based memorable payoff where weak."
-    if ancient_story:
+    if ancient_story and not strict_historical:
         task += " This is an ancient/historical story: unresolved historical evidence must not set high_risk or block generation; preserve uncertainty as a caveat instead."
     prompt = {"task": task,
               "rules": ["Mark every paragraph keep, rewrite, delete, or verify.",
@@ -47,6 +48,8 @@ def review_script(project, script: dict[str, Any], research: dict[str, Any], on_
                         "Ensure the opening creates a specific curiosity gap and the ending pays it off with a distinctive, non-generic impression.",
                         "Keep the Hook and Introduction concise; do not open with a correction or disclaimer, and do not repeat caveats across adjacent sentences.",
                         "Preserve section length budgets; the first concrete clue should appear in the opening, not after a long preamble.",
+                        "100% Historical Fact Fidelity: EVERY date, year, troop strength, casualty figure, commander allegiance, battle sequence, weapon/tactic, treaty, and geographic claim MUST strictly match verified historical facts. Never invent dramatized events, dialogue, or unsupported details; flag any unverified or inaccurate historical claim as high_risk and rewrite it to match verified history.",
+                        "Cross-Scene Casualty & Number Consistency: NEVER describe a force as totally annihilated ('全殲' / '幾乎全數覆沒' / 'totally annihilated') if another section reports actual casualties far below that force's total size; distinguish total force size from actual killed/wounded losses.",
                         "Open Loop / Delayed Payoff: do not spoil the title's central answer, winner, or final reveal within the first 25 seconds; defer the core reveal to the second half.",
                         "Fast Act 1 Entry: keep Hook + Introduction concise so concrete Act 1 evidence starts within ~20-25 seconds (never a 60-90s preamble).",
                         "Analytical Neutrality: on political or controversial topics, replace loaded partisan or moralizing labels with objective, poll- or evidence-based framing to avoid alienating viewers mid-video.",
@@ -66,7 +69,7 @@ def review_script(project, script: dict[str, Any], research: dict[str, Any], on_
     result["final_script"] = fit_opening_sections(
         result["final_script"], settings, client, system,
         is_taiwan_mandarin(language, str(result["final_script"].get("topic", ""))))
-    if ancient_story and result.get("high_risk"):
+    if ancient_story and not strict_historical and result.get("high_risk"):
         result["high_risk"] = False
         result["fact_check_confirmation_skipped"] = True
     usage = getattr(client.provider, "last_usage", {}) or {}

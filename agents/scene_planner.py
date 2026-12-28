@@ -21,6 +21,10 @@ SYSTEM = (
     "CRITICAL FACIAL CLARITY & NON-IDENTICAL DIVERSITY: All human figures must have clear, detailed, recognizable facial features. "
     "When multiple people, children, crowds, or ensembles appear, explicitly depict distinct individual faces with diverse varied features, unique facial structures, different hairstyles, and varied appearances (strictly NO identical faces, no cloned faces, no duplicate twins or triplets, no same face syndrome). Each individual person must have a distinct facial structure, different haircut, and personal expression. "
     "Never ask for readable text, captions, logos or UI in images. "
+    "CRITICAL 100% HISTORICAL & PERIOD ACCURACY: Every historical visual_description MUST explicitly specify all 3 pillars in context of the narration: "
+    "(1) CHARACTER COSTUME & RANK VARIETY (exact century/culture armor, headgear, footwear, and plain rank-and-file troops vs. officers — no clone horned generals or cross-culture armor hybrids), "
+    "(2) LITERAL PHYSICAL CONSTRUCTION OF PERIOD WEAPONS/BANNERS/PROPS (e.g., thin wooden cheek-stock matchlock tanegashima with no buttstock or magazine, tall narrow rectangular vertical nobori/sashimono banners with zero gibberish text, never flaming fantasy spears or European pennants), and "
+    "(3) BACKGROUND VIEW MATCHING THE SCENE (exact terrain, fortifications, native foliage, time-of-day, weather, and troop orientation — e.g., standing bamboo take-taba shields on an earthwork rampart, not a WWI trench; cloth camp curtains, not a burning glass-window cabin). "
     "CRITICAL: All visual_description fields MUST be written strictly in ENGLISH even if narration is in Chinese or other languages, because the image generation models (SDXL) require English. "
     "Output only JSON."
 )

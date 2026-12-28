@@ -339,8 +339,9 @@ def test_lure_for_long_prompts_enforce_funnel_and_9x16_safe_zone():
                 "max_duration_seconds": 58,
             },
         )
-        assert "嚴禁爆雷完整解答" in prompt, f"Missing no-spoiler rule in {mode}"
-        assert "35–45" in prompt, f"Missing 35-45s target in {mode}"
+        assert "嚴禁爆雷與自解鉤子" in prompt, f"Missing no-spoiler rule in {mode}"
+        assert "頭尾同一個懸念" in prompt, f"Missing same-question open loop rule in {mode}"
+        assert "30–40" in prompt, f"Missing 30-40s target in {mode}"
         assert "左下角" in prompt, f"Missing bottom-left CTA direction in {mode}"
         assert "1080×1920" in prompt, f"Missing 9:16 canvas baseline in {mode}"
         assert "420–480px" in prompt, f"Missing Shorts bottom safe zone in {mode}"

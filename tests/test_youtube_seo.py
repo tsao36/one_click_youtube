@@ -198,10 +198,81 @@ def test_generate_luring_youtube_title_uses_max_bait_and_retention_prompt(monkey
         assert "Max Bait & Retention Focus" in captured["prompt"]
         assert "Open Loop" in captured["prompt"]
         assert "Delayed Payoff" in captured["prompt"]
+        assert "18～26" in captured["prompt"]
         assert "maximum-bait CTR" in captured["system"]
         assert p.data.settings["youtube_luring_title_cache"]["strategy"] == "max_bait_and_retention"
+        assert p.data.settings["youtube_luring_title_cache"]["mobile_safe_v2"] is True
     finally:
         Project.delete_project(p.id)
+
+
+def test_generate_luring_youtube_title_retries_and_falls_back_on_oversized(monkeypatch):
+    from core.growth_checklist import compute_mobile_display_units
+
+    p = Project.create("test_yt_mobile_gate_retry")
+    try:
+        raw = "諾貝爾AI教父回擊黃仁勳！還曝超智慧只須一句鐵律"
+        p.data.topic = raw
+        p.data.title = raw
+
+        # Case 1: first call oversized, retry succeeds with <= 26 units
+        calls = {"n": 0}
+
+        class _RetryOkLLM:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def json(self, prompt, system="", **kwargs):
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    return {
+                        "best_title": "人類只配守發電廠當奴隸？AI教父反擊黃仁勳，留下一句震撼鐵律",
+                        "candidates": [
+                            "人類只配守發電廠當奴隸？AI教父反擊黃仁勳，留下一句震撼鐵律",
+                            "0%風險vs10%滅絕！AI教父正面反擊黃仁勳，曝超智慧唯一鐵律",
+                        ],
+                    }
+                return {
+                    "best_title": "AI教父反擊黃仁勳！留下一句鐵律",
+                    "candidates": ["AI教父反擊黃仁勳！留下一句鐵律"],
+                }
+
+        monkeypatch.setattr("providers.llm.LLMClient", _RetryOkLLM)
+        best, _ = yu.generate_luring_youtube_title(p, raw, force_refresh=True)
+        assert calls["n"] == 2
+        assert compute_mobile_display_units(best) <= 26.0
+        assert best == "AI教父反擊黃仁勳！留下一句鐵律"
+
+        # ensure_luring_youtube_title returns mobile_title_check
+        enriched = yu.ensure_luring_youtube_title(p, force_refresh=False)
+        assert enriched["mobile_title_check"]["status"] == "pass"
+        assert enriched["mobile_title_check"]["will_truncate"] is False
+
+        # Case 2: retry still oversized -> falls back to mobile-safe raw_title
+        class _AlwaysLongLLM:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def json(self, prompt, system="", **kwargs):
+                long_t = "人類只配守發電廠當奴隸？AI教父反擊黃仁勳，留下一句震撼鐵律"
+                return {"best_title": long_t, "candidates": [long_t]}
+
+        monkeypatch.setattr("providers.llm.LLMClient", _AlwaysLongLLM)
+        best2, _ = yu.generate_luring_youtube_title(p, raw, force_refresh=True)
+        assert best2 == raw
+        assert compute_mobile_display_units(best2) <= 26.0
+    finally:
+        Project.delete_project(p.id)
+
+
+def test_app_js_refreshes_mobile_preview_on_async_title_swap():
+    from pathlib import Path
+
+    app_js = Path(r"c:\AI Project\Youtube_video\ui\app.js").read_text(encoding="utf-8")
+    assert "const cutoff = isShort ? 24.0 : 26.0;" in app_js
+    assert "let totalUnits = 0.0;" in app_js
+    assert "if (res.mobile_title_check) currentYouTubeMetadata.mobile_title_check = res.mobile_title_check;" in app_js
+    assert "if (typeof refreshYouTubeMobilePreview === 'function') refreshYouTubeMobilePreview();" in app_js
 
 
 def test_extract_seed_queries_skips_generic_verbs_and_filters_irrelevant_autocomplete(monkeypatch):

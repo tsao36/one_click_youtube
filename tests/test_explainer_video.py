@@ -213,3 +213,63 @@ def test_explainer_video_connected_mode_edge_tts(monkeypatch, tmp_path):
     assert "kurzgesagt-cosmos" in sent_prompt
     assert "1080×1920" in sent_prompt
     assert "Mobile-First Large-Font Design" not in sent_prompt
+
+
+def test_explainer_video_defaults_to_museum_grade_cinematic_craft(monkeypatch, tmp_path):
+    monkeypatch.setattr(bridge, "SPECS_DIR", tmp_path / "specs")
+    monkeypatch.delenv("ANTIGRAVITY_LS_ADDRESS", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CSRF_TOKEN", raising=False)
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/antigravity/create-video-conversation",
+        json={
+            "mode": "explainer_video",
+            "title": "Museum Grade Default Test",
+            "spec": {"style_id": "battle-map-tactics"},
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    saved = json.loads(Path(data["spec_path"]).read_text(encoding="utf-8"))
+    assert saved["spec"]["cinematic_craft"] is True
+    assert saved["spec"]["animation_quality"] == "museum_grade"
+    assert saved["spec"]["multi_phase_choreography"] is True
+    assert saved["spec"]["macro_context_map_intro"] is True
+    assert saved["spec"]["figure_portrait_namecards"] is True
+    assert saved["spec"]["cinematic_craft_config"]["procedural_pbr_textures"] is True
+    assert "博物館級寫實精緻 3D 與動畫工藝標準" in data["prompt"]
+    assert "巨觀戰略地圖開場" in data["prompt"]
+    assert "歷史人物／武將登場名牌卡" in data["prompt"]
+    assert "非 100% 漢字地名括號標註原名" in data["prompt"]
+    assert "嚴格 1:1 地圖比例鎖定" in data["prompt"]
+    assert "core/map_tiles.py" in data["prompt"]
+    assert "全視野連續戰場" in data["prompt"]
+    assert "嚴禁孤立微型桌面切片方塊" in data["prompt"]
+    assert "core/satellite_terrain.py" in data["prompt"]
+    assert saved["spec"]["cinematic_craft_config"]["tier1_real_dem_terrain"] is True
+    assert "intraSceneMotion" in data["prompt"]
+    assert "museum_grade" in data["prompt"]
+
+
+def test_explainer_video_restyle_includes_museum_grade_craft(tmp_path):
+    spec_path = tmp_path / "ag_20261227_010203_deadbeef.json"
+    prompt = bridge.build_antigravity_prompt(
+        "explainer_video_restyle",
+        "Restyle Craft Test",
+        spec_path,
+        {"project_id": "explainer_20261227_deadbeef", "style_id": "battle-map-tactics"},
+    )
+    assert "博物館級寫實精緻 3D 與動畫工藝標準" in prompt
+
+
+def test_explainer_video_craft_opt_out(tmp_path):
+    spec_path = tmp_path / "ag_20261227_010204_deadbeef.json"
+    prompt = bridge.build_antigravity_prompt(
+        "explainer_video",
+        "Opt Out Craft Test",
+        spec_path,
+        {"style_id": "battle-map-tactics", "cinematic_craft": False},
+    )
+    assert "博物館級寫實精緻 3D 與動畫工藝標準" not in prompt
+    assert "`standard`" in prompt

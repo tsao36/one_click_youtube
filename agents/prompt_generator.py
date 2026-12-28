@@ -6,7 +6,11 @@ import re
 from core.logging_setup import log
 from core.models import Scene
 from providers.llm import LLMClient
-from agents.prompts_common import UNIVERSAL_QUALITY_NEGATIVE, merge_negative_prompts
+from agents.prompts_common import (
+    UNIVERSAL_ANACHRONISM_NEGATIVE,
+    UNIVERSAL_QUALITY_NEGATIVE,
+    merge_negative_prompts,
+)
 
 SYSTEM = (
     "You are an expert visual director and prompt engineer for high-end text-to-image models (SDXL, DALL-E 3, FLUX). "
@@ -37,7 +41,11 @@ SYSTEM = (
     "   - Always enforce negative prompts to explicitly exclude identical faces, cloned individuals, and lookalike groups.\n"
     "6. PURE ENGLISH: All JSON fields ('subject', 'environment', 'composition', 'lighting', 'mood') MUST be written strictly in vivid, descriptive ENGLISH keywords and visual tags. Translate any Chinese or non-English terminology into accurate, picturesque English visual concepts.\n"
     "7. NO TEXT / NO LOGOS: Never request readable text, words, or watermarks on the image.\n"
-    "8. Output valid JSON only."
+    "8. 100% HISTORICAL & PERIOD ACCURACY (3-PILLAR VISUAL FIDELITY): For every historical scene, explicitly describe in 'subject' and 'environment' "
+    "(a) CHARACTER COSTUME & RANK VARIETY (exact century armor/garment silhouette, headgear, faction colors, plain foot-soldiers vs. officers — no clone horned generals or cross-culture plate/Mongol hybrids), "
+    "(b) LITERAL PHYSICAL CONSTRUCTION OF WEAPONS/BANNERS/PROPS (e.g., Sengoku tanegashima matchlock = slender octagonal iron barrel, brass bands, thin tapered wooden cheek-stock with no shoulder buttstock/magazine/scope, serpentine slow-match cord; vertical rectangular nobori/sashimono banners with zero text, NEVER European triangular pennants or flaming fantasy spears), and "
+    "(c) BACKGROUND VIEW IN SCENE CONTEXT (terrain, fortifications, native architecture/foliage, time-of-day, weather, and troop direction directly matching the Caption Transcript — e.g., standing bundled bamboo take-taba shields on an earthwork rampart, NOT a WWI dirt trench; Sengoku cloth jinmaku camp curtains, NOT a modern glass-window cabin).\n"
+    "9. Output valid JSON only."
 )
 
 
@@ -492,7 +500,8 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
             '"composition": "shot size + camera angle", "lighting": "...", "mood": "..."}\n'
             ']} with one item per shot. Each field 5-20 words.\n'
             "CRITICAL: 'subject' and 'environment' MUST directly embody the key words, specific terms, or visual metaphors "
-            "from that scene's Caption Transcript while keeping the overarching context of the subject firmly intact."
+            "from that scene's Caption Transcript while keeping the overarching context of the subject firmly intact. "
+            "For historical scenes, explicitly specify (1) character costume & rank variety, (2) literal physical construction of period weapons/banners/props (no modern stocks/magazines, flaming fantasy spears, or gibberish text), and (3) background view (terrain, fortifications, structures, foliage, time-of-day) directly matching the Caption Transcript."
         )
 
         chunk_ids = {s.scene_id for s in chunk}
@@ -540,9 +549,12 @@ def generate_prompts(scenes: list[Scene], style: dict, bible: dict, client: LLMC
 
         base_neg = (style.get("negative") or "").strip()
         negs = []
+        era_val = str((world_setting or {}).get("temporal_era") or "").strip().lower() if isinstance(world_setting, dict) else ""
+        is_historical_era = bool(era_val) and era_val not in {"contemporary", "modern", "present", "present day"}
         if world_setting and world_setting.get("negative_anachronisms"):
             negs = world_setting["negative_anachronisms"]
-        s.negative_prompt = merge_negative_prompts(base_neg, UNIVERSAL_QUALITY_NEGATIVE, negs, domain_negs)
+        hist_neg = UNIVERSAL_ANACHRONISM_NEGATIVE if is_historical_era else ""
+        s.negative_prompt = merge_negative_prompts(base_neg, UNIVERSAL_QUALITY_NEGATIVE, hist_neg, negs, domain_negs)
         s.seed = int(style["consistency_seed"]) + s.scene_id * 101
         out.append({"scene_id": s.scene_id, "style_key": style.get("key"), "prompt": s.prompt, "visual_prompt": s.prompt, "negative": s.negative_prompt, "seed": s.seed,
                     "parts": parts})

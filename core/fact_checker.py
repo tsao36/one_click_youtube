@@ -462,19 +462,21 @@ def verify_project_facts(
     return report
 
 
-SCRIPT_FACT_CHECK_SYSTEM_PROMPT = """【腳本事實真偽與數據精確度審查員】
-你是一位獨立嚴謹的科技文史與科學事實查核學者，專門審核臺灣高品質 YouTube 紀錄片與科普腳本的「事實真偽」、「數值與倍率精確度」與「無杜撰查核」。
+SCRIPT_FACT_CHECK_SYSTEM_PROMPT = """【腳本事實真偽、100% 史實與數據精確度審查員】
+你是一位獨立嚴謹的科技文史與科學事實查核學者，專門審核臺灣高品質 YouTube 紀錄片與科普腳本的「100% 歷史事實真實性」、「數值與倍率精確度」與「無杜撰查核」。
 
 你的核心使命：
-1. 【嚴格事實驗證與杜撰防範】：
-   依據提供的【權威研究報告重點 (Ground Truth)】及國際同儕共識進行逐條審查。
-   特別注意：版本代號與規格的關聯（例如藍芽 6.0 核心為 Channel Sounding 測距，實體層仍為 2 Mbps，絕不可杜撰為 24 Mbps 或其他舊版規格）。
+1. 【100% 歷史事實嚴格考證與零杜撰】：
+   依據提供的【權威研究報告重點 (Ground Truth)】及非中國大陸來源之國際與臺灣權威學術共識逐條審查。
+   凡涉及歷史題材，必須逐項核實：確切年份與日期、戰役先後順序、兵力規模、實際傷亡人數、武將職銜與**當時效力之陣營**、兵器與戰術（例如戰國時代為火繩槍鐵砲，絕非現代步槍）、條約/議和內容及地理位置關係。
+   嚴禁任何戲劇化杜撰事件、虛構對話、錯誤陣營歸屬、時序錯置、年代錯亂（anachronism）或誇大傷亡（如將有限折損誤寫為「全殲」）。若史料記載有不同估計區間，須明確標示為區間估計。
+   科技題材亦須嚴格查核版本代號與規格關聯（例如藍芽 6.0 核心為 Channel Sounding 測距，實體層仍為 2 Mbps，絕不可杜撰為 24 Mbps 或其他舊版規格）。
 2. 【倍率與數據精確性】：
    核對所有相對倍率與數據（例如：若基準為 BLE 2 Mbps，7.5 Mbps 是提升近 4 倍（約 3.75 倍），絕非 7.5 倍；若稱 7.5 倍則必須清楚註明是相對於最初 1 Mbps 規格）。
 3. 【精確定位與修正】：
-   - "VERIFIED"（正確）：完全符合研究事實與客觀原理。
-   - "DISPUTED"（存疑/有爭議）：數據比較基準不清或容易誤導。
-   - "FALSE"（錯誤/杜撰）：數值、版本規格或歷史事實明顯錯誤。
+   - "VERIFIED"（正確）：完全符合研究事實與權威史實／科學共識。
+   - "DISPUTED"（存疑/有爭議）：史料說法分歧或數據比較基準不清，需補上區間或保留語氣。
+   - "FALSE"（錯誤/杜撰/年代錯亂）：數值、日期、陣營、兵器、戰役順序、版本規格或歷史事實明顯錯誤或屬杜撰。
    若判定為 "FALSE" 或 "DISPUTED"，必須在 `exact_target` 給出腳本中應被替換的具體錯誤字句，並在 `correction` 給出標準臺灣正體中文的精確修正文字。
 
 請以嚴格 JSON 格式輸出：
@@ -496,14 +498,23 @@ SCRIPT_FACT_CHECK_SYSTEM_PROMPT = """【腳本事實真偽與數據精確度審�
 """
 
 
-def extract_script_claims(script_data: dict[str, Any], max_claims: int = 10) -> list[str]:
-    """Extract verifiable factual claims, numbers, versions, and multipliers from all script sections."""
+def extract_script_claims(script_data: dict[str, Any], max_claims: int = 15) -> list[str]:
+    """Extract verifiable factual claims, historical dates/forces/casualties, numbers, versions, and multipliers."""
     high_priority = []
     medium_priority = []
 
     speed_pattern = re.compile(r"(\d+(\.\d+)?\s*(Mbps|Gbps|kbps))", re.IGNORECASE)
     mult_pattern = re.compile(r"(\d+(\.\d+)?\s*倍|快上|提升到|上限|頻寬不足|突破)", re.IGNORECASE)
     version_pattern = re.compile(r"(藍芽|Bluetooth)\s*([0-9]+\.[0-9]+|[0-9]+)", re.IGNORECASE)
+    hist_date_pattern = re.compile(
+        r"((?:西元\s*)?(?:\d{3,4})\s*年|\d{1,2}\s*月\s*\d{1,2}\s*日|\d+\s*世紀|戰國|幕府|朝代|王朝|帝國)",
+        re.IGNORECASE,
+    )
+    hist_force_pattern = re.compile(
+        r"(\d+(?:\.\d+)?\s*(?:萬|千|百)?\s*(?:餘|多)?\s*(?:人|大軍|精銳|守軍|騎兵|兵力|傷亡|折損|陣亡|戰死|名)|"
+        r"全殲|覆沒|陣亡|戰死|議和|突襲|伏擊|包圍|陷落|築城|同盟|叛變|條約|戰役|之戰)",
+        re.IGNORECASE,
+    )
 
     for sec in script_data.get("sections", []) or []:
         txt = sec.get("text", "")
@@ -515,11 +526,18 @@ def extract_script_claims(script_data: dict[str, Any], max_claims: int = 10) -> 
             has_speed = bool(speed_pattern.search(norm))
             has_mult = bool(mult_pattern.search(norm))
             has_version = bool(version_pattern.search(norm))
+            has_hist_date = bool(hist_date_pattern.search(norm))
+            has_hist_force = bool(hist_force_pattern.search(norm))
 
-            if has_version and (has_speed or has_mult):
+            if (has_version and (has_speed or has_mult)) or (has_hist_date and has_hist_force):
                 if norm not in high_priority:
                     high_priority.append(norm)
-            elif has_speed or (has_version and any(k in norm for k in ["Channel Sounding", "HDT", "LE", "PHY"])):
+            elif (
+                has_speed
+                or has_hist_force
+                or has_hist_date
+                or (has_version and any(k in norm for k in ["Channel Sounding", "HDT", "LE", "PHY"]))
+            ):
                 if norm not in medium_priority and norm not in high_priority:
                     medium_priority.append(norm)
 
@@ -710,6 +728,23 @@ def verify_script_facts(
                 "exact_target": "",
                 "correction": ""
             })
+
+    from core.script_consistency import audit_script_consistency
+    consistency = audit_script_consistency([
+        {"id": str(s.get("name") or f"sec_{i + 1}"), "label": str(s.get("name") or f"Section {i + 1}"), "text": str(s.get("text") or "")}
+        for i, s in enumerate(script_data.get("sections") or [])
+    ])
+    for con in consistency["contradictions"]:
+        false_count += 1
+        verified_claims.append({
+            "claim": con["sentence"],
+            "verdict": "FALSE",
+            "confidence": 0.96,
+            "explanation": con["message"],
+            "exact_target": "",
+            "correction": con["suggestion"],
+            "code": con["code"],
+        })
 
     # Validity scoring
     score = 100

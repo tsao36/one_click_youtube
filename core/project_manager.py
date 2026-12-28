@@ -50,6 +50,17 @@ def read_json(path: Path, default: Any = None) -> Any:
         return json.load(f)
 
 
+def _parse_project_timestamp(value: Any, fallback_ts: float = 0.0) -> float:
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw:
+            try:
+                return datetime.fromisoformat(raw.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                return fallback_ts
+    return fallback_ts
+
+
 class Project:
     """Wrapper around a project directory. Thread-safe for one writer + many readers."""
 
@@ -84,11 +95,16 @@ class Project:
 
     @staticmethod
     def list_all() -> list[dict]:
-        out = []
+        ranked: list[tuple[float, str, dict]] = []
         if not PROJECTS_DIR.exists():
-            return out
-        for d in sorted(PROJECTS_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
-            if d.name.lower().startswith("test_") or "cleanup" in d.name.lower():
+            return []
+        for d in PROJECTS_DIR.iterdir():
+            if (
+                not d.is_dir()
+                or d.name.startswith(".")
+                or d.name.lower().startswith("test_")
+                or "cleanup" in d.name.lower()
+            ):
                 continue
             pj = d / "project.json"
             if pj.exists():
@@ -108,10 +124,20 @@ class Project:
                     item["linked_long_video_id"] = settings.get("linked_long_video_id") or ""
                     item["linked_long_video_title"] = settings.get("linked_long_video_title") or ""
                     item["linked_long_video_url"] = settings.get("linked_long_video_url") or ""
-                    out.append(item)
+                    try:
+                        fallback_ts = d.stat().st_ctime
+                    except OSError:
+                        try:
+                            fallback_ts = pj.stat().st_ctime
+                        except OSError:
+                            fallback_ts = 0.0
+                    raw_created = data.get("created_at") or data.get("started_at") or data.get("updated_at")
+                    created_ts = _parse_project_timestamp(raw_created, fallback_ts=fallback_ts)
+                    ranked.append((created_ts, str(item.get("id") or ""), item))
                 except Exception:  # corrupt file should not break listing
                     continue
-        return out
+        ranked.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
+        return [entry[2] for entry in ranked]
 
     # ---------- settings ----------
     @property

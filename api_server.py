@@ -1904,9 +1904,28 @@ def run_cascade_endpoint(project_id: str, from_stage: str, background_tasks: Bac
         return {"status": "already_running"}
     return {"status": "started_cascade", "from_stage": from_stage, "stages": cascade_stages}
 
-@app.post("/api/projects/{project_id}/assemble")
-def assemble_project_pipeline(project_id: str, background_tasks: BackgroundTasks):
+@app.get("/api/projects/{project_id}/script-consistency")
+def get_project_script_consistency(project_id: str):
+    """Run deterministic cross-scene numerical & casualty contradiction checks."""
     p = get_project(project_id)
+    from core.script_consistency import audit_project_script_consistency
+    return audit_project_script_consistency(p)
+
+
+@app.post("/api/projects/{project_id}/assemble")
+def assemble_project_pipeline(project_id: str, background_tasks: BackgroundTasks, force: bool = False):
+    p = get_project(project_id)
+    if not force and not bool((p.data.settings or {}).get("allow_script_contradictions", False)):
+        from core.script_consistency import audit_project_script_consistency
+        consistency = audit_project_script_consistency(p)
+        if not consistency["passed"]:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": "Pre-render script consistency check found contradictions.",
+                    "contradictions": consistency["contradictions"],
+                },
+            )
 
     def prepare(project: Project):
         project.set_stage("subtitles", Status.PENDING)

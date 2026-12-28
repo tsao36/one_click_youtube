@@ -567,6 +567,8 @@ def rerender_explainer_project_style(project_id: str, req: ExplainerRestyleProje
         "fps": fps,
         "typography": typography,
         "mobile_first_design": bool(settings.get("mobile_first_design", True)),
+        "cinematic_craft": bool(settings.get("cinematic_craft", True)),
+        "animation_quality": str(settings.get("animation_quality") or "museum_grade"),
     }
     spec_path = save_video_spec(mode="explainer_video_restyle", title=title, spec=spec)
     prompt = build_antigravity_prompt(
@@ -828,7 +830,7 @@ def revise_explainer_storyboard(project_id: str, req: StoryboardReviseRequest) -
         "",
         "### 完成標準",
         EXPLAINER_VISUAL_QA,
-        f"1. 修改 `projects/{clean_pid}/index.html` 對應 3D 場景並同步更新 `projects/{clean_pid}/storyboard.json`。",
+        f"1. 修改 `projects/{clean_pid}/index.html` 對應 3D 場景並同步更新 `projects/{clean_pid}/storyboard.json`；全程維持**博物館級寫實精緻 3D 與動畫工藝標準**（多部件雕塑模型與人物、共享程序化 PBR/bump 紋理、完整高程貼合零沉陷、鮮活二次動態與煙硝／揚塵特效，嚴禁退回粗糙方塊或單一球體）。",
         f"2. 執行 `node explainer-video/core/render/readcheck.mjs projects/{clean_pid}/index.html --aspect both` 確保通過 QA。",
         f"3. 重新擷取更新後的分鏡預覽圖至 `projects/{clean_pid}/storyboard/`，等待使用者在 Webapp Explainer Stage Studio 審核通過後再渲染全片 MP4。",
     ])
