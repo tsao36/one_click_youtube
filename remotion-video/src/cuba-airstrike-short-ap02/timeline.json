@@ -1,0 +1,227 @@
+{
+  "projectId": "doc_20261228_e84748bf_short_ap02",
+  "sourceProjectId": "doc_20261228_e84748bf",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1309,
+  "totalDurationSec": 43.633,
+  "audioFile": "audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "sceneId": 1,
+      "section": "突襲哈瓦那港",
+      "text": "美軍出動 F-35 空襲距離佛羅里達只有 90 英里的哈瓦那港，官方卻說只是為了炸四座無人機倉庫？",
+      "brollFiles": [
+        "map_florida_cuba.png"
+      ],
+      "clipFile": "clip_f35.mp4",
+      "visualPrompt": "Dark geopolitical radar map between Florida and Havana Harbor highlighting 90 miles distance with authentic muted U.S. F-35 fighter jet takeoff footage inset, radar-orange accents, zero text.",
+      "startFrame": 0,
+      "speechStartFrame": 3,
+      "speechEndFrame": 269,
+      "endFrame": 275,
+      "durationInFrames": 275,
+      "durationSec": 9.167
+    },
+    {
+      "scene": "s02_paradox",
+      "sceneId": 2,
+      "section": "時間點太異常",
+      "text": "一個連全國供電都快斷掉的國家，真的值得川普選在十二月二十八日聖誕跨年空檔動手嗎？",
+      "brollFiles": [
+        "s02_havana_blackout.png",
+        "s05_dc_twilight.png"
+      ],
+      "clipFile": "",
+      "visualPrompt": "Moody night blackout skyline in Havana contrasted with Washington D.C. twilight silhouette under cold deep-sea navy and amber lighting, editorial documentary frame, zero text.",
+      "startFrame": 275,
+      "speechStartFrame": 279,
+      "speechEndFrame": 487,
+      "endFrame": 493,
+      "durationInFrames": 218,
+      "durationSec": 7.267
+    },
+    {
+      "scene": "s03_escalation",
+      "sceneId": 3,
+      "section": "明面三大棋步",
+      "text": "其實國會換屆倒數、加勒比海海岸地產、威懾北京與莫斯科，全都是擺在明面上的棋步。",
+      "brollFiles": [
+        "map_global_hotspots.png",
+        "s07_havana_coast.png"
+      ],
+      "clipFile": "",
+      "visualPrompt": "Dark strategic global hotspot map linking Washington, Beijing, Moscow, and the Caribbean alongside Havana coastal aerial view, intelligence HUD layout, zero text.",
+      "startFrame": 493,
+      "speechStartFrame": 497,
+      "speechEndFrame": 733,
+      "endFrame": 739,
+      "durationInFrames": 246,
+      "durationSec": 8.2
+    },
+    {
+      "scene": "s04_climax",
+      "sceneId": 4,
+      "section": "最狠第五盤算",
+      "text": "真正最狠的第五個盤算，是直接拿飛彈敲門，逼掌控古巴百分之三十七經濟命脈的軍方財團 GAESA 立刻選邊站！",
+      "brollFiles": [
+        "map_havana_harbor.png"
+      ],
+      "clipFile": "",
+      "visualPrompt": "High-resolution dark satellite view of Havana Harbor with glowing tactical radar rings and four targeted facility markers alongside a dramatic 37 percent economic share ring chart, zero text.",
+      "startFrame": 739,
+      "speechStartFrame": 743,
+      "speechEndFrame": 1061,
+      "endFrame": 1067,
+      "durationInFrames": 328,
+      "durationSec": 10.933
+    },
+    {
+      "scene": "s05_cta",
+      "sceneId": 5,
+      "section": "完整版拆解",
+      "text": "為什麼只炸四座倉庫不全面開戰？點左下角完整版，一次拆解華府最狠的五個盤算。",
+      "brollFiles": [
+        "s11_havana_dawn.png"
+      ],
+      "clipFile": "clip_havana.mp4",
+      "visualPrompt": "Atmospheric dawn skyline over Havana coastline with muted aerial port footage behind a clean dark editorial callout card pointing viewers to the full analysis video, zero text.",
+      "startFrame": 1067,
+      "speechStartFrame": 1071,
+      "speechEndFrame": 1283,
+      "endFrame": 1309,
+      "durationInFrames": 242,
+      "durationSec": 8.067
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "sceneId": 1,
+      "text": "美軍出動 F-35 空襲距離佛",
+      "startFrame": 3,
+      "endFrame": 83
+    },
+    {
+      "index": 2,
+      "sceneId": 1,
+      "text": "羅里達只有 90 英里的哈瓦那港",
+      "startFrame": 83,
+      "endFrame": 170
+    },
+    {
+      "index": 3,
+      "sceneId": 1,
+      "text": "官方卻說只是為了炸四座無人機倉庫？",
+      "startFrame": 170,
+      "endFrame": 271
+    },
+    {
+      "index": 4,
+      "sceneId": 2,
+      "text": "一個連全國供電都快斷掉的國家",
+      "startFrame": 279,
+      "endFrame": 356
+    },
+    {
+      "index": 5,
+      "sceneId": 2,
+      "text": "真的值得川普選在十二月二十八日",
+      "startFrame": 356,
+      "endFrame": 438
+    },
+    {
+      "index": 6,
+      "sceneId": 2,
+      "text": "聖誕跨年空檔動手嗎？",
+      "startFrame": 438,
+      "endFrame": 489
+    },
+    {
+      "index": 7,
+      "sceneId": 3,
+      "text": "其實國會換屆倒數",
+      "startFrame": 497,
+      "endFrame": 551
+    },
+    {
+      "index": 8,
+      "sceneId": 3,
+      "text": "加勒比海海岸地產",
+      "startFrame": 551,
+      "endFrame": 605
+    },
+    {
+      "index": 9,
+      "sceneId": 3,
+      "text": "威懾北京與莫斯科",
+      "startFrame": 605,
+      "endFrame": 659
+    },
+    {
+      "index": 10,
+      "sceneId": 3,
+      "text": "全都是擺在明面上的棋步。",
+      "startFrame": 659,
+      "endFrame": 735
+    },
+    {
+      "index": 11,
+      "sceneId": 4,
+      "text": "真正最狠的第五個盤算",
+      "startFrame": 743,
+      "endFrame": 809
+    },
+    {
+      "index": 12,
+      "sceneId": 4,
+      "text": "是直接拿飛彈敲門",
+      "startFrame": 809,
+      "endFrame": 862
+    },
+    {
+      "index": 13,
+      "sceneId": 4,
+      "text": "逼掌控古巴37%經濟命脈",
+      "startFrame": 862,
+      "endFrame": 962
+    },
+    {
+      "index": 14,
+      "sceneId": 4,
+      "text": "的軍方財團 GAESA 立刻選",
+      "startFrame": 962,
+      "endFrame": 1048
+    },
+    {
+      "index": 15,
+      "sceneId": 4,
+      "text": "邊站！",
+      "startFrame": 1048,
+      "endFrame": 1063
+    },
+    {
+      "index": 16,
+      "sceneId": 5,
+      "text": "為什麼只炸四座倉庫不全面開戰？",
+      "startFrame": 1071,
+      "endFrame": 1158
+    },
+    {
+      "index": 17,
+      "sceneId": 5,
+      "text": "點左下角完整版",
+      "startFrame": 1158,
+      "endFrame": 1202
+    },
+    {
+      "index": 18,
+      "sceneId": 5,
+      "text": "一次拆解華府最狠的五個盤算。",
+      "startFrame": 1202,
+      "endFrame": 1293
+    }
+  ]
+}

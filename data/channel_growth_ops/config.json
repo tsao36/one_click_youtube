@@ -1,0 +1,43 @@
+{
+  "channel_id": "UC3ONvFTxvV9jtL6TYmIm4dA",
+  "channel_handle": "@tsaotsao64",
+  "channel_title": "曹曹瞭事",
+  "target_subscribers": 10000,
+  "baseline_subscribers": 139,
+  "start_date": "2026-12-28",
+  "deadline": "2027-01-28",
+  "timezone": "Asia/Taipei",
+  "privacy_status": "public",
+  "daily_quota": {
+    "shorts": 2,
+    "long": 1
+  },
+  "pillar_ratio": {
+    "tech_ai": 0.7,
+    "science_geopolitics": 0.3
+  },
+  "cost_mode": "ultra_lean",
+  "min_qa_score": 9.0,
+  "min_qa_grade": "A-",
+  "personal_video_cutoff_date": "2026-10-01",
+  "protected_playlist_keywords": [
+    "之旅",
+    "行",
+    "暑假",
+    "成長日記",
+    "阿嬤",
+    "蜜月",
+    "假文青",
+    "彌彌知音",
+    "Pokemon",
+    "Music Channel",
+    "邁向導演之路",
+    "Favorites"
+  ],
+  "channel_bio_target": "用 3D 視覺與硬核圖解，5 分鐘帶你看懂 Wi-Fi、藍牙、AI 晶片、生活科學與國際局勢背後的底層真相！每週持續更新科技原理解析與深度知識短片，歡迎訂閱曹曹瞭事並開啟小鈴鐺，不錯過每一支硬核解析。",
+  "channel_keywords_target": "\"Wi-Fi\" \"藍牙\" \"科技解析\" \"AI晶片\" \"無線網路\" \"生活科學\" \"國際局勢\" \"3D圖解\" \"科普\" \"曹曹瞭事\"",
+  "default_voices": {
+    "long": "voai_明達",
+    "short": "voai_詩宜"
+  }
+}

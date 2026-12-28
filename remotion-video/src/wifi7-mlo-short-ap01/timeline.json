@@ -1,0 +1,230 @@
+{
+  "projectId": "wifi7_mlo_explained_short_ap01",
+  "sourceProjectId": "wifi7_mlo_explained",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1318,
+  "totalDurationSec": 43.933,
+  "audioFile": "audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "sceneId": 1,
+      "section": "爆Ping真相",
+      "text": "花兩萬換了最新 Wi-Fi 7 路由器，打遊戲卻照樣爆 Ping、走到房間視訊直接卡死？",
+      "brollFiles": [
+        "s01_ping.png"
+      ],
+      "visualPrompt": "High-contrast vertical tech explainer scene showing a sleek dark Wi-Fi 7 router with glowing latency spikes and gaming ping telemetry alert, cyan and radar-orange accents, zero text.",
+      "startFrame": 0,
+      "speechStartFrame": 3,
+      "speechEndFrame": 192,
+      "endFrame": 198,
+      "durationInFrames": 198,
+      "durationSec": 6.6
+    },
+    {
+      "scene": "s02_paradox",
+      "sceneId": 2,
+      "section": "三條車道痛點",
+      "text": "明明家裡有 2.4G、5G 跟 6G 三條高速公路，過去二十年你的手機卻永遠只能死守其中一條！",
+      "brollFiles": [
+        "s02_highway.png",
+        "s03_single.png"
+      ],
+      "visualPrompt": "3D technical RF visualization of three parallel wireless frequency highway lanes (2.4GHz, 5GHz, 6GHz) with a smartphone restricted to only a single congested lane, dark obsidian lab aesthetic, zero text.",
+      "startFrame": 198,
+      "speechStartFrame": 202,
+      "speechEndFrame": 485,
+      "endFrame": 491,
+      "durationInFrames": 293,
+      "durationSec": 9.767
+    },
+    {
+      "scene": "s03_reveal",
+      "sceneId": 3,
+      "section": "MLO核心王牌",
+      "text": "Wi-Fi 7 真正的王牌不是帳面極速，而是 MLO 多重連接，讓數據能同時跨三條車道一起飆。",
+      "brollFiles": [
+        "s04_mld.png",
+        "s05_agg.png"
+      ],
+      "visualPrompt": "Futuristic wireless MLD traffic scheduler splitting glowing data packets simultaneously across 2.4GHz, 5GHz, and 6GHz radio lanes in a dark RF laboratory visualization, zero text.",
+      "startFrame": 491,
+      "speechStartFrame": 495,
+      "speechEndFrame": 739,
+      "endFrame": 745,
+      "durationInFrames": 254,
+      "durationSec": 8.467
+    },
+    {
+      "scene": "s04_compromise",
+      "sceneId": 4,
+      "section": "致命物理硬傷",
+      "text": "但廠商絕口不提一個致命物理硬傷：天線離太近會嚴重自我干擾，所以多數手機其實被迫降級成假同時！",
+      "brollFiles": [
+        "s06_interfere.png"
+      ],
+      "visualPrompt": "Close-up smartphone RF engineering cutaway showing adjacent 5GHz and 6GHz antennas causing bright crimson self-interference waves and signal desense, clean technical diagram, zero text.",
+      "startFrame": 745,
+      "speechStartFrame": 749,
+      "speechEndFrame": 1019,
+      "endFrame": 1025,
+      "durationInFrames": 280,
+      "durationSec": 9.333
+    },
+    {
+      "scene": "s05_cta",
+      "sceneId": 5,
+      "section": "完整版揭曉",
+      "text": "到底 STR 跟 eMLSR 差在哪、買前怎麼避雷？點左下角完整版，帶你拆開硬體底層看懂真相。",
+      "brollFiles": [
+        "s07_str.png",
+        "s08_emlsr.png"
+      ],
+      "visualPrompt": "Split technical comparison between true simultaneous transmit-receive (STR) and eMLSR antenna switching inside modern Wi-Fi 7 chipsets with glowing cyan highlights, zero text.",
+      "startFrame": 1025,
+      "speechStartFrame": 1029,
+      "speechEndFrame": 1292,
+      "endFrame": 1318,
+      "durationInFrames": 293,
+      "durationSec": 9.767
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "sceneId": 1,
+      "text": "花兩萬換了最新 Wi-Fi 7",
+      "startFrame": 3,
+      "endFrame": 69
+    },
+    {
+      "index": 2,
+      "sceneId": 1,
+      "text": " 路由器",
+      "startFrame": 69,
+      "endFrame": 85
+    },
+    {
+      "index": 3,
+      "sceneId": 1,
+      "text": "打遊戲卻照樣爆 Ping",
+      "startFrame": 85,
+      "endFrame": 141
+    },
+    {
+      "index": 4,
+      "sceneId": 1,
+      "text": "走到房間視訊直接卡死？",
+      "startFrame": 141,
+      "endFrame": 194
+    },
+    {
+      "index": 5,
+      "sceneId": 2,
+      "text": "明明家裡有 2.4G",
+      "startFrame": 202,
+      "endFrame": 266
+    },
+    {
+      "index": 6,
+      "sceneId": 2,
+      "text": "5G 跟 6G 三條高速公路",
+      "startFrame": 266,
+      "endFrame": 344
+    },
+    {
+      "index": 7,
+      "sceneId": 2,
+      "text": "過去二十年你的手機卻永遠只能死",
+      "startFrame": 344,
+      "endFrame": 450
+    },
+    {
+      "index": 8,
+      "sceneId": 2,
+      "text": "守其中一條！",
+      "startFrame": 450,
+      "endFrame": 487
+    },
+    {
+      "index": 9,
+      "sceneId": 3,
+      "text": "Wi-Fi 7 真正的王牌不是",
+      "startFrame": 495,
+      "endFrame": 574
+    },
+    {
+      "index": 10,
+      "sceneId": 3,
+      "text": "帳面極速",
+      "startFrame": 574,
+      "endFrame": 599
+    },
+    {
+      "index": 11,
+      "sceneId": 3,
+      "text": "而是 MLO 多重連接",
+      "startFrame": 599,
+      "endFrame": 654
+    },
+    {
+      "index": 12,
+      "sceneId": 3,
+      "text": "讓數據能同時跨三條車道一起飆。",
+      "startFrame": 654,
+      "endFrame": 741
+    },
+    {
+      "index": 13,
+      "sceneId": 4,
+      "text": "但廠商絕口不提一個致命物理硬傷：",
+      "startFrame": 749,
+      "endFrame": 843
+    },
+    {
+      "index": 14,
+      "sceneId": 4,
+      "text": "天線離太近會嚴重自我干擾",
+      "startFrame": 843,
+      "endFrame": 919
+    },
+    {
+      "index": 15,
+      "sceneId": 4,
+      "text": "所以多數手機其實被迫降級成假同時！",
+      "startFrame": 919,
+      "endFrame": 1021
+    },
+    {
+      "index": 16,
+      "sceneId": 5,
+      "text": "到底 STR 跟 eMLSR ",
+      "startFrame": 1029,
+      "endFrame": 1103
+    },
+    {
+      "index": 17,
+      "sceneId": 5,
+      "text": "差在哪、買前怎麼避雷？",
+      "startFrame": 1103,
+      "endFrame": 1164
+    },
+    {
+      "index": 18,
+      "sceneId": 5,
+      "text": "點左下角完整版",
+      "startFrame": 1164,
+      "endFrame": 1211
+    },
+    {
+      "index": 19,
+      "sceneId": 5,
+      "text": "帶你拆開硬體底層看懂真相。",
+      "startFrame": 1211,
+      "endFrame": 1302
+    }
+  ]
+}

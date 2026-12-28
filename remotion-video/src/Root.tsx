@@ -108,6 +108,16 @@ import {
   HAIRCUT_SLEEP_SHORT_TOTAL_FRAMES,
 } from "./haircut-sleep-short-d1bc426a/HaircutSleepShortVideo";
 import { HaircutSleepShortThumbnail } from "./haircut-sleep-short-d1bc426a/HaircutSleepShortThumbnail";
+import {
+  Wifi7MloShortVideo,
+  WIFI7_MLO_SHORT_TOTAL_FRAMES,
+} from "./wifi7-mlo-short-ap01/Wifi7MloShortVideo";
+import { Wifi7MloShortThumbnail } from "./wifi7-mlo-short-ap01/Wifi7MloShortThumbnail";
+import {
+  CubaAirstrikeShortVideo,
+  CUBA_AIRSTRIKE_SHORT_TOTAL_FRAMES,
+} from "./cuba-airstrike-short-ap02/CubaAirstrikeShortVideo";
+import { CubaAirstrikeShortThumbnail } from "./cuba-airstrike-short-ap02/CubaAirstrikeShortThumbnail";
 import { TaiwanGnssThumbnail } from "./taiwan-gnss/TaiwanGnssThumbnail";
 import {
   Hou2028Video,
@@ -1383,6 +1393,37 @@ export const RemotionRoot: React.FC = () => {
             subtitle: "從歷史脈絡解析核心機制",
             source: "",
           }}
+        />
+      </Folder>
+
+      <Folder name="Autopilot-Shorts">
+        <Composition
+          id="Wifi7MloShortAp01"
+          component={Wifi7MloShortVideo}
+          durationInFrames={WIFI7_MLO_SHORT_TOTAL_FRAMES}
+          fps={30}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Wifi7MloShortAp01Thumb"
+          component={Wifi7MloShortThumbnail}
+          width={1080}
+          height={1920}
+        />
+        <Composition
+          id="CubaAirstrikeShortAp02"
+          component={CubaAirstrikeShortVideo}
+          durationInFrames={CUBA_AIRSTRIKE_SHORT_TOTAL_FRAMES}
+          fps={30}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="CubaAirstrikeShortAp02Thumb"
+          component={CubaAirstrikeShortThumbnail}
+          width={1080}
+          height={1920}
         />
       </Folder>
 
