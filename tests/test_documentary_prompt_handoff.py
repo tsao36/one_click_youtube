@@ -394,3 +394,35 @@ def test_ui_html_and_js_contain_prompt_handoff_controls():
     assert "preset_prompt_handoff" in events_js
     assert "openLlmPromptHandoffModal" in js
     assert "/api/topics/discover-prompt" in js
+
+
+def test_prompt_handoff_includes_travel_epilogue_rule_and_respects_opt_out(client_and_dir):
+    client, _ = client_and_dir
+    resp = client.post("/api/projects", json={
+        "topic": "1600年關原之戰",
+        "duration_minutes": 10,
+        "language": "Traditional Chinese",
+        "start_now": False,
+    })
+    assert resp.status_code == 200
+    pid = resp.json()["project_id"]
+
+    for task in ("stage14", "script", "scenes"):
+        r = client.post(
+            f"/api/projects/{pid}/prompt-handoff",
+            json={"task": task, "agent_target": "antigravity"},
+        )
+        assert r.status_code == 200, r.text
+        assert "core/travel_epilogue.py" in r.json()["prompt"], f"Missing in {task}"
+
+    p = Project(pid)
+    p.data.settings["travel_guide_epilogue_historical"] = False
+    p.save()
+
+    for task in ("stage14", "script", "scenes"):
+        r = client.post(
+            f"/api/projects/{pid}/prompt-handoff",
+            json={"task": task, "agent_target": "antigravity"},
+        )
+        assert r.status_code == 200, r.text
+        assert "core/travel_epilogue.py" not in r.json()["prompt"], f"Should be omitted in {task}"

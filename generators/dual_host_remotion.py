@@ -71,8 +71,21 @@ def probe_duration(path: Path) -> float:
 
 def list_ambient_music_tracks() -> dict[str, Any]:
     """Scan data/music/ recursively and return cataloged ambient/BGM tracks."""
+    from generators.music import (
+        EXCLUDED_MUSIC_DIRS,
+        MOOD_CATEGORY_METADATA,
+        _is_excluded_music_path,
+        maybe_sync_watch_folder,
+    )
+
     if not MUSIC_DIR.exists():
-        return {"tracks": [], "categories": {}, "has_generated_ambient": False}
+        return {"tracks": [], "categories": dict(MOOD_CATEGORY_METADATA), "has_generated_ambient": False}
+
+    try:
+        if MUSIC_DIR.resolve() == (ROOT / "data" / "music").resolve():
+            maybe_sync_watch_folder("data/music")
+    except Exception as exc:
+        log.warning("Watch folder auto-sync skipped in list_ambient_music_tracks: %s", exc)
 
     catalog_path = MUSIC_DIR / "catalog.json"
     catalog_data: dict[str, Any] = {}
@@ -82,7 +95,10 @@ def list_ambient_music_tracks() -> dict[str, Any]:
         except Exception as exc:
             log.warning("Could not read data/music/catalog.json: %s", exc)
 
-    categories = catalog_data.get("categories", {})
+    categories = dict(catalog_data.get("categories", {}))
+    for mood_key, mood_meta in MOOD_CATEGORY_METADATA.items():
+        categories.setdefault(mood_key, dict(mood_meta))
+
     by_rel = {t.get("filename"): t for t in catalog_data.get("tracks", [])}
     by_base = {t.get("basename"): t for t in catalog_data.get("tracks", [])}
 
@@ -92,9 +108,13 @@ def list_ambient_music_tracks() -> dict[str, Any]:
         if not (p.is_file() and p.suffix.lower() in AUDIO_EXTS):
             continue
         rel = p.relative_to(MUSIC_DIR).as_posix()
+        if _is_excluded_music_path(rel):
+            continue
         if rel.startswith("ambient/"):
             has_ambient = True
         cat_entry = by_rel.get(rel) or by_base.get(p.name)
+        if cat_entry and str(cat_entry.get("category", "")).strip().lower() in EXCLUDED_MUSIC_DIRS:
+            continue
         if cat_entry:
             entry = dict(cat_entry)
             entry["id"] = rel

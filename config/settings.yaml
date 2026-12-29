@@ -107,6 +107,9 @@ subtitles:
 music:
   enabled: true
   directory: data/music
+  watch_dir: C:\Users\tsaotsao\Downloads\Youtube\music\Lofi
+  auto_detect_enabled: true
+  auto_detect_interval_sec: 15
   volume_db: -30
   auto_adjust_volume: true
   min_voice_headroom_db: 18.0

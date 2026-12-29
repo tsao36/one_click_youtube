@@ -5878,16 +5878,19 @@
         return;
       }
       const grouped = {};
-      agdocCachedMusicTracks.forEach(t => {
-        const cat = t.category || 'custom';
-        if (!grouped[cat]) grouped[cat] = [];
-        grouped[cat].push(t);
-      });
+      const moodLabels = { battle: '⚔️ Battle', happy: '😊 Happy', chill: '🌿 Chill', heavy: '⚡ Heavy', mysterious: '🌌 Mysterious' };
+      agdocCachedMusicTracks
+        .filter(t => !String(t.filename || t.id || '').toLowerCase().includes('tech_futuristic') && String(t.category || '').toLowerCase() !== 'tech_futuristic')
+        .forEach(t => {
+          const cat = t.category || 'custom';
+          if (!grouped[cat]) grouped[cat] = [];
+          grouped[cat].push(t);
+        });
       const prev = preferredTrack || sel.value;
       const escapeOpt = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       let html = '';
       Object.keys(grouped).sort().forEach(cat => {
-        const catLabel = agdocCachedMusicCategories?.[cat]?.label || cat.toUpperCase();
+        const catLabel = moodLabels[cat] || agdocCachedMusicCategories?.[cat]?.label || cat.toUpperCase();
         html += `<optgroup label="${escapeOpt(catLabel)}">`;
         grouped[cat].forEach(t => {
           const val = t.filename || t.id;
@@ -10283,14 +10286,16 @@
       'chill': { icon: '🌿', label: 'Chill', desc: 'Calm and relaxed', bg: '#0d3326', color: '#34d399', border: '#059669' },
       'heavy': { icon: '⚡', label: 'Heavy', desc: 'Serious and intense', bg: '#3b141e', color: '#f87171', border: '#dc2626' },
       'mysterious': { icon: '🌌', label: 'Mysterious', desc: 'Suspenseful and unknown', bg: '#281442', color: '#c084fc', border: '#7e22ce' },
+      'battle': { icon: '⚔️', label: 'Battle', desc: 'Epic and driving for battle video summaries', bg: '#3f1515', color: '#fb923c', border: '#ea580c' },
     };
 
     function getTrackMoodCategory(track) {
       const aliases = {
         happy: 'happy', uplifting_inspirational: 'happy', conclusion: 'happy', hook: 'happy',
-        chill: 'chill', calm_focus: 'chill', cinematic_documentary: 'chill', documentary_cinematic: 'chill', tech_futuristic: 'chill', ambient: 'chill', explanation: 'chill',
+        chill: 'chill', calm_focus: 'chill', cinematic_documentary: 'chill', documentary_cinematic: 'chill', ambient: 'chill', explanation: 'chill',
         heavy: 'heavy', dramatic_tension: 'heavy', serious: 'heavy',
-        mysterious: 'mysterious', mystery_cosmic: 'mysterious', revelation: 'mysterious'
+        mysterious: 'mysterious', mystery_cosmic: 'mysterious', revelation: 'mysterious',
+        battle: 'battle', war: 'battle', warfare: 'battle', combat: 'battle', siege: 'battle'
       };
       return aliases[(track.category || '').toLowerCase()] || 'chill';
     }
@@ -10308,7 +10313,7 @@
 
     function buildCategorizedSelectOptions(tracks, curVal) {
       let html = '<option value="auto">✨ AI Select Mood</option>';
-      const orderedCats = ['happy', 'chill', 'heavy', 'mysterious'];
+      const orderedCats = ['battle', 'happy', 'chill', 'heavy', 'mysterious'];
 
       orderedCats.forEach(catKey => {
         const catTracks = tracks.filter(t => getTrackMoodCategory(t) === catKey);
@@ -10322,8 +10327,6 @@
           html += `</optgroup>`;
         }
       });
-
-      tracks.forEach(t => { html += `<option value="${t.filename}">${t.name} (${t.size_mb} MB)</option>`; });
 
       html += '<option value="none">None (Voice Only, No Music)</option>';
       return html;
@@ -10995,12 +10998,71 @@
       }
     }
 
+    async function loadMusicWatchStatus() {
+      const el = document.getElementById('music-watch-status');
+      if (!el) return;
+      try {
+        const st = await apiJson('/api/music/watch-status');
+        if (!st) return;
+        const addedCount = Array.isArray(st.added) ? st.added.length : 0;
+        const reassignedCount = Array.isArray(st.reassigned) ? st.reassigned.length : 0;
+        const dirTxt = st.watch_dir || 'C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi';
+        if (!st.last_scan_ts) {
+          el.textContent = `Auto-detect watch folder: ${dirTxt}`;
+        } else if (!st.exists) {
+          el.textContent = `Watch folder not found: ${dirTxt}`;
+        } else {
+          const ts = new Date(st.last_scan_ts * 1000).toLocaleTimeString();
+          el.textContent = `Auto-detect active: ${dirTxt} (${st.total_source_tracks || 0} source files · last scan ${ts} · +${addedCount} added, ${reassignedCount} moved)`;
+        }
+      } catch (e) {
+        console.debug('Watch status unavailable:', e);
+      }
+    }
+
+    async function syncLofiWatchFolder() {
+      const btn = document.getElementById('btn-sync-lofi-music');
+      const statusEl = document.getElementById('music-watch-status');
+      const oldText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Scanning...';
+      }
+      if (statusEl) statusEl.textContent = 'Scanning Lofi watch folder and auto-categorizing tracks...';
+      try {
+        const res = await apiJson('/api/music/sync-watch-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ use_ai: true, force: false })
+        });
+        const addedCount = Array.isArray(res.added) ? res.added.length : 0;
+        const reassignedCount = Array.isArray(res.reassigned) ? res.reassigned.length : 0;
+        if (typeof showToast === 'function') {
+          showToast(`✓ Lofi scan complete: +${addedCount} new, ${reassignedCount} categorized`);
+        }
+        await loadMusicTracks();
+      } catch (e) {
+        if (statusEl) statusEl.textContent = `Watch folder scan failed: ${e.message}`;
+        alert(`Could not scan Lofi folder: ${e.message}`);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = oldText || '🔍 Scan Lofi Folder';
+        }
+      }
+    }
+    window.syncLofiWatchFolder = syncLofiWatchFolder;
+
     async function loadMusicTracks() {
       try {
         const d = await apiJson('/api/music/tracks');
 
 
-        cachedMusicTracks = d.tracks || [];
+        cachedMusicTracks = (d.tracks || []).filter(t => {
+          const fn = String(t?.filename || t?.id || '').toLowerCase();
+          const cat = String(t?.category || '').toLowerCase();
+          return !fn.includes('tech_futuristic') && cat !== 'tech_futuristic';
+        });
         cachedMusicCategories = d.categories || {};
 
         // 1. Update music selector in creator form
@@ -11019,6 +11081,7 @@
         // 3. Render category filter pills & tracks list in tab-music
         renderMusicCategoryPills();
         renderMusicTracksList();
+        loadMusicWatchStatus();
 
         // 4. Sync active project setting if project loaded
         if (currentProjectId) {
@@ -11039,7 +11102,7 @@
       const pillsContainer = document.getElementById('music-category-pills');
       if (!pillsContainer) return;
 
-      const orderedCats = ['all', 'happy', 'chill', 'heavy', 'mysterious'];
+      const orderedCats = ['all', 'happy', 'chill', 'heavy', 'mysterious', 'battle'];
       let html = '';
 
       orderedCats.forEach(catKey => {
@@ -11137,6 +11200,7 @@
                 <option value="chill" ${trackMood === 'chill' ? 'selected' : ''}>Chill</option>
                 <option value="heavy" ${trackMood === 'heavy' ? 'selected' : ''}>Heavy</option>
                 <option value="mysterious" ${trackMood === 'mysterious' ? 'selected' : ''}>Mysterious</option>
+                <option value="battle" ${trackMood === 'battle' ? 'selected' : ''}>Battle</option>
               </select>
               <button class="btn-sec" onclick="categorizeLibraryTrack(this, 'manual')" style="padding: 7px 10px; font-size: 12px;">Save Mood</button>
               <button class="btn-sec" onclick="categorizeLibraryTrack(this, 'typesafe')" style="padding: 7px 10px; font-size: 12px; color: #c4b5fd; border-color: #7c3aed;" title="Ask TypeSafe Jev to classify this track">✨ TypeSafe Jev</button>
@@ -11221,7 +11285,7 @@
 
       if (catKey === 'auto') {
         html += '<option value="auto" selected>✨ AI Select Mood</option>';
-        const orderedCats = ['happy', 'chill', 'heavy', 'mysterious'];
+        const orderedCats = ['battle', 'happy', 'chill', 'heavy', 'mysterious'];
         orderedCats.forEach(ck => {
           const catTracks = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === ck);
           if (catTracks.length > 0) {
@@ -11295,7 +11359,11 @@
       if (!trackVal || trackVal === 'auto' || trackVal in MUSIC_CAT_META) {
         const targetCat = (trackVal in MUSIC_CAT_META) ? trackVal : ((catVal in MUSIC_CAT_META) ? catVal : 'chill');
         const subset = cachedMusicTracks.filter(t => getTrackMoodCategory(t) === targetCat);
-        filename = subset.length ? subset[0].filename : (cachedMusicTracks.length ? cachedMusicTracks[0].filename : 'tech_futuristic/Deliberate_Thought.mp3');
+        filename = subset.length ? subset[0].filename : (cachedMusicTracks[0]?.filename || '');
+      }
+      if (!filename) {
+        alert("目前音樂庫中沒有可用的環境配樂曲目！");
+        return;
       }
       playAmbientPreview(`/api/music/audio/${filename}`, 'btn-preview-music');
     }
@@ -11305,8 +11373,9 @@
       let filename = trackVal;
       if (trackVal === 'auto' || trackVal in MUSIC_CAT_META) {
         const subset = trackVal in MUSIC_CAT_META ? cachedMusicTracks.filter(t => getTrackMoodCategory(t) === trackVal) : cachedMusicTracks;
-        filename = subset.length ? subset[0].filename : 'tech_futuristic/Deliberate_Thought.mp3';
+        filename = subset.length ? subset[0].filename : (cachedMusicTracks[0]?.filename || '');
       }
+      if (!filename) return;
       playAmbientPreview(`/api/music/audio/${filename}`, null);
     }
 

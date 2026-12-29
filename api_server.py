@@ -1270,12 +1270,52 @@ def get_provider_balances():
     return {"providers": lookup_balances(get_secret)}
 
 
+@app.on_event("startup")
+def _start_music_watch_poller():
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    try:
+        music_cfg = (load_settings() or {}).get("music") or {}
+        if not music_cfg.get("auto_detect_enabled", True):
+            return
+        interval = max(5, int(music_cfg.get("auto_detect_interval_sec", 15)))
+    except Exception:
+        interval = 15
+
+    def _poll():
+        from generators.music import sync_watch_folder
+        while True:
+            try:
+                cfg = (load_settings() or {}).get("music") or {}
+                if cfg.get("auto_detect_enabled", True):
+                    sync_watch_folder(directory="data/music", use_ai=True)
+            except Exception as exc:
+                log.warning("Background music watch sync failed: %s", exc)
+            time.sleep(interval)
+
+    import threading
+    threading.Thread(target=_poll, name="music-watch-poller", daemon=True).start()
+
+
 # ---------------- Background Music Endpoints ----------------
 @app.get("/api/music/tracks")
 def get_music_tracks():
+    from generators.music import (
+        EXCLUDED_MUSIC_DIRS,
+        MOOD_CATEGORY_METADATA,
+        _is_excluded_music_path,
+        maybe_sync_watch_folder,
+    )
+
     music_dir = DATA_DIR / "music"
     if not music_dir.exists():
-        return {"tracks": [], "categories": {}, "total": 0}
+        return {"tracks": [], "categories": dict(MOOD_CATEGORY_METADATA), "total": 0}
+
+    try:
+        if music_dir.resolve() == (ROOT / "data" / "music").resolve():
+            maybe_sync_watch_folder("data/music")
+    except Exception as exc:
+        log.warning("Watch folder auto-sync skipped in get_music_tracks: %s", exc)
 
     # Load catalog if present
     catalog_path = music_dir / "catalog.json"
@@ -1286,7 +1326,10 @@ def get_music_tracks():
         except Exception as e:
             log.warning("Could not read music catalog: %s", e)
 
-    categories = catalog_data.get("categories", {})
+    categories = dict(catalog_data.get("categories", {}))
+    for mood_key, mood_meta in MOOD_CATEGORY_METADATA.items():
+        categories.setdefault(mood_key, dict(mood_meta))
+
     cataloged_tracks = {t.get("filename"): t for t in catalog_data.get("tracks", [])}
     cataloged_by_basename = {t.get("basename"): t for t in catalog_data.get("tracks", [])}
 
@@ -1297,9 +1340,13 @@ def get_music_tracks():
     for p in sorted(music_dir.rglob("*")):
         if p.is_file() and p.suffix.lower() in audio_exts:
             rel = p.relative_to(music_dir).as_posix()
+            if _is_excluded_music_path(rel):
+                continue
             
             # Check if this track is in the catalog
             cat_entry = cataloged_tracks.get(rel) or cataloged_by_basename.get(p.name)
+            if cat_entry and str(cat_entry.get("category", "")).strip().lower() in EXCLUDED_MUSIC_DIRS:
+                continue
             if cat_entry:
                 entry = dict(cat_entry)
                 entry["filename"] = rel
@@ -1704,11 +1751,13 @@ class CategorizeMusicTrackRequest(BaseModel):
 
 @app.post("/api/music/categorize")
 def categorize_music_track(req: CategorizeMusicTrackRequest):
-    valid_moods = {"happy", "chill", "heavy", "mysterious"}
+    from generators.music import CATEGORY_TO_SCENE_TAG, MUSIC_MOODS, sync_catalog
+
+    valid_moods = set(MUSIC_MOODS)
     if req.mode not in {"manual", "typesafe"}:
         raise HTTPException(status_code=400, detail="mode must be manual or typesafe")
     if req.mode == "manual" and req.mood not in valid_moods:
-        raise HTTPException(status_code=400, detail="mood must be happy, chill, heavy, or mysterious")
+        raise HTTPException(status_code=400, detail="mood must be happy, chill, heavy, mysterious, or battle")
 
     music_dir = (DATA_DIR / "music").resolve()
     target = (music_dir / req.filename).resolve()
@@ -1716,8 +1765,7 @@ def categorize_music_track(req: CategorizeMusicTrackRequest):
         raise HTTPException(status_code=404, detail="Music track not found")
     filename = target.relative_to(music_dir).as_posix()
 
-    from generators.music import sync_catalog
-    catalog = sync_catalog("data/music")
+    catalog = sync_catalog(str(music_dir))
     track = next(
         (item for item in catalog.get("tracks", [])
          if str(item.get("filename", "")).replace("\\", "/") == filename),
@@ -1743,9 +1791,42 @@ def categorize_music_track(req: CategorizeMusicTrackRequest):
 
     track["category"] = mood
     track["category_label"] = mood.title()
+    if mood == "battle":
+        track["scene_tag"] = "battle"
+        track["scene_tags"] = ["battle", "serious"]
+    else:
+        stag = CATEGORY_TO_SCENE_TAG.get(mood, "explanation")
+        track["scene_tag"] = stag
+        track["scene_tags"] = [stag]
+    track["manual_category_override"] = (req.mode == "manual")
     catalog_path = music_dir / "catalog.json"
     catalog_path.write_text(json.dumps(catalog, indent=2, ensure_ascii=False), encoding="utf-8")
     return {"status": "categorized", "filename": filename, "mood": mood, "mode": req.mode}
+
+
+class SyncWatchFolderRequest(BaseModel):
+    watch_dir: Optional[str] = None
+    use_ai: bool = True
+    force: bool = False
+
+
+@app.get("/api/music/watch-status")
+def get_music_watch_status():
+    from generators.music import get_watch_sync_status
+    return get_watch_sync_status()
+
+
+@app.post("/api/music/sync-watch-folder")
+async def trigger_sync_watch_folder(req: Optional[SyncWatchFolderRequest] = None):
+    from generators.music import sync_watch_folder
+    body = req or SyncWatchFolderRequest()
+    return await asyncio.to_thread(
+        sync_watch_folder,
+        body.watch_dir,
+        str(DATA_DIR / "music"),
+        use_ai=body.use_ai,
+        force=body.force,
+    )
 
 
 _music_grade_state = {

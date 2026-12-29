@@ -159,6 +159,7 @@
     "static_137": function(event) { switchMusicSubTab('ambient') },
     "static_138": function(event) { switchMusicSubTab('classical') },
     "static_139": function(event) { loadMusicTracks() },
+    "sync_lofi_watch_folder": function(event) { syncLofiWatchFolder() },
     "static_140": function(event) { triggerTypeSafeGrading() },
     "static_141": function(event) { document.getElementById('music-upload-file').click() },
     "static_142": function(event) { onMusicFileInputChange(this) },

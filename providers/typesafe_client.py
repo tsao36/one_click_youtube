@@ -227,7 +227,7 @@ class TypeSafeClient:
         context_text: str = "",
         subject_label: str = "music track",
     ) -> str | None:
-        """Classify music mood as happy, chill, heavy, or mysterious."""
+        """Classify music mood as happy, chill, heavy, mysterious, or battle."""
         if not self.is_configured():
             return None
 
@@ -241,13 +241,14 @@ class TypeSafeClient:
             "category": {
                 "type": "choice",
                 "instructions": (
-                    f"Which single emotional mood best fits this {subject_label}? Choose only from happy, chill, heavy, or mysterious."
+                    f"Which single emotional mood best fits this {subject_label}? Choose only from happy, chill, heavy, mysterious, or battle."
                 ),
                 "criteria": {
                     "happy": "Hopeful, optimistic, celebratory, inspiring, warm, or successful overall tone.",
                     "chill": "Calm, relaxed, thoughtful, educational, steady, or low intensity overall tone.",
                     "heavy": "Serious, intense, high stakes, tragic, confrontational, or weighty overall tone.",
                     "mysterious": "Unresolved questions, discovery, suspense, the unknown, science mysteries, or wonder.",
+                    "battle": "Epic, warlike, martial, strategic combat, historical battle summary, clash of armies, or heroic conflict tone.",
                 },
             }
         }
@@ -260,6 +261,7 @@ class TypeSafeClient:
                 "chill",
                 "heavy",
                 "mysterious",
+                "battle",
             }
             if choice in valid_cats:
                 return choice

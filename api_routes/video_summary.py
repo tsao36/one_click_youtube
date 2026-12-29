@@ -37,6 +37,7 @@ FrameworkId = Literal[
     "gallery_red",
     "poster_yellow",
 ]
+MusicCategory = Literal["auto", "battle", "happy", "chill", "heavy", "mysterious"]
 
 
 def count_cjk_units(text: str) -> float:
@@ -87,6 +88,7 @@ class Draft(BaseModel):
     voice: str = ""
     speed: float = Field(default=1, ge=.5, le=2)
     music_mode: Literal["auto", "manual", "none"] = "auto"
+    music_category: MusicCategory = "auto"
     music: str = ""
     music_db: float = Field(default=-21, ge=-60, le=-18)
     music_lowpass_hz: int = Field(default=2200, ge=0, le=20000)
@@ -316,6 +318,7 @@ def create_antigravity_spec(
     voice: str = Form(""),
     speed: float = Form(1.0, ge=0.5, le=2.0),
     music_mode: Literal["auto", "manual", "none"] = Form("auto"),
+    music_category: MusicCategory = Form("auto"),
     music: str = Form(""),
     music_db: float = Form(-21.0, ge=-60.0, le=-18.0),
     music_lowpass_hz: int = Form(2200, ge=0, le=20000),
@@ -360,6 +363,7 @@ def create_antigravity_spec(
         },
         "music": {
             "mode": music_mode,
+            "category": music_category,
             "track": music.strip() if music_mode == "manual" else "",
             "db": music_db,
             "lowpass_hz": music_lowpass_hz,
@@ -542,10 +546,11 @@ def render_summary(path, draft):
         if draft.music_mode == "auto":
             from generators.music import pick_track
             context_text = " ".join(f"{s.title} {s.narration}" for s in draft.scenes[:6])
+            preferred_mood = draft.music_category if draft.music_category != "auto" else "auto"
             track = pick_track(
                 directory=str(ROOT / "data" / "music"),
                 key=path.name,
-                preferred="auto",
+                preferred=preferred_mood,
                 topic=draft.scenes[0].title,
                 context_text=context_text,
             )

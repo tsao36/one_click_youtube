@@ -231,6 +231,22 @@ def _author_take_block(project: Project) -> str:
     return "\n### Author's Take (What's My Take)\nInclude a thoughtful first-person analytical closing reflection (no generic '總結來說' exit cues).\n"
 
 
+def _travel_epilogue_rule_block(project: Project) -> str:
+    settings = project.settings or {}
+    video_cfg = settings.get("video") or {}
+    aspect = str(settings.get("aspect_ratio") or video_cfg.get("aspect_ratio") or "16:9").strip()
+    if aspect == "9:16":
+        return ""
+    raw_travel = settings.get("travel_guide_epilogue_historical")
+    if raw_travel is None:
+        raw_travel = (settings.get("animation") or {}).get("travel_guide_epilogue_historical", True)
+    if not bool(raw_travel):
+        return ""
+    return (
+        f"- **Famous Historical Battle Travel Guide Epilogue (Default Mandatory)**: Whenever the topic explains a famous historical battle, siege, or military campaign (long-form 16:9), you MUST append a 35–55s Modern Google Maps Battlefield Travel & Transit Guide Epilogue (`古戰場現代巡禮與交通指南` / 旅遊資訊) before `end_message` by authoring `projects/{project.id}/travel_epilogue.json` (3–6 real modern sites with nearest station, walking time, regional hub transit time, on-site landmarks, and non-100%-Kanji native names in `()`) and running `core/travel_epilogue.py` (`.venv/Scripts/python.exe -m core.travel_epilogue --spec projects/{project.id}/travel_epilogue.json --project-dir projects/{project.id} --step all`), plus adding the `MM:SS 古戰場現代巡禮與交通指南` chapter in `youtube_metadata.md`.\n"
+    )
+
+
 def _strip_title_prefix(title: str) -> str:
     return re.sub(r"^(?:\d+\s*分鐘[瞭了]解\s*[:：]\s*)+", "", title.strip(), flags=re.IGNORECASE).strip()
 
@@ -283,6 +299,7 @@ def build_stage_prompt(
             f"- **Macro Context Map Intro & Figure Allegiance Cards**: For historical, battle, or geopolitical topics, open background context on a **macro national/regional strategic map** before cutting into local battlefields, and note each key historical figure's **name, role, and contemporary faction allegiance** at the time of the event whenever introduced.\n"
             f"- **Non-100%-Kanji Place-Name Rule**: If a Japanese/foreign location name lacks a 100% exact Kanji translation (e.g., contains kana like `ヶ`/`が`/`ノ`), append the original name in parentheses `()` (e.g., `佛根（仏ヶ根）`, `藤之丘（藤が丘）`, `星丘（星ヶ丘）`).\n"
             f"- **Strict 1:1 Map Proportion Rule**: Any 2D/tile map overlay or epilogue MUST use `core/map_tiles.py` (`compute_aspect_locked_tile_grid()`) to expand tile bounds to match the target panel aspect ratio BEFORE fetching (`|crop_ar - target_ar| < 0.005`, zero clamped stretching); 3D geographic maps must scale longitude by `cos(lat)`.\n"
+            f"{_travel_epilogue_rule_block(project)}"
             f"- **Cross-Scene Casualty & Number Consistency**: NEVER claim a large force was totally annihilated (`全殲` / `幾乎全數覆沒` / `totally annihilated`) in one scene while citing much smaller actual losses (e.g., `折損約2500至3000人`) elsewhere — use `慘敗擊潰` / `徹底崩潰瓦解` when describing a rout rather than literal total annihilation.\n"
             f"- **100% Historical Fact Accuracy (Zero Fabrication & Zero Anachronisms)**: Every historical scene must explicitly define all 3 visual pillars in context of the narration: (1) **character costume & rank variety** (exact century armor/garment, headgear, plain foot-soldiers vs. officers — no clone horned generals or cross-culture hybrids), (2) **literal physical construction of period weapons/banners/props** (e.g., thin wooden cheek-stock matchlock tanegashima with no buttstock/magazine/scope, tall vertical rectangular nobori/sashimono banners with zero text, no flaming fantasy spears or European pennants), and (3) **background view matching the scene description** (exact terrain, fortifications, native architecture/foliage, time-of-day, troop orientation — e.g., standing bamboo take-taba shields on an earthwork rampart, NOT a WWI trench; Sengoku cloth jinmaku camp curtains, NOT a modern glass-window cabin).\n"
             f"- **Full-Horizon Battlefield Scale & Grounded Construction**: Never depict major trenches, walls, or fortifications as isolated miniature floating tabletop slabs surrounded by empty void; slice ONLY the foreground cross-section edge while extending terrain, earthworks, and armies continuously to the horizon with atmospheric fade, keep fortifications taller than troop trays, and grow constructed elements upward from their grounded base (never drop/float from mid-air).\n"
@@ -353,6 +370,7 @@ def build_stage_prompt(
             f"{lang_rules}\n"
             f"- First sentence (0–5s): sharp question, number contrast, or high-tension conflict hook; ZERO greetings.\n"
             f"- **100% Historical Fact Accuracy (Zero Fabrication & Zero Anachronisms)**: Every historical date, year, battle chronology, troop size, casualty figure, commander allegiance, weapon/tactic, treaty, and geographic claim MUST strictly match verified historical consensus (zero invented events/dialogue/wipeout exaggerations; label scholarly ranges explicitly).\n"
+            f"{_travel_epilogue_rule_block(project)}"
             f"- Keep Act 1 / Hook compact (<= 25 seconds), reveal the core payoff in the second half (Open Loop → Delayed Payoff).\n"
             f"- Do not end with abrupt exit cues like '總結來說' or '以上就是'.\n\n"
             f"### Required JSON Schema\n"
@@ -389,6 +407,7 @@ def build_stage_prompt(
             f"- **Macro Context Map Intro & Figure Allegiance Cards**: For historical, battle, or geopolitical topics, open background context on a **macro national/regional strategic map** before cutting into local battlefields, and note each key historical figure's **name, role, and contemporary faction allegiance** at the time of the event whenever introduced.\n"
             f"- **Non-100%-Kanji Place-Name Rule**: If a Japanese/foreign location name lacks a 100% exact Kanji translation (e.g., contains kana like `ヶ`/`が`/`ノ`), append the original name in parentheses `()` (e.g., `佛根（仏ヶ根）`, `藤之丘（藤が丘）`, `星丘（星ヶ丘）`).\n"
             f"- **Strict 1:1 Map Proportion Rule**: Any 2D/tile map overlay or epilogue MUST use `core/map_tiles.py` (`compute_aspect_locked_tile_grid()`) to expand tile bounds to match the target panel aspect ratio BEFORE fetching (`|crop_ar - target_ar| < 0.005`, zero clamped stretching); 3D geographic maps must scale longitude by `cos(lat)`.\n"
+            f"{_travel_epilogue_rule_block(project)}"
             f"- **Cross-Scene Casualty & Number Consistency**: NEVER claim a large force was totally annihilated (`全殲` / `幾乎全數覆沒` / `totally annihilated`) in one scene while citing much smaller actual losses (e.g., `折損約2500至3000人`) elsewhere — use `慘敗擊潰` / `徹底崩潰瓦解` when describing a rout rather than literal total annihilation.\n"
             f"- **100% Historical Fact Accuracy (Zero Fabrication & Zero Anachronisms)**: Every historical scene must explicitly define all 3 visual pillars in context of the narration: (1) **character costume & rank variety** (exact century armor/garment, headgear, plain foot-soldiers vs. officers — no clone horned generals or cross-culture hybrids), (2) **literal physical construction of period weapons/banners/props** (e.g., thin wooden cheek-stock matchlock tanegashima with no buttstock/magazine/scope, tall vertical rectangular nobori/sashimono banners with zero text, no flaming fantasy spears or European pennants), and (3) **background view matching the scene description** (exact terrain, fortifications, native architecture/foliage, time-of-day, troop orientation — e.g., standing bamboo take-taba shields on an earthwork rampart, NOT a WWI trench; Sengoku cloth jinmaku camp curtains, NOT a modern glass-window cabin).\n"
             f"- **Full-Horizon Battlefield Scale & Grounded Construction**: Never depict major trenches, walls, or fortifications as isolated miniature floating tabletop slabs surrounded by empty void; slice ONLY the foreground cross-section edge while extending terrain, earthworks, and armies continuously to the horizon with atmospheric fade, keep fortifications taller than troop trays, and grow constructed elements upward from their grounded base (never drop/float from mid-air).\n"

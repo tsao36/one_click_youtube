@@ -639,13 +639,81 @@ function renderPreview() {
 
 function syncMusicUI() {
   const mode = byId('music_mode').value;
+  const cat = byId('music_category')?.value || 'auto';
+  if (byId('music-category-wrap')) byId('music-category-wrap').hidden = mode === 'none';
   byId('music-track-wrap').hidden = mode !== 'manual';
   byId('music-hint').textContent =
     mode === 'auto'
-      ? 'Automatically picks a mood-matched ambient track from your workspace library.'
+      ? (cat === 'battle'
+          ? 'Auto-picks a driving track from the Battle category for battle video summaries.'
+          : cat !== 'auto'
+            ? `Auto-picks a track from the ${cat} category in your workspace library.`
+            : 'Automatically picks a mood-matched ambient track from your workspace library (battle topics use Battle).')
       : mode === 'manual'
         ? 'Uses the selected ambient track looped softly under narration.'
         : 'No background music will be added.';
+}
+
+let musicTracks = [];
+let musicCategories = {};
+const MUSIC_CAT_LABELS = {
+  battle: '⚔️ Battle',
+  happy: '😊 Happy',
+  chill: '🌿 Chill',
+  heavy: '⚡ Heavy',
+  mysterious: '🌌 Mysterious',
+};
+const MUSIC_CAT_ALIASES = {
+  battle: 'battle', war: 'battle', warfare: 'battle', combat: 'battle', siege: 'battle',
+  happy: 'happy', uplifting_inspirational: 'happy', conclusion: 'happy', hook: 'happy',
+  chill: 'chill', calm_focus: 'chill', cinematic_documentary: 'chill', documentary_cinematic: 'chill', ambient: 'chill', explanation: 'chill',
+  heavy: 'heavy', dramatic_tension: 'heavy', serious: 'heavy',
+  mysterious: 'mysterious', mystery_cosmic: 'mysterious', revelation: 'mysterious',
+};
+
+function getTrackCategory(track) {
+  return MUSIC_CAT_ALIASES[String(track?.category || '').toLowerCase()] || 'chill';
+}
+
+function renderMusicOptions(preferredValue = '') {
+  const sel = byId('music');
+  if (!sel) return;
+  const prev = preferredValue || sel.value;
+  const selectedCat = byId('music_category')?.value || 'auto';
+  const cleanTracks = (musicTracks || []).filter(t => {
+    const fn = String(t?.filename || t?.id || '').toLowerCase();
+    const cat = String(t?.category || '').toLowerCase();
+    return !fn.includes('tech_futuristic') && cat !== 'tech_futuristic';
+  });
+  const filtered = selectedCat !== 'auto'
+    ? cleanTracks.filter(t => getTrackCategory(t) === selectedCat)
+    : cleanTracks;
+  const pool = filtered.length ? filtered : cleanTracks;
+
+  sel.replaceChildren();
+  const noneOpt = document.createElement('option');
+  noneOpt.value = '';
+  noneOpt.textContent = 'None';
+  sel.append(noneOpt);
+
+  const order = ['battle', 'happy', 'chill', 'heavy', 'mysterious'];
+  order.forEach(catKey => {
+    const items = pool.filter(t => getTrackCategory(t) === catKey);
+    if (!items.length) return;
+    const group = document.createElement('optgroup');
+    group.label = MUSIC_CAT_LABELS[catKey] || musicCategories?.[catKey]?.label || catKey;
+    items.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id || t.filename;
+      opt.textContent = t.name || t.id;
+      group.append(opt);
+    });
+    sel.append(group);
+  });
+
+  if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+    sel.value = prev;
+  }
 }
 
 function syncPresenterUI() {
@@ -800,9 +868,11 @@ async function catalogs() {
   const [avatars, voices, music] = results.map(result => result.value);
   avatarRows = avatars?.avatars || [];
   voiceRows = voices || [];
+  musicTracks = music?.tracks || [];
+  musicCategories = music?.categories || {};
   appendOptions(byId('avatar'), avatarRows.map(a => [a.name, a.display_name || a.name]));
   appendOptions(byId('voice'), voiceRows.map(v => [v.name, v.display_name || v.name]));
-  appendOptions(byId('music'), (music?.tracks || []).map(t => [t.id, t.name || t.id]));
+  renderMusicOptions();
   byId('avatar').addEventListener('change', () => {
     const selected = avatarRows.find(a => a.name === byId('avatar').value);
     byId('voice').options[0].textContent = selected?.voice_profile
@@ -939,6 +1009,8 @@ function applyDraftToControls(d) {
   byId('speed').value = d.speed ?? 1;
   applyPreviewSpeed(byId('voice-preview-audio'));
   byId('music_mode').value = d.music_mode || (d.music ? 'manual' : 'auto');
+  if (byId('music_category')) byId('music_category').value = d.music_category || 'auto';
+  renderMusicOptions(d.music || '');
   byId('music').value = d.music || '';
   byId('music_db').value = d.music_db ?? -21;
   byId('music_lowpass_hz').value = String(d.music_lowpass_hz ?? 2200);
@@ -955,6 +1027,7 @@ function readControlsIntoDraft() {
   draft.voice = byId('voice').value;
   draft.speed = Number(byId('speed').value) || 1;
   draft.music_mode = byId('music_mode').value;
+  draft.music_category = byId('music_category')?.value || 'auto';
   draft.music = byId('music').value;
   draft.music_db = Number(byId('music_db').value);
   draft.music_lowpass_hz = Number(byId('music_lowpass_hz').value) || 0;
@@ -1044,6 +1117,7 @@ async function generateAntigravityPrompt() {
   data.set('voice', byId('voice').value);
   data.set('speed', byId('speed').value || '1');
   data.set('music_mode', byId('music_mode').value);
+  data.set('music_category', byId('music_category')?.value || 'auto');
   data.set('music', byId('music').value);
   data.set('music_db', byId('music_db').value || '-21');
   data.set('music_lowpass_hz', byId('music_lowpass_hz').value || '2200');
@@ -1139,6 +1213,7 @@ byId('presenter_enabled').addEventListener('change', syncPresenterUI);
 byId('presenter_seconds').addEventListener('input', renderPreview);
 byId('minutes')?.addEventListener('input', () => { renderScriptReview(); renderPreview(); });
 byId('music_mode').addEventListener('change', syncMusicUI);
+byId('music_category')?.addEventListener('change', () => { renderMusicOptions(); syncMusicUI(); });
 
 const voicePreviewAudio = byId('voice-preview-audio');
 byId('preview-voice')?.addEventListener('click', previewSelectedVoice);

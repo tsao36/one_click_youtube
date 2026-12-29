@@ -411,6 +411,7 @@ def get_cinematic_craft_config(spec: dict[str, Any] | None = None) -> dict[str, 
             "motion_progression_qa": False,
             "macro_context_map_intro": False,
             "figure_portrait_namecards": False,
+            "travel_guide_epilogue_historical": False,
         }
     enabled = bool(raw_flag) if raw_flag is not None else default_enabled
     if not enabled:
@@ -425,7 +426,11 @@ def get_cinematic_craft_config(spec: dict[str, Any] | None = None) -> dict[str, 
             "motion_progression_qa": False,
             "macro_context_map_intro": False,
             "figure_portrait_namecards": False,
+            "travel_guide_epilogue_historical": False,
         }
+    raw_travel = s.get("travel_guide_epilogue_historical")
+    travel_default = bool(anim_defaults.get("travel_guide_epilogue_historical", True))
+    travel_enabled = bool(raw_travel) if raw_travel is not None else travel_default
     return {
         "enabled": True,
         "tier": default_tier if default_tier != "standard" else "museum_grade",
@@ -440,16 +445,34 @@ def get_cinematic_craft_config(spec: dict[str, Any] | None = None) -> dict[str, 
         "tier1_real_dem_terrain": bool(anim_defaults.get("tier1_real_dem_terrain", True)),
         "tray_free_instanced_armies": bool(anim_defaults.get("tray_free_instanced_armies", True)),
         "strong_historical_sat_grading": bool(anim_defaults.get("strong_historical_sat_grading", True)),
-        "travel_guide_epilogue_historical": bool(anim_defaults.get("travel_guide_epilogue_historical", True)),
+        "travel_guide_epilogue_historical": travel_enabled,
         "strict_historical_accuracy": bool(anim_defaults.get("strict_historical_accuracy", True)),
     }
 
 
-def _build_explainer_cinematic_craft_block(spec: dict[str, Any] | None = None) -> str:
+def _build_explainer_cinematic_craft_block(
+    spec: dict[str, Any] | None = None,
+    *,
+    project_id: str = "",
+) -> str:
     """Return the default-ON first-pass museum-grade 3D & animation craft directive."""
     cfg = get_cinematic_craft_config(spec)
     if not cfg["enabled"]:
         return ""
+    pid = str(project_id or (spec or {}).get("project_id") or "PROJECT_ID").strip()
+    travel_clause = ""
+    if cfg.get("travel_guide_epilogue_historical", True):
+        travel_clause = (
+            " **著名歷史戰役片尾「現代古戰場巡禮與交通指南（旅遊資訊）」預設必加，不得省略**："
+            "凡長片主題為著名歷史戰役／會戰／圍城／軍事行動，必須於 `end_message` 之前銜接 **35–55 秒** "
+            f"1:1 比例現代 Google Maps 古戰場巡禮尾聲——建立 `projects/{pid}/travel_epilogue.json`"
+            "（列出 3–6 個真實現代景點：最近車站／巴士站、步行時間、自主要都會樞紐出發車程、現場遺址／館舍看點，"
+            "非 100% 漢字地名以括號 `()` 標註原名），並透過 `core/travel_epilogue.py` 執行 "
+            f"`.venv/Scripts/python.exe -m core.travel_epilogue --spec projects/{pid}/travel_epilogue.json "
+            f"--project-dir projects/{pid} --step all`"
+            "（嚴格 1:1 圖磚比例鎖定 via `core/map_tiles.py`、沿用同聲線旁白＋`-14 LUFS` 配樂混音），"
+            "同時在 `youtube_metadata.md` 加入 `MM:SS 古戰場現代巡禮與交通指南` 章節。"
+        )
     return (
         "\n\n### ✨ 博物館級寫實精緻 3D 與動畫工藝標準（Museum-Grade Realistic 3D & Animation Craft — 系統預設，首輪即達標）\n"
         "1. **嚴禁粗糙幾何積木與素色球體（Zero Primitive Placeholders）**：人物／兵團／建築／載具／硬體／植栽必須以多部件雕塑幾何建構（例如人物具服飾或鎧甲層次、頭盔前立、武器與背旗；騎兵／載具具解剖結構與可動部件；建築具底座、多層結構、窗格／屋簷／裝飾尖頂；樹木具多層次樹冠，嚴禁單一圓球、素色方塊或圓柱充數）。\n"
@@ -462,12 +485,17 @@ def _build_explainer_cinematic_craft_block(spec: dict[str, Any] | None = None) -
         "8. **歷史人物／武將登場名牌卡（Historical Figure Portrait Name Cards with Battle Allegiance）**：凡旁白提及關鍵歷史人物或武將時，於不遮擋標題、地圖焦點與底部字幕的安全區彈出**精緻歷史人物肖像名牌卡**（含該人物具辨識度的寫實／浮世繪歷史肖像插畫、姓名、戰役職務／稱號，以及**高對比陣營徽章明確標示「該戰役當下效力於哪一方陣營」**，例如 `效力：羽柴秀吉軍` vs `效力：德川家康軍`，避免陣營轉換或特殊鎧甲造成觀眾混淆，且須通過雙比例 `readcheck.mjs` 零重疊驗證）。\n"
         "9. **非 100% 漢字地名括號標註原名（Non-100%-Kanji Place-Name Rule）**：凡地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`），避免觀眾誤以為錯字。\n"
         "10. **跨幕兵力／傷亡數據一致性檢查（Cross-Scene Casualty Consistency）**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾（區分總兵力與實際陣亡人數，潰敗請用「慘敗擊潰／徹底崩潰瓦解」），渲染前須通過 `core/script_consistency.py` 與 `readcheck.mjs` 自動檢核。\n"
-        "11. **Tier-1 實景高程地形 × 無底座軍團 × 體積硝煙 × 現代交通巡禮尾聲（Default Battle Quality）**：歷史戰役優先透過 `core/satellite_terrain.py` 擷取 Google 衛星圖層與真實 DEM 高程（預設 `strength=\"strong\"` 強歷史校色淡化現代道路建物、保留真實山勢與河流）；**優先採用無矩形底座的密集多材質雕塑兵團**搭配 3D 體積硝煙與 `EffectComposer` 細膩泛光調色；重要戰役片尾可銜接 1:1 比例現代 Google Maps 古戰場巡禮與最近車站交通指南。\n"
+        f"11. **Tier-1 實景高程地形 × 無底座軍團 × 體積硝煙 × 現代交通巡禮尾聲（Default Battle Quality）**：歷史戰役優先透過 `core/satellite_terrain.py` 擷取 Google 衛星圖層與真實 DEM 高程（預設 `strength=\"strong\"` 強歷史校色淡化現代道路建物、保留真實山勢與河流）；**優先採用無矩形底座的密集多材質雕塑兵團**搭配 3D 體積硝煙與 `EffectComposer` 細膩泛光調色。{travel_clause}\n"
         "12. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：所有歷史旁白、年份日期、戰役先後順序、兵力與傷亡估計、武將當時效力陣營、條約與地理關係**必須 100% 符合權威史實**（嚴禁杜撰事件、虛構對白或誇大「全殲」；史料分歧須明標估計區間）；地圖領土、城池歸屬、家紋旗幟須對應確切史實日期且跨幕保留錨點地標。**AI 圖像／B-roll 三柱寫實考證 Gate（禁低步數 `flux/schnell` 產出歷史關鍵幀）**：歷史主視覺關鍵幀須改用高精模型（如 `nano-banana-2.1`、`fal-ai/flux-pro/v1.1`、`fal-ai/flux/dev`），算圖前必依場景描述逐格審查三大支柱：(a) **人物服裝與階級多樣性**（符合確切世紀鎧甲服飾與足輕／武將差異，嚴禁複製人鹿角頭盔軍團或歐美／蒙古混搭甲）；(b) **兵器與旗幟物理構造**（以實物結構描述，如戰國種子島火繩槍＝八角鐵管＋銅箍＋細長無槍托木柄＋火繩，**嚴禁現代步槍／彈匣／瞄具、燃燒奇幻長矛、歐洲三角燕尾旗或燈籠／旗幟亂碼漢字**）；(c) **背景視野緊扣場景描述**（地形、工事、植栽、天色與行軍方向必須對應旁白，如竹束立於土壘前俯瞰平原而非一戰木箱戰壕、陣幕炊煙而非現代玻璃窗起火木屋），凡任一柱不符史實一律立即重算替換。"
     )
 
 
-def _build_dynamic_animation_craft_block(spec: dict[str, Any] | None = None, *, is_short: bool = False) -> str:
+def _build_dynamic_animation_craft_block(
+    spec: dict[str, Any] | None = None,
+    *,
+    is_short: bool = False,
+    project_id: str = "",
+) -> str:
     """Return default-ON dynamic multi-phase choreography directive for regular video modes."""
     cfg = get_cinematic_craft_config(spec)
     if not cfg["enabled"]:
@@ -486,6 +514,20 @@ def _build_dynamic_animation_craft_block(spec: dict[str, Any] | None = None, *, 
             "9. **Tier-1 實景高程與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py` 強歷史校色衛星＋真實 DEM 高程、無矩形底座密集兵團與 3D 體積硝煙。\n"
             "10. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：旁白、日期、戰役時序、兵力傷亡、武將效力陣營與地圖城池歸屬必須 100% 符合權威史實（零杜撰、零年代錯亂）；**AI 圖像／B-roll 禁低步數 `flux/schnell`**，須逐格審查三柱：(a) 人物服裝與階級差異（無複製人將領／異文化混甲）、(b) 兵器與旗幟物理構造（無現代步槍／彈匣、奇幻火焰矛、歐洲三角旗或亂碼文字）、(c) 背景視野與建築緊扣旁白（無一戰戰壕／現代玻璃窗木屋），不符即重算。"
         )
+    pid = str(project_id or (spec or {}).get("project_id") or "PROJECT_ID").strip()
+    travel_line = ""
+    if cfg.get("travel_guide_epilogue_historical", True):
+        travel_line = (
+            "\n11. **著名歷史戰役片尾「現代古戰場巡禮與交通指南（旅遊資訊）」預設必加，不得省略**："
+            "凡長片主題為著名歷史戰役／會戰／圍城／軍事行動，必須於 `end_message` 之前銜接 **35–55 秒** "
+            f"1:1 比例現代 Google Maps 古戰場巡禮尾聲——建立 `projects/{pid}/travel_epilogue.json`"
+            "（列出 3–6 個真實現代景點：最近車站／巴士站、步行時間、自主要都會樞紐出發車程、現場遺址／館舍看點，"
+            "非 100% 漢字地名以括號 `()` 標註原名），並透過 `core/travel_epilogue.py` 執行 "
+            f"`.venv/Scripts/python.exe -m core.travel_epilogue --spec projects/{pid}/travel_epilogue.json "
+            f"--project-dir projects/{pid} --step all`"
+            "（嚴格 1:1 圖磚比例鎖定 via `core/map_tiles.py`、沿用同聲線旁白＋`-14 LUFS` 配樂混音），"
+            "同時在 `youtube_metadata.md` 加入 `MM:SS 古戰場現代巡禮與交通指南` 章節。"
+        )
     return (
         "\n\n### 🎬 動態多階段視覺編排與寫實工藝標準（Dynamic Multi-Phase Choreography & Visual Craft — 系統預設，首輪即達標）\n"
         "1. **拒絕單調靜止與單一緩慢平移（Multi-Phase Motion Choreography）**：每段 15–60 秒核心段落（戰役、事件、技術機制或數據演化）須依旁白節奏推進 **3–5 個明確視覺階段**（佈局 → 推進／衝突 → 關鍵反轉 → 結果驗證），嚴禁以單張靜圖緩慢縮放或少數方塊單一線性滑行撐場。\n"
@@ -498,6 +540,7 @@ def _build_dynamic_animation_craft_block(spec: dict[str, Any] | None = None, *, 
         "8. **跨幕兵力／傷亡數據一致性**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾；渲染前須通過 `core/script_consistency.py` 自動檢核。\n"
         "9. **Tier-1 實景高程與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py` 強歷史校色衛星＋真實 DEM 高程、無矩形底座密集兵團與 3D 體積硝煙。\n"
         "10. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：旁白、日期、戰役時序、兵力傷亡、武將效力陣營與地圖城池歸屬必須 100% 符合權威史實（零杜撰、零年代錯亂）；**AI 圖像／B-roll 禁低步數 `flux/schnell`**，須逐格審查三柱：(a) 人物服裝與階級差異（無複製人將領／異文化混甲）、(b) 兵器與旗幟物理構造（無現代步槍／彈匣、奇幻火焰矛、歐洲三角旗或亂碼文字）、(c) 背景視野與建築緊扣旁白（無一戰戰壕／現代玻璃窗木屋），不符即重算。"
+        f"{travel_line}"
     )
 
 
@@ -522,11 +565,18 @@ def save_video_spec(mode: str, title: str, spec: dict[str, Any]) -> Path:
     normalized_spec.setdefault("youtube_title_strategy", title_cfg)
     normalized_spec.setdefault("retention_guardrails", True)
     craft_cfg = get_cinematic_craft_config(normalized_spec)
+    is_short_mode = mode in ("shorts_studio_antigravity", "short_from_project_antigravity")
+    if is_short_mode:
+        travel_flag = bool((spec or {}).get("travel_guide_epilogue_historical", False))
+    else:
+        travel_flag = bool(craft_cfg.get("travel_guide_epilogue_historical", True))
+    craft_cfg["travel_guide_epilogue_historical"] = travel_flag
     normalized_spec["cinematic_craft"] = craft_cfg["enabled"]
     normalized_spec["animation_quality"] = craft_cfg["tier"]
     normalized_spec["multi_phase_choreography"] = craft_cfg["multi_phase_choreography"]
     normalized_spec["macro_context_map_intro"] = craft_cfg["macro_context_map_intro"]
     normalized_spec["figure_portrait_namecards"] = craft_cfg["figure_portrait_namecards"]
+    normalized_spec["travel_guide_epilogue_historical"] = travel_flag
     normalized_spec.setdefault("cinematic_craft_config", craft_cfg)
     payload = {
         "mode": mode,
@@ -646,11 +696,11 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
         resolved_short_purpose = "lure_for_long" if mode == "short_from_project_antigravity" else "standalone"
     mobile_block = _build_mobile_design_block(spec, is_short=is_short_mode)
     cinematic_craft_block = (
-        _build_explainer_cinematic_craft_block(spec)
+        _build_explainer_cinematic_craft_block(spec, project_id=project_id)
         if mode in ("explainer_video", "explainer_video_restyle")
         else ""
     )
-    dynamic_craft_block = _build_dynamic_animation_craft_block(spec, is_short=is_short_mode)
+    dynamic_craft_block = _build_dynamic_animation_craft_block(spec, is_short=is_short_mode, project_id=project_id)
     title_strategy_block = _build_title_bait_retention_block(
         spec,
         is_short=is_short_mode,
@@ -677,13 +727,25 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             else "停用（全程使用原片框架與重點字卡版面）"
         )
         music_mode = str(music_cfg.get("mode") or "auto").strip()
-        music_line = (
-            f"自動從 `data/music/` 依主題氛圍挑選環境配樂（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -21)} dB`；僅於旁白段落播放，原音精華片段完全不加配樂；保留 `>= 20 dB` 人聲餘裕並衰減人聲頻段，確保旁白清晰不受干擾）"
-            if music_mode == "auto"
-            else f"指定曲目 `{music_cfg.get('track') or '（未指定）'}`（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -21)} dB`；僅於旁白段落播放，原音精華片段完全不加配樂；保留 `>= 20 dB` 人聲餘裕並衰減人聲頻段，確保旁白清晰不受干擾）"
-            if music_mode == "manual"
-            else "無背景配樂"
-        )
+        music_cat = str(music_cfg.get("category") or "auto").strip().lower()
+        if music_mode == "auto":
+            if music_cat == "battle":
+                cat_clause = "優先從 `data/music/battle/`（`battle` 戰役配樂分類）挑選環境配樂"
+            elif music_cat in ("happy", "chill", "heavy", "mysterious"):
+                cat_clause = f"優先從 `data/music/{music_cat}/`（`{music_cat}` 分類）挑選環境配樂"
+            else:
+                cat_clause = "自動從 `data/music/` 依主題氛圍挑選環境配樂（戰役／歷史會戰摘要優先使用 `battle` 分類）"
+            music_line = (
+                f"{cat_clause}（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -21)} dB`；"
+                f"僅於旁白段落播放，原音精華片段完全不加配樂；保留 `>= 20 dB` 人聲餘裕並衰減人聲頻段，確保旁白清晰不受干擾）"
+            )
+        elif music_mode == "manual":
+            music_line = (
+                f"指定曲目 `{music_cfg.get('track') or '（未指定）'}`（低通濾波 `{music_cfg.get('lowpass_hz', 2200)} Hz`、音量 `{music_cfg.get('db', -21)} dB`；"
+                f"僅於旁白段落播放，原音精華片段完全不加配樂；保留 `>= 20 dB` 人聲餘裕並衰減人聲頻段，確保旁白清晰不受干擾）"
+            )
+        else:
+            music_line = "無背景配樂"
         source_line = source_url or source_file or "（未指定）"
         return (
             f"請閱讀設定檔 `{spec_ref}`（絕對路徑：`{abs_ref}`），在工作區使用 **Video Summary Studio + Remotion 1080p** 流程製作這支原片摘要影片：\n\n"

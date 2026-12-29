@@ -17,6 +17,7 @@ TAG_ENERGY = {
     "chill": 0.24,
     "heavy": 0.78,
     "mysterious": 0.52,
+    "battle": 0.82,
     "hook": 0.65,
     "explanation": 0.28,
     "serious": 0.62,
@@ -24,13 +25,14 @@ TAG_ENERGY = {
     "conclusion": 0.48,
 }
 TAG_TENSION = {"hook": 0.55, "explanation": 0.22, "serious": 0.86, "revelation": 0.70, "conclusion": 0.28}
-TAG_TENSION.update({"happy": 0.18, "chill": 0.12, "heavy": 0.88, "mysterious": 0.72})
+TAG_TENSION.update({"happy": 0.18, "chill": 0.12, "heavy": 0.88, "mysterious": 0.72, "battle": 0.90})
 TRACK_MOODS = {
     "happy": "happy", "uplifting_inspirational": "happy", "conclusion": "happy", "hook": "happy",
     "chill": "chill", "calm_focus": "chill", "cinematic_documentary": "chill",
     "documentary_cinematic": "chill", "tech_futuristic": "chill", "ambient": "chill", "explanation": "chill",
     "heavy": "heavy", "dramatic_tension": "heavy", "serious": "heavy",
     "mysterious": "mysterious", "mystery_cosmic": "mysterious", "revelation": "mysterious",
+    "battle": "battle",
 }
 
 
@@ -104,8 +106,9 @@ def score_candidate(meta: dict[str, Any], intent: MusicIntent, style: str) -> tu
         if is_ambient:
             style_score = 1.0
         elif track_cat in (
-            "ambient", "calm_focus", "cinematic_documentary", "documentary_cinematic",
-            "mystery_cosmic", "tech_futuristic", "dramatic_tension", "uplifting_inspirational", "custom"
+            "ambient", "happy", "chill", "heavy", "mysterious", "battle",
+            "calm_focus", "cinematic_documentary", "documentary_cinematic",
+            "mystery_cosmic", "dramatic_tension", "uplifting_inspirational", "custom"
         ):
             style_score = 0.70
         else:
@@ -176,8 +179,9 @@ def optimize_soundtrack(
             style_safe = [
                 m for m in safe
                 if str(m.get("category", "")).lower() in (
-                    "ambient", "calm_focus", "cinematic_documentary", "documentary_cinematic",
-                    "mystery_cosmic", "tech_futuristic", "dramatic_tension", "uplifting_inspirational", "custom"
+                    "ambient", "happy", "chill", "heavy", "mysterious", "battle",
+                    "calm_focus", "cinematic_documentary", "documentary_cinematic",
+                    "mystery_cosmic", "dramatic_tension", "uplifting_inspirational", "custom"
                 )
             ]
     else:

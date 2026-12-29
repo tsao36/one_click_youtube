@@ -516,7 +516,11 @@
   }
 
   function populateMusicTracks(musicRes, preferredTrack = "") {
-    cachedMusicTracks = Array.isArray(musicRes?.tracks) ? musicRes.tracks : [];
+    cachedMusicTracks = (Array.isArray(musicRes?.tracks) ? musicRes.tracks : []).filter((t) => {
+      const fn = String(t?.filename || t?.id || t?.path || "").toLowerCase();
+      const cat = String(t?.category || "").toLowerCase();
+      return !fn.includes("tech_futuristic") && cat !== "tech_futuristic";
+    });
     if (musicRes?.categories && typeof musicRes.categories === "object") {
       cachedMusicCategories = musicRes.categories;
     }

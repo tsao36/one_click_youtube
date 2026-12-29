@@ -200,11 +200,17 @@
       return;
     }
     const grouped = {};
-    state.musicTracks.forEach((t) => {
-      const cat = t.category || "custom";
-      if (!grouped[cat]) grouped[cat] = [];
-      grouped[cat].push(t);
-    });
+    state.musicTracks
+      .filter((t) => {
+        const fn = String(t?.filename || t?.id || "").toLowerCase();
+        const cat = String(t?.category || "").toLowerCase();
+        return !fn.includes("tech_futuristic") && cat !== "tech_futuristic";
+      })
+      .forEach((t) => {
+        const cat = t.category || "custom";
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(t);
+      });
     const prev = preferredTrack || sel.value || state.audio.bgmTrack;
     let html = `<option value="">-- 使用系統預設配樂 --</option>`;
     Object.keys(grouped)

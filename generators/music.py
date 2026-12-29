@@ -3,13 +3,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
+import re
+import shutil
+import threading
 import time
+import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from core.config import ROOT
+from core.config import ROOT, load_settings
 from core.logging_setup import log
 from core.music_intelligence import (
     MusicIntent,
@@ -21,15 +26,66 @@ from core.music_intelligence import (
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac"}
 DEFAULT_STYLE = "ambient"
 STARTING_BGM_LEVEL_DBFS = -24.0
+EXCLUDED_MUSIC_DIRS = {"tech_futuristic"}
+DEFAULT_MUSIC_WATCH_DIR = Path(r"C:\Users\tsaotsao\Downloads\Youtube\music\Lofi")
+
+_WATCH_SYNC_LOCK = threading.Lock()
+_LAST_WATCH_SYNC_TS = 0.0
+_WATCH_SYNC_STATUS: dict[str, Any] = {
+    "watch_dir": str(DEFAULT_MUSIC_WATCH_DIR),
+    "exists": False,
+    "last_scan_ts": None,
+    "added": [],
+    "reassigned": [],
+    "skipped": 0,
+    "total_source_tracks": 0,
+    "error": None,
+}
 
 SCENE_TAGS = ("hook", "explanation", "revelation", "serious", "conclusion")
-MUSIC_MOODS = ("happy", "chill", "heavy", "mysterious")
+MUSIC_MOODS = ("happy", "chill", "heavy", "mysterious", "battle")
+MOOD_CATEGORY_METADATA: dict[str, dict[str, str]] = {
+    "happy": {"label": "Happy", "description": "Hopeful, bright, and uplifting background music."},
+    "chill": {"label": "Chill", "description": "Calm, relaxed, and focused ambient background music."},
+    "heavy": {"label": "Heavy", "description": "Serious, dark, or intense background music."},
+    "mysterious": {"label": "Mysterious", "description": "Suspenseful, enigmatic, and investigative background music."},
+    "battle": {"label": "Battle", "description": "Epic, driving background music for battle video summaries and military history."},
+}
+WATCH_SUBFOLDER_CATEGORY_MAP: dict[str, str] = {
+    "battle": "battle",
+    "war": "battle",
+    "warfare": "battle",
+    "combat": "battle",
+    "siege": "battle",
+    "epic": "battle",
+    "happy": "happy",
+    "uplifting": "happy",
+    "bright": "happy",
+    "upbeat": "happy",
+    "quiet": "chill",
+    "chill": "chill",
+    "calm": "chill",
+    "focus": "chill",
+    "lofi": "chill",
+    "ambient": "chill",
+    "sad": "heavy",
+    "heavy": "heavy",
+    "dark": "heavy",
+    "tense": "heavy",
+    "dramatic": "heavy",
+    "serious": "mysterious",
+    "mysterious": "mysterious",
+    "mystery": "mysterious",
+    "suspense": "mysterious",
+}
 LEGACY_MOOD_MAP = {
     "uplifting_inspirational": "happy", "happy": "happy", "conclusion": "happy", "hook": "happy",
     "calm_focus": "chill", "cinematic_documentary": "chill", "documentary_cinematic": "chill",
     "tech_futuristic": "chill", "ambient": "chill", "explanation": "chill",
     "dramatic_tension": "heavy", "serious": "heavy", "heavy": "heavy",
     "mystery_cosmic": "mysterious", "revelation": "mysterious", "mysterious": "mysterious",
+    "battle": "battle", "war": "battle", "warfare": "battle", "combat": "battle",
+    "siege": "battle", "epic_battle": "battle", "historical_battle": "battle",
 }
 
 SCENE_TAG_KEYWORDS = {
@@ -61,13 +117,35 @@ SCENE_TAG_KEYWORDS = {
 }
 
 CATEGORY_KEYWORDS = {
-    "happy": ["hope", "success", "celebration", "uplift", "希望", "成功", "突破", "奇蹟"],
-    "chill": ["calm", "focus", "relax", "ambient", "教學", "指南", "專注", "分析"],
-    "heavy": ["crisis", "crime", "conflict", "danger", "危機", "犯罪", "衝突", "調查"],
-    "mysterious": ["mystery", "cosmic", "unknown", "enigma", "宇宙", "黑洞", "未解", "外星"],
+    "battle": [
+        "battle", "valor", "clash", "iron", "war", "warfare", "siege", "combat",
+        "sword", "army", "legion", "march", "conquest", "campaign", "samurai",
+        "knight", "empire", "cavalry", "fortress", "tactics",
+        "之戰", "之战", "戰役", "战役", "會戰", "会战", "合戰", "合战",
+        "圍城", "围城", "攻防戰", "攻防战", "海戰", "海战", "空戰", "空战",
+        "古戰場", "古战场", "戰國", "战国", "三國", "三国", "軍團", "军团",
+        "決戰", "决战", "激戰", "激战", "武將", "武将", "奇襲", "奇袭",
+    ],
+    "happy": [
+        "hope", "success", "celebration", "uplift", "sunny", "morning", "coffee",
+        "breeze", "bright", "porch", "cozy", "希望", "成功", "突破", "奇蹟",
+    ],
+    "chill": [
+        "calm", "focus", "relax", "ambient", "quiet", "midnight", "desk",
+        "lofi", "lo-fi", "strings", "chill", "afternoon", "教學", "指南", "專注", "分析",
+    ],
+    "heavy": [
+        "crisis", "crime", "conflict", "danger", "sad", "rain", "rainy",
+        "static", "dark", "storm", "dawn", "危機", "犯罪", "衝突", "調查",
+    ],
+    "mysterious": [
+        "mystery", "power", "cosmic", "unknown", "enigma", "secret", "shadow",
+        "宇宙", "黑洞", "未解", "外星",
+    ],
 }
 
 CATEGORY_TO_SCENE_TAG = {
+    "battle": "battle",
     "happy": "conclusion",
     "chill": "explanation",
     "heavy": "serious",
@@ -89,6 +167,58 @@ CATEGORY_TO_SCENE_TAG = {
 }
 
 
+def _is_excluded_music_path(rel_path: str | Path) -> bool:
+    raw = str(rel_path or "").replace("\\", "/")
+    parts = [part.strip().lower() for part in raw.split("/") if part.strip()]
+    return any(part in EXCLUDED_MUSIC_DIRS for part in parts)
+
+
+def normalize_track_key(filename: str) -> str:
+    """Normalize a track filename so underscores, spaces, and parentheses match reliably."""
+    stem = Path(str(filename or "")).stem.lower()
+    cleaned = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "_", stem)
+    return cleaned.strip("_")
+
+
+def _probe_audio_duration_fast(path: Path) -> float:
+    """Read WAV duration via stdlib wave module; fall back cleanly to 60.0s for other formats."""
+    if path.suffix.lower() == ".wav":
+        try:
+            with wave.open(str(path), "rb") as wf:
+                rate = wf.getframerate()
+                frames = wf.getnframes()
+                if rate > 0 and frames > 0:
+                    return round(frames / float(rate), 2)
+        except Exception:
+            pass
+    return 60.0
+
+
+def is_battle_topic(topic: str | None, context_text: str | None = None) -> bool:
+    """Return True when the video topic describes a military battle, siege, or battle summary."""
+    combined = f"{topic or ''} {context_text or ''}".strip()
+    if not combined:
+        return False
+    try:
+        from core.travel_epilogue import is_historical_battle_topic
+        if is_historical_battle_topic(topic or "", title=context_text or ""):
+            return True
+    except Exception:
+        pass
+    lower = combined.lower()
+    explicit_phrases = (
+        "battle summary",
+        "battle video",
+        "戰役解析",
+        "戰役懶人包",
+        "古戰場",
+        "ancient battle",
+        "historic battle",
+        "historical battle",
+    )
+    return any(phrase in lower for phrase in explicit_phrases)
+
+
 def _track_mood(meta: dict[str, Any]) -> str | None:
     for value in (meta.get("category"), meta.get("scene_tag"), meta.get("style")):
         mood = LEGACY_MOOD_MAP.get(str(value or "").strip().lower())
@@ -96,6 +226,7 @@ def _track_mood(meta: dict[str, Any]) -> str | None:
             return mood
     text = " ".join(str(meta.get(k, "")) for k in ("mood", "description", "name")).lower()
     keywords = {
+        "battle": ("battle", "valor", "clash", "iron", "war", "siege", "combat", "legion", "military"),
         "happy": ("uplift", "hope", "optimis", "celebrat", "triumph", "inspiring", "bright"),
         "chill": ("calm", "relax", "gentle", "focus", "ambient", "soft", "serene"),
         "heavy": ("tension", "serious", "danger", "crisis", "ominous", "dark", "stakes"),
@@ -104,6 +235,445 @@ def _track_mood(meta: dict[str, Any]) -> str | None:
     scores = {mood: sum(text.count(word) for word in words) for mood, words in keywords.items()}
     winner = max(scores, key=scores.get)
     return winner if scores[winner] else None
+
+
+def auto_categorize_track(
+    file_path: Path,
+    watch_root: Path | None = None,
+    *,
+    use_ai: bool = True,
+) -> tuple[str, str]:
+    """Auto-categorize a music track by subfolder, filename keywords, optional TypeSafe Jev, or default."""
+    if watch_root is not None:
+        try:
+            rel_parts = file_path.resolve().relative_to(watch_root.resolve()).parts[:-1]
+            for part in reversed(rel_parts):
+                mapped = WATCH_SUBFOLDER_CATEGORY_MAP.get(part.strip().lower())
+                if mapped:
+                    return mapped, "subfolder"
+        except Exception:
+            pass
+
+    stem_clean = re.sub(r"[_\-]+", " ", file_path.stem.lower())
+    scores: dict[str, int] = {cat: 0 for cat in CATEGORY_KEYWORDS}
+    for cat, kws in CATEGORY_KEYWORDS.items():
+        for kw in kws:
+            kw_low = kw.lower()
+            if re.fullmatch(r"[a-z0-9 ]+", kw_low):
+                if re.search(rf"\b{re.escape(kw_low)}\b", stem_clean):
+                    scores[cat] += 1
+            elif kw_low in stem_clean:
+                scores[cat] += 1
+    best_cat = max(scores, key=lambda k: scores[k])
+    if scores[best_cat] > 0:
+        return best_cat, "keywords"
+
+    if use_ai:
+        try:
+            from providers.typesafe_client import TypeSafeClient
+            client = TypeSafeClient(timeout=5.0)
+            if client.is_configured():
+                clean_name = file_path.stem.replace("_", " ").strip()
+                mood = client.classify_music_mood(
+                    clean_name,
+                    f"Filename: {file_path.name}",
+                    subject_label="ambient music track",
+                )
+                if mood in MUSIC_MOODS:
+                    return mood, "typesafe"
+        except Exception as exc:
+            log.debug("TypeSafe auto-categorization skipped for %s: %s", file_path.name, exc)
+
+    return "chill", "default"
+
+
+def _resolve_music_dir(directory: str | Path = "data/music") -> Path:
+    d = Path(directory)
+    return d if d.is_absolute() else (ROOT / d)
+
+
+def _build_track_catalog_entry(
+    file_path: Path,
+    music_dir: Path,
+    cat_key: str,
+    categories: dict[str, Any],
+    *,
+    source: str | None = None,
+    source_path: str | None = None,
+    categorization_reason: str | None = None,
+) -> dict[str, Any]:
+    rel = file_path.relative_to(music_dir).as_posix()
+    cat_norm = cat_key.strip().lower()
+    if cat_norm == "battle":
+        st_norm = "ambient"
+        stag = "battle"
+        scene_tags = ["battle", "serious"]
+        energy_level = "high"
+        movement_roles = ["hook", "serious", "climax", "battle"]
+        bpm = 110.0
+    else:
+        st_norm = normalize_style(cat_norm)
+        stag = CATEGORY_TO_SCENE_TAG.get(cat_norm, detect_scene_tag(file_path.stem))
+        scene_tags = [stag]
+        energy_level = "low" if "ambient" in rel.lower() else ("high" if cat_norm == "heavy" else "mid")
+        movement_roles = ["intro", "explanation", "conclusion"]
+        bpm = 70.0
+    meta_label = (
+        MOOD_CATEGORY_METADATA.get(cat_norm, {}).get("label")
+        or categories.get(cat_norm, {}).get("label")
+        or cat_norm.replace("_", " ").title()
+    )
+    clean_name = re.sub(r"\s+", " ", file_path.stem.replace("_", " ")).strip().title()
+    mood_desc = (
+        f"{clean_name} — epic driving battle soundtrack for battle video summaries."
+        if cat_norm == "battle"
+        else f"{clean_name} soundscape for documentary focus."
+    )
+    entry: dict[str, Any] = {
+        "id": rel,
+        "name": clean_name,
+        "title": clean_name,
+        "style": st_norm,
+        "scene_tag": stag,
+        "scene_tags": scene_tags,
+        "category": cat_norm,
+        "category_label": meta_label,
+        "filename": rel,
+        "basename": file_path.name,
+        "size_mb": round(file_path.stat().st_size / (1024 * 1024), 2),
+        "duration_sec": _probe_audio_duration_fast(file_path),
+        "bpm": bpm,
+        "key": "C",
+        "peak_db": -1.4,
+        "rms_db": -18.0,
+        "mood": mood_desc,
+        "description": f"{clean_name} background audio.",
+        "energy_level": energy_level,
+        "movement_roles": movement_roles,
+        "instrumental": True,
+        "vocals": False,
+        "loop_friendly": True,
+        "is_voiceover_ready": True,
+        "is_distracting": False,
+        "distraction_prob": 0.03,
+        "voiceover_fitness": 4.8,
+        "tags": list(dict.fromkeys([cat_norm, *scene_tags, file_path.stem.lower()])),
+        "url": f"/api/music/audio/{rel}",
+        "license": {
+            "license_type": "YouTube Audio Library License",
+            "name": "YouTube Studio Audio Library Royalty-Free License",
+            "attribution_required": False,
+            "attribution_text": f"Music: '{clean_name}' - YouTube Audio Library",
+            "artist": "YouTube Audio Library",
+            "source": "YouTube Audio Library",
+            "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": False,
+            "api_accessible": False,
+            "restrictions": [
+                "Monetization permitted on YouTube videos",
+                "No standalone audio redistribution or API scraping",
+            ],
+            "terms_url": "https://support.google.com/youtube/answer/3376882",
+        },
+    }
+    if source:
+        entry["source"] = source
+    if source_path:
+        entry["source_path"] = source_path
+    if categorization_reason:
+        entry["categorization_reason"] = categorization_reason
+    return entry
+
+
+def get_configured_watch_dir() -> Path:
+    try:
+        raw = str((load_settings().get("music") or {}).get("watch_dir") or "").strip()
+        if raw:
+            return Path(raw)
+    except Exception:
+        pass
+    return DEFAULT_MUSIC_WATCH_DIR
+
+
+def get_watch_sync_status() -> dict[str, Any]:
+    with _WATCH_SYNC_LOCK:
+        status = dict(_WATCH_SYNC_STATUS)
+        if not status.get("watch_dir"):
+            status["watch_dir"] = str(get_configured_watch_dir())
+        return status
+
+
+def sync_watch_folder(
+    watch_dir: str | Path | None = None,
+    directory: str | Path = "data/music",
+    *,
+    use_ai: bool = True,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Detect new audio tracks in the watch folder, auto-categorize them, and sync into data/music."""
+    global _LAST_WATCH_SYNC_TS
+    music_dir = _resolve_music_dir(directory)
+    watch_root = Path(watch_dir) if watch_dir else get_configured_watch_dir()
+
+    summary: dict[str, Any] = {
+        "watch_dir": str(watch_root),
+        "exists": watch_root.exists() and watch_root.is_dir(),
+        "last_scan_ts": int(time.time()),
+        "added": [],
+        "reassigned": [],
+        "skipped": 0,
+        "total_source_tracks": 0,
+        "error": None,
+    }
+
+    if not summary["exists"]:
+        with _WATCH_SYNC_LOCK:
+            _LAST_WATCH_SYNC_TS = time.monotonic()
+            _WATCH_SYNC_STATUS.update(summary)
+        return summary
+
+    with _WATCH_SYNC_LOCK:
+        try:
+            music_dir.mkdir(parents=True, exist_ok=True)
+            cat_file = music_dir / "catalog.json"
+            if cat_file.exists():
+                try:
+                    catalog_data = json.loads(cat_file.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    log.warning("Failed to parse catalog.json during watch sync: %s", exc)
+                    catalog_data = {}
+            else:
+                catalog_data = {
+                    "default_style": DEFAULT_STYLE,
+                    "starting_bgm_level_dbfs": STARTING_BGM_LEVEL_DBFS,
+                    "supported_scene_tags": list(SCENE_TAGS),
+                    "categories": {},
+                    "tracks": [],
+                }
+
+            categories = catalog_data.setdefault("categories", {})
+            changed = False
+            for mood_key, mood_meta in MOOD_CATEGORY_METADATA.items():
+                if mood_key not in categories:
+                    categories[mood_key] = dict(mood_meta)
+                    changed = True
+
+            # Prune excluded directories (e.g. tech_futuristic) from catalog
+            raw_tracks = catalog_data.get("tracks", [])
+            pruned_tracks = [
+                t for t in raw_tracks
+                if not _is_excluded_music_path(t.get("filename", ""))
+                and str(t.get("category", "")).strip().lower() not in EXCLUDED_MUSIC_DIRS
+            ]
+            if len(pruned_tracks) != len(raw_tracks):
+                catalog_data["tracks"] = pruned_tracks
+                changed = True
+            tracks_list = catalog_data.setdefault("tracks", [])
+
+            state_path = music_dir / "watch_sync_state.json"
+            state_data: dict[str, Any] = {"files": {}}
+            if state_path.exists():
+                try:
+                    loaded = json.loads(state_path.read_text(encoding="utf-8"))
+                    if isinstance(loaded, dict) and isinstance(loaded.get("files"), dict):
+                        state_data = loaded
+                except Exception:
+                    state_data = {"files": {}}
+            state_files: dict[str, dict[str, Any]] = state_data["files"]
+
+            # Build normalized lookup of existing audio files in music_dir
+            existing_by_key: dict[str, Path] = {}
+            for p in sorted(music_dir.rglob("*")):
+                if p.is_file() and p.suffix.lower() in AUDIO_EXT:
+                    rel = p.relative_to(music_dir).as_posix()
+                    if _is_excluded_music_path(rel):
+                        continue
+                    existing_by_key.setdefault(normalize_track_key(p.name), p)
+
+            # Build catalog index by normalized filename and basename
+            def _find_catalog_entry(rel_path: str, basename: str) -> dict[str, Any] | None:
+                norm_rel = rel_path.replace("\\", "/")
+                for item in tracks_list:
+                    if str(item.get("filename", "")).replace("\\", "/") == norm_rel:
+                        return item
+                for item in tracks_list:
+                    if item.get("basename") == basename:
+                        return item
+                return None
+
+            source_files = [
+                src for src in sorted(watch_root.rglob("*"))
+                if src.is_file() and src.suffix.lower() in AUDIO_EXT
+            ]
+            summary["total_source_tracks"] = len(source_files)
+
+            for src in source_files:
+                src_rel = src.relative_to(watch_root).as_posix()
+                stat = src.stat()
+                category, reason = auto_categorize_track(src, watch_root, use_ai=use_ai)
+
+                prev = state_files.get(src_rel)
+                if (
+                    not force
+                    and isinstance(prev, dict)
+                    and prev.get("size") == stat.st_size
+                    and prev.get("mtime_ns") == stat.st_mtime_ns
+                    and prev.get("dest_rel")
+                    and (music_dir / prev["dest_rel"]).is_file()
+                    and not _is_excluded_music_path(prev["dest_rel"])
+                ):
+                    summary["skipped"] += 1
+                    continue
+
+                norm_key = normalize_track_key(src.name)
+                if norm_key in existing_by_key:
+                    existing_path = existing_by_key[norm_key]
+                    existing_rel = existing_path.relative_to(music_dir).as_posix()
+                    cat_entry = _find_catalog_entry(existing_rel, existing_path.name)
+                    is_manual_override = bool(cat_entry and cat_entry.get("manual_category_override"))
+
+                    if (
+                        reason == "subfolder"
+                        and existing_path.parent.name.lower() != category
+                        and not is_manual_override
+                    ):
+                        dest_dir = music_dir / category
+                        dest_dir.mkdir(parents=True, exist_ok=True)
+                        dest_path = dest_dir / existing_path.name
+                        if dest_path.exists() and dest_path.resolve() != existing_path.resolve():
+                            counter = 1
+                            while dest_path.exists():
+                                dest_path = dest_dir / f"{existing_path.stem}_{counter}{existing_path.suffix}"
+                                counter += 1
+                        shutil.move(str(existing_path), str(dest_path))
+                        dest_rel = dest_path.relative_to(music_dir).as_posix()
+                        meta_label = MOOD_CATEGORY_METADATA.get(category, {}).get("label", category.title())
+                        stag = "battle" if category == "battle" else CATEGORY_TO_SCENE_TAG.get(category, "explanation")
+                        stags = ["battle", "serious"] if category == "battle" else [stag]
+                        if cat_entry is not None:
+                            cat_entry["id"] = dest_rel
+                            cat_entry["filename"] = dest_rel
+                            cat_entry["basename"] = dest_path.name
+                            cat_entry["url"] = f"/api/music/audio/{dest_rel}"
+                            cat_entry["category"] = category
+                            cat_entry["category_label"] = meta_label
+                            cat_entry["scene_tag"] = stag
+                            cat_entry["scene_tags"] = stags
+                            cat_entry["source"] = "local_lofi_watch"
+                            cat_entry["source_path"] = str(src)
+                            cat_entry["categorization_reason"] = reason
+                            if category == "battle":
+                                cat_entry["energy_level"] = "high"
+                                cat_entry["movement_roles"] = ["hook", "serious", "climax", "battle"]
+                        else:
+                            tracks_list.append(
+                                _build_track_catalog_entry(
+                                    dest_path,
+                                    music_dir,
+                                    category,
+                                    categories,
+                                    source="local_lofi_watch",
+                                    source_path=str(src),
+                                    categorization_reason=reason,
+                                )
+                            )
+                        existing_by_key[norm_key] = dest_path
+                        summary["reassigned"].append({
+                            "source": src_rel,
+                            "from": existing_rel,
+                            "to": dest_rel,
+                            "category": category,
+                            "reason": reason,
+                        })
+                        state_files[src_rel] = {
+                            "size": stat.st_size,
+                            "mtime_ns": stat.st_mtime_ns,
+                            "dest_rel": dest_rel,
+                            "category": category,
+                            "reason": reason,
+                        }
+                        changed = True
+                    else:
+                        state_files[src_rel] = {
+                            "size": stat.st_size,
+                            "mtime_ns": stat.st_mtime_ns,
+                            "dest_rel": existing_rel,
+                            "category": existing_path.parent.name if existing_path.parent != music_dir else category,
+                            "reason": "existing",
+                        }
+                        summary["skipped"] += 1
+                else:
+                    dest_dir = music_dir / category
+                    dest_dir.mkdir(parents=True, exist_ok=True)
+                    dest_path = dest_dir / src.name
+                    counter = 1
+                    while dest_path.exists():
+                        dest_path = dest_dir / f"{src.stem}_{counter}{src.suffix}"
+                        counter += 1
+                    shutil.copy2(str(src), str(dest_path))
+                    dest_rel = dest_path.relative_to(music_dir).as_posix()
+                    entry = _build_track_catalog_entry(
+                        dest_path,
+                        music_dir,
+                        category,
+                        categories,
+                        source="local_lofi_watch",
+                        source_path=str(src),
+                        categorization_reason=reason,
+                    )
+                    tracks_list.append(entry)
+                    existing_by_key[norm_key] = dest_path
+                    summary["added"].append({
+                        "source": src_rel,
+                        "filename": dest_rel,
+                        "name": entry["name"],
+                        "category": category,
+                        "reason": reason,
+                    })
+                    state_files[src_rel] = {
+                        "size": stat.st_size,
+                        "mtime_ns": stat.st_mtime_ns,
+                        "dest_rel": dest_rel,
+                        "category": category,
+                        "reason": reason,
+                    }
+                    changed = True
+
+            if changed or not state_path.exists():
+                cat_file.write_text(json.dumps(catalog_data, indent=2, ensure_ascii=False), encoding="utf-8")
+                state_path.write_text(json.dumps(state_data, indent=2, ensure_ascii=False), encoding="utf-8")
+                if summary["added"] or summary["reassigned"]:
+                    log.info(
+                        "Watch folder sync (%s): added=%d, reassigned=%d, skipped=%d",
+                        watch_root, len(summary["added"]), len(summary["reassigned"]), summary["skipped"],
+                    )
+        except Exception as exc:
+            summary["error"] = str(exc)
+            log.warning("Watch folder sync failed for %s: %s", watch_root, exc)
+        finally:
+            _LAST_WATCH_SYNC_TS = time.monotonic()
+            _WATCH_SYNC_STATUS.update(summary)
+
+    return summary
+
+
+def maybe_sync_watch_folder(
+    directory: str = "data/music",
+    min_interval_sec: float = 5.0,
+) -> dict[str, Any] | None:
+    """Throttled watch-folder scan for HTTP read paths (skipped under pytest)."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return None
+    try:
+        music_cfg = load_settings().get("music") or {}
+        if not music_cfg.get("auto_detect_enabled", True):
+            return None
+    except Exception:
+        pass
+    if time.monotonic() - _LAST_WATCH_SYNC_TS < min_interval_sec:
+        return None
+    return sync_watch_folder(directory=directory, use_ai=False)
 
 
 def normalize_style(s: str | None) -> str:
@@ -229,7 +799,7 @@ def calculate_minimum_ambient_bgm_level(
 
 
 def load_catalog(directory: str = "data/music") -> dict[str, Any]:
-    cat_file = ROOT / directory / "catalog.json"
+    cat_file = _resolve_music_dir(directory) / "catalog.json"
     if cat_file.exists():
         try:
             return json.loads(cat_file.read_text(encoding="utf-8"))
@@ -245,12 +815,29 @@ def load_catalog(directory: str = "data/music") -> dict[str, Any]:
 
 
 def sync_catalog(directory: str = "data/music") -> dict[str, Any]:
-    """Scan music directory, register any uncataloged tracks on disk into catalog.json, and return catalog."""
-    cat_file = ROOT / directory / "catalog.json"
+    """Scan music directory, register any uncataloged tracks on disk into catalog.json, prune excluded dirs, and return catalog."""
+    music_dir = _resolve_music_dir(directory)
+    cat_file = music_dir / "catalog.json"
     catalog_data = load_catalog(directory)
-    music_dir = ROOT / directory
     if not music_dir.exists():
         return catalog_data
+
+    categories = catalog_data.setdefault("categories", {})
+    changed = False
+    for mood_key, mood_meta in MOOD_CATEGORY_METADATA.items():
+        if mood_key not in categories:
+            categories[mood_key] = dict(mood_meta)
+            changed = True
+
+    raw_tracks = catalog_data.get("tracks", [])
+    pruned_tracks = [
+        t for t in raw_tracks
+        if not _is_excluded_music_path(t.get("filename", ""))
+        and str(t.get("category", "")).strip().lower() not in EXCLUDED_MUSIC_DIRS
+    ]
+    if len(pruned_tracks) != len(raw_tracks):
+        catalog_data["tracks"] = pruned_tracks
+        changed = True
 
     existing_filenames = set()
     existing_basenames = set()
@@ -260,69 +847,19 @@ def sync_catalog(directory: str = "data/music") -> dict[str, Any]:
         if t.get("basename"):
             existing_basenames.add(t["basename"])
 
-    changed = False
     for p in sorted(music_dir.rglob("*")):
         if p.is_file() and p.suffix.lower() in AUDIO_EXT:
             rel = p.relative_to(music_dir).as_posix()
+            if _is_excluded_music_path(rel):
+                continue
             if rel in existing_filenames or p.name in existing_basenames:
                 continue
 
-            # Determine category, style, scene tag
             cat_key = p.parent.name if p.parent != music_dir else "explanation"
-            st_norm = normalize_style(cat_key)
-            stag = detect_scene_tag(p.stem)
-            label = catalog_data.get("categories", {}).get(cat_key, {}).get("label", cat_key.replace("_", " ").title())
-            clean_name = p.stem.replace("_", " ").title()
-
-            entry = {
-                "id": rel,
-                "name": clean_name,
-                "title": clean_name,
-                "style": st_norm,
-                "scene_tag": stag,
-                "scene_tags": [stag],
-                "category": cat_key,
-                "category_label": label,
-                "filename": rel,
-                "basename": p.name,
-                "size_mb": round(p.stat().st_size / (1024 * 1024), 2),
-                "duration_sec": 60.0,
-                "bpm": 70.0,
-                "key": "C",
-                "peak_db": -1.4,
-                "rms_db": -18.0,
-                "mood": f"{clean_name} soundscape for documentary focus.",
-                "description": f"{clean_name} background audio.",
-                "energy_level": "low" if "ambient" in rel.lower() else "mid",
-                "movement_roles": ["intro", "explanation", "conclusion"],
-                "instrumental": True,
-                "vocals": False,
-                "loop_friendly": True,
-                "is_voiceover_ready": True,
-                "is_distracting": False,
-                "distraction_prob": 0.03,
-                "voiceover_fitness": 4.8,
-                "tags": [cat_key, stag, p.stem.lower()],
-                "url": f"/api/music/audio/{rel}",
-                "license": {
-                    "license_type": "YouTube Audio Library License",
-                    "name": "YouTube Studio Audio Library Royalty-Free License",
-                    "attribution_required": False,
-                    "attribution_text": f"Music: '{clean_name}' - YouTube Audio Library",
-                    "artist": "YouTube Audio Library",
-                    "source": "YouTube Audio Library",
-                    "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-                    "commercial_use_allowed": True,
-                    "redistribution_allowed": False,
-                    "api_accessible": False,
-                    "restrictions": [
-                        "Monetization permitted on YouTube videos",
-                        "No standalone audio redistribution or API scraping"
-                    ],
-                    "terms_url": "https://support.google.com/youtube/answer/3376882"
-                }
-            }
+            entry = _build_track_catalog_entry(p, music_dir, cat_key, categories)
             catalog_data.setdefault("tracks", []).append(entry)
+            existing_filenames.add(rel)
+            existing_basenames.add(p.name)
             changed = True
 
     if changed:
@@ -341,13 +878,15 @@ def list_tracks(
     scene_tag: str | None = None,
     style: str | None = None,
 ) -> list[Path]:
-    d = ROOT / directory
+    d = _resolve_music_dir(directory)
     if not d.exists():
         return []
 
     tracks = [
         p for p in d.rglob("*")
-        if p.is_file() and p.suffix.lower() in AUDIO_EXT
+        if p.is_file()
+        and p.suffix.lower() in AUDIO_EXT
+        and not _is_excluded_music_path(p.relative_to(d))
     ]
 
     target_tag = scene_tag or category
@@ -548,7 +1087,12 @@ def pick_track(
             scene_tag = CATEGORY_TO_SCENE_TAG.get(p_clean, p_clean)
 
     # 2. Determine target scene tag
-    target_tag = scene_tag or detect_topic_category(topic, context_text=context_text)
+    if scene_tag:
+        target_tag = scene_tag.strip().lower()
+    elif is_battle_topic(topic, context_text):
+        target_tag = "battle"
+    else:
+        target_tag = detect_topic_category(topic, context_text=context_text)
     if target_tag in CATEGORY_TO_SCENE_TAG:
         target_tag = CATEGORY_TO_SCENE_TAG[target_tag]
 
@@ -556,12 +1100,13 @@ def pick_track(
     style_matched_candidates = []
     fallback_candidates = []
     safe_candidates = []
+    music_root = _resolve_music_dir(directory)
 
     for p in all_tracks:
         if p in exclude_set:
             continue
         try:
-            rel = p.relative_to(ROOT / directory).as_posix()
+            rel = p.relative_to(music_root).as_posix()
         except Exception:
             rel = p.name
 
@@ -587,9 +1132,14 @@ def pick_track(
 
         safe_candidates.append(p)
 
-        # Scene tag matching
+        # Scene tag / mood category matching
         track_tags = meta.get("scene_tags", [meta.get("scene_tag")])
-        tag_matches = target_tag in track_tags or target_tag in p.stem.lower()
+        tag_matches = (
+            str(meta.get("category") or "").strip().lower() == target_tag
+            or p.parent.name.lower() == target_tag
+            or target_tag in track_tags
+            or target_tag in p.stem.lower()
+        )
 
         if tag_matches:
             track_style = normalize_style(meta.get("style"))
@@ -600,13 +1150,23 @@ def pick_track(
 
     candidates = style_matched_candidates or fallback_candidates
 
-    if target_style == "ambient":
+    if target_style == "ambient" and candidates:
         ambient_candidates = [
-            p for p in (candidates or safe_candidates)
+            p for p in candidates
             if "ambient" in p.parent.name.lower()
             or "ambient" in p.stem.lower()
             or normalize_style(cat_meta_map.get(p.name, {}).get("style")) == "ambient"
-            or normalize_style(cat_meta_map.get((p.relative_to(ROOT / directory).as_posix() if (ROOT / directory) in p.parents else p.name), {}).get("style")) == "ambient"
+            or normalize_style(cat_meta_map.get((p.relative_to(music_root).as_posix() if music_root in p.parents else p.name), {}).get("style")) == "ambient"
+        ]
+        if ambient_candidates:
+            candidates = ambient_candidates
+    elif target_style == "ambient" and not candidates:
+        ambient_candidates = [
+            p for p in safe_candidates
+            if "ambient" in p.parent.name.lower()
+            or "ambient" in p.stem.lower()
+            or normalize_style(cat_meta_map.get(p.name, {}).get("style")) == "ambient"
+            or normalize_style(cat_meta_map.get((p.relative_to(music_root).as_posix() if music_root in p.parents else p.name), {}).get("style")) == "ambient"
         ]
         if ambient_candidates:
             candidates = ambient_candidates
@@ -785,11 +1345,14 @@ def plan_music_timeline(
         attr = lic.get("attribution_text") or f"Music: {trk.stem.replace('_', ' ')} - YouTube Audio Library"
         return lic, attr
 
-    # Choose one of the four supported moods for the whole video.
+    # Choose one of the supported moods for the whole video.
     block_text = f"{topic or ''} {context_text or ''}".strip()
     requested_mood = str(m.get("category") or "auto").strip().lower()
     video_mood = requested_mood if requested_mood in MUSIC_MOODS else None
     mood_source = "manual" if video_mood else "fallback"
+    if video_mood is None and requested_mood in ("auto", "default", "") and is_battle_topic(topic, block_text):
+        video_mood = "battle"
+        mood_source = "battle_detector"
     if video_mood is None and requested_mood in ("auto", "default", ""):
         try:
             from providers.typesafe_client import TypeSafeClient

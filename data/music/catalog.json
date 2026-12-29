@@ -34,6 +34,26 @@
     "conclusion": {
       "label": "Conclusion & Outlook",
       "description": "Warm resolving orchestral cadences for summary and future vision."
+    },
+    "happy": {
+      "label": "Happy",
+      "description": "Hopeful, bright, and uplifting background music."
+    },
+    "chill": {
+      "label": "Chill",
+      "description": "Calm, relaxed, and focused ambient background music."
+    },
+    "heavy": {
+      "label": "Heavy",
+      "description": "Serious, dark, or intense background music."
+    },
+    "mysterious": {
+      "label": "Mysterious",
+      "description": "Suspenseful, enigmatic, and investigative background music."
+    },
+    "battle": {
+      "label": "Battle",
+      "description": "Epic, driving background music for battle video summaries and military history."
     }
   },
   "tracks": [
@@ -3719,644 +3739,6 @@
       }
     },
     {
-      "id": "tech_futuristic/Ain_t_No_Strangers_-_David_Simon-Baker__Elliot_Randall.mp3",
-      "name": "Ain T No Strangers - David Simon-Baker  Elliot Randall",
-      "title": "Ain T No Strangers - David Simon-Baker  Elliot Randall",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Ain_t_No_Strangers_-_David_Simon-Baker__Elliot_Randall.mp3",
-      "basename": "Ain_t_No_Strangers_-_David_Simon-Baker__Elliot_Randall.mp3",
-      "size_mb": 8.9,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Ain T No Strangers - David Simon-Baker  Elliot Randall soundscape for documentary focus.",
-      "description": "Ain T No Strangers - David Simon-Baker  Elliot Randall background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "ain_t_no_strangers_-_david_simon-baker__elliot_randall"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Ain_t_No_Strangers_-_David_Simon-Baker__Elliot_Randall.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Ain T No Strangers - David Simon-Baker  Elliot Randall' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Air_on_the_G_String_from_Orchestral_Suite_No__3_in_D_major__BWV_1068__Johann_Sebastian_Bach__-_Golden_Cut_Reborn.mp3",
-      "name": "Air On The G String From Orchestral Suite No  3 In D Major  Bwv 1068  Johann Sebastian Bach  - Golden Cut Reborn",
-      "title": "Air On The G String From Orchestral Suite No  3 In D Major  Bwv 1068  Johann Sebastian Bach  - Golden Cut Reborn",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Air_on_the_G_String_from_Orchestral_Suite_No__3_in_D_major__BWV_1068__Johann_Sebastian_Bach__-_Golden_Cut_Reborn.mp3",
-      "basename": "Air_on_the_G_String_from_Orchestral_Suite_No__3_in_D_major__BWV_1068__Johann_Sebastian_Bach__-_Golden_Cut_Reborn.mp3",
-      "size_mb": 10.27,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Air On The G String From Orchestral Suite No  3 In D Major  Bwv 1068  Johann Sebastian Bach  - Golden Cut Reborn soundscape for documentary focus.",
-      "description": "Air On The G String From Orchestral Suite No  3 In D Major  Bwv 1068  Johann Sebastian Bach  - Golden Cut Reborn background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "air_on_the_g_string_from_orchestral_suite_no__3_in_d_major__bwv_1068__johann_sebastian_bach__-_golden_cut_reborn"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Air_on_the_G_String_from_Orchestral_Suite_No__3_in_D_major__BWV_1068__Johann_Sebastian_Bach__-_Golden_Cut_Reborn.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Air On The G String From Orchestral Suite No  3 In D Major  Bwv 1068  Johann Sebastian Bach  - Golden Cut Reborn' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Airship_Serenity.mp3",
-      "name": "Airship Serenity",
-      "title": "Airship Serenity",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Airship_Serenity.mp3",
-      "basename": "Airship_Serenity.mp3",
-      "size_mb": 7.33,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Airship Serenity soundscape for documentary focus.",
-      "description": "Airship Serenity background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "airship_serenity"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Airship_Serenity.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Airship Serenity' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Crypto.mp3",
-      "name": "Crypto",
-      "title": "Crypto",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Crypto.mp3",
-      "basename": "Crypto.mp3",
-      "size_mb": 6.23,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Crypto soundscape for documentary focus.",
-      "description": "Crypto background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "crypto"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Crypto.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Crypto' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Deliberate_Thought.mp3",
-      "name": "Deliberate Thought",
-      "title": "Deliberate Thought",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Deliberate_Thought.mp3",
-      "basename": "Deliberate_Thought.mp3",
-      "size_mb": 6.89,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Deliberate Thought soundscape for documentary focus.",
-      "description": "Deliberate Thought background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "deliberate_thought"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Deliberate_Thought.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Deliberate Thought' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Digital_Bark.mp3",
-      "name": "Digital Bark",
-      "title": "Digital Bark",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Digital_Bark.mp3",
-      "basename": "Digital_Bark.mp3",
-      "size_mb": 10.08,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Digital Bark soundscape for documentary focus.",
-      "description": "Digital Bark background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "digital_bark"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Digital_Bark.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Digital Bark' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Dor_Ben_Lulu_Amitai_Mann_-_October.mp3",
-      "name": "Dor Ben Lulu Amitai Mann - October",
-      "title": "Dor Ben Lulu Amitai Mann - October",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Dor_Ben_Lulu_Amitai_Mann_-_October.mp3",
-      "basename": "Dor_Ben_Lulu_Amitai_Mann_-_October.mp3",
-      "size_mb": 9.31,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Dor Ben Lulu Amitai Mann - October soundscape for documentary focus.",
-      "description": "Dor Ben Lulu Amitai Mann - October background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "dor_ben_lulu_amitai_mann_-_october"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Dor_Ben_Lulu_Amitai_Mann_-_October.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Dor Ben Lulu Amitai Mann - October' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Floating_Cities.mp3",
-      "name": "Floating Cities",
-      "title": "Floating Cities",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Floating_Cities.mp3",
-      "basename": "Floating_Cities.mp3",
-      "size_mb": 5.62,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Floating Cities soundscape for documentary focus.",
-      "description": "Floating Cities background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "floating_cities"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Floating_Cities.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Floating Cities' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Itamar_Gross_-_Last_Fairy_Tale.mp3",
-      "name": "Itamar Gross - Last Fairy Tale",
-      "title": "Itamar Gross - Last Fairy Tale",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Itamar_Gross_-_Last_Fairy_Tale.mp3",
-      "basename": "Itamar_Gross_-_Last_Fairy_Tale.mp3",
-      "size_mb": 8.13,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Itamar Gross - Last Fairy Tale soundscape for documentary focus.",
-      "description": "Itamar Gross - Last Fairy Tale background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "itamar_gross_-_last_fairy_tale"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Itamar_Gross_-_Last_Fairy_Tale.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Itamar Gross - Last Fairy Tale' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Ran_Raiten_-_Down_the_River.mp3",
-      "name": "Ran Raiten - Down The River",
-      "title": "Ran Raiten - Down The River",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Ran_Raiten_-_Down_the_River.mp3",
-      "basename": "Ran_Raiten_-_Down_the_River.mp3",
-      "size_mb": 6.07,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Ran Raiten - Down The River soundscape for documentary focus.",
-      "description": "Ran Raiten - Down The River background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "ran_raiten_-_down_the_river"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Ran_Raiten_-_Down_the_River.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Ran Raiten - Down The River' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Ran_Raiten_-_New_Dawn.mp3",
-      "name": "Ran Raiten - New Dawn",
-      "title": "Ran Raiten - New Dawn",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Ran_Raiten_-_New_Dawn.mp3",
-      "basename": "Ran_Raiten_-_New_Dawn.mp3",
-      "size_mb": 6.24,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Ran Raiten - New Dawn soundscape for documentary focus.",
-      "description": "Ran Raiten - New Dawn background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "ran_raiten_-_new_dawn"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Ran_Raiten_-_New_Dawn.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Ran Raiten - New Dawn' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
       "id": "calm_focus/Novembers_-_Come_Over.mp3",
       "name": "Novembers - Come Over",
       "title": "Novembers - Come Over",
@@ -4749,64 +4131,6 @@
         "name": "YouTube Studio Audio Library Royalty-Free License",
         "attribution_required": false,
         "attribution_text": "Music: 'Eldad Zitrin - Good Morning Love' - YouTube Audio Library",
-        "artist": "YouTube Audio Library",
-        "source": "YouTube Audio Library",
-        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
-        "commercial_use_allowed": true,
-        "redistribution_allowed": false,
-        "api_accessible": false,
-        "restrictions": [
-          "Monetization permitted on YouTube videos",
-          "No standalone audio redistribution or API scraping"
-        ],
-        "terms_url": "https://support.google.com/youtube/answer/3376882"
-      }
-    },
-    {
-      "id": "tech_futuristic/Aija_Alsina_-_Fragile.mp3",
-      "name": "Aija Alsina - Fragile",
-      "title": "Aija Alsina - Fragile",
-      "style": "tech_futuristic",
-      "scene_tag": "explanation",
-      "scene_tags": [
-        "explanation"
-      ],
-      "category": "tech_futuristic",
-      "category_label": "Tech Futuristic",
-      "filename": "tech_futuristic/Aija_Alsina_-_Fragile.mp3",
-      "basename": "Aija_Alsina_-_Fragile.mp3",
-      "size_mb": 2.39,
-      "duration_sec": 60.0,
-      "bpm": 70.0,
-      "key": "C",
-      "peak_db": -1.4,
-      "rms_db": -18.0,
-      "mood": "Aija Alsina - Fragile soundscape for documentary focus.",
-      "description": "Aija Alsina - Fragile background audio.",
-      "energy_level": "mid",
-      "movement_roles": [
-        "intro",
-        "explanation",
-        "conclusion"
-      ],
-      "instrumental": true,
-      "vocals": false,
-      "loop_friendly": true,
-      "is_voiceover_ready": true,
-      "is_distracting": false,
-      "distraction_prob": 0.03,
-      "voiceover_fitness": 4.8,
-      "tags": [
-        "tech_futuristic",
-        "explanation",
-        "aija_alsina_-_fragile"
-      ],
-      "url": "/api/music/audio/tech_futuristic/Aija_Alsina_-_Fragile.mp3",
-      "license": {
-        "license_type": "YouTube Audio Library License",
-        "name": "YouTube Studio Audio Library Royalty-Free License",
-        "attribution_required": false,
-        "attribution_text": "Music: 'Aija Alsina - Fragile' - YouTube Audio Library",
         "artist": "YouTube Audio Library",
         "source": "YouTube Audio Library",
         "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
@@ -6299,6 +5623,434 @@
         ],
         "terms_url": "https://support.google.com/youtube/answer/3376882"
       }
+    },
+    {
+      "id": "battle/Ancient_Valor.wav",
+      "name": "Ancient Valor",
+      "title": "Ancient Valor",
+      "style": "chill",
+      "scene_tag": "battle",
+      "scene_tags": [
+        "battle",
+        "serious"
+      ],
+      "category": "battle",
+      "category_label": "Battle",
+      "filename": "battle/Ancient_Valor.wav",
+      "basename": "Ancient_Valor.wav",
+      "size_mb": 41.17,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Ancient Valor soundscape for documentary focus.",
+      "description": "Ancient Valor background audio.",
+      "energy_level": "high",
+      "movement_roles": [
+        "hook",
+        "serious",
+        "climax",
+        "battle"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "ancient_valor"
+      ],
+      "url": "/api/music/audio/battle/Ancient_Valor.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Ancient Valor' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      },
+      "source": "local_lofi_watch",
+      "source_path": "C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi\\battle\\Ancient Valor.wav",
+      "categorization_reason": "subfolder"
+    },
+    {
+      "id": "battle/Clash_of_Iron.wav",
+      "name": "Clash Of Iron",
+      "title": "Clash Of Iron",
+      "style": "chill",
+      "scene_tag": "battle",
+      "scene_tags": [
+        "battle",
+        "serious"
+      ],
+      "category": "battle",
+      "category_label": "Battle",
+      "filename": "battle/Clash_of_Iron.wav",
+      "basename": "Clash_of_Iron.wav",
+      "size_mb": 41.47,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Clash Of Iron soundscape for documentary focus.",
+      "description": "Clash Of Iron background audio.",
+      "energy_level": "high",
+      "movement_roles": [
+        "hook",
+        "serious",
+        "climax",
+        "battle"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "clash_of_iron"
+      ],
+      "url": "/api/music/audio/battle/Clash_of_Iron.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Clash Of Iron' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      },
+      "source": "local_lofi_watch",
+      "source_path": "C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi\\battle\\Clash of Iron.wav",
+      "categorization_reason": "subfolder"
+    },
+    {
+      "id": "chill/Quiet_Truth.wav",
+      "name": "Quiet Truth",
+      "title": "Quiet Truth",
+      "style": "chill",
+      "scene_tag": "explanation",
+      "scene_tags": [
+        "explanation"
+      ],
+      "category": "chill",
+      "category_label": "Chill",
+      "filename": "chill/Quiet_Truth.wav",
+      "basename": "Quiet_Truth.wav",
+      "size_mb": 39.22,
+      "duration_sec": 60.0,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Quiet Truth soundscape for documentary focus.",
+      "description": "Quiet Truth background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "chill",
+        "explanation",
+        "quiet_truth"
+      ],
+      "url": "/api/music/audio/chill/Quiet_Truth.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Quiet Truth' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      }
+    },
+    {
+      "id": "happy/Sunny Tainan (1).wav",
+      "name": "Sunny Tainan (1)",
+      "title": "Sunny Tainan (1)",
+      "style": "happy",
+      "scene_tag": "conclusion",
+      "scene_tags": [
+        "conclusion"
+      ],
+      "category": "happy",
+      "category_label": "Happy",
+      "filename": "happy/Sunny Tainan (1).wav",
+      "basename": "Sunny Tainan (1).wav",
+      "size_mb": 32.5,
+      "duration_sec": 172.09,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Sunny Tainan (1) soundscape for documentary focus.",
+      "description": "Sunny Tainan (1) background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "happy",
+        "conclusion",
+        "sunny tainan (1)"
+      ],
+      "url": "/api/music/audio/happy/Sunny Tainan (1).wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Sunny Tainan (1)' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      },
+      "source": "local_lofi_watch",
+      "source_path": "C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi\\happy\\Sunny Tainan (1).wav",
+      "categorization_reason": "subfolder"
+    },
+    {
+      "id": "happy/Sunny Tainan.wav",
+      "name": "Sunny Tainan",
+      "title": "Sunny Tainan",
+      "style": "happy",
+      "scene_tag": "conclusion",
+      "scene_tags": [
+        "conclusion"
+      ],
+      "category": "happy",
+      "category_label": "Happy",
+      "filename": "happy/Sunny Tainan.wav",
+      "basename": "Sunny Tainan.wav",
+      "size_mb": 28.46,
+      "duration_sec": 150.65,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Sunny Tainan soundscape for documentary focus.",
+      "description": "Sunny Tainan background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "happy",
+        "conclusion",
+        "sunny tainan"
+      ],
+      "url": "/api/music/audio/happy/Sunny Tainan.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Sunny Tainan' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      },
+      "source": "local_lofi_watch",
+      "source_path": "C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi\\happy\\Sunny Tainan.wav",
+      "categorization_reason": "subfolder"
+    },
+    {
+      "id": "mysterious/Pulse of Power (1).wav",
+      "name": "Pulse Of Power (1)",
+      "title": "Pulse Of Power (1)",
+      "style": "mysterious",
+      "scene_tag": "revelation",
+      "scene_tags": [
+        "revelation"
+      ],
+      "category": "mysterious",
+      "category_label": "Mysterious",
+      "filename": "mysterious/Pulse of Power (1).wav",
+      "basename": "Pulse of Power (1).wav",
+      "size_mb": 21.3,
+      "duration_sec": 111.1,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Pulse Of Power (1) soundscape for documentary focus.",
+      "description": "Pulse Of Power (1) background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "mysterious",
+        "revelation",
+        "pulse of power (1)"
+      ],
+      "url": "/api/music/audio/mysterious/Pulse of Power (1).wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Pulse Of Power (1)' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      },
+      "source": "local_lofi_watch",
+      "source_path": "C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi\\serious\\Pulse of Power (1).wav",
+      "categorization_reason": "subfolder"
+    },
+    {
+      "id": "mysterious/Pulse of Power.wav",
+      "name": "Pulse Of Power",
+      "title": "Pulse Of Power",
+      "style": "mysterious",
+      "scene_tag": "revelation",
+      "scene_tags": [
+        "revelation"
+      ],
+      "category": "mysterious",
+      "category_label": "Mysterious",
+      "filename": "mysterious/Pulse of Power.wav",
+      "basename": "Pulse of Power.wav",
+      "size_mb": 22.56,
+      "duration_sec": 118.95,
+      "bpm": 70.0,
+      "key": "C",
+      "peak_db": -1.4,
+      "rms_db": -18.0,
+      "mood": "Pulse Of Power soundscape for documentary focus.",
+      "description": "Pulse Of Power background audio.",
+      "energy_level": "mid",
+      "movement_roles": [
+        "intro",
+        "explanation",
+        "conclusion"
+      ],
+      "instrumental": true,
+      "vocals": false,
+      "loop_friendly": true,
+      "is_voiceover_ready": true,
+      "is_distracting": false,
+      "distraction_prob": 0.03,
+      "voiceover_fitness": 4.8,
+      "tags": [
+        "mysterious",
+        "revelation",
+        "pulse of power"
+      ],
+      "url": "/api/music/audio/mysterious/Pulse of Power.wav",
+      "license": {
+        "license_type": "YouTube Audio Library License",
+        "name": "YouTube Studio Audio Library Royalty-Free License",
+        "attribution_required": false,
+        "attribution_text": "Music: 'Pulse Of Power' - YouTube Audio Library",
+        "artist": "YouTube Audio Library",
+        "source": "YouTube Audio Library",
+        "source_url": "https://studio.youtube.com/channel/UC3ONvFTxvV9jtL6TYmIm4dA/music",
+        "commercial_use_allowed": true,
+        "redistribution_allowed": false,
+        "api_accessible": false,
+        "restrictions": [
+          "Monetization permitted on YouTube videos",
+          "No standalone audio redistribution or API scraping"
+        ],
+        "terms_url": "https://support.google.com/youtube/answer/3376882"
+      },
+      "source": "local_lofi_watch",
+      "source_path": "C:\\Users\\tsaotsao\\Downloads\\Youtube\\music\\Lofi\\serious\\Pulse of Power.wav",
+      "categorization_reason": "subfolder"
     }
   ]
 }

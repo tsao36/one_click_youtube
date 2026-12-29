@@ -248,8 +248,24 @@ def test_explainer_video_defaults_to_museum_grade_cinematic_craft(monkeypatch, t
     assert "嚴禁孤立微型桌面切片方塊" in data["prompt"]
     assert "core/satellite_terrain.py" in data["prompt"]
     assert saved["spec"]["cinematic_craft_config"]["tier1_real_dem_terrain"] is True
+    assert saved["spec"]["travel_guide_epilogue_historical"] is True
+    assert saved["spec"]["cinematic_craft_config"]["travel_guide_epilogue_historical"] is True
+    assert "core/travel_epilogue.py" in data["prompt"]
+    assert "古戰場現代巡禮與交通指南" in data["prompt"]
     assert "intraSceneMotion" in data["prompt"]
     assert "museum_grade" in data["prompt"]
+
+
+def test_explainer_video_travel_epilogue_opt_out(tmp_path):
+    spec_path = tmp_path / "ag_20261227_010205_deadbeef.json"
+    prompt = bridge.build_antigravity_prompt(
+        "explainer_video",
+        "Opt Out Travel Epilogue Test",
+        spec_path,
+        {"style_id": "battle-map-tactics", "travel_guide_epilogue_historical": False},
+    )
+    assert "博物館級寫實精緻 3D 與動畫工藝標準" in prompt
+    assert "core/travel_epilogue.py" not in prompt
 
 
 def test_explainer_video_restyle_includes_museum_grade_craft(tmp_path):

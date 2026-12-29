@@ -151,11 +151,21 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
 
   <fieldset><legend>3. Ambient Music</legend>
     <div class="row">
-      <label style="flex:1 1 180px">Music mode
+      <label style="flex:1 1 160px">Music mode
         <select id="music_mode">
           <option value="auto" selected>Auto-select from ambient library</option>
           <option value="manual">Choose track manually</option>
           <option value="none">None</option>
+        </select>
+      </label>
+      <label id="music-category-wrap" style="flex:1 1 180px">Music category
+        <select id="music_category">
+          <option value="auto" selected>Auto-detect from topic</option>
+          <option value="battle">⚔️ Battle (Battle Video Summary)</option>
+          <option value="happy">😊 Happy</option>
+          <option value="chill">🌿 Chill</option>
+          <option value="heavy">⚡ Heavy</option>
+          <option value="mysterious">🌌 Mysterious</option>
         </select>
       </label>
       <label style="min-width:150px">Voice warmth (low-pass)
@@ -288,7 +298,7 @@ video{width:min(100%,640px);border-radius:10px;background:#000}
   <div id="output-duration-sync" hidden></div>
   <a id="download" download="video-summary.mp4">Download MP4</a>
 </section>
-</main><script src="/video-summary.js?v=20261227b"></script>
+</main><script src="/video-summary.js?v=20261229a"></script>
 <script>
 (function () {
   var KEY = 'vs_preserved_ui_state_v1';

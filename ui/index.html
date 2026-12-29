@@ -2140,6 +2140,7 @@
               </label>
               <select id="music-category-select" data-ui-change="static_057">
                 <option value="auto" selected>✨ AI 判斷影片情緒 (AI Select Mood)</option>
+                <option value="battle">⚔️ Battle (戰役摘要)</option>
                 <option value="happy">😊 Happy</option>
                 <option value="chill">🌿 Chill</option>
                 <option value="heavy">⚡ Heavy</option>
@@ -3377,10 +3378,12 @@
             <span>🎵 Background Ambient Music Library</span>
           </div>
           <div style="font-size: 12px; color: var(--text-muted);">
-            Curated royalty-free ambient music categorized as Happy, Chill, Heavy, or Mysterious. Assign each track manually or ask TypeSafe Jev to choose its mood. Tracks are seamlessly looped and <b>automatically ducked (-24 dB)</b> under voice narration during rendering.
+            Curated royalty-free ambient music categorized as Happy, Chill, Heavy, Mysterious, or Battle (for battle video summaries). Assign each track manually or ask TypeSafe Jev to choose its mood. New tracks in <code>C:\Users\tsaotsao\Downloads\Youtube\music\Lofi</code> are auto-detected and auto-categorized. Tracks are seamlessly looped and <b>automatically ducked (-24 dB)</b> under voice narration during rendering.
           </div>
+          <div id="music-watch-status" style="font-size: 11px; color: #38bdf8; margin-top: 4px;"></div>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button id="btn-sync-lofi-music" class="btn-sec" data-ui-click="sync_lofi_watch_folder" style="padding: 6px 12px; font-size: 12px;">🔍 Scan Lofi Folder</button>
           <button class="btn-sec" data-ui-click="static_139" style="padding: 6px 12px; font-size: 12px;">🔄 Refresh Library</button>
           <button id="btn-grade-typesafe" class="btn-primary" data-ui-click="static_140" style="padding: 6px 14px; font-size: 12px; font-weight: 700; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; box-shadow: 0 2px 8px rgba(124,58,237,0.35);">
             ⚙ Grade Voiceover Safety (Jev)
@@ -3440,6 +3443,7 @@
             </label>
             <select id="yt-music-category" style="padding: 9px 12px; font-size: 13px; border-radius: var(--radius); background: var(--bg-sunken); border: 1px solid var(--border-muted); color: var(--text-main); width: 100%; box-sizing: border-box;">
               <option value="auto" selected>✨ AI Select Mood</option>
+              <option value="battle">⚔️ Battle</option>
               <option value="happy">😊 Happy</option>
               <option value="chill">🌿 Chill</option>
               <option value="heavy">⚡ Heavy</option>
@@ -3486,6 +3490,7 @@
           <label style="font-size: 12px; font-weight: 700; color: #cbd5e1; margin: 0;">匯入分類：</label>
           <select id="music-upload-category" style="padding: 7px 10px; font-size: 12.5px; border-radius: var(--radius); background: var(--bg-sunken); border: 1px solid var(--border-muted); color: var(--text-main); min-width: 220px;">
             <option value="auto" selected>✨ AI Select Mood</option>
+            <option value="battle">⚔️ Battle</option>
             <option value="happy">😊 Happy</option>
             <option value="chill">🌿 Chill</option>
             <option value="heavy">⚡ Heavy</option>

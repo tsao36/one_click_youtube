@@ -517,6 +517,50 @@ def _audit_packaging(project) -> tuple[float, list[dict], list[dict]]:
             "detail": mob_thumb["message"],
         })
 
+    from core.travel_epilogue import has_travel_epilogue_artifact, is_historical_battle_topic
+
+    settings_obj = getattr(project.data, "settings", None) or {}
+    raw_travel_cfg = settings_obj.get("travel_guide_epilogue_historical")
+    if raw_travel_cfg is None:
+        raw_travel_cfg = (settings_obj.get("animation") or {}).get("travel_guide_epilogue_historical", True)
+    style_id = str(settings_obj.get("explainer_style") or (settings_obj.get("video") or {}).get("visual_style") or "")
+    if (
+        not is_short
+        and bool(raw_travel_cfg)
+        and is_historical_battle_topic(
+            str(getattr(project.data, "topic", "") or ""),
+            title=title,
+            style_id=style_id,
+            spec=settings_obj,
+        )
+    ):
+        proj_dir = getattr(project, "dir", None) or getattr(project, "root", None)
+        if proj_dir is not None:
+            present, detail = has_travel_epilogue_artifact(proj_dir)
+            if present:
+                checks.append({
+                    "title": "Historical battle travel guide epilogue",
+                    "status": "pass",
+                    "detail": detail,
+                })
+            else:
+                score -= 1.0
+                checks.append({
+                    "title": "Historical battle travel guide epilogue",
+                    "status": "warning",
+                    "detail": detail,
+                })
+                findings.append({
+                    "title": "歷史戰役片尾缺少「古戰場現代巡禮與交通指南」旅遊資訊尾聲",
+                    "severity": "warning",
+                    "detail": (
+                        f"{detail} 請建立 travel_epilogue.json 並執行 "
+                        "`python -m core.travel_epilogue --step all`（或設定 travel_guide_epilogue_historical: false 關閉）。"
+                    ),
+                    "timestamp_seconds": None,
+                    "category": "packaging_quality",
+                })
+
     return _clamp_score(score), checks, findings
 
 

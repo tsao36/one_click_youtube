@@ -941,8 +941,12 @@ def test_regular_video_modes_enable_dynamic_choreography_by_default(monkeypatch,
         if mode in ("shorts_studio_antigravity", "short_from_project_antigravity"):
             assert "Frame-0 Peak-Action Shock" in data["prompt"], f"frame-0 shock missing in prompt for {mode}"
             assert "Shorts 禁第 0 秒放巨觀大地圖" in data["prompt"], f"macro-map defer rule missing in prompt for {mode}"
+            assert saved["spec"]["travel_guide_epilogue_historical"] is False, f"travel epilogue should default False for short mode {mode}"
+            assert "core/travel_epilogue.py" not in data["prompt"], f"travel epilogue should be omitted for short mode {mode}"
         else:
             assert "巨觀地理背景開場與關鍵人物陣營名牌卡" in data["prompt"], f"macro/card rule missing in prompt for {mode}"
+            assert saved["spec"]["travel_guide_epilogue_historical"] is True, f"travel epilogue should default True for {mode}"
+            assert "core/travel_epilogue.py" in data["prompt"], f"travel epilogue missing in prompt for {mode}"
         assert "core/map_tiles.py" in data["prompt"], f"1:1 map proportion rule missing in prompt for {mode}"
         assert "嚴格 1:1 地圖比例鎖定" in data["prompt"], f"1:1 map heading missing in prompt for {mode}"
         assert "延伸至地平線" in data["prompt"], f"horizon-scale rule missing in prompt for {mode}"

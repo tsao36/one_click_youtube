@@ -23,6 +23,7 @@ CATEGORY_LABELS = {
     "chill": "Chill",
     "heavy": "Heavy",
     "mysterious": "Mysterious",
+    "battle": "Battle",
 }
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
