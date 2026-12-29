@@ -1,0 +1,93 @@
+{
+  "war_drum_horn": {
+    "backend": "elevenlabs",
+    "duration": 4.0,
+    "default_gain": 0.36,
+    "label": "戰鼓與法螺貝（進軍號令）",
+    "file": "war_drum_horn.wav"
+  },
+  "cavalry_charge": {
+    "backend": "elevenlabs",
+    "duration": 4.0,
+    "default_gain": 0.42,
+    "label": "騎兵衝鋒（馬蹄雷動＋鎧甲震響）",
+    "file": "cavalry_charge.wav"
+  },
+  "musket_volley": {
+    "backend": "elevenlabs_single_shot_staggered_volley",
+    "duration": 3.9,
+    "default_gain": 0.44,
+    "label": "火繩槍齊射（鐵砲轟鳴）",
+    "file": "musket_volley.wav"
+  },
+  "melee_clash": {
+    "backend": "elevenlabs",
+    "duration": 4.48,
+    "default_gain": 0.38,
+    "label": "刀槍肉搏（鋼刃交鳴＋吶喊）",
+    "file": "melee_clash.wav"
+  },
+  "army_march_rout": {
+    "backend": "vsq_plus_toki_no_koe",
+    "source_file": "VSQSE_0397_Ikusa_war-cry_06.mp3",
+    "source_url": "https://vsq.co.jp/plus/sound/category_sub/toki_no_koe/",
+    "duration": 5.8,
+    "default_gain": 0.36,
+    "label": "大軍日式鬨之聲（VSQ plus+ 真人錄製齊聲）",
+    "file": "army_march_rout.wav"
+  },
+  "arrow_barrage": {
+    "backend": "elevenlabs",
+    "duration": 3.0,
+    "default_gain": 0.38,
+    "label": "箭雨齊發（破空聲＋著盾悶響）",
+    "file": "arrow_barrage.wav"
+  },
+  "army_war_roar_unison": {
+    "backend": "user_uploaded",
+    "source": "user_uploaded",
+    "original_filename": "uploaded_media_0_1798558868151.wav",
+    "duration": 3.3,
+    "default_gain": 0.36,
+    "label": "齊聲低沉戰吼（オオー！）",
+    "file": "army_war_roar_unison.wav"
+  },
+  "samurai_kiai_torya": {
+    "backend": "user_uploaded",
+    "source": "user_uploaded",
+    "original_filename": "uploaded_media_1_1798558868151.mp3",
+    "duration": 1.779,
+    "default_gain": 0.36,
+    "label": "武士突擊氣合（とりゃあ！）",
+    "file": "samurai_kiai_torya.wav"
+  },
+  "army_crowd_roar_swell": {
+    "backend": "user_uploaded",
+    "source": "user_uploaded",
+    "original_filename": "uploaded_media_2_1798558868151.mp3",
+    "duration": 9.803,
+    "default_gain": 0.28,
+    "label": "萬軍沸騰咆哮（大軍氣勢）",
+    "file": "army_crowd_roar_swell.wav"
+  },
+  "army_charge_roar_fierce": {
+    "backend": "user_uploaded",
+    "source": "user_uploaded",
+    "original_filename": "uploaded_media_3_1798558868151.mp3",
+    "duration": 5.76,
+    "default_gain": 0.36,
+    "label": "大軍猛衝戰吼（うおおお！）",
+    "file": "army_charge_roar_fierce.wav"
+  },
+  "toki_no_koe_eieio": {
+    "backend": "user_youtube_url",
+    "source": "user_uploaded",
+    "source_url": "https://www.youtube.com/watch?v=Dg88PBZUrDo",
+    "trim_range": "25.85s-32.20s",
+    "license_note": "Standard YouTube License — verify clearance before commercial monetized publication",
+    "duration": 6.35,
+    "default_gain": 0.34,
+    "label": "純齊聲鬨之聲（エイ！エイ！オオー！）",
+    "file": "toki_no_koe_eieio.wav"
+  }
+}

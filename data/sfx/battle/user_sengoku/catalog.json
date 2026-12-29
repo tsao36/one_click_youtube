@@ -1,0 +1,64 @@
+{
+  "source": "user_uploaded",
+  "description": "Permanent user-supplied Japanese Sengoku war-cry & battle atmosphere SFX clips",
+  "files": [
+    {
+      "cue": "army_war_roar_unison",
+      "label": "齊聲低沉戰吼（オオー！）",
+      "duration": 3.3,
+      "default_gain": 0.36,
+      "original_filename": "uploaded_media_0_1798558868151.wav",
+      "raw_path": "data/sfx/battle/user_sengoku/raw/army_war_roar_unison.wav",
+      "wav_path": "data/sfx/battle/user_sengoku/army_war_roar_unison.wav",
+      "battle_cache_path": "data/sfx/battle/army_war_roar_unison.wav",
+      "source": "user_uploaded"
+    },
+    {
+      "cue": "samurai_kiai_torya",
+      "label": "武士突擊氣合（とりゃあ！）",
+      "duration": 1.779,
+      "default_gain": 0.36,
+      "original_filename": "uploaded_media_1_1798558868151.mp3",
+      "raw_path": "data/sfx/battle/user_sengoku/raw/samurai_kiai_torya.mp3",
+      "wav_path": "data/sfx/battle/user_sengoku/samurai_kiai_torya.wav",
+      "battle_cache_path": "data/sfx/battle/samurai_kiai_torya.wav",
+      "source": "user_uploaded"
+    },
+    {
+      "cue": "army_crowd_roar_swell",
+      "label": "萬軍沸騰咆哮（大軍氣勢）",
+      "duration": 9.803,
+      "default_gain": 0.28,
+      "original_filename": "uploaded_media_2_1798558868151.mp3",
+      "raw_path": "data/sfx/battle/user_sengoku/raw/army_crowd_roar_swell.mp3",
+      "wav_path": "data/sfx/battle/user_sengoku/army_crowd_roar_swell.wav",
+      "battle_cache_path": "data/sfx/battle/army_crowd_roar_swell.wav",
+      "source": "user_uploaded"
+    },
+    {
+      "cue": "army_charge_roar_fierce",
+      "label": "大軍猛衝戰吼（うおおお！）",
+      "duration": 5.76,
+      "default_gain": 0.36,
+      "original_filename": "uploaded_media_3_1798558868151.mp3",
+      "raw_path": "data/sfx/battle/user_sengoku/raw/army_charge_roar_fierce.mp3",
+      "wav_path": "data/sfx/battle/user_sengoku/army_charge_roar_fierce.wav",
+      "battle_cache_path": "data/sfx/battle/army_charge_roar_fierce.wav",
+      "source": "user_uploaded"
+    },
+    {
+      "cue": "toki_no_koe_eieio",
+      "label": "純齊聲鬨之聲（エイ！エイ！オオー！）",
+      "duration": 6.35,
+      "default_gain": 0.34,
+      "source": "user_youtube_url",
+      "source_url": "https://www.youtube.com/watch?v=Dg88PBZUrDo",
+      "source_title": "東日本がんばれ！エイエイオー！！（練習）",
+      "trim_range": "25.85s-32.20s",
+      "license_note": "Standard YouTube License — verify clearance before commercial monetized publication",
+      "raw_path": "data/sfx/battle/user_sengoku/raw/toki_no_koe_eieio.wav",
+      "wav_path": "data/sfx/battle/user_sengoku/toki_no_koe_eieio.wav",
+      "battle_cache_path": "data/sfx/battle/toki_no_koe_eieio.wav"
+    }
+  ]
+}

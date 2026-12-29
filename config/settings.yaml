@@ -72,7 +72,9 @@ animation:
   figure_portrait_namecards: true
   tier1_real_dem_terrain: true
   tray_free_instanced_armies: true
-  strong_historical_sat_grading: true
+  strong_historical_sat_grading: false
+  battle_terrain_style: google_satellite_clean
+  battle_terrain_reference_image: data/terrain/battle_terrain_reference_google_satellite.jpg
   travel_guide_epilogue_historical: true
   strict_historical_accuracy: true
 voice:

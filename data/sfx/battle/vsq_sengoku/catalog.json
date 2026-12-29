@@ -1,0 +1,304 @@
+{
+  "source": "VSQ plus+",
+  "category_url": "https://vsq.co.jp/plus/sound/category/samurai_japan/",
+  "terms_url": "https://vsq.co.jp/plus/tos/",
+  "license_summary": "Free for commercial & non-commercial YouTube use; editing allowed; no attribution required (voluntary credit welcome); no raw redistribution or Content ID registration.",
+  "categories": {
+    "toki_no_koe": {
+      "label": "鬨の声（戰吼）",
+      "page_url": "https://vsq.co.jp/plus/sound/category_sub/toki_no_koe/",
+      "count": 7
+    },
+    "atomosphere_of_battle_field": {
+      "label": "合戰場環境音・火焰",
+      "page_url": "https://vsq.co.jp/plus/sound/category_sub/atomosphere_of_battle_field/",
+      "count": 4
+    },
+    "horagai": {
+      "label": "法螺貝・陣鉦",
+      "page_url": "https://vsq.co.jp/plus/sound/category_sub/horagai/",
+      "count": 5
+    },
+    "katana": {
+      "label": "刀劍斬擊・拔刀收刀",
+      "page_url": "https://vsq.co.jp/plus/sound/category_sub/katana/",
+      "count": 10
+    },
+    "teppou": {
+      "label": "火繩槍・大筒砲擊",
+      "page_url": "https://vsq.co.jp/plus/sound/category_sub/teppou/",
+      "count": 4
+    },
+    "yumiya": {
+      "label": "弓箭破空・著彈",
+      "page_url": "https://vsq.co.jp/plus/sound/category_sub/yumiya/",
+      "count": 3
+    }
+  },
+  "files": [
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0392_Ikusa_war-cry_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0392_Ikusa_war-cry_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0392_Ikusa_war-cry_01.mp3",
+      "bytes": 1730604,
+      "duration": 72.02
+    },
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0393_Ikusa_war-cry_02_gun.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0393_Ikusa_war-cry_02_gun.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0393_Ikusa_war-cry_02_gun.mp3",
+      "bytes": 543579,
+      "duration": 22.56
+    },
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0394_Ikusa_war-cry_03.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0394_Ikusa_war-cry_03.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0394_Ikusa_war-cry_03.mp3",
+      "bytes": 294743,
+      "duration": 12.192
+    },
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0395_Ikusa_war-cry_04_woman.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0395_Ikusa_war-cry_04_woman.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0395_Ikusa_war-cry_04_woman.mp3",
+      "bytes": 309725,
+      "duration": 12.816
+    },
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0396_Ikusa_war-cry_05.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0396_Ikusa_war-cry_05.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0396_Ikusa_war-cry_05.mp3",
+      "bytes": 218711,
+      "duration": 9.024
+    },
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0397_Ikusa_war-cry_06.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0397_Ikusa_war-cry_06.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0397_Ikusa_war-cry_06.mp3",
+      "bytes": 336791,
+      "duration": 13.944
+    },
+    {
+      "category": "toki_no_koe",
+      "filename": "VSQSE_0398_Ikusa_war-cry_07.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/toki_no_koe/VSQSE_0398_Ikusa_war-cry_07.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0398_Ikusa_war-cry_07.mp3",
+      "bytes": 422039,
+      "duration": 17.496
+    },
+    {
+      "category": "atomosphere_of_battle_field",
+      "filename": "VSQSE_0372_Japanese_battle_atmosphere_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/atomosphere_of_battle_field/VSQSE_0372_Japanese_battle_atmosphere_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0372_Japanese_battle_atmosphere_01.mp3",
+      "bytes": 2795156,
+      "duration": 116.376
+    },
+    {
+      "category": "atomosphere_of_battle_field",
+      "filename": "VSQSE_0373_japanese_battle_atomsphere_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/atomosphere_of_battle_field/VSQSE_0373_japanese_battle_atomsphere_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0373_japanese_battle_atomsphere_02.mp3",
+      "bytes": 1021665,
+      "duration": 42.48
+    },
+    {
+      "category": "atomosphere_of_battle_field",
+      "filename": "VSQSE_0614_fire_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/atomosphere_of_battle_field/VSQSE_0614_fire_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0614_fire_01.mp3",
+      "bytes": 3252571,
+      "duration": 81.312
+    },
+    {
+      "category": "atomosphere_of_battle_field",
+      "filename": "VSQSE_0615_fire_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/atomosphere_of_battle_field/VSQSE_0615_fire_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0615_fire_02.mp3",
+      "bytes": 1754011,
+      "duration": 43.848
+    },
+    {
+      "category": "horagai",
+      "filename": "VSQSE_0387_Japanese_gong_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/horagai/VSQSE_0387_Japanese_gong_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0387_Japanese_gong_01.mp3",
+      "bytes": 471570,
+      "duration": 19.56
+    },
+    {
+      "category": "horagai",
+      "filename": "VSQSE_0388_Horagai_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/horagai/VSQSE_0388_Horagai_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0388_Horagai_01.mp3",
+      "bytes": 457755,
+      "duration": 18.984
+    },
+    {
+      "category": "horagai",
+      "filename": "VSQSE_0389_Horagai_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/horagai/VSQSE_0389_Horagai_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0389_Horagai_02.mp3",
+      "bytes": 686429,
+      "duration": 28.512
+    },
+    {
+      "category": "horagai",
+      "filename": "VSQSE_0390_Horagai_03.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/horagai/VSQSE_0390_Horagai_03.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0390_Horagai_03.mp3",
+      "bytes": 1060253,
+      "duration": 44.088
+    },
+    {
+      "category": "horagai",
+      "filename": "VSQSE_0391_Horagai_04.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/horagai/VSQSE_0391_Horagai_04.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0391_Horagai_04.mp3",
+      "bytes": 1833251,
+      "duration": 76.296
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0374_Katana_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0374_Katana_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0374_Katana_01.mp3",
+      "bytes": 571392,
+      "duration": 23.719
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0375_Katana_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0375_Katana_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0375_Katana_02.mp3",
+      "bytes": 336919,
+      "duration": 13.949
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0376_Katana_03.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0376_Katana_03.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0376_Katana_03.mp3",
+      "bytes": 114982,
+      "duration": 4.702
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0377_Katana_04.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0377_Katana_04.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0377_Katana_04.mp3",
+      "bytes": 724367,
+      "duration": 30.093
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0378_Katana_05_stab.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0378_Katana_05_stab.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0378_Katana_05_stab.mp3",
+      "bytes": 604631,
+      "duration": 25.104
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0379_Katana_06_stab.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0379_Katana_06_stab.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0379_Katana_06_stab.mp3",
+      "bytes": 1493984,
+      "duration": 62.16
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0787_Katana_07_scabbard.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0787_Katana_07_scabbard.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0787_Katana_07_scabbard.mp3",
+      "bytes": 29851,
+      "duration": 0.744
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0788_Katana_08_scabbard.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0788_Katana_08_scabbard.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0788_Katana_08_scabbard.mp3",
+      "bytes": 68251,
+      "duration": 1.704
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0789_Katana_09_scabbard.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0789_Katana_09_scabbard.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0789_Katana_09_scabbard.mp3",
+      "bytes": 31771,
+      "duration": 0.792
+    },
+    {
+      "category": "katana",
+      "filename": "VSQSE_0790_Katana_10_scabbard.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/katana/VSQSE_0790_Katana_10_scabbard.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0790_Katana_10_scabbard.mp3",
+      "bytes": 26011,
+      "duration": 0.648
+    },
+    {
+      "category": "teppou",
+      "filename": "VSQSE_0383_Japanese_gun_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/teppou/VSQSE_0383_Japanese_gun_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0383_Japanese_gun_01.mp3",
+      "bytes": 1183909,
+      "duration": 49.241
+    },
+    {
+      "category": "teppou",
+      "filename": "VSQSE_0384_Japanese_gun_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/teppou/VSQSE_0384_Japanese_gun_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0384_Japanese_gun_02.mp3",
+      "bytes": 489890,
+      "duration": 20.323
+    },
+    {
+      "category": "teppou",
+      "filename": "VSQSE_0385_Japanese_cannon_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/teppou/VSQSE_0385_Japanese_cannon_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0385_Japanese_cannon_01.mp3",
+      "bytes": 825930,
+      "duration": 34.325
+    },
+    {
+      "category": "teppou",
+      "filename": "VSQSE_0386_Japanese_cannon_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/teppou/VSQSE_0386_Japanese_cannon_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0386_Japanese_cannon_02.mp3",
+      "bytes": 1188303,
+      "duration": 49.424
+    },
+    {
+      "category": "yumiya",
+      "filename": "VSQSE_0380_Japanese_arrow_01.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/yumiya/VSQSE_0380_Japanese_arrow_01.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0380_Japanese_arrow_01.mp3",
+      "bytes": 1099901,
+      "duration": 45.74
+    },
+    {
+      "category": "yumiya",
+      "filename": "VSQSE_0381_Japanese_arrow_02.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/yumiya/VSQSE_0381_Japanese_arrow_02.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0381_Japanese_arrow_02.mp3",
+      "bytes": 91989,
+      "duration": 3.744
+    },
+    {
+      "category": "yumiya",
+      "filename": "VSQSE_0382_japanese_arrow_03.mp3",
+      "path": "data/sfx/battle/vsq_sengoku/yumiya/VSQSE_0382_japanese_arrow_03.mp3",
+      "url": "https://vsq.co.jp/plus/wordpress/wp-content/uploads/2021/07/VSQSE_0382_japanese_arrow_03.mp3",
+      "bytes": 1029686,
+      "duration": 42.815
+    }
+  ]
+}

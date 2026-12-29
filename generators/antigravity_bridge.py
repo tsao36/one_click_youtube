@@ -26,6 +26,7 @@ DUAL_HOST_SKILL_REL = ".agents/skills/dual-host-mv-video/SKILL.md"
 EXPLAINER_VIDEO_SKILL_REL = ".agents/skills/explainer-video/SKILL.md"
 LONG_THUMBNAIL_STYLE_REF = "data/thumbnails/long_video_reference_style.jpg"
 LONG_THUMBNAIL_ALT_STYLE_REF = "data/thumbnails/long_video_reference_style_cream_emerald.jpg"
+BATTLE_TERRAIN_STYLE_REF = "data/terrain/battle_terrain_reference_google_satellite.jpg"
 EXPLAINER_VISUAL_QA = (
     "在 index.html 旁建立或保留 visual-checks.json，依 explainer-video/core/render/visual-checks.md "
     "逐項驗證數值變化、切換及操作步驟。用字幕時間驅動一次性變化並保持結果，禁止用循環代替。"
@@ -431,6 +432,19 @@ def get_cinematic_craft_config(spec: dict[str, Any] | None = None) -> dict[str, 
     raw_travel = s.get("travel_guide_epilogue_historical")
     travel_default = bool(anim_defaults.get("travel_guide_epilogue_historical", True))
     travel_enabled = bool(raw_travel) if raw_travel is not None else travel_default
+    raw_strong_sat = s.get("strong_historical_sat_grading")
+    strong_sat_default = bool(anim_defaults.get("strong_historical_sat_grading", False))
+    strong_sat_enabled = bool(raw_strong_sat) if raw_strong_sat is not None else strong_sat_default
+    battle_terrain_style = str(
+        s.get("battle_terrain_style")
+        or anim_defaults.get("battle_terrain_style")
+        or "google_satellite_clean"
+    ).strip()
+    battle_terrain_reference_image = str(
+        s.get("battle_terrain_reference_image")
+        or anim_defaults.get("battle_terrain_reference_image")
+        or BATTLE_TERRAIN_STYLE_REF
+    ).strip()
     return {
         "enabled": True,
         "tier": default_tier if default_tier != "standard" else "museum_grade",
@@ -444,8 +458,11 @@ def get_cinematic_craft_config(spec: dict[str, Any] | None = None) -> dict[str, 
         "figure_portrait_namecards": bool(anim_defaults.get("figure_portrait_namecards", True)),
         "tier1_real_dem_terrain": bool(anim_defaults.get("tier1_real_dem_terrain", True)),
         "tray_free_instanced_armies": bool(anim_defaults.get("tray_free_instanced_armies", True)),
-        "strong_historical_sat_grading": bool(anim_defaults.get("strong_historical_sat_grading", True)),
+        "strong_historical_sat_grading": strong_sat_enabled,
+        "battle_terrain_style": battle_terrain_style,
+        "battle_terrain_reference_image": battle_terrain_reference_image,
         "travel_guide_epilogue_historical": travel_enabled,
+        "battle_combat_sfx": bool(anim_defaults.get("battle_combat_sfx", True)),
         "strict_historical_accuracy": bool(anim_defaults.get("strict_historical_accuracy", True)),
     }
 
@@ -481,12 +498,13 @@ def _build_explainer_cinematic_craft_block(
         "4. **鮮活二次動態與多階段戰役／物理編排（Rich Multi-Phase Choreography, Army Scale & Atmospheric FX）**：嚴禁物件僵硬平推滑行，更**嚴禁 60 秒內僅 3–6 個方塊做單一緩慢線性移動**！戰役／戰術題材須以 `mergeGeometries`／`InstancedMesh` 建構**具規模的多編隊軍團（每幕 12–22+ 單位）**，依旁白節奏編排**多階段真實戰術演進**（集結推進 → 迂迴包抄 → 波浪衝鋒／擊退 → 伏擊反轉 → 潰敗逃竄），搭配**多關鍵幀動態運鏡與接戰微震、行進律動、奔跑腿部循環、隨風飄揚的家紋背旗／絲質指揮旗、流動虛線指令箭頭、飛行彈道齊射、接戰煙霧／火花與騎兵揚塵**，所有動態皆為時間 `t` 的純確定性函數（禁用 `Math.random()`）。\n"
         "5. **高辨識度視覺編碼與首輪精修交付**：陣營、角色與關鍵實體以造型＋紋章＋底座色塊雙重區分（特殊兵種保留己方底座色塊＋專屬標籤避免誤認）；所有 3D 標註與旗幟在 `16:9` 與 `9:16` 雙比例皆避開標題框與字幕膠囊；擷取 `storyboard/` 1920×1080 關鍵影格並檢查 `readcheck.mjs` 的 `intraSceneMotion` 動態遙測（確認無停滯呆板場景，必要時附 `--motion-strip` 檢視），**逐張目視檢查確認零穿模、零沉陷、零粗糙方塊**，**首輪即直接達到精修寫實品質，無須等使用者二次要求才精緻化**。\n"
         "6. **效能與共享資產紀律**：所有程序化紋理、材質與基礎幾何體於啟動時建立並跨場景共用（`sceneGroups` 切換可見性、零逐幀配置記憶體），維持流暢 30fps 算圖與快速 Readcheck。\n"
-        "7. **巨觀戰略地圖開場 → 局部戰場切入（Macro Strategic Context Map → Local Tactical Cut）**：歷史戰役、地緣政治或區域衝突題材於開場介紹背景脈絡時，須**先呈現全國／全區域級 3D 戰略立體地圖**（完整海岸線、代表性地標、隨旁白動態演進的陣營領土色塊與戰區聚焦環），建立宏觀戰略格局後，再於戰火引爆點俯衝切入高細節局部戰術地圖。**嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖一律透過 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先依目標版面比例擴展經緯度範圍再決定圖磚列數與行數（嚴禁裁切夾邊拉寬／拉扁，須滿足 `|crop_ar - target_ar| < 0.005`）；所有 3D 地理／戰略地圖經度軸須依中心緯度乘上 `cos(lat)` 等比縮放。\n"
+        f"7. **巨觀戰略地圖開場 → 局部戰場切入（Macro Strategic Context Map → Local Tactical Cut）**：歷史戰役、地緣政治或區域衝突題材於開場介紹背景脈絡時，須**先呈現全國／全區域級 3D 戰略立體地圖**（完整海岸線、代表性地標、隨旁白動態演進的陣營領土色塊與戰區聚焦環），建立宏觀戰略格局後，再於戰火引爆點俯衝切入高細節局部戰術地圖。**著名戰役開場地形一律採用乾淨無標註的真實 Google Maps 衛星實景底圖**（先以 `read_file` 檢視參考圖 `{BATTLE_TERRAIN_STYLE_REF}`，透過 `core/satellite_terrain.py` 以 `--grading raw --aspect 16:9` 擷取 `<name>_sat_raw.jpg`，禁止使用扁平低多邊形色塊假島嶼）。**嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖一律透過 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先依目標版面比例擴展經緯度範圍再決定圖磚列數與行數（嚴禁裁切夾邊拉寬／拉扁，須滿足 `|crop_ar - target_ar| < 0.005`）；所有 3D 地理／戰略地圖經度軸須依中心緯度乘上 `cos(lat)` 等比縮放。\n"
         "8. **歷史人物／武將登場名牌卡（Historical Figure Portrait Name Cards with Battle Allegiance）**：凡旁白提及關鍵歷史人物或武將時，於不遮擋標題、地圖焦點與底部字幕的安全區彈出**精緻歷史人物肖像名牌卡**（含該人物具辨識度的寫實／浮世繪歷史肖像插畫、姓名、戰役職務／稱號，以及**高對比陣營徽章明確標示「該戰役當下效力於哪一方陣營」**，例如 `效力：羽柴秀吉軍` vs `效力：德川家康軍`，避免陣營轉換或特殊鎧甲造成觀眾混淆，且須通過雙比例 `readcheck.mjs` 零重疊驗證）。\n"
         "9. **非 100% 漢字地名括號標註原名（Non-100%-Kanji Place-Name Rule）**：凡地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`），避免觀眾誤以為錯字。\n"
         "10. **跨幕兵力／傷亡數據一致性檢查（Cross-Scene Casualty Consistency）**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾（區分總兵力與實際陣亡人數，潰敗請用「慘敗擊潰／徹底崩潰瓦解」），渲染前須通過 `core/script_consistency.py` 與 `readcheck.mjs` 自動檢核。\n"
-        f"11. **Tier-1 實景高程地形 × 無底座軍團 × 體積硝煙 × 現代交通巡禮尾聲（Default Battle Quality）**：歷史戰役優先透過 `core/satellite_terrain.py` 擷取 Google 衛星圖層與真實 DEM 高程（預設 `strength=\"strong\"` 強歷史校色淡化現代道路建物、保留真實山勢與河流）；**優先採用無矩形底座的密集多材質雕塑兵團**搭配 3D 體積硝煙與 `EffectComposer` 細膩泛光調色。{travel_clause}\n"
-        "12. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：所有歷史旁白、年份日期、戰役先後順序、兵力與傷亡估計、武將當時效力陣營、條約與地理關係**必須 100% 符合權威史實**（嚴禁杜撰事件、虛構對白或誇大「全殲」；史料分歧須明標估計區間）；地圖領土、城池歸屬、家紋旗幟須對應確切史實日期且跨幕保留錨點地標。**AI 圖像／B-roll 三柱寫實考證 Gate（禁低步數 `flux/schnell` 產出歷史關鍵幀）**：歷史主視覺關鍵幀須改用高精模型（如 `nano-banana-2.1`、`fal-ai/flux-pro/v1.1`、`fal-ai/flux/dev`），算圖前必依場景描述逐格審查三大支柱：(a) **人物服裝與階級多樣性**（符合確切世紀鎧甲服飾與足輕／武將差異，嚴禁複製人鹿角頭盔軍團或歐美／蒙古混搭甲）；(b) **兵器與旗幟物理構造**（以實物結構描述，如戰國種子島火繩槍＝八角鐵管＋銅箍＋細長無槍托木柄＋火繩，**嚴禁現代步槍／彈匣／瞄具、燃燒奇幻長矛、歐洲三角燕尾旗或燈籠／旗幟亂碼漢字**）；(c) **背景視野緊扣場景描述**（地形、工事、植栽、天色與行軍方向必須對應旁白，如竹束立於土壘前俯瞰平原而非一戰木箱戰壕、陣幕炊煙而非現代玻璃窗起火木屋），凡任一柱不符史實一律立即重算替換。"
+        f"11. **Tier-1 乾淨原色 Google 衛星實景 × 真實高程地形 × 無底座軍團 × 體積硝煙 × 現代交通巡禮尾聲（Default Battle Quality）**：歷史戰役優先透過 `core/satellite_terrain.py` 擷取 **乾淨、無地名道路標註、自然原色 Google Maps 衛星圖層**（`lyrs=s`、`--grading raw`、`<name>_sat_raw.jpg`，參考圖 `{BATTLE_TERRAIN_STYLE_REF}`）與真實 DEM 高程；**嚴禁套用黃褐色羊皮紙復古濾鏡（`strong_historical_sat_grading: false`）、厚重色偏遮罩或假方格農田覆蓋衛星底圖**。**優先採用無矩形底座的密集多材質雕塑兵團**搭配 3D 體積硝煙與 `EffectComposer` 細膩泛光調色。{travel_clause}\n"
+        "12. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：所有歷史旁白、年份日期、戰役先後順序、兵力與傷亡估計、武將當時效力陣營、條約與地理關係**必須 100% 符合權威史實**（嚴禁杜撰事件、虛構對白或誇大「全殲」；史料分歧須明標估計區間）；地圖領土、城池歸屬、家紋旗幟須對應確切史實日期且跨幕保留錨點地標。**AI 圖像／B-roll 三柱寫實考證 Gate（禁低步數 `flux/schnell` 產出歷史關鍵幀）**：歷史主視覺關鍵幀須改用高精模型（如 `nano-banana-2.1`、`fal-ai/flux-pro/v1.1`、`fal-ai/flux/dev`），算圖前必依場景描述逐格審查三大支柱：(a) **人物服裝與階級多樣性**（符合確切世紀鎧甲服飾與足輕／武將差異，嚴禁複製人鹿角頭盔軍團或歐美／蒙古混搭甲）；(b) **兵器與旗幟物理構造**（以實物結構描述，如戰國種子島火繩槍＝八角鐵管＋銅箍＋細長無槍托木柄＋火繩，**嚴禁現代步槍／彈匣／瞄具、燃燒奇幻長矛、歐洲三角燕尾旗或燈籠／旗幟亂碼漢字**）；(c) **背景視野緊扣場景描述**（地形、工事、植栽、天色與行軍方向必須對應旁白，如竹束立於土壘前俯瞰平原而非一戰木箱戰壕、陣幕炊煙而非現代玻璃窗起火木屋），凡任一柱不符史實一律立即重算替換。\n"
+        "13. **軍團衝鋒交戰寫實打鬥音效（Battle Combat Foley SFX — 系統預設開啟）**：凡歷史戰役／軍事衝突題材，須透過 `core/battle_sfx.py`（`detect_battle_sfx_events()`）與 permanently cached `data/sfx/battle/*.wav` 自動掛載 6 種 48kHz 立體聲戰場寫實音效：`war_drum_horn`（戰鼓與法螺貝進軍）、`cavalry_charge`（騎兵衝鋒馬蹄與鎧甲震響）、`musket_volley`（火繩槍齊射轟鳴）、`melee_clash`（刀槍交鳴與遠處吶喊）、`arrow_barrage`（箭雨破空）、`army_march_rout`（大軍潰逃與喧囂），亦已整合至 `explainer-video/core/audio/synth_audio.py`；須對齊軍團衝鋒、齊射、伏擊、肉搏與潰敗時間點並以立體聲左右擺位與側鏈混音平衡於旁白之下（母帶 `-14 LUFS`）。"
     )
 
 
@@ -511,7 +529,7 @@ def _build_dynamic_animation_craft_block(
             "6. **非 100% 漢字地名括號標註原名**：地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`）。\n"
             "7. **嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖須使用 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先擴展目標長寬比再抓取完整圖磚網格（`|crop_ar - target_ar| < 0.005`，嚴禁拉伸變形）；3D 地理地圖須以 `cos(lat)` 校正經度比例。\n"
             "8. **跨幕兵力／傷亡數據一致性**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾；渲染前須通過 `core/script_consistency.py` 自動檢核。\n"
-            "9. **Tier-1 實景高程與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py` 強歷史校色衛星＋真實 DEM 高程、無矩形底座密集兵團與 3D 體積硝煙。\n"
+            f"9. **Tier-1 乾淨原色 Google 衛星實景與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py`（`--grading raw`、`<name>_sat_raw.jpg`，參考圖 `{BATTLE_TERRAIN_STYLE_REF}`）乾淨無標註原色 Google Maps 衛星圖層＋真實 DEM 高程（禁黃褐色羊皮紙濾鏡與扁平假島嶼色塊）、無矩形底座密集兵團與 3D 體積硝煙。\n"
             "10. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：旁白、日期、戰役時序、兵力傷亡、武將效力陣營與地圖城池歸屬必須 100% 符合權威史實（零杜撰、零年代錯亂）；**AI 圖像／B-roll 禁低步數 `flux/schnell`**，須逐格審查三柱：(a) 人物服裝與階級差異（無複製人將領／異文化混甲）、(b) 兵器與旗幟物理構造（無現代步槍／彈匣、奇幻火焰矛、歐洲三角旗或亂碼文字）、(c) 背景視野與建築緊扣旁白（無一戰戰壕／現代玻璃窗木屋），不符即重算。"
         )
     pid = str(project_id or (spec or {}).get("project_id") or "PROJECT_ID").strip()
@@ -534,12 +552,13 @@ def _build_dynamic_animation_craft_block(
         "2. **具規模的實體細節與寫實質感（Scale & Sculpted Realism）**：戰役／歷史／工程／硬體畫面須呈現具說服力的單位規模、多部件造型細節與前後景深（Three.js/Canvas 以 `mergeGeometries`/`InstancedMesh` 批次呈現多編隊；壕溝／防線剖面僅切開前景斷面並連續延伸至地平線淡出，防衛工事須高於部隊底座且由接地基座向上生長，嚴禁微型浮空切片或懸空降落；Remotion HUD 結合動態地圖軌跡、即時數據收斂、階層標註與景深光影；AI 圖像分鏡強調動作張力與環境層次）。\n"
         "3. **多關鍵幀動態運鏡與次級物理特效（Multi-Keyframe Camera & Secondary FX）**：依劇情轉折安排多關鍵幀推拉／俯仰／環繞運鏡與接戰微震，搭配純確定性次級動態（行進律動、旗幟飄揚、騎兵揚塵、彈道／訊號光束、流動虛線指令箭頭、煙霧火花與漸進數字跳動）。\n"
         "4. **算圖前動態演進自檢（Pre-Render Motion Progression Check）**：啟動全片 1080p MP4 算圖前，須檢查關鍵衝突／高潮段落的多時間點連續演進畫面，確認實體位移、鏡頭調度與特效皆有實質推進，首輪即達高張力成片水準。\n"
-        "5. **巨觀地理背景開場與關鍵人物陣營名牌卡**：歷史／地緣題材先以全國或全區域戰略地圖定錨格局再切入局部現場；每逢關鍵武將／人物登場時顯示含歷史肖像、姓名職務與「當下所屬／效力陣營」的名牌卡。\n"
+        f"5. **巨觀地理背景開場與關鍵人物陣營名牌卡**：歷史／地緣題材先以全國或全區域戰略地圖定錨格局再切入局部現場（著名戰役開場地形一律採用乾淨無標註原色 Google Maps 衛星實景，參考圖 `{BATTLE_TERRAIN_STYLE_REF}`，透過 `core/satellite_terrain.py --grading raw --aspect 16:9` 取得 `sat_raw.jpg`，禁扁平色塊假島嶼）；每逢關鍵武將／人物登場時顯示含歷史肖像、姓名職務與「當下所屬／效力陣營」的名牌卡。\n"
         "6. **非 100% 漢字地名括號標註原名**：地名若無 100% 對應漢字直譯（如含 `ヶ`／`が`／`ノ` 等假名），須以括號 `()` 標註日文／原文原名（例如 `佛根（仏ヶ根）`、`藤之丘（藤が丘）`、`星丘（星ヶ丘）`）。\n"
         "7. **嚴格 1:1 地圖比例鎖定**：所有 2D／現代圖磚地圖須使用 `core/map_tiles.py` 的 `compute_aspect_locked_tile_grid()` 先擴展目標長寬比再抓取完整圖磚網格（`|crop_ar - target_ar| < 0.005`，嚴禁拉伸變形）；3D 地理地圖須以 `cos(lat)` 校正經度比例。\n"
         "8. **跨幕兵力／傷亡數據一致性**：嚴禁前文誇稱「全殲／幾乎全數覆沒」卻與後文實際折損傷亡數字自相矛盾；渲染前須通過 `core/script_consistency.py` 自動檢核。\n"
-        "9. **Tier-1 實景高程與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py` 強歷史校色衛星＋真實 DEM 高程、無矩形底座密集兵團與 3D 體積硝煙。\n"
+        f"9. **Tier-1 乾淨原色 Google 衛星實景與無底座兵團**：歷史戰役優先使用 `core/satellite_terrain.py`（`--grading raw`、`<name>_sat_raw.jpg`，參考圖 `{BATTLE_TERRAIN_STYLE_REF}`）乾淨無標註原色 Google Maps 衛星圖層＋真實 DEM 高程（禁黃褐色羊皮紙濾鏡、厚重色偏遮罩或扁平假島嶼色塊）、無矩形底座密集兵團與 3D 體積硝煙。\n"
         "10. **100% 歷史事實嚴格考證鐵律（100% Historical Fact Fidelity — Script, Maps & AI Video）**：旁白、日期、戰役時序、兵力傷亡、武將效力陣營與地圖城池歸屬必須 100% 符合權威史實（零杜撰、零年代錯亂）；**AI 圖像／B-roll 禁低步數 `flux/schnell`**，須逐格審查三柱：(a) 人物服裝與階級差異（無複製人將領／異文化混甲）、(b) 兵器與旗幟物理構造（無現代步槍／彈匣、奇幻火焰矛、歐洲三角旗或亂碼文字）、(c) 背景視野與建築緊扣旁白（無一戰戰壕／現代玻璃窗木屋），不符即重算。"
+        "\n11. **軍團衝鋒交戰寫實打鬥音效（Battle Combat Foley SFX — 系統預設開啟）**：歷史戰役須自動掛載 `data/sfx/battle/*.wav` 寫實戰場音效（`war_drum_horn`、`cavalry_charge`、`musket_volley`、`melee_clash`、`arrow_barrage`、`army_march_rout`，經 `core/battle_sfx.py` 偵測並對齊衝鋒／齊射／肉搏／潰敗時間點，混音 `-14 LUFS`）。"
         f"{travel_line}"
     )
 
@@ -1173,7 +1192,7 @@ def build_antigravity_prompt(mode: str, title: str, spec_path: Path, spec: dict[
             f"- **字幕樣式（Caption Preset）**：`{caption_style}`\n"
             f"- **轉場特效（Cut Transition）**：`{cut_transition}`\n"
             f"- **背景音樂（BGM）**：{bgm_desc}\n"
-            f"- **程序化 Foley 音效**：`{'開啟（whoosh/pop/click/sub_drop/chime 等 14 種音效）' if foley_enabled else '關閉'}`\n"
+            f"- **程序化 Foley 音效**：`{'開啟（14 種基礎 Foley ＋ 6 種寫實戰場交戰音效：war_drum_horn/cavalry_charge/musket_volley/melee_clash/arrow_barrage/army_march_rout）' if foley_enabled else '關閉'}`\n"
             f"- **Readcheck 視覺 QA Gate**：`{qa_mode}`（執行 `node core/render/readcheck.mjs` 確保文字無裁切或重疊）\n"
             f"- **輸出檔案**：{'、'.join(out_items)}"
             f"{craft_line}"

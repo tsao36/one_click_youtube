@@ -104,6 +104,18 @@ FOLEY_CUES: list[str] = [
     "glitch",
     "shutter",
     "stamp",
+    # Historical Battle Combat Foley SFX (cached studio WAVs in data/sfx/battle/)
+    "war_drum_horn",
+    "cavalry_charge",
+    "musket_volley",
+    "melee_clash",
+    "army_march_rout",
+    "arrow_barrage",
+    "army_war_roar_unison",
+    "samurai_kiai_torya",
+    "army_crowd_roar_swell",
+    "army_charge_roar_fierce",
+    "toki_no_koe_eieio",
 ]
 
 _jobs_lock = threading.Lock()
