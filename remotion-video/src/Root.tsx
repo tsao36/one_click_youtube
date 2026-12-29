@@ -118,6 +118,16 @@ import {
   CUBA_AIRSTRIKE_SHORT_TOTAL_FRAMES,
 } from "./cuba-airstrike-short-ap02/CubaAirstrikeShortVideo";
 import { CubaAirstrikeShortThumbnail } from "./cuba-airstrike-short-ap02/CubaAirstrikeShortThumbnail";
+import {
+  WifiFullbarsShortVideo,
+  WIFI_FULLBARS_SHORT_TOTAL_FRAMES,
+} from "./wifi-fullbars-short-ap03/WifiFullbarsShortVideo";
+import { WifiFullbarsShortThumbnail } from "./wifi-fullbars-short-ap03/WifiFullbarsShortThumbnail";
+import {
+  Bt7HdtShortVideo,
+  BT7_HDT_SHORT_TOTAL_FRAMES,
+} from "./bt7-hdt-short-ap04/Bt7HdtShortVideo";
+import { Bt7HdtShortThumbnail } from "./bt7-hdt-short-ap04/Bt7HdtShortThumbnail";
 import { TaiwanGnssThumbnail } from "./taiwan-gnss/TaiwanGnssThumbnail";
 import {
   Hou2028Video,
@@ -1422,6 +1432,34 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="CubaAirstrikeShortAp02Thumb"
           component={CubaAirstrikeShortThumbnail}
+          width={1080}
+          height={1920}
+        />
+        <Composition
+          id="WifiFullbarsShortAp03"
+          component={WifiFullbarsShortVideo}
+          durationInFrames={WIFI_FULLBARS_SHORT_TOTAL_FRAMES}
+          fps={30}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="WifiFullbarsShortAp03Thumb"
+          component={WifiFullbarsShortThumbnail}
+          width={1080}
+          height={1920}
+        />
+        <Composition
+          id="Bt7HdtShortAp04"
+          component={Bt7HdtShortVideo}
+          durationInFrames={BT7_HDT_SHORT_TOTAL_FRAMES}
+          fps={30}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Bt7HdtShortAp04Thumb"
+          component={Bt7HdtShortThumbnail}
           width={1080}
           height={1920}
         />

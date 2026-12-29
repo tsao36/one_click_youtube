@@ -1,0 +1,205 @@
+{
+  "projectId": "wifi_fullbars_slow_short_ap03",
+  "sourceProjectId": "wifi_fullbars_slow_ap01",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1126,
+  "totalDurationSec": 37.533,
+  "audioFile": "audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "sceneId": 1,
+      "section": "滿格假象",
+      "text": "機場咖啡廳 Wi-Fi 明明滿格，你卻連一張照片都打不開？元兇根本不是店家網速爛！",
+      "visualPrompt": "Vertical dark RF telemetry visualization showing full 4 green Wi-Fi signal bars beside a plunging 0.8 Mbps speed readout, high-contrast cyan and crimson accents, zero text.",
+      "startFrame": 0,
+      "speechStartFrame": 3,
+      "speechEndFrame": 203,
+      "endFrame": 208,
+      "durationInFrames": 208,
+      "durationSec": 6.933
+    },
+    {
+      "scene": "s02_csma",
+      "sceneId": 2,
+      "section": "搶麥克風",
+      "text": "Wi-Fi 是半雙工，一百五十支手機擠在同一條頻道搶一支麥克風，光是排隊就卡死。",
+      "visualPrompt": "Vertical diagram of multiple smartphones sharing one half-duplex wireless radio channel timeline with waiting queue bars, dark obsidian lab aesthetic, zero text.",
+      "startFrame": 208,
+      "speechStartFrame": 212,
+      "speechEndFrame": 409,
+      "endFrame": 414,
+      "durationInFrames": 206,
+      "durationSec": 6.867
+    },
+    {
+      "scene": "s03_hidden",
+      "sceneId": 3,
+      "section": "隱藏節點",
+      "text": "更慘的是隔著水泥柱的隱藏節點，彼此聽不到對方，封包直接在路由器空中對撞！",
+      "visualPrompt": "Top-down vertical RF coverage circle diagram separated by concrete pillars causing destructive crimson packet collision flash centered on the router antenna, zero text.",
+      "startFrame": 414,
+      "speechStartFrame": 418,
+      "speechEndFrame": 623,
+      "endFrame": 628,
+      "durationInFrames": 214,
+      "durationSec": 7.133
+    },
+    {
+      "scene": "s04_airtime",
+      "sceneId": 4,
+      "section": "百倍劫持",
+      "text": "最狠的是隔壁一支一格老舊手機，傳同樣大的封包竟然霸佔一百倍空口時間，把新手機全拖下水！",
+      "visualPrompt": "Vertical airtime comparison chart contrasting a tiny 0.02 ms modern Wi-Fi 6 bar against a massive 2.0 ms legacy phone bar stretching 100x longer, zero text.",
+      "startFrame": 628,
+      "speechStartFrame": 632,
+      "speechEndFrame": 886,
+      "endFrame": 891,
+      "durationInFrames": 263,
+      "durationSec": 8.767
+    },
+    {
+      "scene": "s05_cta",
+      "sceneId": 5,
+      "section": "完整解法",
+      "text": "Wi-Fi 6 的 OFDMA 怎麼救場、當場自救有三招？點左下角完整版一次看懂！",
+      "visualPrompt": "Vertical split visualization transforming congested single-user frames into parallel multi-user OFDMA resource unit slots with glowing emerald accents, zero text.",
+      "startFrame": 891,
+      "speechStartFrame": 895,
+      "speechEndFrame": 1102,
+      "endFrame": 1126,
+      "durationInFrames": 235,
+      "durationSec": 7.833
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "sceneId": 1,
+      "text": "機場咖啡廳 Wi-Fi 明明",
+      "startFrame": 3,
+      "endFrame": 70
+    },
+    {
+      "index": 2,
+      "sceneId": 1,
+      "text": "滿格",
+      "startFrame": 70,
+      "endFrame": 82
+    },
+    {
+      "index": 3,
+      "sceneId": 1,
+      "text": "你卻連一張照片都打不開？",
+      "startFrame": 81,
+      "endFrame": 142
+    },
+    {
+      "index": 4,
+      "sceneId": 1,
+      "text": "元兇根本不是店家網速爛！",
+      "startFrame": 142,
+      "endFrame": 205
+    },
+    {
+      "index": 5,
+      "sceneId": 2,
+      "text": "Wi-Fi 是半雙工",
+      "startFrame": 212,
+      "endFrame": 261
+    },
+    {
+      "index": 6,
+      "sceneId": 2,
+      "text": "一百五十支手機擠在同一條頻道",
+      "startFrame": 261,
+      "endFrame": 338
+    },
+    {
+      "index": 7,
+      "sceneId": 2,
+      "text": "搶一支麥克風",
+      "startFrame": 338,
+      "endFrame": 371
+    },
+    {
+      "index": 8,
+      "sceneId": 2,
+      "text": "光是排隊就卡死。",
+      "startFrame": 371,
+      "endFrame": 411
+    },
+    {
+      "index": 9,
+      "sceneId": 3,
+      "text": "更慘的是隔著水泥柱的隱藏節點",
+      "startFrame": 418,
+      "endFrame": 505
+    },
+    {
+      "index": 10,
+      "sceneId": 3,
+      "text": "彼此聽不到對方",
+      "startFrame": 505,
+      "endFrame": 548
+    },
+    {
+      "index": 11,
+      "sceneId": 3,
+      "text": "封包直接在路由器空中對撞！",
+      "startFrame": 548,
+      "endFrame": 625
+    },
+    {
+      "index": 12,
+      "sceneId": 4,
+      "text": "最狠的是隔壁一支一格老舊手機",
+      "startFrame": 632,
+      "endFrame": 721
+    },
+    {
+      "index": 13,
+      "sceneId": 4,
+      "text": "傳同樣大的封包竟然霸佔一百倍",
+      "startFrame": 721,
+      "endFrame": 810
+    },
+    {
+      "index": 14,
+      "sceneId": 4,
+      "text": "空口時間，把新手機全拖下水！",
+      "startFrame": 810,
+      "endFrame": 888
+    },
+    {
+      "index": 15,
+      "sceneId": 5,
+      "text": "Wi-Fi 6 的 OFDM",
+      "startFrame": 895,
+      "endFrame": 962
+    },
+    {
+      "index": 16,
+      "sceneId": 5,
+      "text": "A 怎麼救場",
+      "startFrame": 962,
+      "endFrame": 992
+    },
+    {
+      "index": 17,
+      "sceneId": 5,
+      "text": "當場自救有三招？",
+      "startFrame": 992,
+      "endFrame": 1035
+    },
+    {
+      "index": 18,
+      "sceneId": 5,
+      "text": "點左下角完整版一次看懂！",
+      "startFrame": 1035,
+      "endFrame": 1112
+    }
+  ]
+}

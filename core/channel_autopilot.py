@@ -304,6 +304,29 @@ def cmd_update_channel_bio(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _write_pending_comments_md(items: list[dict[str, Any]]) -> None:
+    lines = [
+        "# Pending Pinned Funnel Comments (@tsaotsao64)",
+        "",
+        "OAuth token currently lacks `youtube.force-ssl` scope, so these mission-driven pinned comments are queued cleanly for 1-click copy-paste (all new uploads also embed the funnel link directly in the video description).",
+        "",
+    ]
+    for idx, it in enumerate(items, 1):
+        lines.extend([
+            f"## {idx}. [{it['video_id']}]({it['video_url']})",
+            f"- **Studio Comments**: {it['studio_comments_url']}",
+            f"- **Queued**: {it['queued_at']}",
+            f"- **Reason**: {it['reason']}",
+            "",
+            "```text",
+            it["text"],
+            "```",
+            "",
+        ])
+    PENDING_COMMENTS_MD.parent.mkdir(parents=True, exist_ok=True)
+    PENDING_COMMENTS_MD.write_text("\n".join(lines), encoding="utf-8")
+
+
 def _queue_pending_comment(vid: str, text: str, reason: str) -> dict[str, Any]:
     items = _load_json(PENDING_COMMENTS_JSON, [])
     if not isinstance(items, list):
@@ -326,28 +349,90 @@ def _queue_pending_comment(vid: str, text: str, reason: str) -> dict[str, Any]:
     if not updated:
         items.append(entry)
     _save_json(PENDING_COMMENTS_JSON, items)
-
-    lines = [
-        "# Pending Pinned Funnel Comments (@tsaotsao64)",
-        "",
-        "OAuth token currently lacks `youtube.force-ssl` scope, so these mission-driven pinned comments are queued cleanly for 1-click copy-paste (all new uploads also embed the funnel link directly in the video description).",
-        "",
-    ]
-    for idx, it in enumerate(items, 1):
-        lines.extend([
-            f"## {idx}. [{it['video_id']}]({it['video_url']})",
-            f"- **Studio Comments**: {it['studio_comments_url']}",
-            f"- **Queued**: {it['queued_at']}",
-            f"- **Reason**: {it['reason']}",
-            "",
-            "```text",
-            it["text"],
-            "```",
-            "",
-        ])
-    PENDING_COMMENTS_MD.parent.mkdir(parents=True, exist_ok=True)
-    PENDING_COMMENTS_MD.write_text("\n".join(lines), encoding="utf-8")
+    _write_pending_comments_md(items)
     return entry
+
+
+def cmd_flush_comments(_args: argparse.Namespace) -> int:
+    items = _load_json(PENDING_COMMENTS_JSON, [])
+    if not isinstance(items, list) or not items:
+        print(json.dumps({"ok": True, "posted": 0, "remaining": 0, "message": "No pending comments."}))
+        return 0
+
+    token_file = ROOT / "data" / "youtube" / "token.json"
+    token_scopes: list[str] = []
+    if token_file.is_file():
+        try:
+            token_scopes = list(json.loads(token_file.read_text(encoding="utf-8")).get("scopes") or [])
+        except Exception:
+            token_scopes = []
+    if "https://www.googleapis.com/auth/youtube.force-ssl" not in token_scopes:
+        print(json.dumps({
+            "ok": False,
+            "needs_reauth": True,
+            "pending_count": len(items),
+            "message": "youtube.force-ssl is now added to core/youtube_uploader.py SCOPES — click Re-authorize once more to grant commentThreads permission.",
+        }, ensure_ascii=False, indent=2))
+        return 0
+
+    cfg = _load_json(CONFIG_PATH, {})
+    channel_id = cfg.get("channel_id") or "UC3ONvFTxvV9jtL6TYmIm4dA"
+    ledger = _load_ledger()
+    yt = _require_yt()
+    remaining: list[dict[str, Any]] = []
+    posted = 0
+    skipped = 0
+
+    for it in items:
+        vid = str(it.get("video_id") or "").strip()
+        text = normalize_to_taiwan_mandarin(str(it.get("text") or "").strip())
+        if not vid or not text:
+            continue
+        if vid in ledger["comments_posted"]:
+            skipped += 1
+            continue
+        try:
+            threads = yt.commentThreads().list(part="snippet", videoId=vid, maxResults=50, order="time").execute()
+            already = False
+            for th in threads.get("items", []):
+                top = th.get("snippet", {}).get("topLevelComment", {}).get("snippet", {})
+                if (top.get("authorChannelId") or {}).get("value") == channel_id:
+                    ledger["comments_posted"][vid] = {
+                        "comment_id": th["id"],
+                        "ts": _now_utc().isoformat(),
+                        "text": top.get("textOriginal", ""),
+                        "source": "detected_existing",
+                    }
+                    already = True
+                    skipped += 1
+                    break
+            if already:
+                continue
+            res = yt.commentThreads().insert(
+                part="snippet",
+                body={"snippet": {"videoId": vid, "topLevelComment": {"snippet": {"textOriginal": text}}}},
+            ).execute()
+            ledger["comments_posted"][vid] = {
+                "comment_id": res.get("id"),
+                "ts": _now_utc().isoformat(),
+                "text": text,
+                "source": "autopilot_flushed",
+            }
+            posted += 1
+        except Exception as exc:
+            it["last_error"] = str(exc)
+            remaining.append(it)
+
+    _save_json(LEDGER_PATH, ledger)
+    _save_json(PENDING_COMMENTS_JSON, remaining)
+    _write_pending_comments_md(remaining)
+    print(json.dumps({
+        "ok": True,
+        "posted": posted,
+        "skipped": skipped,
+        "remaining": len(remaining),
+    }, ensure_ascii=False, indent=2))
+    return 0
 
 
 def cmd_post_comment(args: argparse.Namespace) -> int:
@@ -651,6 +736,7 @@ def main() -> int:
     pm.add_argument("--pillar", default="tech_ai")
 
     sub.add_parser("refill-calendar")
+    sub.add_parser("flush-comments")
 
     args = p.parse_args()
     dispatch = {
@@ -661,6 +747,7 @@ def main() -> int:
         "next-slot": cmd_next_slot,
         "mark-published": cmd_mark_published,
         "refill-calendar": cmd_refill_calendar,
+        "flush-comments": cmd_flush_comments,
     }
     return dispatch[args.cmd](args)
 

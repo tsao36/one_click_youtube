@@ -73,3 +73,30 @@ OAuth token currently lacks `youtube.force-ssl` scope, so these mission-driven p
 ```text
 想接著看 Wi-Fi 7 真正王牌 MLO 多重連線，為什麼在多數手機裡還藏著一個廠商不講的天線硬傷？完整 9 分鐘拆解👉 https://www.youtube.com/watch?v=40m6CaL5xyk 你平常在機場或咖啡廳最常切回 5G 嗎？
 ```
+
+## 9. [l3OmuY_2hWw](https://www.youtube.com/watch?v=l3OmuY_2hWw)
+- **Studio Comments**: https://studio.youtube.com/video/l3OmuY_2hWw/comments
+- **Queued**: 2026-12-29T00:51:15.676717+08:00
+- **Reason**: missing youtube.force-ssl OAuth scope
+
+```text
+想知道 Wi-Fi 6/7 的 OFDMA 怎麼救場、當場自救有哪 3 招？完整版 3D 圖解👉 https://www.youtube.com/watch?v=ZhxyKAxFF7M 你在機場最崩潰的是哪一個瞬間？
+```
+
+## 10. [W8rS9mC0yK0](https://www.youtube.com/watch?v=W8rS9mC0yK0)
+- **Studio Comments**: https://studio.youtube.com/video/W8rS9mC0yK0/comments
+- **Queued**: 2026-12-29T00:57:36.578501+08:00
+- **Reason**: missing youtube.force-ssl OAuth scope
+
+```text
+如果你現在就遇到藍芽耳機連電腦變對講機或突然斷線，接著看這支抓出現行訊號內鬼👉 https://www.youtube.com/watch?v=95MHjGe6Rlc 你平常最在意音質、延遲還是續航？
+```
+
+## 11. [IMnWKl90otw](https://www.youtube.com/watch?v=IMnWKl90otw)
+- **Studio Comments**: https://studio.youtube.com/video/IMnWKl90otw/comments
+- **Queued**: 2026-12-29T00:58:14.854681+08:00
+- **Reason**: missing youtube.force-ssl OAuth scope
+
+```text
+現在買耳機就能無損嗎？完整版整理好 3 個買前避雷條件👉 https://www.youtube.com/watch?v=W8rS9mC0yK0 你挑耳機最在意音質還是延遲？
+```

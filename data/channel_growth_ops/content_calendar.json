@@ -54,14 +54,14 @@
     "pillar": "tech_ai",
     "project_id": "wifi_fullbars_slow_short_ap03",
     "pipeline": "remotion_short_lure",
-    "linked_long_video_id": null,
+    "linked_long_video_id": "ZhxyKAxFF7M",
     "linked_long_project_id": "wifi_fullbars_slow_ap01",
     "title": "Wi-Fi滿格卻轉圈？元兇竟是隔壁老手機！ #Shorts",
     "topic": "Airport/cafe Wi-Fi Airtime hogging & CSMA/CA collision lure Short",
     "category_id": "28",
-    "status": "planned",
-    "youtube_video_id": null,
-    "published_at": null
+    "status": "published",
+    "youtube_video_id": "l3OmuY_2hWw",
+    "published_at": "2026-12-28T16:51:14.654311+00:00"
   },
   {
     "id": "cal_005",
@@ -73,9 +73,9 @@
     "title": "藍牙7.0速度翻4倍！無線耳機終於告別音質壓縮？",
     "topic": "藍牙 7.0 HDT 速度翻 4 倍？耳機終於告別音質壓縮的底層秘密",
     "category_id": "28",
-    "status": "planned",
-    "youtube_video_id": null,
-    "published_at": null
+    "status": "published",
+    "youtube_video_id": "W8rS9mC0yK0",
+    "published_at": "2026-12-28T16:57:35.755722+00:00"
   },
   {
     "id": "cal_006",
@@ -85,12 +85,13 @@
     "project_id": "bt7_hdt_audio_short_ap04",
     "pipeline": "remotion_short_lure",
     "linked_long_project_id": "bt7_hdt_audio_ap02",
-    "title": "藍牙音質差10年？這新技術終於翻4倍！ #Shorts",
+    "title": "藍芽音質差10年？這新技術終於翻4倍！ #Shorts",
     "topic": "Bluetooth 7.0 HDT 4x throughput Short",
     "category_id": "28",
-    "status": "planned",
-    "youtube_video_id": null,
-    "published_at": null
+    "status": "published",
+    "youtube_video_id": "IMnWKl90otw",
+    "published_at": "2026-12-28T16:58:14.057636+00:00",
+    "linked_long_video_id": "W8rS9mC0yK0"
   },
   {
     "id": "cal_007",
@@ -123,7 +124,7 @@
   },
   {
     "id": "cal_009",
-    "priority": 9,
+    "priority": 11,
     "kind": "long",
     "pillar": "science_geopolitics",
     "project_id": "cuba_gaesa_empire_ap04",
@@ -138,7 +139,7 @@
   },
   {
     "id": "cal_010",
-    "priority": 10,
+    "priority": 12,
     "kind": "short",
     "pillar": "science_geopolitics",
     "project_id": "cuba_gaesa_empire_short_ap06",
@@ -153,7 +154,7 @@
   },
   {
     "id": "cal_011",
-    "priority": 11,
+    "priority": 9,
     "kind": "long",
     "pillar": "tech_ai",
     "project_id": "5g_slower_than_4g_ap05",
@@ -167,7 +168,7 @@
   },
   {
     "id": "cal_012",
-    "priority": 12,
+    "priority": 10,
     "kind": "short",
     "pillar": "tech_ai",
     "project_id": "5g_slower_than_4g_short_ap07",

@@ -1,0 +1,191 @@
+{
+  "projectId": "bt7_hdt_audio_short_ap04",
+  "sourceProjectId": "bt7_hdt_audio_ap02",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalFrames": 1209,
+  "totalDurationSec": 40.3,
+  "audioFile": "audio/master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01_hook",
+      "sceneId": 1,
+      "section": "藍牙音質魔咒",
+      "text": "花八千塊買旗艦無線耳機，音質卻永遠輸給兩百塊有線耳機？答案藏在二十年沒變的頻寬牆！",
+      "visualPrompt": "Vertical high-contrast wireless audio lab diagram comparing expensive wireless earbuds against wired audio bitrate ceiling, cyan and crimson accents, zero text.",
+      "startFrame": 0,
+      "speechStartFrame": 3,
+      "speechEndFrame": 263,
+      "endFrame": 268,
+      "durationInFrames": 268,
+      "durationSec": 8.933
+    },
+    {
+      "scene": "s02_ceiling",
+      "sceneId": 2,
+      "section": "2Mbps極限",
+      "text": "傳統藍牙 EDR 實際頻寬只有兩到三 Mbps，無損音訊根本塞不下，只好一路壓縮再壓縮。",
+      "visualPrompt": "Vertical narrow pipe throughput schematic showing classic Bluetooth 2-3 Mbps bottleneck compressing lossless audio waveform packets, zero text.",
+      "startFrame": 268,
+      "speechStartFrame": 272,
+      "speechEndFrame": 520,
+      "endFrame": 525,
+      "durationInFrames": 257,
+      "durationSec": 8.567
+    },
+    {
+      "scene": "s03_hdt",
+      "sceneId": 3,
+      "section": "速度翻4倍",
+      "text": "現在藍牙 HDT 新規格直接把傳輸速度拉到七點五 Mbps，整整翻了快四倍！",
+      "visualPrompt": "Vertical throughput bar comparison highlighting classic Bluetooth 2 Mbps versus Bluetooth HDT 7.5 Mbps near 4x speedup, glowing emerald accents, zero text.",
+      "startFrame": 525,
+      "speechStartFrame": 529,
+      "speechEndFrame": 735,
+      "endFrame": 740,
+      "durationInFrames": 215,
+      "durationSec": 7.167
+    },
+    {
+      "scene": "s04_bands",
+      "sceneId": 4,
+      "section": "逃離2.4G",
+      "text": "更關鍵的是藍牙準備跳進五 GHz 與六 GHz 新頻段，徹底逃離塞爆的二點四 G 戰場！",
+      "visualPrompt": "Vertical wireless spectrum chart showing Bluetooth escaping crowded 2.4 GHz interference zone into clean high-speed 5 GHz and 6 GHz channels, zero text.",
+      "startFrame": 740,
+      "speechStartFrame": 744,
+      "speechEndFrame": 977,
+      "endFrame": 982,
+      "durationInFrames": 242,
+      "durationSec": 8.067
+    },
+    {
+      "scene": "s05_cta",
+      "sceneId": 5,
+      "section": "完整真相",
+      "text": "但現在買耳機就能無損嗎？點左下角完整版，看懂藍牙七點零跟買前避雷清單！",
+      "visualPrompt": "Vertical modern dark tech callout scene highlighting lossless wireless audio roadmap and buyer checklist, emerald and gold accents, zero text.",
+      "startFrame": 982,
+      "speechStartFrame": 986,
+      "speechEndFrame": 1185,
+      "endFrame": 1209,
+      "durationInFrames": 227,
+      "durationSec": 7.567
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "sceneId": 1,
+      "text": "花八千塊買旗艦無線耳機",
+      "startFrame": 3,
+      "endFrame": 78
+    },
+    {
+      "index": 2,
+      "sceneId": 1,
+      "text": "音質卻永遠輸給兩百塊有線耳機？",
+      "startFrame": 78,
+      "endFrame": 174
+    },
+    {
+      "index": 3,
+      "sceneId": 1,
+      "text": "答案藏在二十年沒變的頻寬牆！",
+      "startFrame": 174,
+      "endFrame": 265
+    },
+    {
+      "index": 4,
+      "sceneId": 2,
+      "text": "傳統藍牙 EDR 實際頻寬只",
+      "startFrame": 272,
+      "endFrame": 350
+    },
+    {
+      "index": 5,
+      "sceneId": 2,
+      "text": "有兩到三 Mbps",
+      "startFrame": 350,
+      "endFrame": 403
+    },
+    {
+      "index": 6,
+      "sceneId": 2,
+      "text": "無損音訊根本塞不下",
+      "startFrame": 403,
+      "endFrame": 461
+    },
+    {
+      "index": 7,
+      "sceneId": 2,
+      "text": "只好一路壓縮再壓縮。",
+      "startFrame": 461,
+      "endFrame": 522
+    },
+    {
+      "index": 8,
+      "sceneId": 3,
+      "text": "現在藍牙 HDT 新規格直接",
+      "startFrame": 529,
+      "endFrame": 604
+    },
+    {
+      "index": 9,
+      "sceneId": 3,
+      "text": "把傳輸速度拉到七點五 Mbps",
+      "startFrame": 604,
+      "endFrame": 691
+    },
+    {
+      "index": 10,
+      "sceneId": 3,
+      "text": "整整翻了快四倍！",
+      "startFrame": 691,
+      "endFrame": 737
+    },
+    {
+      "index": 11,
+      "sceneId": 4,
+      "text": "更關鍵的是藍牙準備跳進五 G",
+      "startFrame": 744,
+      "endFrame": 828
+    },
+    {
+      "index": 12,
+      "sceneId": 4,
+      "text": "Hz 與六 GHz 新頻段",
+      "startFrame": 828,
+      "endFrame": 893
+    },
+    {
+      "index": 13,
+      "sceneId": 4,
+      "text": "徹底逃離塞爆的二點四 G 戰場！",
+      "startFrame": 893,
+      "endFrame": 979
+    },
+    {
+      "index": 14,
+      "sceneId": 5,
+      "text": "但現在買耳機就能無損嗎？",
+      "startFrame": 986,
+      "endFrame": 1054
+    },
+    {
+      "index": 15,
+      "sceneId": 5,
+      "text": "點左下角完整版",
+      "startFrame": 1054,
+      "endFrame": 1098
+    },
+    {
+      "index": 16,
+      "sceneId": 5,
+      "text": "看懂藍牙七點零跟買前避雷清單！",
+      "startFrame": 1098,
+      "endFrame": 1195
+    }
+  ]
+}
