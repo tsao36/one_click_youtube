@@ -96,6 +96,23 @@ UNIVERSAL_HISTORICAL_ACCURACY_RULE = (
     "give a scholarly range, state it explicitly as an attested estimate/range."
 )
 
+SINGLE_PROMPT_NO_LEAKAGE_RULE = (
+    "SINGLE-PROMPT POSITIVE-ONLY ENCODING (NO NEGATIVE-WORD LEAKAGE): "
+    "When calling single-prompt image generators that lack a separate negative_prompt field (e.g. fal-ai/flux-pro/v1.1), "
+    "NEVER write negative phrases containing unwanted nouns ('NO Qing hat', 'NO feather plumes', 'NO knob', 'NO Chinese hanfu') "
+    "— those tokens activate the unwanted concepts! Use ONLY purely positive target-culture/era visual nouns and cinema references "
+    "(e.g. Kurosawa's Ran / Sekigahara 2017), OR prefer reference-conditioned image generation (Nano Banana) referencing "
+    "data/references/sengoku_ashigaru_jingasa_ref.jpg for Japanese ashigaru."
+)
+
+HISTORICAL_PORTRAIT_AUTHENTICITY_RULE = (
+    "HISTORICAL PORTRAIT AGE, HAIR & ATTIRE ACCURACY: "
+    "Always match the commander's exact historical age and facial hair at the battle year (e.g. 19-year-old clean-shaven Kobayakawa Hideaki — "
+    "zero mustache/beard). For Sengoku samurai portraits, depict unmistakable Japanese kabuto + layered shikoro neck guard + tosei-gusoku armor "
+    "(avoid bareheaded topknot prompts in text-only models, which drift into Chinese wuxia robes). "
+    "Every saved portrait file in assets/portraits/ MUST be wired into index.html with a localized Kanji name."
+)
+
 UNIVERSAL_QUALITY_NEGATIVE = (
     f"{UNIVERSAL_ANATOMY_NEGATIVE}, {UNIVERSAL_FACE_QUALITY_NEGATIVE}, "
     f"{UNIVERSAL_ANTI_CLONE_NEGATIVE}, {UNIVERSAL_TEXT_NEGATIVE}"

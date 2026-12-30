@@ -1708,15 +1708,23 @@ try {{
       const origRot = targetObj.rotation.clone();
       const origScale = targetObj.scale.clone();
       const origVis = targetObj.visible;
+      const origCull = new Map();
 
       cap.studioScene.add(targetObj);
       targetObj.visible = true;
+      targetObj.traverse((child) => {{
+        if (child.isMesh || child.isInstancedMesh) {{
+          origCull.set(child, child.frustumCulled);
+          child.frustumCulled = false;
+        }}
+      }});
       targetObj.position.set(0, 0, 0);
       targetObj.rotation.set(0, 0, 0);
       targetObj.updateMatrixWorld(true);
 
       let box = cap.computeAccurateBox(targetObj);
       if (!box || box.isEmpty()) {{
+        for (const [child, val] of origCull.entries()) child.frustumCulled = val;
         if (origParent) origParent.add(targetObj);
         targetObj.position.copy(origPos);
         targetObj.rotation.copy(origRot);
@@ -1745,6 +1753,7 @@ try {{
       renderer.render(cap.studioScene, cap.studioCam);
       const dataUrl = renderer.domElement.toDataURL("image/png");
 
+      for (const [child, val] of origCull.entries()) child.frustumCulled = val;
       cap.studioScene.remove(targetObj);
       if (origParent) origParent.add(targetObj);
       targetObj.position.copy(origPos);
