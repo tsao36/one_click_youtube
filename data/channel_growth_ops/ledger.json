@@ -109,6 +109,61 @@
       "total_views": 119596,
       "view_delta_from_prev": 0,
       "video_count": 629
+    },
+    {
+      "ts": "2026-12-29T17:02:29.844936+00:00",
+      "ts_tpe": "2026-12-30T01:02:30.176111+08:00",
+      "subscribers": 146,
+      "sub_delta_from_prev": 0,
+      "sub_gain_total": 7,
+      "sub_remaining": 9854,
+      "total_views": 120399,
+      "view_delta_from_prev": 803,
+      "video_count": 629
+    },
+    {
+      "ts": "2026-12-29T17:14:15.829025+00:00",
+      "ts_tpe": "2026-12-30T01:14:16.208767+08:00",
+      "subscribers": 146,
+      "sub_delta_from_prev": 0,
+      "sub_gain_total": 7,
+      "sub_remaining": 9854,
+      "total_views": 120399,
+      "view_delta_from_prev": 0,
+      "video_count": 631
+    },
+    {
+      "ts": "2026-12-29T20:53:23.693626+00:00",
+      "ts_tpe": "2026-12-30T04:53:23.969727+08:00",
+      "subscribers": 150,
+      "sub_delta_from_prev": 4,
+      "sub_gain_total": 11,
+      "sub_remaining": 9850,
+      "total_views": 120399,
+      "view_delta_from_prev": 0,
+      "video_count": 632
+    },
+    {
+      "ts": "2026-12-30T01:00:45.955687+00:00",
+      "ts_tpe": "2026-12-30T09:00:46.469844+08:00",
+      "subscribers": 151,
+      "sub_delta_from_prev": 1,
+      "sub_gain_total": 12,
+      "sub_remaining": 9849,
+      "total_views": 120399,
+      "view_delta_from_prev": 0,
+      "video_count": 632
+    },
+    {
+      "ts": "2026-12-30T02:53:24.940907+00:00",
+      "ts_tpe": "2026-12-30T10:53:25.336241+08:00",
+      "subscribers": 151,
+      "sub_delta_from_prev": 0,
+      "sub_gain_total": 12,
+      "sub_remaining": 9849,
+      "total_views": 122630,
+      "view_delta_from_prev": 2231,
+      "video_count": 632
     }
   ],
   "videos": {
@@ -120,10 +175,10 @@
       "privacy": "public",
       "duration_sec": 222,
       "is_short": false,
-      "views": 42,
+      "views": 59,
       "likes": 2,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "ZGTICFhAJeE": {
@@ -134,11 +189,11 @@
       "privacy": "public",
       "duration_sec": 40,
       "is_short": true,
-      "views": 1341,
-      "likes": 4,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 1
+      "views": 1347,
+      "likes": 5,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 0
     },
     "q-kvlc_VQJ8": {
       "id": "q-kvlc_VQJ8",
@@ -148,11 +203,11 @@
       "privacy": "public",
       "duration_sec": 310,
       "is_short": false,
-      "views": 88,
-      "likes": 1,
+      "views": 350,
+      "likes": 3,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 0
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 30
     },
     "D4D14Ho9Ibs": {
       "id": "D4D14Ho9Ibs",
@@ -162,10 +217,10 @@
       "privacy": "public",
       "duration_sec": 49,
       "is_short": true,
-      "views": 1,
+      "views": 2,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "PiOu0lw0TH0": {
@@ -179,7 +234,7 @@
       "views": 3,
       "likes": 0,
       "comments": 1,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "drABZoz1VuM": {
@@ -190,10 +245,10 @@
       "privacy": "public",
       "duration_sec": 549,
       "is_short": false,
-      "views": 17,
+      "views": 18,
       "likes": 0,
       "comments": 1,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "9YqFHfzNb_0": {
@@ -204,10 +259,10 @@
       "privacy": "public",
       "duration_sec": 33,
       "is_short": true,
-      "views": 1561,
+      "views": 1559,
       "likes": 7,
-      "comments": 4,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "comments": 5,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "14hhToL1PJE": {
@@ -218,10 +273,10 @@
       "privacy": "public",
       "duration_sec": 34,
       "is_short": true,
-      "views": 1843,
+      "views": 1844,
       "likes": 17,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "95MHjGe6Rlc": {
@@ -232,11 +287,11 @@
       "privacy": "public",
       "duration_sec": 410,
       "is_short": false,
-      "views": 152,
+      "views": 164,
       "likes": 0,
       "comments": 2,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 1
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 0
     },
     "CSYqfMtcmns": {
       "id": "CSYqfMtcmns",
@@ -249,7 +304,7 @@
       "views": 1312,
       "likes": 4,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "nZBM435dMOQ": {
@@ -263,7 +318,7 @@
       "views": 367,
       "likes": 3,
       "comments": 1,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "X7H1h4_QM-A": {
@@ -274,10 +329,10 @@
       "privacy": "public",
       "duration_sec": 181,
       "is_short": false,
-      "views": 88,
+      "views": 91,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "toVqW6iCBd8": {
@@ -291,7 +346,7 @@
       "views": 114,
       "likes": 3,
       "comments": 1,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "CVCuNif-68k": {
@@ -305,7 +360,7 @@
       "views": 21,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "hqxblM9S0EA": {
@@ -316,11 +371,11 @@
       "privacy": "public",
       "duration_sec": 613,
       "is_short": false,
-      "views": 22,
+      "views": 26,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 0
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 1
     },
     "D-yACz0QRWs": {
       "id": "D-yACz0QRWs",
@@ -333,7 +388,7 @@
       "views": 2,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "5Z9qcDZuTpQ": {
@@ -347,7 +402,7 @@
       "views": 15,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "40m6CaL5xyk": {
@@ -358,11 +413,11 @@
       "privacy": "public",
       "duration_sec": 590,
       "is_short": false,
-      "views": 9141,
+      "views": 9449,
       "likes": 55,
       "comments": 2,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 111
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": -5
     },
     "BNuTHfiELn8": {
       "id": "BNuTHfiELn8",
@@ -372,10 +427,10 @@
       "privacy": "public",
       "duration_sec": 48,
       "is_short": true,
-      "views": 154,
+      "views": 156,
       "likes": 5,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "-UAhyLIcC_g": {
@@ -389,7 +444,7 @@
       "views": 10,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "FRHa3uXUXu0": {
@@ -403,12 +458,12 @@
       "views": 1228,
       "likes": 4,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "JeJlhUP-8cI": {
       "id": "JeJlhUP-8cI",
-      "title": "50萬美元飆到320萬！中國AI黑市為何搶爆輝達B300？ #Shorts",
+      "title": "AI黑市搶爆B300？50萬飆320萬美元！ #Shorts",
       "published_at": "2026-12-20T15:26:55Z",
       "pub_date": "2026-12-20",
       "privacy": "public",
@@ -417,7 +472,7 @@
       "views": 8,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "IfK4XOKLJus": {
@@ -431,7 +486,7 @@
       "views": 1324,
       "likes": 22,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "K244PHytbAY": {
@@ -445,7 +500,7 @@
       "views": 13,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "wSaDHgOXE7s": {
@@ -459,7 +514,7 @@
       "views": 37,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "8cZWBZpppp8": {
@@ -473,7 +528,7 @@
       "views": 175,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "i_aaGGRS6uc": {
@@ -487,7 +542,7 @@
       "views": 44,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "qm3skD3TZ2g": {
@@ -498,11 +553,11 @@
       "privacy": "public",
       "duration_sec": 387,
       "is_short": false,
-      "views": 463,
+      "views": 470,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 2
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 0
     },
     "icftvr06jCQ": {
       "id": "icftvr06jCQ",
@@ -512,10 +567,10 @@
       "privacy": "public",
       "duration_sec": 601,
       "is_short": false,
-      "views": 338,
+      "views": 340,
       "likes": 2,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "Ugpfa29UIYI": {
@@ -529,7 +584,7 @@
       "views": 11,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "0K2bN9jIi74": {
@@ -543,7 +598,7 @@
       "views": 20,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "rjLc8Euq5sQ": {
@@ -557,7 +612,7 @@
       "views": 15,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "x9O4dxNK1vU": {
@@ -571,7 +626,7 @@
       "views": 2,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "sq22l4lDy8I": {
@@ -582,10 +637,10 @@
       "privacy": "public",
       "duration_sec": 255,
       "is_short": false,
-      "views": 309,
+      "views": 310,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "BrfEV7h05n4": {
@@ -599,7 +654,7 @@
       "views": 709,
       "likes": 2,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "LBdNmfAKpTw": {
@@ -613,7 +668,7 @@
       "views": 23,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "DZmkE17V8Kk": {
@@ -627,7 +682,7 @@
       "views": 14,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "ryHCpWEXF-g": {
@@ -641,7 +696,7 @@
       "views": 692,
       "likes": 2,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "5CjUjHt3zEE": {
@@ -655,7 +710,7 @@
       "views": 71,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "CmuI7_ubWcI": {
@@ -669,7 +724,7 @@
       "views": 15,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "aLGLr_U6sFs": {
@@ -683,7 +738,7 @@
       "views": 43,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "UfmJCc03cY4": {
@@ -697,7 +752,7 @@
       "views": 741,
       "likes": 11,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "36Y1izw3dvs": {
@@ -711,7 +766,7 @@
       "views": 3494,
       "likes": 28,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "5AzOfOVaF6g": {
@@ -725,7 +780,7 @@
       "views": 876,
       "likes": 7,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "bmaDF2CtwVA": {
@@ -739,7 +794,7 @@
       "views": 121,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "3U_AyXqzyHc": {
@@ -753,7 +808,7 @@
       "views": 93,
       "likes": 2,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "T-oGkI9Pg7A": {
@@ -767,7 +822,7 @@
       "views": 1454,
       "likes": 6,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "CanG_54usoU": {
@@ -781,7 +836,7 @@
       "views": 6,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "LNSKWu1gQbA": {
@@ -795,7 +850,7 @@
       "views": 30,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "NWyh2JuiVjA": {
@@ -809,7 +864,7 @@
       "views": 91,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "aHeuEc3fcBE": {
@@ -823,7 +878,7 @@
       "views": 79,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "pPITCg7_vds": {
@@ -837,7 +892,7 @@
       "views": 8,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "g1WpCt_3efo": {
@@ -851,7 +906,7 @@
       "views": 72,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "DvEKpUo8hhI": {
@@ -865,7 +920,7 @@
       "views": 13,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "cQgNFRi_xXE": {
@@ -879,7 +934,7 @@
       "views": 137,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "lH--4S2-q0s": {
@@ -893,7 +948,7 @@
       "views": 208,
       "likes": 3,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "BT5dzmEGgHw": {
@@ -907,7 +962,7 @@
       "views": 110,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "K8tVPMQgzYU": {
@@ -921,7 +976,7 @@
       "views": 39,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "KuX70piD0TA": {
@@ -935,7 +990,7 @@
       "views": 14,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "LJX1-iMi5Mo": {
@@ -946,10 +1001,10 @@
       "privacy": "public",
       "duration_sec": 311,
       "is_short": false,
-      "views": 34,
+      "views": 35,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "CwQe2a2OX9k": {
@@ -963,7 +1018,7 @@
       "views": 842,
       "likes": 14,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "cOa2CTnGvok": {
@@ -977,12 +1032,12 @@
       "views": 27,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "CGyhMBEAUfg": {
       "id": "CGyhMBEAUfg",
-      "title": "5分鐘瞭解: AI 算力大塞車！臺積電埃米時代 GAA 奈米片與次世代 HBM4 記憶體，如何成為全球 AI 霸權生死線？",
+      "title": "AI算力大塞車！臺積電GAA與HBM4勝負手",
       "published_at": "2026-11-12T05:16:25Z",
       "pub_date": "2026-11-12",
       "privacy": "public",
@@ -991,7 +1046,7 @@
       "views": 10,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "Pquq79v8foI": {
@@ -1005,7 +1060,7 @@
       "views": 33,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "fygfdc3EgFk": {
@@ -1019,7 +1074,7 @@
       "views": 116,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "Zo-3W6-kDsc": {
@@ -1033,7 +1088,7 @@
       "views": 222,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "TDFaiZbIpkU": {
@@ -1047,7 +1102,7 @@
       "views": 162,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "6de0qYOVl7Y": {
@@ -1061,7 +1116,7 @@
       "views": 12,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "P-mPebQBRuk": {
@@ -1075,7 +1130,7 @@
       "views": 241,
       "likes": 6,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "uzM5NRq-Xfk": {
@@ -1089,7 +1144,7 @@
       "views": 20,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "rlaP6CcxbIk": {
@@ -1103,7 +1158,7 @@
       "views": 19,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "DpX-bKxFx6Q": {
@@ -1117,7 +1172,7 @@
       "views": 9,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "DMGeqoFRsl4": {
@@ -1131,7 +1186,7 @@
       "views": 2230,
       "likes": 4,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "8gbxr00edMs": {
@@ -1145,7 +1200,7 @@
       "views": 213,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "2OrZcKH0Xc0": {
@@ -1159,7 +1214,7 @@
       "views": 167,
       "likes": 2,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "_R31djBJ4zI": {
@@ -1173,7 +1228,7 @@
       "views": 56,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "5aQ9ccGqkiM": {
@@ -1187,7 +1242,7 @@
       "views": 96,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "smw-eRwsBx4": {
@@ -1201,7 +1256,7 @@
       "views": 10,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "bYiv33EA9fQ": {
@@ -1215,7 +1270,7 @@
       "views": 32,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "-O388m6rQrU": {
@@ -1229,7 +1284,7 @@
       "views": 2766,
       "likes": 11,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "LW6qOUFSHps": {
@@ -1243,7 +1298,7 @@
       "views": 482,
       "likes": 2,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "0cxKZ6plgiI": {
@@ -1257,7 +1312,7 @@
       "views": 69,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "ZfOe5c4ZfOk": {
@@ -1271,7 +1326,7 @@
       "views": 33,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "pRbKYQddIZQ": {
@@ -1285,7 +1340,7 @@
       "views": 4,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "dePkUCp6LO0": {
@@ -1299,7 +1354,7 @@
       "views": 1318,
       "likes": 4,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "miP8K4jLVGw": {
@@ -1313,7 +1368,7 @@
       "views": 25,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "0A8l3Js4EVk": {
@@ -1327,7 +1382,7 @@
       "views": 899,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "KweuV3oCSnU": {
@@ -1341,7 +1396,7 @@
       "views": 776,
       "likes": 3,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "RzRR-vSrpnw": {
@@ -1355,7 +1410,7 @@
       "views": 5,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "ttz7eh_Yrvg": {
@@ -1369,7 +1424,7 @@
       "views": 21,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "dZReoxndA3E": {
@@ -1383,7 +1438,7 @@
       "views": 18,
       "likes": 1,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
       "views_delta": 0
     },
     "WRiM5bausWo": {
@@ -1397,7 +1452,7 @@
       "views": 12,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-29T17:02:29.844936+00:00",
       "views_delta": 0
     },
     "tB6uWMdJzlc": {
@@ -1411,7 +1466,7 @@
       "views": 18,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-29T17:02:29.844936+00:00",
       "views_delta": 0
     },
     "9v3CT1vKpVM": {
@@ -1425,7 +1480,7 @@
       "views": 76,
       "likes": 0,
       "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
+      "last_checked": "2026-12-29T17:02:29.844936+00:00",
       "views_delta": 0
     },
     "YI_6Y70ug3I": {
@@ -1506,11 +1561,11 @@
       "privacy": "public",
       "duration_sec": 44,
       "is_short": true,
-      "views": 412,
-      "likes": 3,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 7,
+      "views": 465,
+      "likes": 4,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 4,
       "pillar": "tech_ai",
       "project_id": "wifi7_mlo_explained_short_ap01"
     },
@@ -1522,11 +1577,11 @@
       "privacy": "public",
       "duration_sec": 44,
       "is_short": true,
-      "views": 4,
+      "views": 8,
       "likes": 0,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 1,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 0,
       "pillar": "science_geopolitics",
       "project_id": "doc_20261228_e84748bf_short_ap02"
     },
@@ -1538,11 +1593,11 @@
       "privacy": "public",
       "duration_sec": 294,
       "is_short": false,
-      "views": 29,
-      "likes": 0,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 10,
+      "views": 115,
+      "likes": 1,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 11,
       "pillar": "tech_ai",
       "project_id": "wifi_fullbars_slow_ap01"
     },
@@ -1554,11 +1609,11 @@
       "privacy": "public",
       "duration_sec": 38,
       "is_short": true,
-      "views": 584,
+      "views": 693,
       "likes": 3,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 0,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 13,
       "pillar": "tech_ai",
       "project_id": "wifi_fullbars_slow_short_ap03"
     },
@@ -1570,11 +1625,11 @@
       "privacy": "public",
       "duration_sec": 233,
       "is_short": false,
-      "views": 17,
+      "views": 25,
       "likes": 0,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 1,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 2,
       "pillar": "tech_ai",
       "project_id": "bt7_hdt_audio_ap02"
     },
@@ -1586,13 +1641,61 @@
       "privacy": "public",
       "duration_sec": 41,
       "is_short": true,
-      "views": 1248,
+      "views": 1251,
       "likes": 6,
-      "comments": 0,
-      "last_checked": "2026-12-29T14:53:30.651735+00:00",
-      "views_delta": 0,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 4,
       "pillar": "tech_ai",
       "project_id": "bt7_hdt_audio_short_ap04"
+    },
+    "bmjltsp-PeI": {
+      "id": "bmjltsp-PeI",
+      "title": "5G滿格卻比4G慢？電信商沒講的切換真相 #Shorts",
+      "published_at": "2026-12-29T17:09:42Z",
+      "pub_date": "2026-12-29",
+      "privacy": "public",
+      "duration_sec": 43,
+      "is_short": true,
+      "views": 55,
+      "likes": 0,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 0,
+      "pillar": "tech_ai",
+      "project_id": "5g_slower_than_4g_short_ap07"
+    },
+    "c5Nt40B0dwg": {
+      "id": "c5Nt40B0dwg",
+      "title": "路由器天線別全豎直！Wi-Fi訊號形狀竟像甜甜圈？",
+      "published_at": "2026-12-29T17:13:53Z",
+      "pub_date": "2026-12-29",
+      "privacy": "public",
+      "duration_sec": 260,
+      "is_short": false,
+      "views": 28,
+      "likes": 1,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 21,
+      "pillar": "tech_ai",
+      "project_id": "router_antenna_donut_ap03"
+    },
+    "m4ERFm6HMNI": {
+      "id": "m4ERFm6HMNI",
+      "title": "你家路由器天線都擺錯了？1招救回樓上訊號 #Shorts",
+      "published_at": "2026-12-29T17:14:16Z",
+      "pub_date": "2026-12-29",
+      "privacy": "public",
+      "duration_sec": 41,
+      "is_short": true,
+      "views": 1219,
+      "likes": 7,
+      "comments": 1,
+      "last_checked": "2026-12-30T02:53:24.940907+00:00",
+      "views_delta": 35,
+      "pillar": "tech_ai",
+      "project_id": "router_antenna_donut_short_ap05"
     }
   },
   "published_log": [
@@ -1661,9 +1764,127 @@
       "date_tpe": "2026-12-29",
       "published_at": "2026-12-28T16:58:14.059783+00:00",
       "url": "https://www.youtube.com/watch?v=IMnWKl90otw"
+    },
+    {
+      "calendar_id": "cal_012",
+      "project_id": "5g_slower_than_4g_short_ap07",
+      "video_id": "bmjltsp-PeI",
+      "kind": "short",
+      "pillar": "tech_ai",
+      "title": "5G滿格卻比4G慢？電信商沒講的切換真相 #Shorts",
+      "date_tpe": "2026-12-30",
+      "published_at": "2026-12-29T17:09:09.245297+00:00",
+      "url": "https://www.youtube.com/watch?v=bmjltsp-PeI"
+    },
+    {
+      "calendar_id": "cal_007",
+      "project_id": "router_antenna_donut_ap03",
+      "video_id": "c5Nt40B0dwg",
+      "kind": "long",
+      "pillar": "tech_ai",
+      "title": "路由器天線別全豎直！Wi-Fi訊號形狀竟像甜甜圈？",
+      "date_tpe": "2026-12-30",
+      "published_at": "2026-12-29T17:13:25.262291+00:00",
+      "url": "https://www.youtube.com/watch?v=c5Nt40B0dwg"
+    },
+    {
+      "calendar_id": "cal_008",
+      "project_id": "router_antenna_donut_short_ap05",
+      "video_id": "m4ERFm6HMNI",
+      "kind": "short",
+      "pillar": "tech_ai",
+      "title": "你家路由器天線都擺錯了？1招救回樓上訊號 #Shorts",
+      "date_tpe": "2026-12-30",
+      "published_at": "2026-12-29T17:13:47.495886+00:00",
+      "url": "https://www.youtube.com/watch?v=m4ERFm6HMNI"
     }
   ],
-  "comments_posted": {},
+  "comments_posted": {
+    "bmjltsp-PeI": {
+      "comment_id": "UgyMFB2jdBJYqnoMhcd4AaABAg",
+      "ts": "2026-12-29T17:09:10.770835+00:00",
+      "text": "進地下室或捷運一卡就切回 4G，速度反而更穩又省電！明天 3D 長片完整拆解 NSA 錨點與 3.5GHz 穿牆真相，先訂閱曹曹瞭事不錯過，也可以先看 Wi-Fi 滿格癱瘓解析 👉 https://www.youtube.com/watch?v=ZhxyKAxFF7M",
+      "source": "autopilot_inserted"
+    },
+    "40m6CaL5xyk": {
+      "comment_id": "Ugzjy-OnV5cglyNBIR54AaABAg",
+      "ts": "2026-12-29T17:09:17.121123+00:00",
+      "text": "大家目前家裡升級到 Wi-Fi 7 了嗎？實際用起來有感，還是覺得 Wi-Fi 6/6E 就很夠用？歡迎在底下分享你的路由器型號跟實測心得！👇",
+      "source": "detected_existing"
+    },
+    "14hhToL1PJE": {
+      "comment_id": "Ugz-ffCkXzm_94Z1v7F4AaABAg",
+      "ts": "2026-12-29T17:09:17.915244+00:00",
+      "text": "想徹底搞懂為什麼 8 千塊藍芽耳機連電腦就變對講機、又該怎麼設定解鎖高音質？完整 6 分鐘底層原理拆解在這裡👉 https://www.youtube.com/watch?v=95MHjGe6Rlc 你是 Windows 還是 Mac 遇到這個問題？",
+      "source": "autopilot_flushed"
+    },
+    "9YqFHfzNb_0": {
+      "comment_id": "UgyVVy3vEPklboAzpF14AaABAg",
+      "ts": "2026-12-29T17:09:18.740792+00:00",
+      "text": "想知道諾貝爾 AI 教父究竟說了哪句鐵律、為什麼他跟黃仁勳對超智慧風險的看法完全相反？完整 9 分鐘深度解析👉 https://www.youtube.com/watch?v=drABZoz1VuM 你站在 AI 加速派還是安全煞車派？",
+      "source": "autopilot_flushed"
+    },
+    "ZGTICFhAJeE": {
+      "comment_id": "UgwpgZWjQJVYyFnJvEF4AaABAg",
+      "ts": "2026-12-29T17:09:19.439305+00:00",
+      "text": "想一次看懂大腦在剪髮椅上啟動的 3 個生理關機開關，以及怎麼靠 1 個小動作撐住不點頭？完整 5 分鐘圖解在這裡👉 https://www.youtube.com/watch?v=q-kvlc_VQJ8 你每次都是洗頭還是剪劉海那刻秒睡？",
+      "source": "autopilot_flushed"
+    },
+    "2WSTVMTh-mk": {
+      "comment_id": "UgwJC6EQxXuichS3uft4AaABAg",
+      "ts": "2026-12-29T17:09:20.163198+00:00",
+      "text": "這 5 個盤算裡，你覺得哪一個最接近華府的真實想法？下一支地緣局勢續集我會專門拆解掌控古巴 37% 經濟的軍方財團 GAESA 到底是誰、一旦倒戈會發生什麼事，歡迎訂閱追蹤！",
+      "source": "autopilot_flushed"
+    },
+    "c5Nt40B0dwg": {
+      "comment_id": "Ugzt1xLT9HmuoTepQQp4AaABAg",
+      "ts": "2026-12-29T17:13:26.850088+00:00",
+      "text": "如果照著影片把天線擺成「垂直＋橫放」之後還是滿格轉圈圈，那通常是咖啡廳跟公寓最常見的「Airtime 搶頻」問題！直接點這支看 3D 拆解，免換路由器也能抓出元兇 👉 https://www.youtube.com/watch?v=ZhxyKAxFF7M 你家路由器目前有幾根天線？留言告訴我怎麼擺！",
+      "source": "autopilot_inserted"
+    },
+    "m4ERFm6HMNI": {
+      "comment_id": "Ugzf7D5qo5KxuWHrRRB4AaABAg",
+      "ts": "2026-12-29T17:13:49.103837+00:00",
+      "text": "鋁箔紙放後面到底有沒有用？6 根天線該全豎直還是交叉擺？完整 3D 甜甜圈輻射解析點這裡看 👉 https://www.youtube.com/watch?v=c5Nt40B0dwg",
+      "source": "autopilot_inserted"
+    },
+    "_tzmxgxFy94": {
+      "comment_id": "UgwTdXYi_4VtY9_GVjh4AaABAg",
+      "ts": "2026-12-30T02:40:29.528265+00:00",
+      "text": "想一次搞懂 STR 跟 eMLSR 硬體差在哪、買 Wi-Fi 7 路由器前怎麼避雷？完整 9 分鐘 3D 圖解在這裡👉 https://www.youtube.com/watch?v=40m6CaL5xyk 你家現在用的是哪個品牌的路由器或 Mesh？",
+      "source": "autopilot_flushed"
+    },
+    "cVOghX5GORo": {
+      "comment_id": "UgwX_WnUwZhkisy0axl4AaABAg",
+      "ts": "2026-12-30T02:40:30.347601+00:00",
+      "text": "想知道為什麼只炸 4 座倉庫不全面開戰，以及國會換屆倒數、地產版圖與 GAESA 軍方金庫怎麼連動？完整拆解在這裡👉 https://www.youtube.com/watch?v=2WSTVMTh-mk 你覺得哪一個盤算最狠？",
+      "source": "autopilot_flushed"
+    },
+    "ZhxyKAxFF7M": {
+      "comment_id": "Ugxai3w3wMeAEIHVKmZ4AaABAg",
+      "ts": "2026-12-30T02:40:31.166830+00:00",
+      "text": "想接著看 Wi-Fi 7 真正王牌 MLO 多重連線，為什麼在多數手機裡還藏著一個廠商不講的天線硬傷？完整 9 分鐘拆解👉 https://www.youtube.com/watch?v=40m6CaL5xyk 你平常在機場或咖啡廳最常切回 5G 嗎？",
+      "source": "autopilot_flushed"
+    },
+    "l3OmuY_2hWw": {
+      "comment_id": "Ugx6T8N9rbUthJGVES54AaABAg",
+      "ts": "2026-12-30T02:40:32.031066+00:00",
+      "text": "想知道 Wi-Fi 6/7 的 OFDMA 怎麼救場、當場自救有哪 3 招？完整版 3D 圖解👉 https://www.youtube.com/watch?v=ZhxyKAxFF7M 你在機場最崩潰的是哪一個瞬間？",
+      "source": "autopilot_flushed"
+    },
+    "W8rS9mC0yK0": {
+      "comment_id": "Ugz4MN5vb-oFipKItEp4AaABAg",
+      "ts": "2026-12-30T02:40:32.838987+00:00",
+      "text": "如果你現在就遇到藍芽耳機連電腦變對講機或突然斷線，接著看這支抓出現行訊號內鬼👉 https://www.youtube.com/watch?v=95MHjGe6Rlc 你平常最在意音質、延遲還是續航？",
+      "source": "autopilot_flushed"
+    },
+    "IMnWKl90otw": {
+      "comment_id": "UgwL3xMDIlTgefVO0qd4AaABAg",
+      "ts": "2026-12-30T02:40:33.585253+00:00",
+      "text": "現在買耳機就能無損嗎？完整版整理好 3 個買前避雷條件👉 https://www.youtube.com/watch?v=W8rS9mC0yK0 你挑耳機最在意音質還是延遲？",
+      "source": "autopilot_flushed"
+    }
+  },
   "experiments_48h": [
     {
       "video_id": "hqxblM9S0EA",
@@ -1704,6 +1925,26 @@
       "views_before": 4,
       "mobile_units": 21.9,
       "reason": "Strip legacy 5分鐘看懂 prefix & shorten to mobile-safe width"
+    },
+    {
+      "video_id": "JeJlhUP-8cI",
+      "changed_at": "2026-12-29T20:53:41.889202+00:00",
+      "variable": "title",
+      "old_value": "50萬美元飆到320萬！中國AI黑市為何搶爆輝達B300？ #Shorts",
+      "new_value": "AI黑市搶爆B300？50萬飆320萬美元！ #Shorts",
+      "views_before": 8,
+      "mobile_units": 17.1,
+      "reason": "Remove mobile truncation (28.3 -> 17.1 units) on stalled AI Short (8 views, 221h)"
+    },
+    {
+      "video_id": "CGyhMBEAUfg",
+      "changed_at": "2026-12-29T20:53:43.749676+00:00",
+      "variable": "title",
+      "old_value": "5分鐘瞭解: AI 算力大塞車！臺積電埃米時代 GAA 奈米片與次世代 HBM4 記憶體，如何成為全球 AI 霸權生死線？",
+      "new_value": "AI算力大塞車！臺積電GAA與HBM4勝負手",
+      "views_before": 10,
+      "mobile_units": 18.0,
+      "reason": "Remove 5分鐘瞭解 prefix and severe mobile truncation (50.0 -> 18.0 units) on stalled TSMC/HBM4 Long (10 views, 1143h)"
     }
   ],
   "channel_bio_updates": [

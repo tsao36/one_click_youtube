@@ -707,29 +707,133 @@ def list_explainer_studio_projects() -> dict[str, Any]:
     return {"projects": items}
 
 
+def _fmt_tc(sec: float | int | None) -> str:
+    """Format seconds as MM:SS.d timecode string."""
+    val = max(0.0, float(sec or 0.0))
+    mins = int(val // 60)
+    rem = val - mins * 60
+    return f"{mins:02d}:{rem:04.1f}"
+
+
+def _load_json_safe(path: Path, default: Any) -> Any:
+    if not path.is_file():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
 @router.get("/studio/projects/{project_id}/storyboard")
 def get_explainer_storyboard(project_id: str) -> dict[str, Any]:
-    """Return storyboard.json + resolved preview image URLs for an explainer project."""
+    """Return storyboard.json + resolved preview image URLs, scene timestamps, and final MP4 URL."""
     clean_pid, pdir = _validate_project_id(project_id)
     sb = _load_or_synthesize_storyboard(clean_pid, pdir)
+    tl = _load_json_safe(pdir / "audio" / "timeline.json", {})
+    if not tl:
+        tl = _load_json_safe(pdir / "timeline.json", {})
+    pj = _load_json_safe(pdir / "project.json", {})
+
+    chapters = tl.get("chapters") if isinstance(tl.get("chapters"), list) else []
+    chapter_by_id: dict[str, dict[str, Any]] = {}
+    chapter_by_idx: dict[int, dict[str, Any]] = {}
+    for i, ch in enumerate(chapters, 1):
+        if not isinstance(ch, dict):
+            continue
+        cid = str(ch.get("id") or "")
+        if cid:
+            chapter_by_id[cid] = ch
+        cidx = int(ch.get("index") or i)
+        chapter_by_idx[cidx] = ch
+
+    raw_beats = tl.get("beats") if isinstance(tl.get("beats"), list) else []
+    beat_by_id: dict[str, dict[str, Any]] = {}
+    for b in raw_beats:
+        if isinstance(b, dict) and b.get("id"):
+            beat_by_id[str(b["id"])] = b
+
     scenes_out = []
-    for sc in sb.get("scenes") or []:
-        rel = str(sc.get("previewImage") or f"storyboard/scene_{int(sc.get('sceneIndex') or 1):02d}.png").replace("\\", "/")
+    for idx, sc in enumerate(sb.get("scenes") or [], 1):
+        s_idx = int(sc.get("sceneIndex") or idx)
+        s_id = str(sc.get("id") or f"s{s_idx:02d}")
+        rel = str(sc.get("previewImage") or f"storyboard/scene_{s_idx:02d}.png").replace("\\", "/")
         fname = Path(rel).name
         img_file = pdir / rel
         exists = img_file.is_file()
         mtime = int(img_file.stat().st_mtime) if exists else 0
+
+        ch = chapter_by_id.get(s_id) or chapter_by_idx.get(s_idx) or {}
+        beat_range = sc.get("beatRange") if isinstance(sc.get("beatRange"), list) else []
+        matched_range_beats = [beat_by_id[str(bid)] for bid in beat_range if str(bid) in beat_by_id]
+
+        start: float | None = float(sc["start"]) if sc.get("start") is not None else None
+        end: float | None = float(sc["end"]) if sc.get("end") is not None else None
+        if start is None and ch.get("start") is not None:
+            start = float(ch["start"])
+        if end is None and ch.get("end") is not None:
+            end = float(ch["end"])
+        if (start is None or end is None) and matched_range_beats:
+            r_starts = [float(b.get("start") or 0.0) for b in matched_range_beats]
+            r_ends = [
+                float(b["end"]) if b.get("end") is not None else (float(b.get("start") or 0.0) + float(b.get("duration") or 0.0))
+                for b in matched_range_beats
+            ]
+            if start is None:
+                start = min(r_starts)
+            if end is None:
+                end = max(r_ends)
+        if start is None:
+            start = float(sc.get("previewTime") or 0.0)
+        if end is None:
+            end = start
+
+        duration = round(max(0.0, end - start), 2)
+        sc_beats = []
+        source_beats = matched_range_beats if matched_range_beats else [
+            b for b in raw_beats
+            if isinstance(b, dict)
+            and (
+                str(b.get("chapterId") or b.get("sceneId") or "") == s_id
+                or (end > start and start - 0.15 <= float(b.get("start") or -1.0) < end - 0.05)
+            )
+        ]
+        for b in source_beats:
+            b_start = round(float(b.get("start") or 0.0), 2)
+            b_dur = round(float(b.get("duration") or max(0.0, float(b.get("end") or b_start) - b_start)), 2)
+            b_end = round(float(b["end"]) if b.get("end") is not None else (b_start + b_dur), 2)
+            sc_beats.append({
+                "id": str(b.get("id") or ""),
+                "start": b_start,
+                "end": b_end,
+                "duration": b_dur,
+                "timecode": _fmt_tc(b_start),
+                "text": str(b.get("text") or b.get("narration") or "").strip(),
+            })
+
         scenes_out.append({
             **sc,
+            "start": round(start, 2),
+            "end": round(end, 2),
+            "duration": duration,
+            "timeRange": f"{_fmt_tc(start)} – {_fmt_tc(end)}",
+            "beats": sc_beats,
             "previewImage": rel,
             "previewExists": exists,
             "previewUrl": f"/api/explainer/studio/projects/{clean_pid}/storyboard/image/{fname}?v={mtime}" if exists else None,
         })
+
+    final_mp4 = pdir / "final" / f"{clean_pid}.mp4"
+    has_final = final_mp4.is_file()
+    final_url = f"/api/projects/{clean_pid}/video?v={int(final_mp4.stat().st_mtime)}" if has_final else None
+    total_dur = round(float(tl.get("duration") or pj.get("total_duration_seconds") or 0.0), 2)
+
     return {
         "projectId": clean_pid,
         "hasIndexHtml": (pdir / "index.html").is_file(),
         "hasMasterAudio": (pdir / "audio" / "master_mix.wav").is_file(),
-        "hasFinalMp4": (pdir / "final" / f"{clean_pid}.mp4").is_file(),
+        "hasFinalMp4": has_final,
+        "finalMp4Url": final_url,
+        "totalDuration": total_dur,
         "storyboard": {**sb, "scenes": scenes_out},
     }
 

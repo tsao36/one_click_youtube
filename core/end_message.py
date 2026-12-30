@@ -1093,8 +1093,16 @@ def restore_base_video_without_end_message(project: Project) -> Path | None:
 
     final_mp4.parent.mkdir(parents=True, exist_ok=True)
     tmp_restore = final_mp4.with_name(f".restore_{project.id}_{int(time.time())}.mp4")
-    shutil.copy2(str(backup_path), str(tmp_restore))
-    os.replace(str(tmp_restore), str(final_mp4))
+    try:
+        shutil.copy2(str(backup_path), str(tmp_restore))
+        os.replace(str(tmp_restore), str(final_mp4))
+    except Exception:
+        try:
+            if tmp_restore.exists():
+                tmp_restore.unlink()
+        except OSError:
+            pass
+        raise
     _bump_thumbnail_if_newer(project, final_mp4, thumb_was_newer)
 
     try:
@@ -1166,11 +1174,21 @@ def append_end_message_to_final_video(
         }
 
     # Ensure we always concatenate onto the clean base video (never double-append!)
+    created_fresh_backup = False
     if not already_modified:
         base_backup.parent.mkdir(parents=True, exist_ok=True)
         tmp_bak = base_backup.with_suffix(".tmp.mp4")
-        shutil.copy2(str(final_mp4), str(tmp_bak))
-        os.replace(str(tmp_bak), str(base_backup))
+        try:
+            shutil.copy2(str(final_mp4), str(tmp_bak))
+            os.replace(str(tmp_bak), str(base_backup))
+            created_fresh_backup = True
+        except Exception:
+            try:
+                if tmp_bak.exists():
+                    tmp_bak.unlink()
+            except OSError:
+                pass
+            raise
     else:
         specs = _probe_video_specs(base_backup)
         w, h, fps = specs["width"], specs["height"], specs["fps"]
@@ -1191,126 +1209,152 @@ def append_end_message_to_final_video(
     temp_dir.mkdir(parents=True, exist_ok=True)
     silent_clip = temp_dir / "end_message_video.mp4"
     seg_mp4 = temp_dir / "end_message_segment.mp4"
+
+    # Best-effort cleanup of stale .em_join_<pid>_*.mp4 files older than 600s
+    stale_join_cutoff = time.time() - 600.0
+    for stale_join in final_mp4.parent.glob(f".em_join_{project.id}_*.mp4"):
+        try:
+            if stale_join.is_file() and stale_join.stat().st_mtime < stale_join_cutoff:
+                stale_join.unlink()
+        except OSError:
+            pass
+
     joined_tmp = final_mp4.with_name(f".em_join_{project.id}_{int(time.time())}.mp4")
 
-    from rendering import ken_burns
-    say("Rendering styled end message scene...")
-    ken_burns.render_end_message_card(
-        text=cfg["text"],
-        output=silent_clip,
-        seconds=card_seconds,
-        width=w,
-        height=h,
-        fps=fps,
-        font_name=cfg["font"],
-        text_color=cfg["text_color"],
-        bg_color=cfg["bg_color"],
-        accent_color=cfg["accent_color"],
-        font_size=int(cfg["font_size"]),
-        audio_lead_in=lead_in,
-        audio_duration=audio_dur if audio_dur > 0 else None,
-        style=cfg["style"],
-        backdrop_image=assets["backdrop_path"],
-        recommended_video=assets["recommended_video"],
-        channel_info=assets["channel"],
-    )
-
-    say("Mixing end message audio...")
-    if has_em_audio:
-        delay_ms = int(round(lead_in * 1000))
-        af = (
-            f"adelay={delay_ms}|{delay_ms},"
-            f"apad=whole_dur={card_seconds:.4f},"
-            f"atrim=0:{card_seconds:.4f},"
-            f"loudnorm=I=-14:TP=-1.5:LRA=11,"
-            f"aresample=48000,"
-            f"aformat=sample_fmts=fltp:channel_layouts=stereo"
+    replaced_final = False
+    try:
+        from rendering import ken_burns
+        say("Rendering styled end message scene...")
+        ken_burns.render_end_message_card(
+            text=cfg["text"],
+            output=silent_clip,
+            seconds=card_seconds,
+            width=w,
+            height=h,
+            fps=fps,
+            font_name=cfg["font"],
+            text_color=cfg["text_color"],
+            bg_color=cfg["bg_color"],
+            accent_color=cfg["accent_color"],
+            font_size=int(cfg["font_size"]),
+            audio_lead_in=lead_in,
+            audio_duration=audio_dur if audio_dur > 0 else None,
+            style=cfg["style"],
+            backdrop_image=assets["backdrop_path"],
+            recommended_video=assets["recommended_video"],
+            channel_info=assets["channel"],
         )
-        run_ffmpeg([
-            "-i", str(silent_clip),
-            "-i", str(wav_path),
-            "-map", "0:v:0",
-            "-map", "1:a:0",
-            "-af", af,
-            "-c:v", "copy",
-            "-c:a", "aac",
-            "-b:a", "192k",
-            "-ar", "48000",
-            "-ac", "2",
-            "-t", f"{card_seconds:.4f}",
-            str(seg_mp4),
-        ])
-    else:
-        run_ffmpeg([
-            "-i", str(silent_clip),
-            "-f", "lavfi",
-            "-i", "anullsrc=r=48000:cl=stereo",
-            "-map", "0:v:0",
-            "-map", "1:a:0",
-            "-c:v", "copy",
-            "-c:a", "aac",
-            "-b:a", "192k",
-            "-ar", "48000",
-            "-ac", "2",
-            "-shortest",
-            str(seg_mp4),
-        ])
 
-    say("Appending end message scene to final video...")
-    v_norm = f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p"
-    a_norm = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS"
+        say("Mixing end message audio...")
+        if has_em_audio:
+            delay_ms = int(round(lead_in * 1000))
+            af = (
+                f"adelay={delay_ms}|{delay_ms},"
+                f"apad=whole_dur={card_seconds:.4f},"
+                f"atrim=0:{card_seconds:.4f},"
+                f"loudnorm=I=-14:TP=-1.5:LRA=11,"
+                f"aresample=48000,"
+                f"aformat=sample_fmts=fltp:channel_layouts=stereo"
+            )
+            run_ffmpeg([
+                "-i", str(silent_clip),
+                "-i", str(wav_path),
+                "-map", "0:v:0",
+                "-map", "1:a:0",
+                "-af", af,
+                "-c:v", "copy",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-ar", "48000",
+                "-ac", "2",
+                "-t", f"{card_seconds:.4f}",
+                str(seg_mp4),
+            ])
+        else:
+            run_ffmpeg([
+                "-i", str(silent_clip),
+                "-f", "lavfi",
+                "-i", "anullsrc=r=48000:cl=stereo",
+                "-map", "0:v:0",
+                "-map", "1:a:0",
+                "-c:v", "copy",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-ar", "48000",
+                "-ac", "2",
+                "-shortest",
+                str(seg_mp4),
+            ])
 
-    if specs["has_audio"]:
-        fc = (
-            f"[0:v]{v_norm},setpts=PTS-STARTPTS[v0];"
-            f"[0:a]{a_norm}[a0];"
-            f"[1:v]{v_norm},setpts=PTS-STARTPTS[v1];"
-            f"[1:a]{a_norm}[a1];"
-            f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
-        )
-        run_ffmpeg([
-            "-i", str(base_backup),
-            "-i", str(seg_mp4),
-            "-filter_complex", fc,
-            "-map", "[v]",
-            "-map", "[a]",
-            "-c:v", "libx264",
-            "-preset", "medium",
-            "-crf", "19",
-            "-pix_fmt", "yuv420p",
-            "-c:a", "aac",
-            "-b:a", "192k",
-            "-movflags", "+faststart",
-            str(joined_tmp),
-        ])
-    else:
-        base_dur_s = max(0.1, float(specs["duration"] or 0.1))
-        fc = (
-            f"[0:v]{v_norm},setpts=PTS-STARTPTS[v0];"
-            f"[2:a]{a_norm},atrim=0:{base_dur_s:.4f}[a0];"
-            f"[1:v]{v_norm},setpts=PTS-STARTPTS[v1];"
-            f"[1:a]{a_norm}[a1];"
-            f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
-        )
-        run_ffmpeg([
-            "-i", str(base_backup),
-            "-i", str(seg_mp4),
-            "-f", "lavfi",
-            "-i", "anullsrc=r=48000:cl=stereo",
-            "-filter_complex", fc,
-            "-map", "[v]",
-            "-map", "[a]",
-            "-c:v", "libx264",
-            "-preset", "medium",
-            "-crf", "19",
-            "-pix_fmt", "yuv420p",
-            "-c:a", "aac",
-            "-b:a", "192k",
-            "-movflags", "+faststart",
-            str(joined_tmp),
-        ])
+        say("Appending end message scene to final video...")
+        v_norm = f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p"
+        a_norm = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS"
 
-    os.replace(str(joined_tmp), str(final_mp4))
+        if specs["has_audio"]:
+            fc = (
+                f"[0:v]{v_norm},setpts=PTS-STARTPTS[v0];"
+                f"[0:a]{a_norm}[a0];"
+                f"[1:v]{v_norm},setpts=PTS-STARTPTS[v1];"
+                f"[1:a]{a_norm}[a1];"
+                f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
+            )
+            run_ffmpeg([
+                "-i", str(base_backup),
+                "-i", str(seg_mp4),
+                "-filter_complex", fc,
+                "-map", "[v]",
+                "-map", "[a]",
+                "-c:v", "libx264",
+                "-preset", "medium",
+                "-crf", "19",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-movflags", "+faststart",
+                str(joined_tmp),
+            ])
+        else:
+            base_dur_s = max(0.1, float(specs["duration"] or 0.1))
+            fc = (
+                f"[0:v]{v_norm},setpts=PTS-STARTPTS[v0];"
+                f"[2:a]{a_norm},atrim=0:{base_dur_s:.4f}[a0];"
+                f"[1:v]{v_norm},setpts=PTS-STARTPTS[v1];"
+                f"[1:a]{a_norm}[a1];"
+                f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]"
+            )
+            run_ffmpeg([
+                "-i", str(base_backup),
+                "-i", str(seg_mp4),
+                "-f", "lavfi",
+                "-i", "anullsrc=r=48000:cl=stereo",
+                "-filter_complex", fc,
+                "-map", "[v]",
+                "-map", "[a]",
+                "-c:v", "libx264",
+                "-preset", "medium",
+                "-crf", "19",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-b:a", "192k",
+                "-movflags", "+faststart",
+                str(joined_tmp),
+            ])
+
+        os.replace(str(joined_tmp), str(final_mp4))
+        replaced_final = True
+    except Exception:
+        try:
+            if joined_tmp.exists():
+                joined_tmp.unlink()
+        except OSError:
+            pass
+        if created_fresh_backup and not replaced_final:
+            try:
+                if base_backup.exists():
+                    base_backup.unlink()
+            except OSError:
+                pass
+        raise
     _bump_thumbnail_if_newer(project, final_mp4, thumb_was_newer)
 
     new_st = final_mp4.stat()

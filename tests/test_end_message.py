@@ -653,3 +653,74 @@ def test_resolve_end_message_assets_prefers_same_cluster_history_over_newer_masc
         assets = resolve_end_message_assets(cur_proj)
         assert assets["recommended_video"]["project_id"] == "joseon_history"
         assert assets["recommended_video"]["youtube_video_id"] == "HIST_VID_OLD"
+
+
+def test_append_end_message_cleans_temp_and_fresh_backup_on_ffmpeg_failure(tmp_path: Path):
+    import os
+    import time
+    from core.end_message import END_MESSAGE_BASE_BACKUP_SUFFIX, append_end_message_to_final_video
+    from rendering.ffmpeg_utils import run_ffmpeg
+
+    final_mp4 = tmp_path / "final" / "test_fail_clean.mp4"
+    final_mp4.parent.mkdir(parents=True, exist_ok=True)
+    run_ffmpeg([
+        "-f", "lavfi", "-i", "color=c=0x1e293b:s=640x360:d=1.0:r=24",
+        "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+        "-t", "1.0", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "128k", str(final_mp4),
+    ])
+    orig_bytes = final_mp4.read_bytes()
+
+    stale_join = final_mp4.parent / ".em_join_test_fail_clean_111.mp4"
+    stale_join.write_bytes(b"STALE")
+    os.utime(stale_join, (time.time() - 1200, time.time() - 1200))
+
+    proj = _make_mock_project(
+        tmp_path,
+        settings={
+            "project_mode": "explainer_video",
+            "end_message": {"enabled": True, "style": "template_backdrop", "text": "感謝您的收看"},
+        },
+    )
+    proj.id = "test_fail_clean"
+    proj.data.outputs["final"] = "final/test_fail_clean.mp4"
+
+    base_backup = final_mp4.parent / f"test_fail_clean{END_MESSAGE_BASE_BACKUP_SUFFIX}"
+
+    def _fail_concat(args, *a, **kw):
+        # Create the temp joined file to simulate partial output before failing
+        if args and str(args[-1]).endswith(".mp4") and ".em_join_" in str(args[-1]):
+            Path(args[-1]).write_bytes(b"PARTIAL_JOIN")
+        raise RuntimeError("simulated ffmpeg failure")
+
+    with patch("core.end_message.ensure_end_message_audio", return_value={"duration": 1.5, "narration_hash": "h1", "voice": "v1"}), \
+         patch("rendering.ken_burns.render_end_message_card"), \
+         patch("core.end_message.run_ffmpeg", side_effect=_fail_concat):
+        with pytest.raises(RuntimeError, match="simulated ffmpeg failure"):
+            append_end_message_to_final_video(proj)
+
+    assert not stale_join.exists()
+    assert not list(final_mp4.parent.glob(".em_join_test_fail_clean_*.mp4"))
+    assert not base_backup.exists()
+    assert final_mp4.read_bytes() == orig_bytes
+
+    # If the video was already modified with an existing base_backup, keep that existing backup on failure
+    base_backup.write_bytes(b"EXISTING_CLEAN_BASE")
+    st = final_mp4.stat()
+    proj.data.outputs["end_message_applied"] = {
+        "enabled": True,
+        "config_hash": "old_hash",
+        "base_backup_path": str(base_backup),
+        "final_size": st.st_size,
+        "final_mtime": st.st_mtime,
+    }
+    with patch("core.end_message.ensure_end_message_audio", return_value={"duration": 1.5, "narration_hash": "h2", "voice": "v1"}), \
+         patch("core.end_message._probe_video_specs", return_value={"width": 640, "height": 360, "fps": 24, "duration": 1.0, "has_audio": True}), \
+         patch("rendering.ken_burns.render_end_message_card"), \
+         patch("core.end_message.run_ffmpeg", side_effect=_fail_concat):
+        with pytest.raises(RuntimeError, match="simulated ffmpeg failure"):
+            append_end_message_to_final_video(proj, force=True)
+
+    assert base_backup.exists()
+    assert base_backup.read_bytes() == b"EXISTING_CLEAN_BASE"
+    assert not list(final_mp4.parent.glob(".em_join_test_fail_clean_*.mp4"))

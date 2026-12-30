@@ -1694,6 +1694,9 @@
       if (name === 'explainerstudio' && typeof window.initExplainerStageStudio === 'function') {
         window.initExplainerStageStudio();
       }
+      if (name === 'assetreview' && typeof window.initAssetReview === 'function') {
+        window.initAssetReview();
+      }
       if (name === 'voices') { handleVoiceProviderChange(); loadVoiceProfiles(); loadElevenLabsVoices(); }
       if (name === 'music') loadMusicTracks();
         if (name === 'avatars') loadAvatars();

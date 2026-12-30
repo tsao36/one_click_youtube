@@ -128,6 +128,16 @@ import {
   BT7_HDT_SHORT_TOTAL_FRAMES,
 } from "./bt7-hdt-short-ap04/Bt7HdtShortVideo";
 import { Bt7HdtShortThumbnail } from "./bt7-hdt-short-ap04/Bt7HdtShortThumbnail";
+import {
+  RouterAntennaShortVideo,
+  ROUTER_ANTENNA_SHORT_TOTAL_FRAMES,
+} from "./router-antenna-short-ap05/RouterAntennaShortVideo";
+import { RouterAntennaShortThumbnail } from "./router-antenna-short-ap05/RouterAntennaShortThumbnail";
+import {
+  FiveGSlowerShortVideo,
+  FIVEG_SLOWER_SHORT_TOTAL_FRAMES,
+} from "./5g-slower-short-ap07/FiveGSlowerShortVideo";
+import { FiveGSlowerShortThumbnail } from "./5g-slower-short-ap07/FiveGSlowerShortThumbnail";
 import { TaiwanGnssThumbnail } from "./taiwan-gnss/TaiwanGnssThumbnail";
 import {
   Hou2028Video,
@@ -212,6 +222,34 @@ export const RemotionRoot: React.FC = () => {
       <Still
         id="HaircutSleepShortD1bc426aThumb"
         component={HaircutSleepShortThumbnail}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="RouterAntennaShortAp05"
+        component={RouterAntennaShortVideo}
+        durationInFrames={ROUTER_ANTENNA_SHORT_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="RouterAntennaShortAp05Thumb"
+        component={RouterAntennaShortThumbnail}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="FiveGSlowerShortAp07"
+        component={FiveGSlowerShortVideo}
+        durationInFrames={FIVEG_SLOWER_SHORT_TOTAL_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="FiveGSlowerShortAp07Thumb"
+        component={FiveGSlowerShortThumbnail}
         width={1080}
         height={1920}
       />

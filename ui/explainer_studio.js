@@ -9,6 +9,7 @@
   let projectsCache = [];
   let currentProjectId = null;
   let currentStoryboard = null;
+  let currentFinalMp4Url = null;
   let renderPollTimer = null;
 
   const esc = (v) =>
@@ -120,6 +121,7 @@
     try {
       const data = await apiJson(`/api/explainer/studio/projects/${encodeURIComponent(projectId)}/storyboard`);
       currentStoryboard = data.storyboard || { scenes: [] };
+      currentFinalMp4Url = data.finalMp4Url || null;
       updateStatusPill(currentStoryboard.status || "draft_for_review");
 
       const notesEl = el("es-director-notes");
@@ -164,6 +166,9 @@
           ? `<img src="${esc(sc.previewUrl)}" alt="${esc(sc.title)}" class="es-scene-img" data-zoom-src="${esc(sc.previewUrl)}" data-zoom-title="${esc(sc.title)}" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block; cursor:zoom-in; background:#040a14;">`
           : `<div style="width:100%; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; background:#071122; color:#64748b; font-size:13px;">尚無預覽圖 · 請點擊重擷</div>`;
 
+        const canPlay = Boolean(currentFinalMp4Url && Number(sc.end) > Number(sc.start));
+        const timeRangeLabel = sc.timeRange || "";
+        const durLabel = Number(sc.duration) > 0 ? `${Number(sc.duration).toFixed(1)}s` : "";
         return `
           <div class="es-scene-card" data-scene-idx="${idx}" style="background:rgba(10,19,36,0.92); border:1px solid rgba(56,189,248,0.28); border-radius:12px; overflow:hidden; display:flex; flex-direction:column;">
             <div style="position:relative;">
@@ -176,6 +181,12 @@
               </button>
             </div>
             <div style="padding:12px 14px; display:flex; flex-direction:column; gap:8px; flex:1;">
+              <div class="es-play-row">
+                <button type="button" class="es-btn-play-clip" data-scene-idx="${idx}" ${canPlay ? "" : 'disabled title="尚無完整 MP4 成片或時間軸資訊"'}>
+                  ▶ 播放此幕${timeRangeLabel ? ` ${esc(timeRangeLabel)}` : ""}
+                </button>
+                ${durLabel ? `<span class="es-scene-dur-meta">${esc(durLabel)}</span>` : ""}
+              </div>
               <div style="display:flex; gap:8px; align-items:center;">
                 <input type="text" class="es-in-title" value="${esc(sc.title || "")}" placeholder="分鏡標題" style="flex:1; font-size:13.5px; font-weight:700; padding:6px 10px;">
                 <label style="display:flex; align-items:center; gap:4px; font-size:11.5px; color:#94a3b8; white-space:nowrap;">
@@ -189,7 +200,7 @@
               </div>
               <div>
                 <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:3px;">🎥 鏡頭運鏡 (Camera)</div>
-                <input type="text" class="es-in-camera" value="${esc(sc.camera || "")}" style="width:100%; box-sizing:border-box; font-size:12px; padding:5px 8px;">
+                <input type="text" class="es-in-camera" value="${esc(typeof sc.camera === "object" && sc.camera !== null ? (sc.camera.movement || JSON.stringify(sc.camera)) : (sc.camera || ""))}" style="width:100%; box-sizing:border-box; font-size:12px; padding:5px 8px;">
               </div>
               <div>
                 <div style="font-size:11px; color:#fcd34d; font-weight:700; margin-bottom:3px;">💬 此幕修改意見 (選填，將傳給 Antigravity)</div>
@@ -211,6 +222,24 @@
       btn.addEventListener("click", () => {
         const sNum = Number(btn.dataset.sceneNum);
         captureStoryboard(sNum);
+      });
+    });
+    grid.querySelectorAll(".es-btn-play-clip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled || !currentFinalMp4Url || typeof window.openSceneClipPlayer !== "function") return;
+        const sIdx = Number(btn.dataset.sceneIdx);
+        const sc = scenes[sIdx];
+        if (!sc) return;
+        window.openSceneClipPlayer({
+          videoUrl: currentFinalMp4Url,
+          title: sc.title || `Scene ${sc.sceneIndex}`,
+          sceneIndex: sc.sceneIndex,
+          start: Number(sc.start) || 0,
+          end: Number(sc.end) || 0,
+          beats: sc.beats || [],
+          scenes,
+          currentIndex: sIdx,
+        });
       });
     });
   }
@@ -369,6 +398,13 @@
       el("btn-es-refresh")?.addEventListener("click", () => loadStudioProjects(currentProjectId));
       el("btn-es-save")?.addEventListener("click", () => saveStoryboard(false));
       el("btn-es-capture-all")?.addEventListener("click", () => captureStoryboard(null));
+      el("btn-es-open-asset-review")?.addEventListener("click", () => {
+        if (typeof window.openAssetReviewForProject === "function") {
+          window.openAssetReviewForProject(currentProjectId);
+        } else if (typeof window.switchTab === "function") {
+          window.switchTab("assetreview");
+        }
+      });
       el("btn-es-revise")?.addEventListener("click", () => sendRevisionToAntigravity());
       el("btn-es-approve-render")?.addEventListener("click", () => approveAndRenderFullVideo());
       el("es-lightbox-close")?.addEventListener("click", () => {

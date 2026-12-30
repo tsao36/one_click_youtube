@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Local-First AI Video Creator</title>
-  <link rel="stylesheet" href="/styles.css?v=20261225_mobile_v1">
+  <link rel="stylesheet" href="/styles.css?v=20261230_v3">
 </head>
 <body>
   <!-- MOBILE TOP BAR (visible <= 768px) -->
@@ -155,6 +155,7 @@
           <button type="button" class="nav-tab" data-tab="dramastudio" data-ui-click="static_020">Drama Stage Studio</button>
           <button type="button" class="nav-tab" data-tab="remotionstudio" data-ui-click="static_300">Remotion Stage Studio</button>
           <button type="button" class="nav-tab" data-tab="explainerstudio" onclick="switchTab('explainerstudio')">Explainer Stage Studio</button>
+          <button type="button" class="nav-tab" data-tab="assetreview" onclick="switchTab('assetreview')">🔍 Asset &amp; Scene Review</button>
           <a class="nav-tab" href="/video-summary.html">Video Summary Studio</a>
           <button type="button" class="nav-tab" data-tab="preview" data-ui-click="static_021">Player &amp; YouTube</button>
         </div>
@@ -1550,6 +1551,7 @@
         <button type="button" id="btn-es-refresh" class="btn-sec" style="font-size:12px; padding:7px 12px;">🔄 重整</button>
         <button type="button" id="btn-es-save" class="btn-sec" style="font-size:12px; padding:7px 12px;">💾 儲存分鏡</button>
         <button type="button" id="btn-es-capture-all" class="btn-sec" style="font-size:12px; padding:7px 12px; border-color:rgba(56,189,248,0.55); color:#7dd3fc;">📸 擷取全部分鏡圖 (~5s)</button>
+        <button type="button" id="btn-es-open-asset-review" class="btn-sec" style="font-size:12px; padding:7px 12px; border-color:rgba(193,157,73,0.55); color:#fde68a;">🔍 全部素材總覽 (Asset Review)</button>
         <button type="button" id="btn-es-approve-render" class="btn-primary" style="font-size:12.5px; padding:8px 16px; background:linear-gradient(135deg,#059669,#10b981); border:none;">
           ✅ 核准分鏡並渲染 1080p 成片
         </button>
@@ -1586,6 +1588,90 @@
         <button type="button" id="es-lightbox-close" class="btn-sec" style="padding:6px 14px;">✕ 關閉</button>
       </div>
       <img id="es-lightbox-img" src="" alt="Storyboard Preview" style="max-width:92vw; max-height:82vh; border-radius:10px; border:2px solid rgba(56,189,248,0.5); box-shadow:0 20px 60px rgba(0,0,0,0.85);">
+    </div>
+  </div>
+
+  <!-- TAB: ASSET & SCENE REVIEW (UNIFIED QUICK REVIEW & BATCH EDIT PROMPT) -->
+  <div id="tab-assetreview" class="tab-content">
+    <div class="card ar-main-card">
+      <div class="ar-header">
+        <div>
+          <div class="ar-title">🔍 Video Asset &amp; Scene Review · 全素材一次總覽與批次修改</div>
+          <div class="ar-subtitle">
+            Review portraits, castles, scenes &amp; durations, armies, SFX/audio, and outputs in one place. Add comments below any item, then generate one batch edit prompt to paste back into chat.
+          </div>
+        </div>
+        <span id="ar-status-pill" class="badge ar-status-pill">Ready</span>
+      </div>
+
+      <!-- Top Toolbar -->
+      <div class="ar-toolbar">
+        <label for="ar-project-select" class="ar-toolbar-label">Project:</label>
+        <select id="ar-project-select" class="ar-project-select"></select>
+        <button type="button" id="btn-ar-refresh" class="btn-sec ar-btn-sm">🔄 Refresh</button>
+        <button type="button" id="btn-ar-capture-3d" class="btn-sec ar-btn-sm ar-btn-gold">📸 Render 3D Close-ups (Castles &amp; Armies)</button>
+        <input type="text" id="ar-search" class="ar-search-input" placeholder="Search portraits, castles, scenes, armies, SFX...">
+        <button type="button" id="btn-ar-filter-commented" class="btn-sec ar-btn-sm">💬 Commented Only (0)</button>
+        <button type="button" id="btn-ar-generate-prompt-top" class="btn-primary ar-btn-sm">✨ Generate Edit Prompt</button>
+      </div>
+
+      <div id="ar-status-banner" class="ar-banner" style="display:none;"></div>
+      <div id="ar-summary-strip" class="ar-summary-strip"></div>
+
+      <!-- Section Filter Pills -->
+      <div id="ar-section-pills" class="ar-section-pills"></div>
+
+      <!-- Overall Notes -->
+      <div class="ar-overall-box">
+        <label for="ar-overall-comment" class="ar-overall-label">📝 Overall Video Comment (applies across the whole video)</label>
+        <textarea id="ar-overall-comment" class="ar-comment-input" rows="2" placeholder="e.g., Overall pacing feels slightly slow in the middle, make faction labels brighter for mobile viewers..."></textarea>
+      </div>
+
+      <!-- Dynamic Sections Container -->
+      <div id="ar-sections-container" class="ar-sections-container"></div>
+
+      <!-- Sticky Bottom Bar -->
+      <div id="ar-sticky-bar" class="ar-sticky-bar">
+        <div class="ar-sticky-left">
+          <span id="ar-comment-counter" class="ar-comment-counter">💬 0 items commented</span>
+          <span id="ar-save-status" class="ar-save-status">Saved</span>
+        </div>
+        <div class="ar-sticky-actions">
+          <button type="button" id="btn-ar-clear-comments" class="btn-sec ar-btn-sm">🗑️ Clear All Comments</button>
+          <button type="button" id="btn-ar-generate-prompt" class="btn-primary ar-btn-generate">✨ Generate Edit Prompt</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generated Edit Prompt Modal -->
+    <div id="ar-prompt-modal" class="ar-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="ar-prompt-modal-title">
+      <div class="ar-modal-card">
+        <div class="ar-modal-head">
+          <div>
+            <div id="ar-prompt-modal-title" class="ar-modal-title">✨ Generated Batch Edit Prompt</div>
+            <div id="ar-prompt-modal-sub" class="ar-modal-sub">Paste this prompt straight back into chat to apply all edits at once.</div>
+          </div>
+          <button type="button" id="btn-ar-close-prompt" class="btn-sec ar-btn-sm">✕ Close</button>
+        </div>
+        <textarea id="ar-prompt-output" class="ar-prompt-textarea" rows="16" spellcheck="false"></textarea>
+        <div class="ar-modal-foot">
+          <span id="ar-copy-feedback" class="ar-copy-feedback"></span>
+          <div class="ar-modal-foot-btns">
+            <button type="button" id="btn-ar-download-prompt" class="btn-sec ar-btn-sm">💾 Download .md</button>
+            <button type="button" id="btn-ar-send-ag" class="btn-sec ar-btn-sm ar-btn-gold">🚀 Send to Antigravity</button>
+            <button type="button" id="btn-ar-copy-prompt" class="btn-primary ar-btn-sm">📋 Copy Prompt (Paste Back to Chat)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Size Lightbox Modal -->
+    <div id="ar-lightbox" class="ar-lightbox" style="display:none;">
+      <div class="ar-lightbox-head">
+        <div id="ar-lightbox-title" class="ar-lightbox-title"></div>
+        <button type="button" id="btn-ar-lightbox-close" class="btn-sec ar-btn-sm">✕ Close</button>
+      </div>
+      <img id="ar-lightbox-img" src="" alt="Preview" class="ar-lightbox-img">
     </div>
   </div>
 
@@ -3914,6 +4000,7 @@
             <option value="all">All Sources</option>
             <option value="project_final">Project Finals</option>
             <option value="project_video">Project Videos / Cuts</option>
+            <option value="project_backup">Backups &amp; Temp Files</option>
             <option value="remotion_out">Remotion Renders</option>
             <option value="external_archive">D: Archive</option>
           </select>
@@ -3942,6 +4029,7 @@
             <option value="">Quick Select…</option>
             <option value="all_visible">All Visible</option>
             <option value="local_only">Local (C:) Only</option>
+            <option value="backups_only">Backups &amp; Temp Files</option>
             <option value="remotion_only">Remotion Renders</option>
             <option value="large_50mb">Large (&gt; 50 MB)</option>
             <option value="older_7d">Older than 7 days</option>
@@ -7107,13 +7195,64 @@
     </div>
   </div>
 
+  <!-- Shared Scene Clip Player Modal -->
+  <div id="scene-clip-modal" class="scp-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="scp-title">
+    <div class="scp-card">
+      <div class="scp-head">
+        <div class="scp-head-text">
+          <div id="scp-title" class="scp-title">Scene Clip</div>
+          <div id="scp-subtitle" class="scp-subtitle">00:00.0 – 00:00.0</div>
+        </div>
+        <button type="button" id="scp-close" class="btn-sec ar-btn-sm">✕ Close</button>
+      </div>
+      <div class="scp-video-wrap">
+        <video id="scp-video" class="scp-video" controls playsinline preload="metadata"></video>
+      </div>
+      <div class="scp-progress-row">
+        <span id="scp-timer" class="scp-timer">00:00.0 / 00:00.0</span>
+        <div id="scp-progress-track" class="scp-progress-track" title="Click to seek inside this scene">
+          <div id="scp-progress-fill" class="scp-progress-fill"></div>
+        </div>
+        <span id="scp-abs-time" class="scp-abs-time">@ 00:00.0</span>
+      </div>
+      <div class="scp-controls">
+        <div class="scp-controls-left">
+          <button type="button" id="scp-btn-prev" class="btn-sec ar-btn-sm">⏮ Prev</button>
+          <button type="button" id="scp-btn-replay" class="btn-primary ar-btn-sm">↺ Replay Scene</button>
+          <button type="button" id="scp-btn-next" class="btn-sec ar-btn-sm">⏭ Next</button>
+          <button type="button" id="scp-btn-continue" class="btn-sec ar-btn-sm">▶ Continue Full Video</button>
+        </div>
+        <div class="scp-controls-right">
+          <label class="scp-autostop-label">
+            <input type="checkbox" id="scp-autostop" checked>
+            Auto-stop at scene end
+          </label>
+          <label class="scp-rate-label">
+            Speed
+            <select id="scp-rate" class="scp-rate-select">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div id="scp-status" class="scp-status" data-tone="info"></div>
+      <div id="scp-beats-strip" class="scp-beats-strip" style="display:none;"></div>
+    </div>
+  </div>
+
   <script src="/api.js?v=20261214_voices_v1"></script>
   <script src="/events.js?v=20261214_remove_scene_overlay_v1"></script>
   <script src="/app.js?v=20261228_tab_refresh_v1"></script>
   <script src="/remotion_console.js?v=20261211_v7"></script>
   <script src="/storage_manager.js?v=20261216_storage_v1"></script>
   <script src="/explainer_video.js?v=20261227_explainer_v3"></script>
-  <script src="/explainer_studio.js?v=20261223_studio_v1"></script>
+  <script src="/scene_clip_player.js?v=20261230_v3"></script>
+  <script src="/explainer_studio.js?v=20261230_v3"></script>
+  <script src="/asset_review.js?v=20261230_v3"></script>
 
   <!-- Formula Manager Modal -->
   <div id="formula-manager-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">

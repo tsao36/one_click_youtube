@@ -5,10 +5,13 @@ automatic chapter timestamp generation, OAuth credentials flow, and progress tra
 """
 from __future__ import annotations
 
+import gc
+import hashlib
 import json
 import os
 import shutil
 import socket
+import stat
 import threading
 import time
 import urllib.parse
@@ -27,7 +30,8 @@ from googleapiclient.discovery import Resource, build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
-from core.config import DATA_DIR, YOUTUBE_DIR, load_settings
+from core.config import DATA_DIR, ROOT, YOUTUBE_DIR, load_settings
+from core.end_message import END_MESSAGE_BASE_BACKUP_SUFFIX
 from core.growth_checklist import (
     MOBILE_TITLE_SAFE_UNITS,
     audit_mobile_title,
@@ -2169,6 +2173,252 @@ def generate_youtube_metadata(project: Project, defer_slow: bool = False) -> dic
     }
 
 
+_ARCHIVE_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+_INTERMEDIATE_VIDEO_SUBDIRS = (
+    "source",
+    "output",
+    "temp",
+    "reference_cut",
+    "animation",
+    "media",
+    "work",
+    "lipsync_raw",
+    "render_assets",
+)
+
+
+def _fast_file_signature(path: Path, size_bytes: int) -> Optional[tuple[int, str]]:
+    """Compute a fast content fingerprint from file size + first 64 KB + last 64 KB."""
+    if size_bytes <= 0:
+        return None
+    chunk_size = 65536
+    try:
+        h = hashlib.sha256()
+        h.update(str(size_bytes).encode("ascii"))
+        with open(path, "rb") as fh:
+            h.update(fh.read(chunk_size))
+            if size_bytes > chunk_size:
+                fh.seek(size_bytes - chunk_size)
+                h.update(fh.read(chunk_size))
+        return (size_bytes, h.hexdigest())
+    except OSError:
+        return None
+
+
+def _files_have_same_content(a: Path, b: Path) -> bool:
+    """Return True if two existing files share identical size and fast content signature."""
+    try:
+        if not a.is_file() or not b.is_file():
+            return False
+        st_a = a.stat()
+        st_b = b.stat()
+        if st_a.st_size <= 0 or st_a.st_size != st_b.st_size:
+            return False
+        sig_a = _fast_file_signature(a, st_a.st_size)
+        if sig_a is None:
+            return False
+        sig_b = _fast_file_signature(b, st_b.st_size)
+        return sig_b is not None and sig_a == sig_b
+    except OSError:
+        return False
+
+
+def _unlink_with_retry(target: Path, attempts: int = 4, delay_s: float = 0.25) -> None:
+    """Attempt to remove a file on Windows with brief retries for transient handle release."""
+    last_err: Optional[Exception] = None
+    for idx in range(attempts):
+        try:
+            gc.collect()
+            if target.exists():
+                try:
+                    os.chmod(target, stat.S_IWRITE)
+                except Exception:
+                    pass
+                target.unlink()
+            if not target.exists():
+                return
+        except Exception as exc:
+            last_err = exc
+            if idx < attempts - 1:
+                time.sleep(delay_s)
+    if last_err:
+        raise last_err
+
+
+def _archive_uploaded_video_to_external(
+    project: Project,
+    video_abs: Path,
+    *,
+    ext_dir: Optional[Path] = None,
+    remotion_out_dir: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Move an uploaded final video to D: and clean up all other local/superseded video copies."""
+    settings_obj = getattr(project, "settings", {}) or {}
+    target_ext_dir = ext_dir or Path(
+        settings_obj.get("youtube", {}).get("external_drive_dir") or r"D:\youtube channel video"
+    )
+    target_ext_dir.mkdir(parents=True, exist_ok=True)
+    ext_root_resolved = target_ext_dir.resolve()
+    src_resolved = video_abs.resolve()
+    src_size = video_abs.stat().st_size
+
+    prev_ext_raw = project.data.outputs.get("external_archive_path")
+    prev_ext_path: Optional[Path] = None
+    if prev_ext_raw:
+        try:
+            prev_ext_path = Path(str(prev_ext_raw)).resolve()
+        except Exception:
+            prev_ext_path = None
+
+    dest_video = target_ext_dir / video_abs.name
+    reused_existing = False
+
+    if dest_video.exists() and dest_video.resolve() != src_resolved:
+        if _files_have_same_content(video_abs, dest_video):
+            reused_existing = True
+        elif (
+            dest_video.stem.lower() == str(project.id).lower()
+            or (prev_ext_path is not None and dest_video.resolve() == prev_ext_path)
+        ):
+            tmp_dest = target_ext_dir / f".{dest_video.stem}.tmp{dest_video.suffix}"
+            try:
+                shutil.copy2(str(video_abs), str(tmp_dest))
+                if not tmp_dest.is_file() or tmp_dest.stat().st_size != src_size:
+                    raise RuntimeError("Copied temp archive file size verification failed")
+                os.replace(str(tmp_dest), str(dest_video))
+            except Exception:
+                try:
+                    if tmp_dest.exists():
+                        tmp_dest.unlink()
+                except OSError:
+                    pass
+                raise
+        else:
+            dest_video = target_ext_dir / f"{video_abs.stem}_{int(time.time())}{video_abs.suffix}"
+            shutil.copy2(str(video_abs), str(dest_video))
+            if not dest_video.is_file() or dest_video.stat().st_size != src_size:
+                raise RuntimeError("Copied archive file size verification failed")
+    elif dest_video.resolve() != src_resolved:
+        shutil.copy2(str(video_abs), str(dest_video))
+        if not dest_video.is_file() or dest_video.stat().st_size != src_size:
+            raise RuntimeError("Copied archive file size verification failed")
+
+    if not dest_video.is_file() or dest_video.stat().st_size <= 0:
+        raise RuntimeError(f"Archive verification failed for {dest_video}")
+
+    dest_resolved = dest_video.resolve()
+    dest_video_str = str(dest_resolved)
+
+    project.data.outputs["external_archive_path"] = dest_video_str
+    project.data.outputs["archived_to_external"] = True
+    project.data.outputs["final"] = dest_video_str
+    project.data.outputs["final_source_location"] = dest_video_str
+
+    removed_files: list[str] = []
+    freed_bytes = 0
+
+    if src_resolved != dest_resolved:
+        try:
+            _unlink_with_retry(video_abs)
+            removed_files.append(str(src_resolved))
+            freed_bytes += src_size
+            log.info(
+                "%s uploaded final video %s -> %s",
+                "Deduplicated" if reused_existing else "Moved",
+                video_abs,
+                dest_video,
+            )
+        except Exception as del_err:
+            log.info(
+                "Final video backed up to %s; local file retained (currently in use by player/browser): %s",
+                dest_video,
+                del_err,
+            )
+
+    # Collect companion local non-final videos to delete
+    cleanup_candidates: list[Path] = []
+    proj_dir_resolved = project.dir.resolve()
+    final_dir = project.dir / "final"
+    pid = str(project.id)
+
+    cleanup_candidates.append(final_dir / f"{pid}{END_MESSAGE_BASE_BACKUP_SUFFIX}")
+    cleanup_candidates.append(video_abs.with_name(f"{video_abs.stem}{END_MESSAGE_BASE_BACKUP_SUFFIX}"))
+
+    em_applied = project.data.outputs.get("end_message_applied")
+    em_backup_path: Optional[Path] = None
+    if isinstance(em_applied, dict) and em_applied.get("base_backup_path"):
+        try:
+            bp = Path(str(em_applied["base_backup_path"])).resolve()
+            bp.relative_to(proj_dir_resolved)
+            em_backup_path = bp
+            cleanup_candidates.append(bp)
+        except Exception:
+            pass
+
+    if final_dir.is_dir():
+        for pattern in (f".em_join_{pid}_*.mp4", f".restore_{pid}_*.mp4"):
+            try:
+                cleanup_candidates.extend(final_dir.glob(pattern))
+            except OSError:
+                pass
+
+    cleanup_candidates.append(project.dir / "summary.mp4")
+    cleanup_candidates.append(project.dir / "source.mp4")
+
+    rem_out = remotion_out_dir or (ROOT / "remotion-video" / "out")
+    cleanup_candidates.append(rem_out / f"{pid}.mp4")
+    cleanup_candidates.append(rem_out / "renders" / f"{pid}.mp4")
+
+    for sub in _INTERMEDIATE_VIDEO_SUBDIRS:
+        sdir = project.dir / sub
+        if sdir.is_dir():
+            try:
+                for cand in sdir.rglob("*"):
+                    if cand.is_file() and cand.suffix.lower() in _ARCHIVE_VIDEO_EXTENSIONS:
+                        cleanup_candidates.append(cand)
+            except OSError:
+                pass
+
+    if prev_ext_path is not None and prev_ext_path != dest_resolved:
+        try:
+            prev_ext_path.relative_to(ext_root_resolved)
+            if prev_ext_path.is_file():
+                cleanup_candidates.append(prev_ext_path)
+        except Exception:
+            pass
+
+    seen_cands: set[str] = set()
+    cleared_em_backup = False
+    for cand in cleanup_candidates:
+        try:
+            if not cand.is_file():
+                continue
+            cand_resolved = cand.resolve()
+            cand_key = str(cand_resolved).lower()
+            if cand_resolved == dest_resolved or cand_key in seen_cands:
+                continue
+            seen_cands.add(cand_key)
+            cand_size = cand_resolved.stat().st_size
+            _unlink_with_retry(cand_resolved, attempts=2, delay_s=0.1)
+            removed_files.append(str(cand_resolved))
+            freed_bytes += cand_size
+            if em_backup_path is not None and cand_resolved == em_backup_path:
+                cleared_em_backup = True
+        except Exception as exc:
+            log.debug("Could not remove post-upload artifact %s: %s", cand, exc)
+
+    if cleared_em_backup and isinstance(em_applied, dict):
+        em_applied.pop("base_backup_path", None)
+
+    project.save()
+    return {
+        "dest_video": dest_video_str,
+        "reused_existing": reused_existing,
+        "removed_files": removed_files,
+        "freed_bytes": freed_bytes,
+    }
+
+
 def _upload_video_worker(
     project_id: str,
     title: str,
@@ -2499,35 +2749,17 @@ def _upload_video_worker(
             project.data.outputs["youtube_playlist_url"] = playlist_result["playlist_url"]
         project.save()
 
-        # Move final video to external drive (D:\youtube channel video) to save C: drive space
+        # Move final video to external drive (D:\youtube channel video) and clean up all other copies
         try:
-            settings_obj = getattr(project, "settings", {}) or {}
-            ext_dir = Path(settings_obj.get("youtube", {}).get("external_drive_dir") or r"D:\youtube channel video")
-            ext_dir.mkdir(parents=True, exist_ok=True)
             if video_abs and video_abs.exists():
-                dest_video = ext_dir / video_abs.name
-                if dest_video.exists() and dest_video.resolve() != video_abs.resolve():
-                    dest_video = ext_dir / f"{video_abs.stem}_{int(time.time())}{video_abs.suffix}"
-
-                # Copy first so backup is guaranteed even if a media player holds a shared lock
-                if dest_video.resolve() != video_abs.resolve():
-                    shutil.copy2(str(video_abs), str(dest_video))
-
-                dest_video_str = str(dest_video.resolve())
-                project.data.outputs["external_archive_path"] = dest_video_str
-                project.data.outputs["archived_to_external"] = True
-                # Change source location to external drive file so user can play back from external drive
-                project.data.outputs["final"] = dest_video_str
-                project.data.outputs["final_source_location"] = dest_video_str
-
-                # Attempt to delete local source file on C: drive if it was stored on C:
-                if video_abs.resolve() != dest_video.resolve():
-                    try:
-                        os.unlink(str(video_abs))
-                        log.info("Moved uploaded final video %s to external drive: %s", video_abs, dest_video)
-                    except Exception as del_err:
-                        log.info("Final video backed up to %s; local file retained (currently in use by player/browser): %s", dest_video, del_err)
-                project.save()
+                archive_res = _archive_uploaded_video_to_external(project, video_abs)
+                if archive_res.get("removed_files"):
+                    log.info(
+                        "Post-upload cleanup for %s removed %d file(s) (%.2f MB freed)",
+                        project_id,
+                        len(archive_res["removed_files"]),
+                        archive_res["freed_bytes"] / (1024 * 1024),
+                    )
         except Exception as me:
             log.warning("Could not move final video to external drive: %s", me)
 

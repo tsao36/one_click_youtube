@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import gc
+import hashlib
 import json
 import os
 import shutil
@@ -20,6 +21,7 @@ from pydantic import BaseModel
 
 from api_routes.media import resolve_under
 from core.config import PROJECTS_DIR, ROOT, load_settings
+from core.end_message import END_MESSAGE_BASE_BACKUP_SUFFIX
 from core.logging_setup import log
 from core.project_manager import Project
 
@@ -262,6 +264,116 @@ def _make_video_record(
     }
 
 
+def _classify_final_dir_video(filename: str) -> tuple[str, str]:
+    """Classify a video file inside projects/<id>/final/."""
+    lower = filename.lower()
+    if lower.endswith(END_MESSAGE_BASE_BACKUP_SUFFIX):
+        return ("project_backup", "End-Msg Backup")
+    if filename.startswith("."):
+        return ("project_backup", "Temp Artifact")
+    return ("project_final", "Project Final")
+
+
+def _fast_file_signature(path: Path | str, size_bytes: int) -> Optional[tuple[int, str]]:
+    """Compute a fast content fingerprint from file size + first 64KB + last 64KB."""
+    if size_bytes <= 0:
+        return None
+    chunk_size = 65536
+    try:
+        h = hashlib.sha256()
+        h.update(str(size_bytes).encode("ascii"))
+        with open(path, "rb") as fh:
+            h.update(fh.read(chunk_size))
+            if size_bytes > chunk_size:
+                fh.seek(size_bytes - chunk_size)
+                h.update(fh.read(chunk_size))
+        return (size_bytes, h.hexdigest())
+    except OSError:
+        return None
+
+
+def _files_have_same_content(a: Path, b: Path) -> bool:
+    """Return True if two existing files have identical size and fast content signature."""
+    try:
+        if not a.is_file() or not b.is_file():
+            return False
+        st_a = a.stat()
+        st_b = b.stat()
+        if st_a.st_size <= 0 or st_a.st_size != st_b.st_size:
+            return False
+        sig_a = _fast_file_signature(a, st_a.st_size)
+        if sig_a is None:
+            return False
+        sig_b = _fast_file_signature(b, st_b.st_size)
+        return sig_b is not None and sig_a == sig_b
+    except OSError:
+        return False
+
+
+def _cleanup_companion_final_artifacts(
+    src: Path,
+    matched_projects: list[str],
+    now_ts: Optional[float] = None,
+) -> tuple[int, list[str]]:
+    """Remove end-message base backups and stale .em_join_* temp files after archiving a final video."""
+    if src.parent.name.lower() != "final":
+        return 0, []
+    if _classify_final_dir_video(src.name)[0] != "project_final":
+        return 0, []
+
+    now = now_ts if now_ts is not None else time.time()
+    projects_root = PROJECTS_DIR.resolve()
+    try:
+        src_resolved_lower = str(src.resolve()).lower()
+    except Exception:
+        src_resolved_lower = str(src).lower()
+
+    candidates: list[Path] = [src.with_name(f"{src.stem}{END_MESSAGE_BASE_BACKUP_SUFFIX}")]
+
+    for pid in matched_projects:
+        pdir = PROJECTS_DIR / pid
+        candidates.append(pdir / "final" / f"{pid}{END_MESSAGE_BASE_BACKUP_SUFFIX}")
+        pjson = pdir / "project.json"
+        if pjson.is_file():
+            try:
+                data = json.loads(pjson.read_text(encoding="utf-8"))
+                em_applied = ((data.get("outputs") or {}).get("end_message_applied") or {})
+                bp = em_applied.get("base_backup_path") if isinstance(em_applied, dict) else None
+                if bp:
+                    candidates.append(Path(str(bp)))
+            except Exception:
+                pass
+        try:
+            for stale_join in src.parent.glob(f".em_join_{pid}_*.mp4"):
+                if stale_join.is_file() and (now - stale_join.stat().st_mtime) >= 600.0:
+                    candidates.append(stale_join)
+        except OSError:
+            pass
+
+    seen_cands: set[str] = set()
+    extra_freed = 0
+    removed_paths: list[str] = []
+
+    for cand in candidates:
+        try:
+            if not cand.is_file():
+                continue
+            cand_resolved = cand.resolve()
+            cand_key = str(cand_resolved).lower()
+            if cand_key == src_resolved_lower or cand_key in seen_cands:
+                continue
+            cand_resolved.relative_to(projects_root)
+            seen_cands.add(cand_key)
+            cand_size = cand_resolved.stat().st_size
+            _unlink_with_retry(cand_resolved, attempts=2, delay_s=0.1)
+            extra_freed += cand_size
+            removed_paths.append(str(cand_resolved))
+        except Exception as exc:
+            log.debug("Could not clean companion artifact %s: %s", cand, exc)
+
+    return extra_freed, removed_paths
+
+
 def _scan_local_videos(
     projects_idx: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -289,13 +401,14 @@ def _scan_local_videos(
                     with os.scandir(final_dir) as it:
                         for entry in it:
                             if entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.lower() in VIDEO_EXTENSIONS:
+                                src_type, src_label = _classify_final_dir_video(entry.name)
                                 _add(
                                     _make_video_record(
                                         scope="project",
                                         root=projects_root,
                                         file_path=Path(entry.path),
-                                        source_type="project_final",
-                                        source_label="Project Final",
+                                        source_type=src_type,
+                                        source_label=src_label,
                                         project_meta=meta,
                                     )
                                 )
@@ -639,7 +752,7 @@ def _find_matching_projects(
     return matched
 
 
-def _update_project_on_move(pid: str, src: Path, dest_file: Path) -> None:
+def _update_project_on_move(pid: str, src: Path, dest_file: Path, *, cleared_backup: bool = False) -> None:
     try:
         proj = Project(pid)
         outputs = proj.data.outputs or {}
@@ -664,6 +777,8 @@ def _update_project_on_move(pid: str, src: Path, dest_file: Path) -> None:
         if final_matches_src or is_final_dir_video or not final_val:
             outputs["final"] = dest_str
             outputs["final_source_location"] = dest_str
+        if cleared_backup and isinstance(outputs.get("end_message_applied"), dict):
+            outputs["end_message_applied"].pop("base_backup_path", None)
 
         proj.data.outputs = outputs
         proj.save()
@@ -828,7 +943,58 @@ def move_storage_videos(req: StorageMoveRequest):
             })
             continue
 
+        if scope == "project" and src.parent.name.lower() == "final" and _classify_final_dir_video(src.name)[0] == "project_backup":
+            skipped_count += 1
+            results.append({
+                "id": item_id,
+                "filename": src.name,
+                "status": "skipped",
+                "message": "Internal backup/temp files should be deleted rather than archived",
+            })
+            continue
+
         dest_file = dest_path / src.name
+        src_size = src.stat().st_size
+        rel_path = _decode_item_id(item_id)[1]
+        matched_projects = _find_matching_projects(src, scope, rel_path)
+
+        if dest_file.exists() and _files_have_same_content(src, dest_file):
+            extra_freed = 0
+            removed_backups: list[str] = []
+            try:
+                _unlink_with_retry(src)
+                extra_freed, removed_backups = _cleanup_companion_final_artifacts(src, matched_projects)
+                for pid in matched_projects:
+                    _update_project_on_move(pid, src, dest_file, cleared_backup=bool(removed_backups))
+                moved_count += 1
+                freed_bytes += src_size + extra_freed
+                entry_res: dict[str, Any] = {
+                    "id": item_id,
+                    "filename": src.name,
+                    "status": "moved",
+                    "deduplicated": True,
+                    "dest_path": str(dest_file.resolve()),
+                    "freed_bytes": src_size + extra_freed,
+                    "message": "Identical copy already existed in destination; removed local copy",
+                }
+                if removed_backups:
+                    entry_res["cleaned_backups"] = removed_backups
+                results.append(entry_res)
+            except Exception as exc:
+                for pid in matched_projects:
+                    _update_project_on_move(pid, src, dest_file)
+                moved_count += 1
+                results.append({
+                    "id": item_id,
+                    "filename": src.name,
+                    "status": "copied_local_locked",
+                    "deduplicated": True,
+                    "dest_path": str(dest_file.resolve()),
+                    "freed_bytes": 0,
+                    "message": f"Identical copy already existed in destination, but local file is locked by another process: {exc}",
+                })
+            continue
+
         if dest_file.exists():
             ts = int(time.time())
             dest_file = dest_path / f"{src.stem}_{ts}{src.suffix}"
@@ -836,10 +1002,6 @@ def move_storage_videos(req: StorageMoveRequest):
             while dest_file.exists():
                 dest_file = dest_path / f"{src.stem}_{ts}_{counter}{src.suffix}"
                 counter += 1
-
-        src_size = src.stat().st_size
-        rel_path = _decode_item_id(item_id)[1]
-        matched_projects = _find_matching_projects(src, scope, rel_path)
 
         try:
             shutil.copy2(str(src), str(dest_file))
@@ -850,21 +1012,26 @@ def move_storage_videos(req: StorageMoveRequest):
             results.append({"id": item_id, "filename": src.name, "status": "error", "message": f"Copy failed: {exc}"})
             continue
 
-        for pid in matched_projects:
-            _update_project_on_move(pid, src, dest_file)
-
         try:
             _unlink_with_retry(src)
+            extra_freed, removed_backups = _cleanup_companion_final_artifacts(src, matched_projects)
+            for pid in matched_projects:
+                _update_project_on_move(pid, src, dest_file, cleared_backup=bool(removed_backups))
             moved_count += 1
-            freed_bytes += src_size
-            results.append({
+            freed_bytes += src_size + extra_freed
+            entry_res = {
                 "id": item_id,
                 "filename": src.name,
                 "status": "moved",
                 "dest_path": str(dest_file.resolve()),
-                "freed_bytes": src_size,
-            })
+                "freed_bytes": src_size + extra_freed,
+            }
+            if removed_backups:
+                entry_res["cleaned_backups"] = removed_backups
+            results.append(entry_res)
         except Exception as exc:
+            for pid in matched_projects:
+                _update_project_on_move(pid, src, dest_file)
             moved_count += 1
             results.append({
                 "id": item_id,
@@ -903,17 +1070,42 @@ def _decide_unneeded_videos(
     stale_cutoff = max(1, stale_days) * 86400
     published_cutoff = max(1, published_days) * 86400
 
-    # External archive lookup by (lowercase filename, size_bytes) and lowercase filename
+    # External archive lookup by (lowercase filename, size_bytes) and lazy content signature by size
     ext_by_name_size: set[tuple[str, int]] = {
         (item["filename"].lower(), int(item["size_bytes"]))
         for item in external_items
     }
     ext_paths_lower: set[str] = {item["abs_path"].lower() for item in external_items}
+    ext_by_size: dict[int, list[dict[str, Any]]] = {}
+    for item in external_items:
+        sz = int(item.get("size_bytes") or 0)
+        if sz > 0:
+            ext_by_size.setdefault(sz, []).append(item)
+    ext_sigs_for_size: dict[int, set[tuple[int, str]]] = {}
+    local_sig_cache: dict[str, Optional[tuple[int, str]]] = {}
 
-    # Determine which projects have a valid final or archived final
+    def _get_local_sig(item: dict[str, Any]) -> Optional[tuple[int, str]]:
+        iid = item["id"]
+        if iid not in local_sig_cache:
+            local_sig_cache[iid] = _fast_file_signature(item["abs_path"], int(item.get("size_bytes") or 0))
+        return local_sig_cache[iid]
+
+    def _get_ext_sigs(size_bytes: int) -> set[tuple[int, str]]:
+        if size_bytes not in ext_sigs_for_size:
+            sigs: set[tuple[int, str]] = set()
+            for eitem in ext_by_size.get(size_bytes, ()):
+                esig = _fast_file_signature(eitem["abs_path"], size_bytes)
+                if esig is not None:
+                    sigs.add(esig)
+            ext_sigs_for_size[size_bytes] = sigs
+        return ext_sigs_for_size[size_bytes]
+
+    # Determine which projects have a valid final, archived final, active backup, or published URL
     project_has_final: set[str] = set()
     project_archived: set[str] = set()
+    project_published: set[str] = set()
     project_final_paths: set[str] = set()
+    active_backup_paths: set[str] = set()
 
     for pid, meta in projects_idx.items():
         outputs = meta.get("outputs") or {}
@@ -937,33 +1129,61 @@ def _decide_unneeded_videos(
             except Exception:
                 pass
         if outputs.get("youtube_url") or outputs.get("youtube_video_id"):
+            project_published.add(pid)
             project_has_final.add(pid)
+        em_applied = outputs.get("end_message_applied")
+        if isinstance(em_applied, dict) and em_applied.get("base_backup_path"):
+            try:
+                active_backup_paths.add(str(Path(str(em_applied["base_backup_path"])).resolve()).lower())
+            except Exception:
+                active_backup_paths.add(str(em_applied["base_backup_path"]).lower())
 
     for item in local_items:
         if item.get("source_type") == "project_final" and item.get("project_id"):
             project_has_final.add(item["project_id"])
 
-    # Detect exact duplicate local files by (filename.lower(), size_bytes)
-    dup_groups: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    # Detect exact duplicate local files by content signature (grouped by size first for speed)
+    by_size_local: dict[int, list[dict[str, Any]]] = {}
     for item in local_items:
-        if int(item.get("size_bytes") or 0) <= 0:
+        sz = int(item.get("size_bytes") or 0)
+        if sz <= 0:
             continue
-        key = (item["filename"].lower(), int(item["size_bytes"]))
-        dup_groups.setdefault(key, []).append(item)
+        by_size_local.setdefault(sz, []).append(item)
+
+    dup_groups: dict[Any, list[dict[str, Any]]] = {}
+    archived_base_sigs: set[tuple[int, str]] = set()
+    for sz, bucket in by_size_local.items():
+        if len(bucket) < 2:
+            continue
+        for item in bucket:
+            sig = _get_local_sig(item)
+            key: Any = ("sig", sig) if sig is not None else ("name_size", item["filename"].lower(), sz)
+            dup_groups.setdefault(key, []).append(item)
+            if (
+                sig is not None
+                and item.get("source_type") == "project_backup"
+                and item.get("project_id")
+                and item["project_id"] in project_archived
+            ):
+                archived_base_sigs.add(sig)
+
+    def _dup_keep_rank(x: dict[str, Any]) -> tuple[int, float]:
+        stype = x.get("source_type") or ""
+        if stype == "project_final" and x.get("project_id"):
+            tier = 3
+        elif stype == "project_final":
+            tier = 2
+        elif stype in {"remotion_out", "project_video"}:
+            tier = 1
+        else:
+            tier = 0
+        return (tier, float(x.get("mtime") or 0))
 
     duplicate_delete_ids: set[str] = set()
     for group in dup_groups.values():
         if len(group) < 2:
             continue
-        # Prefer keeping project_final, then newest mtime
-        ranked = sorted(
-            group,
-            key=lambda x: (
-                1 if x.get("source_type") == "project_final" else 0,
-                float(x.get("mtime") or 0),
-            ),
-            reverse=True,
-        )
+        ranked = sorted(group, key=_dup_keep_rank, reverse=True)
         for dup in ranked[1:]:
             duplicate_delete_ids.add(dup["id"])
 
@@ -991,11 +1211,61 @@ def _decide_unneeded_videos(
         rel_path_lower = str(item.get("rel_path") or "").lower()
         abs_path_lower = str(item.get("abs_path") or "").lower()
         age_sec = max(0.0, now - float(item.get("mtime") or now))
-        name_size = (item["filename"].lower(), int(item.get("size_bytes") or 0))
+        size_bytes = int(item.get("size_bytes") or 0)
+        name_size = (item["filename"].lower(), size_bytes)
 
-        # Rule 1: Already archived on external drive
-        if name_size in ext_by_name_size or (
-            pid and pid in project_archived and source_type == "project_final"
+        # Rule 0a: Leftover hidden temp artifact inside final/ (protect recent <10m in-progress files)
+        if source_type == "project_backup" and source_label == "Temp Artifact":
+            if age_sec >= 600:
+                recommendations[item_id] = {
+                    "rule": "temp_artifact",
+                    "confidence": "high",
+                    "reason": "Leftover temp file",
+                }
+            continue
+
+        # Rule 0b: Internal end-message backup inside final/
+        if source_type == "project_backup" and source_label == "End-Msg Backup":
+            if pid and pid in project_archived:
+                recommendations[item_id] = {
+                    "rule": "end_message_backup",
+                    "confidence": "high",
+                    "reason": "End-message backup (archived on D:)",
+                }
+            elif pid and pid in project_published and pid in project_has_final:
+                recommendations[item_id] = {
+                    "rule": "end_message_backup",
+                    "confidence": "high",
+                    "reason": "End-message backup (published)",
+                }
+            elif item_id in duplicate_delete_ids:
+                recommendations[item_id] = {
+                    "rule": "end_message_backup",
+                    "confidence": "high",
+                    "reason": "Duplicate end-message backup",
+                }
+            elif pid and pid in project_has_final and abs_path_lower not in active_backup_paths:
+                recommendations[item_id] = {
+                    "rule": "end_message_backup",
+                    "confidence": "high",
+                    "reason": "Unused end-message backup",
+                }
+            continue
+
+        # Rule 1: Already archived on external drive (filename+size, project archived, content match, or matches archived base backup)
+        sig_matches_external = False
+        if size_bytes > 0 and (size_bytes in ext_by_size or archived_base_sigs):
+            lsig = _get_local_sig(item)
+            if lsig is not None:
+                if lsig in archived_base_sigs:
+                    sig_matches_external = True
+                elif size_bytes in ext_by_size and lsig in _get_ext_sigs(size_bytes):
+                    sig_matches_external = True
+
+        if (
+            name_size in ext_by_name_size
+            or (pid and pid in project_archived and source_type == "project_final")
+            or sig_matches_external
         ):
             recommendations[item_id] = {
                 "rule": "already_archived",
@@ -1013,13 +1283,13 @@ def _decide_unneeded_videos(
             }
             continue
 
-        # Rule 3: Intermediate source/cut footage when project already has a final/published video
+        # Rule 3: Intermediate source/cut/summary footage when project already has a final/published video
         is_intermediate = (
             source_type == "project_video"
             and (
                 source_label in {"Project Cut", "Project Source"}
                 or "/reference_cut/" in rel_path_lower
-                or item["filename"].lower() == "source.mp4"
+                or item["filename"].lower() in {"source.mp4", "summary.mp4"}
             )
         )
         if is_intermediate and pid and pid in project_has_final:

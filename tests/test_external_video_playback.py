@@ -127,3 +127,93 @@ def test_legacy_unmigrated_project_auto_resolution(test_project, tmp_path):
         proj_reloaded = Project(proj.id)
         assert Path(proj_reloaded.data.outputs["final"]).resolve() == dest_video.resolve()
 
+
+def test_archive_uploaded_video_cleans_all_local_copies_and_dedups_external(test_project, tmp_path):
+    """Post-upload archiving keeps only the final video on D: and cleans local backups/intermediates."""
+    from core.youtube_uploader import _archive_uploaded_video_to_external
+
+    proj, projects_root = test_project
+    ext_dir = tmp_path / "ext_archive"
+    rem_out = tmp_path / "remotion_out"
+    ext_dir.mkdir(parents=True, exist_ok=True)
+    (rem_out / "renders").mkdir(parents=True, exist_ok=True)
+
+    pid = proj.id
+    local_final = proj.dir / "final" / f"{pid}.mp4"
+    final_v1 = b"FINAL_V1_BYTES" * 100
+    local_final.write_bytes(final_v1)
+
+    # Companion backups/temps/intermediates
+    base_bak = proj.dir / "final" / f"{pid}.__base_no_end_message.mp4"
+    base_bak.write_bytes(b"BASE_BAK" * 50)
+    em_join = proj.dir / "final" / f".em_join_{pid}_12345.mp4"
+    em_join.write_bytes(b"EM_JOIN" * 30)
+    summary_root = proj.dir / "summary.mp4"
+    summary_root.write_bytes(b"SUMMARY" * 40)
+    rem_clip = rem_out / f"{pid}.mp4"
+    rem_clip.write_bytes(b"REM_CLIP" * 40)
+    rem_sub = rem_out / "renders" / f"{pid}.mp4"
+    rem_sub.write_bytes(b"REM_SUB" * 40)
+
+    for sub in ("source", "output", "temp", "animation"):
+        d = proj.dir / sub
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{sub}_clip.mp4").write_bytes(b"INTER" * 20)
+
+    # Non-video files that MUST be preserved
+    thumb = proj.dir / "output" / "thumbnail.png"
+    thumb.write_bytes(b"PNG_DATA")
+    proj.data.outputs["end_message_applied"] = {
+        "enabled": True,
+        "base_backup_path": str(base_bak.resolve()),
+    }
+    proj.save()
+
+    with patch("core.project_manager.PROJECTS_DIR", projects_root):
+        res1 = _archive_uploaded_video_to_external(
+            proj, local_final, ext_dir=ext_dir, remotion_out_dir=rem_out
+        )
+
+    dest_file = ext_dir / f"{pid}.mp4"
+    assert dest_file.is_file()
+    assert dest_file.read_bytes() == final_v1
+    assert res1["reused_existing"] is False
+    assert not local_final.exists()
+    assert not base_bak.exists()
+    assert not em_join.exists()
+    assert not summary_root.exists()
+    assert not rem_clip.exists()
+    assert not rem_sub.exists()
+    for sub in ("source", "output", "temp", "animation"):
+        assert not (proj.dir / sub / f"{sub}_clip.mp4").exists()
+    assert thumb.exists() and thumb.read_bytes() == b"PNG_DATA"
+    assert (proj.dir / "project.json").exists()
+
+    reloaded = Project(pid)
+    assert Path(reloaded.data.outputs["external_archive_path"]).resolve() == dest_file.resolve()
+    assert Path(reloaded.data.outputs["final"]).resolve() == dest_file.resolve()
+    assert reloaded.data.outputs["archived_to_external"] is True
+    assert "base_backup_path" not in (reloaded.data.outputs.get("end_message_applied") or {})
+
+    # Scenario 2: identical content already on D: -> reuses without creating timestamped duplicate
+    local_final.write_bytes(final_v1)
+    with patch("core.project_manager.PROJECTS_DIR", projects_root):
+        res2 = _archive_uploaded_video_to_external(
+            reloaded, local_final, ext_dir=ext_dir, remotion_out_dir=rem_out
+        )
+    assert res2["reused_existing"] is True
+    assert not local_final.exists()
+    assert [p.name for p in ext_dir.iterdir()] == [f"{pid}.mp4"]
+
+    # Scenario 3: newer re-rendered final with same <pid>.mp4 name -> atomically replaces old copy on D:
+    final_v2 = b"FINAL_V2_NEWER_RENDER" * 120
+    local_final.write_bytes(final_v2)
+    with patch("core.project_manager.PROJECTS_DIR", projects_root):
+        res3 = _archive_uploaded_video_to_external(
+            reloaded, local_final, ext_dir=ext_dir, remotion_out_dir=rem_out
+        )
+    assert res3["reused_existing"] is False
+    assert not local_final.exists()
+    assert [p.name for p in ext_dir.iterdir()] == [f"{pid}.mp4"]
+    assert dest_file.read_bytes() == final_v2
+

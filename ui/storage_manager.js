@@ -25,6 +25,10 @@
     return document.getElementById(id);
   }
 
+  function isBackupItem(item) {
+    return Boolean(item && item.source_type === 'project_backup');
+  }
+
   function formatSize(bytes) {
     const n = Number(bytes || 0);
     if (n >= 1024 * 1024 * 1024) {
@@ -136,7 +140,7 @@
       if (item) {
         selectedCount += 1;
         selectedBytes += item.size_bytes || 0;
-        if (!item.is_external) movableCount += 1;
+        if (!item.is_external && !isBackupItem(item)) movableCount += 1;
       }
     });
 
@@ -248,6 +252,8 @@
       matched = visible;
     } else if (preset === 'local_only') {
       matched = visible.filter(item => !item.is_external);
+    } else if (preset === 'backups_only') {
+      matched = visible.filter(item => item.source_type === 'project_backup');
     } else if (preset === 'remotion_only') {
       matched = visible.filter(item => item.source_type === 'remotion_out');
     } else if (preset === 'large_50mb') {
@@ -385,7 +391,9 @@
       const thumbHtml = item.thumbnail_url
         ? `<img src="${window.escapeHtml(item.thumbnail_url)}" alt="" loading="lazy">`
         : '<span>🎬</span>';
-      const moveBtn = item.is_external
+      const isBackup = isBackupItem(item);
+      const sourceChipClass = isBackup ? 'sm-chip sm-chip-backup' : 'sm-chip';
+      const moveBtn = (item.is_external || isBackup)
         ? ''
         : `<button type="button" class="btn-primary sm-row-btn" data-sm-action="move" data-sm-id="${window.escapeHtml(item.id)}" title="Move to ${window.escapeHtml(state.destDir)}">📦 Move to D:</button>`;
 
@@ -397,7 +405,7 @@
             <div class="sm-row-title" title="${window.escapeHtml(item.title || item.filename)}">${window.escapeHtml(item.title || item.filename)}</div>
             <div class="sm-row-sub">
               ${locBadge}
-              <span class="sm-chip">${window.escapeHtml(item.source_label || item.source_type)}</span>
+              <span class="${sourceChipClass}">${window.escapeHtml(item.source_label || item.source_type)}</span>
               ${projChip}
               ${ytBadge}
               ${recBadge}
@@ -451,12 +459,13 @@
     el('sm-insp-path').textContent = item.abs_path || '';
 
     const badgesEl = el('sm-insp-badges');
+    const isBackup = isBackupItem(item);
     if (badgesEl) {
       const parts = [
         item.is_external
           ? '<span class="sm-chip sm-chip-ext">D: Archive</span>'
           : '<span class="sm-chip sm-chip-local">Local C:</span>',
-        `<span class="sm-chip">${window.escapeHtml(item.source_label || '')}</span>`,
+        `<span class="${isBackup ? 'sm-chip sm-chip-backup' : 'sm-chip'}">${window.escapeHtml(item.source_label || '')}</span>`,
       ];
       if (item.youtube_url) {
         parts.push(`<a class="sm-chip sm-chip-yt" href="${window.escapeHtml(item.youtube_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">📺 YouTube</a>`);
@@ -466,10 +475,12 @@
 
     const moveBtn = el('sm-btn-move-single');
     if (moveBtn) {
-      moveBtn.disabled = Boolean(item.is_external) || state.loading;
+      moveBtn.disabled = Boolean(item.is_external) || isBackup || state.loading;
       moveBtn.textContent = item.is_external
         ? '✓ Already in Destination'
-        : `📦 Move to ${state.destDir}`;
+        : isBackup
+          ? 'Backup / Temp (Delete Only)'
+          : `📦 Move to ${state.destDir}`;
     }
 
     const openPlayerBtn = el('sm-btn-open-player');
@@ -576,9 +587,15 @@
     if (items.length === 0) return;
 
     if (action === 'move') {
-      const movable = items.filter(v => !v.is_external);
+      const movable = items.filter(v => !v.is_external && !isBackupItem(v));
       if (movable.length === 0) {
-        setStatusBanner('Selected videos are already in the destination folder.', 'warn');
+        const onlyBackups = items.every(v => isBackupItem(v));
+        setStatusBanner(
+          onlyBackups
+            ? 'Internal backup/temp files should be deleted rather than archived.'
+            : 'Selected videos are already in the destination folder (or are internal backups/temp files).',
+          'warn'
+        );
         return;
       }
       state.pendingAction = { action: 'move', ids: movable.map(v => v.id), items: movable };

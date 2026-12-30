@@ -1,0 +1,207 @@
+{
+  "projectId": "router_antenna_donut_short_ap05",
+  "slug": "router-antenna-short-ap05",
+  "title": "你家路由器天線都擺錯了？1招救回樓上訊號 #Shorts",
+  "fps": 30,
+  "duration": 40.708,
+  "totalFrames": 1222,
+  "audioFile": "master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01",
+      "sceneId": 1,
+      "section": "痛點鉤子",
+      "startFrame": 8,
+      "durationInFrames": 248,
+      "start": 0.25,
+      "end": 8.272,
+      "text": "住透天的注意！路由器天線全部筆直朝天，等於把訊號最弱的死角，直接對準二樓臥室！"
+    },
+    {
+      "scene": "s02",
+      "sceneId": 2,
+      "section": "破除迷思",
+      "startFrame": 255,
+      "durationInFrames": 236,
+      "start": 8.512,
+      "end": 16.124,
+      "text": "Wi-Fi 天線不是燈泡，不會往四面八方發光；它的真實訊號形狀，其實是一顆中間挖空的甜甜圈。"
+    },
+    {
+      "scene": "s03",
+      "sceneId": 3,
+      "section": "底層原理",
+      "startFrame": 491,
+      "durationInFrames": 227,
+      "start": 16.364,
+      "end": 23.697,
+      "text": "能量最強的地方全集中在天線側面；正上方尖端跟正下方底座，反而幾乎沒有輻射。"
+    },
+    {
+      "scene": "s04",
+      "sceneId": 4,
+      "section": "正確擺法",
+      "startFrame": 718,
+      "durationInFrames": 246,
+      "start": 23.937,
+      "end": 31.892,
+      "text": "單層公寓全豎直沒錯，但如果你住透天或樓中樓，記得把其中一根撥平，讓訊號能往上下樓層鋪開。"
+    },
+    {
+      "scene": "s05",
+      "sceneId": 5,
+      "section": "完整拆解",
+      "startFrame": 964,
+      "durationInFrames": 258,
+      "start": 32.132,
+      "end": 39.568,
+      "text": "至於鋁箔紙神招跟六根天線怎麼調，完整 3D 拆解我放在下方相關影片，點進去一次擺對！"
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "text": "住透天的注意！",
+      "start": 0.25,
+      "end": 1.625,
+      "startFrame": 8,
+      "endFrame": 49
+    },
+    {
+      "index": 2,
+      "text": "路由器天線全部筆直朝天",
+      "start": 1.625,
+      "end": 4.147,
+      "startFrame": 49,
+      "endFrame": 124
+    },
+    {
+      "index": 3,
+      "text": "等於把訊號最弱的死角",
+      "start": 4.147,
+      "end": 6.439,
+      "startFrame": 124,
+      "endFrame": 193
+    },
+    {
+      "index": 4,
+      "text": "直接對準二樓臥室！",
+      "start": 6.439,
+      "end": 8.272,
+      "startFrame": 193,
+      "endFrame": 248
+    },
+    {
+      "index": 5,
+      "text": "Wi-Fi 天線不是燈泡",
+      "start": 8.512,
+      "end": 10.554,
+      "startFrame": 255,
+      "endFrame": 317
+    },
+    {
+      "index": 6,
+      "text": "不會往四面八方發光",
+      "start": 10.554,
+      "end": 12.225,
+      "startFrame": 317,
+      "endFrame": 367
+    },
+    {
+      "index": 7,
+      "text": "它的真實訊號形狀",
+      "start": 12.225,
+      "end": 13.71,
+      "startFrame": 367,
+      "endFrame": 411
+    },
+    {
+      "index": 8,
+      "text": "其實是一顆中間挖空的甜甜圈。",
+      "start": 13.71,
+      "end": 16.124,
+      "startFrame": 411,
+      "endFrame": 484
+    },
+    {
+      "index": 9,
+      "text": "能量最強的地方全集中在天線側面",
+      "start": 16.364,
+      "end": 19.599,
+      "startFrame": 491,
+      "endFrame": 588
+    },
+    {
+      "index": 10,
+      "text": "正上方尖端跟正下方底座",
+      "start": 19.599,
+      "end": 21.972,
+      "startFrame": 588,
+      "endFrame": 659
+    },
+    {
+      "index": 11,
+      "text": "反而幾乎沒有輻射。",
+      "start": 21.972,
+      "end": 23.697,
+      "startFrame": 659,
+      "endFrame": 711
+    },
+    {
+      "index": 12,
+      "text": "單層公寓全豎直沒錯",
+      "start": 23.937,
+      "end": 25.727,
+      "startFrame": 718,
+      "endFrame": 772
+    },
+    {
+      "index": 13,
+      "text": "但如果你住透天或樓中樓",
+      "start": 25.727,
+      "end": 27.914,
+      "startFrame": 772,
+      "endFrame": 837
+    },
+    {
+      "index": 14,
+      "text": "記得把其中一根撥平",
+      "start": 27.914,
+      "end": 29.704,
+      "startFrame": 837,
+      "endFrame": 891
+    },
+    {
+      "index": 15,
+      "text": "讓訊號能往上下樓層鋪開。",
+      "start": 29.704,
+      "end": 31.892,
+      "startFrame": 891,
+      "endFrame": 957
+    },
+    {
+      "index": 16,
+      "text": "至於鋁箔紙神招跟六根天線怎麼調",
+      "start": 32.132,
+      "end": 35.147,
+      "startFrame": 964,
+      "endFrame": 1054
+    },
+    {
+      "index": 17,
+      "text": "完整 3D 拆解我放在下方相關影片",
+      "start": 35.147,
+      "end": 38.161,
+      "startFrame": 1054,
+      "endFrame": 1145
+    },
+    {
+      "index": 18,
+      "text": "點進去一次擺對！",
+      "start": 38.161,
+      "end": 39.568,
+      "startFrame": 1145,
+      "endFrame": 1187
+    }
+  ]
+}

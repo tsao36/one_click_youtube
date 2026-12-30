@@ -103,6 +103,7 @@ app.add_middleware(
 )
 from api_routes.video_summary import router as video_summary_router
 from api_routes.prompt_handoff import router as prompt_handoff_router
+from api_routes.asset_review import router as asset_review_router
 
 app.include_router(system_router)
 app.include_router(media_router)
@@ -115,6 +116,7 @@ app.include_router(rendering_router)
 app.include_router(storage_router)
 app.include_router(video_summary_router)
 app.include_router(explainer_router)
+app.include_router(asset_review_router)
 
 
 def get_project(project_id: str) -> Project:

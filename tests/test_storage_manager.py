@@ -382,6 +382,8 @@ def test_storage_manager_ui_wiring():
     assert 'id="sm-quick-select"' in index_html
     assert 'id="sm-btn-invert-selection"' in index_html
     assert 'id="sm-btn-clear-selection"' in index_html
+    assert 'value="project_backup"' in index_html
+    assert 'value="backups_only"' in index_html
     assert '/storage_manager.js' in index_html
 
     assert '"open_storage_manager"' in events_js
@@ -400,3 +402,219 @@ def test_storage_manager_ui_wiring():
     assert "toggleRowSelection" in storage_js
     assert "applyQuickSelect" in storage_js
     assert "data-sm-remove-pending" in storage_js
+    assert "sm-chip-backup" in storage_js
+
+    styles_css = (root / "ui" / "styles.css").read_text(encoding="utf-8")
+    assert ".sm-chip-backup" in styles_css
+
+
+def test_classify_backup_and_temp_artifacts_and_skip_move(storage_env):
+    projects_dir = storage_env["projects_dir"]
+    archive_dir = storage_env["archive_dir"]
+    client = storage_env["client"]
+
+    proj, _ = _create_dummy_project_video(projects_dir, "proj_bak", "Backup Classification")
+    base_bak = proj.dir / "final" / "proj_bak.__base_no_end_message.mp4"
+    base_bak.write_bytes(b"BASE_BACKUP" * 50)
+    temp_join = proj.dir / "final" / ".em_join_proj_bak_12345.mp4"
+    temp_join.write_bytes(b"TEMP_JOIN" * 50)
+
+    items = client.get("/api/storage/videos", params={"location": "local"}).json()["videos"]
+    by_name = {v["filename"]: v for v in items}
+
+    assert by_name["proj_bak.mp4"]["source_type"] == "project_final"
+    assert by_name["proj_bak.mp4"]["source_label"] == "Project Final"
+
+    assert by_name["proj_bak.__base_no_end_message.mp4"]["source_type"] == "project_backup"
+    assert by_name["proj_bak.__base_no_end_message.mp4"]["source_label"] == "End-Msg Backup"
+
+    assert by_name[".em_join_proj_bak_12345.mp4"]["source_type"] == "project_backup"
+    assert by_name[".em_join_proj_bak_12345.mp4"]["source_label"] == "Temp Artifact"
+
+    resp_move = client.post(
+        "/api/storage/move",
+        json={"ids": [by_name["proj_bak.__base_no_end_message.mp4"]["id"], by_name[".em_join_proj_bak_12345.mp4"]["id"]]},
+    )
+    assert resp_move.status_code == 200
+    body = resp_move.json()
+    assert body["moved_count"] == 0
+    assert body["skipped_count"] == 2
+    assert all(r["status"] == "skipped" for r in body["results"])
+    assert base_bak.exists()
+    assert temp_join.exists()
+    assert not (archive_dir / base_bak.name).exists()
+    assert not (archive_dir / temp_join.name).exists()
+
+
+def test_move_cleans_companion_backup_and_stale_temp(storage_env):
+    projects_dir = storage_env["projects_dir"]
+    archive_dir = storage_env["archive_dir"]
+    client = storage_env["client"]
+
+    final_payload = b"FINAL_WITH_OUTRO" * 120
+    bak_payload = b"BASE_NO_OUTRO" * 80
+    stale_payload = b"STALE_JOIN" * 60
+    fresh_payload = b"FRESH_JOIN" * 40
+
+    proj, local_vid = _create_dummy_project_video(projects_dir, "proj_clean", "Clean Companions", payload=final_payload)
+    base_bak = proj.dir / "final" / "proj_clean.__base_no_end_message.mp4"
+    base_bak.write_bytes(bak_payload)
+    stale_join = proj.dir / "final" / ".em_join_proj_clean_111.mp4"
+    stale_join.write_bytes(stale_payload)
+    old_ts = time.time() - 1200
+    os.utime(stale_join, (old_ts, old_ts))
+    fresh_join = proj.dir / "final" / ".em_join_proj_clean_222.mp4"
+    fresh_join.write_bytes(fresh_payload)
+
+    proj.data.outputs["end_message_applied"] = {
+        "enabled": True,
+        "base_backup_path": str(base_bak.resolve()),
+    }
+    proj.save()
+
+    items = client.get("/api/storage/videos", params={"location": "local"}).json()["videos"]
+    final_item = next(v for v in items if v["filename"] == "proj_clean.mp4")
+
+    resp_move = client.post("/api/storage/move", json={"ids": [final_item["id"]]})
+    assert resp_move.status_code == 200
+    body = resp_move.json()
+    assert body["status"] == "ok"
+    assert body["moved_count"] == 1
+    assert body["freed_bytes"] == len(final_payload) + len(bak_payload) + len(stale_payload)
+    assert not local_vid.exists()
+    assert (archive_dir / "proj_clean.mp4").read_bytes() == final_payload
+    assert not base_bak.exists()
+    assert not stale_join.exists()
+    assert fresh_join.exists()  # active/recent temp file left alone
+
+    reloaded = Project("proj_clean")
+    assert "base_backup_path" not in (reloaded.data.outputs.get("end_message_applied") or {})
+
+
+def test_move_deduplicates_identical_existing_archive_file(storage_env):
+    projects_dir = storage_env["projects_dir"]
+    archive_dir = storage_env["archive_dir"]
+    client = storage_env["client"]
+
+    payload = b"EXACT_SAME_CONTENT" * 150
+    existing = archive_dir / "proj_same.mp4"
+    existing.write_bytes(payload)
+
+    proj, local_vid = _create_dummy_project_video(projects_dir, "proj_same", "Same Content", payload=payload)
+    base_bak = proj.dir / "final" / "proj_same.__base_no_end_message.mp4"
+    bak_payload = b"BASE_ONLY" * 40
+    base_bak.write_bytes(bak_payload)
+
+    items = client.get("/api/storage/videos", params={"location": "local"}).json()["videos"]
+    item = next(v for v in items if v["filename"] == "proj_same.mp4")
+
+    resp_move = client.post("/api/storage/move", json={"ids": [item["id"]]})
+    assert resp_move.status_code == 200
+    body = resp_move.json()
+    assert body["status"] == "ok"
+    assert body["moved_count"] == 1
+    assert body["freed_bytes"] == len(payload) + len(bak_payload)
+
+    res = body["results"][0]
+    assert res["status"] == "moved"
+    assert res["deduplicated"] is True
+    assert Path(res["dest_path"]).resolve() == existing.resolve()
+    assert not local_vid.exists()
+    assert not base_bak.exists()
+    # Ensure NO timestamped duplicate was created on D:
+    archive_files = sorted(p.name for p in archive_dir.iterdir())
+    assert archive_files == ["proj_same.mp4"]
+
+
+def test_recommend_cleanup_backups_temp_summary_and_cross_filename_dups(storage_env):
+    projects_dir = storage_env["projects_dir"]
+    remotion_out_dir = storage_env["remotion_out_dir"]
+    archive_dir = storage_env["archive_dir"]
+    client = storage_env["client"]
+
+    now = time.time()
+
+    # 1. Fresh unarchived, unpublished project with an active end-message backup -> MUST protect backup
+    p_active, _ = _create_dummy_project_video(projects_dir, "proj_active", "Active Project", payload=b"ACT_FINAL" * 100)
+    p_active_bak = p_active.dir / "final" / "proj_active.__base_no_end_message.mp4"
+    p_active_bak.write_bytes(b"ACT_BASE" * 70)
+    p_active.data.outputs["end_message_applied"] = {"enabled": True, "base_backup_path": str(p_active_bak.resolve())}
+    p_active.save()
+
+    # 2. Sole surviving backup (no local final, no archive, no YouTube URL) -> MUST protect
+    p_sole = Project.create("Sole Backup", project_id="proj_sole")
+    p_sole.data.title = "Sole Backup"
+    (p_sole.dir / "final").mkdir(parents=True, exist_ok=True)
+    p_sole_bak = p_sole.dir / "final" / "proj_sole.__base_no_end_message.mp4"
+    p_sole_bak.write_bytes(b"SOLE_BASE" * 90)
+    p_sole.save()
+
+    # 3. Archived project with leftover base backup + identical summary.mp4 -> recommend backup + summary as already_archived
+    p_arch_bak = Project.create("Archived Backup", project_id="proj_arch_bak")
+    p_arch_bak.data.title = "Archived Backup"
+    (p_arch_bak.dir / "final").mkdir(parents=True, exist_ok=True)
+    arch_ext = archive_dir / "proj_arch_bak.mp4"
+    arch_ext.write_bytes(b"ARCH_WITH_OUTRO" * 100)
+    p_arch_bak_file = p_arch_bak.dir / "final" / "proj_arch_bak.__base_no_end_message.mp4"
+    shared_summary_bytes = b"SHARED_SUMMARY_BASE" * 95
+    p_arch_bak_file.write_bytes(shared_summary_bytes)
+    p_arch_summary = p_arch_bak.dir / "summary.mp4"
+    p_arch_summary.write_bytes(shared_summary_bytes)
+    p_arch_bak.data.outputs["final"] = str(arch_ext.resolve())
+    p_arch_bak.data.outputs["external_archive_path"] = str(arch_ext.resolve())
+    p_arch_bak.save()
+
+    # 4. Published project with local final + active backup -> recommend backup (published)
+    p_pub, _ = _create_dummy_project_video(projects_dir, "proj_pub_bak", "Published Backup", payload=b"PUB_FIN" * 110)
+    p_pub_bak = p_pub.dir / "final" / "proj_pub_bak.__base_no_end_message.mp4"
+    p_pub_bak.write_bytes(b"PUB_BASE" * 80)
+    p_pub.data.outputs["youtube_url"] = "https://youtube.com/watch?v=pub123"
+    p_pub.data.outputs["end_message_applied"] = {"enabled": True, "base_backup_path": str(p_pub_bak.resolve())}
+    p_pub.save()
+
+    # 5. Unarchived, unpublished project with orphaned backup (NOT in base_backup_path) -> recommend unused backup
+    p_orphan, _ = _create_dummy_project_video(projects_dir, "proj_orphan", "Orphan Backup", payload=b"ORPH_FIN" * 120)
+    p_orphan_bak = p_orphan.dir / "final" / "proj_orphan.__base_no_end_message.mp4"
+    p_orphan_bak.write_bytes(b"ORPH_BASE" * 60)
+    # Deliberately no end_message_applied.base_backup_path
+
+    # 6. Project with summary.mp4 different from final -> recommend as intermediate_footage
+    p_sum, _ = _create_dummy_project_video(projects_dir, "proj_sum", "Summary Project", payload=b"SUM_FINAL" * 130)
+    p_sum_vid = p_sum.dir / "summary.mp4"
+    p_sum_vid.write_bytes(b"SUM_RAW" * 75)
+
+    # 7. Cross-filename byte-identical local duplicate (remotion_out/other_name.mp4 == proj_dup/final/proj_dup.mp4)
+    dup_payload = b"CROSS_DUP_PAYLOAD" * 140
+    _create_dummy_project_video(projects_dir, "proj_dup", "Cross Dup", payload=dup_payload)
+    cross_rem = remotion_out_dir / "other_name.mp4"
+    cross_rem.write_bytes(dup_payload)
+
+    # 8. Stale .em_join_* (>600s) vs fresh .em_join_* (<600s)
+    stale_temp = p_active.dir / "final" / ".em_join_proj_active_100.mp4"
+    stale_temp.write_bytes(b"OLD_TMP" * 30)
+    os.utime(stale_temp, (now - 1200, now - 1200))
+    fresh_temp = p_active.dir / "final" / ".em_join_proj_active_200.mp4"
+    fresh_temp.write_bytes(b"NEW_TMP" * 30)
+
+    items = client.get("/api/storage/videos", params={"location": "local"}).json()["videos"]
+    by_rel = {(v["scope"], v["rel_path"]): v for v in items}
+
+    resp = client.post("/api/storage/recommend-cleanup", json={"location": "local"})
+    assert resp.status_code == 200
+    recs = resp.json()["recommendations"]
+
+    # Protected items
+    assert by_rel[("project", "proj_active/final/proj_active.mp4")]["id"] not in recs
+    assert by_rel[("project", "proj_active/final/proj_active.__base_no_end_message.mp4")]["id"] not in recs
+    assert by_rel[("project", "proj_active/final/.em_join_proj_active_200.mp4")]["id"] not in recs
+    assert by_rel[("project", "proj_sole/final/proj_sole.__base_no_end_message.mp4")]["id"] not in recs
+    assert by_rel[("project", "proj_dup/final/proj_dup.mp4")]["id"] not in recs
+
+    # Recommended items
+    assert recs[by_rel[("project", "proj_active/final/.em_join_proj_active_100.mp4")]["id"]]["rule"] == "temp_artifact"
+    assert recs[by_rel[("project", "proj_arch_bak/final/proj_arch_bak.__base_no_end_message.mp4")]["id"]]["rule"] == "end_message_backup"
+    assert recs[by_rel[("project", "proj_arch_bak/summary.mp4")]["id"]]["rule"] == "already_archived"
+    assert recs[by_rel[("project", "proj_pub_bak/final/proj_pub_bak.__base_no_end_message.mp4")]["id"]]["rule"] == "end_message_backup"
+    assert recs[by_rel[("project", "proj_orphan/final/proj_orphan.__base_no_end_message.mp4")]["id"]]["rule"] == "end_message_backup"
+    assert recs[by_rel[("project", "proj_sum/summary.mp4")]["id"]]["rule"] == "intermediate_footage"
+    assert recs[by_rel[("remotion_out", "other_name.mp4")]["id"]]["rule"] == "duplicate_local_copy"

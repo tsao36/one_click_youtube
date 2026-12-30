@@ -1,0 +1,215 @@
+{
+  "projectId": "5g_slower_than_4g_short_ap07",
+  "slug": "5g-slower-short-ap07",
+  "title": "5G滿格卻比4G慢？電信商沒講的切換真相 #Shorts",
+  "fps": 30,
+  "duration": 42.745,
+  "totalFrames": 1283,
+  "audioFile": "master_mix.mp3",
+  "scenes": [
+    {
+      "scene": "s01",
+      "sceneId": 1,
+      "section": "痛點鉤子",
+      "startFrame": 8,
+      "durationInFrames": 191,
+      "start": 0.25,
+      "end": 6.361,
+      "text": "有沒有發現，手機明明顯示 5G 滿格，開個網頁卻比隔壁的 4G 還慢？"
+    },
+    {
+      "scene": "s02",
+      "sceneId": 2,
+      "section": "滿格陷阱",
+      "startFrame": 198,
+      "durationInFrames": 224,
+      "start": 6.601,
+      "end": 13.814,
+      "text": "第一個陷阱，是你螢幕上的滿格圖示，根本不代表高速 5G，很多時候只代表連上錨點基地台。"
+    },
+    {
+      "scene": "s03",
+      "sceneId": 3,
+      "section": "切換真相",
+      "startFrame": 422,
+      "durationInFrames": 380,
+      "start": 14.054,
+      "end": 26.48,
+      "text": "現在很多 5G 還是非獨立組網，手機得先抓住 4G 當指揮官，再疊加 5G 傳資料；尖峰時段大家擠同一座基地台，調度一塞車，速度就被拖下來。"
+    },
+    {
+      "scene": "s04",
+      "sceneId": 4,
+      "section": "穿牆耗電",
+      "startFrame": 802,
+      "durationInFrames": 230,
+      "start": 26.72,
+      "end": 34.151,
+      "text": "一進室內，高頻 5G 訊號穿牆大幅衰減，手機忙著來回切換，速度掉下去、電量還狂噴。"
+    },
+    {
+      "scene": "s05",
+      "sceneId": 5,
+      "section": "下集預告",
+      "startFrame": 1032,
+      "durationInFrames": 251,
+      "start": 34.391,
+      "end": 41.605,
+      "text": "什麼時候該手動切回 4G 省電又提速？明天的 3D 完整解析帶你看懂基地台搶頻真相！"
+    }
+  ],
+  "subtitles": [
+    {
+      "index": 1,
+      "text": "有沒有發現",
+      "start": 0.25,
+      "end": 1.341,
+      "startFrame": 8,
+      "endFrame": 40
+    },
+    {
+      "index": 2,
+      "text": "手機明明顯示 5G 滿格",
+      "start": 1.341,
+      "end": 3.524,
+      "startFrame": 40,
+      "endFrame": 106
+    },
+    {
+      "index": 3,
+      "text": "開個網頁卻比隔壁的 4G 還慢？",
+      "start": 3.524,
+      "end": 6.361,
+      "startFrame": 106,
+      "endFrame": 191
+    },
+    {
+      "index": 4,
+      "text": "第一個陷阱是你螢幕上的滿格圖示",
+      "start": 6.601,
+      "end": 9.448,
+      "startFrame": 198,
+      "endFrame": 283
+    },
+    {
+      "index": 5,
+      "text": "根本不代表高速 5G",
+      "start": 9.448,
+      "end": 11.157,
+      "startFrame": 283,
+      "endFrame": 335
+    },
+    {
+      "index": 6,
+      "text": "很多時候只代表連上錨點基地台。",
+      "start": 11.157,
+      "end": 13.814,
+      "startFrame": 335,
+      "endFrame": 414
+    },
+    {
+      "index": 7,
+      "text": "現在很多 5G 還是非獨立組網",
+      "start": 14.054,
+      "end": 16.839,
+      "startFrame": 422,
+      "endFrame": 505
+    },
+    {
+      "index": 8,
+      "text": "手機得先抓住 4G 當指揮官",
+      "start": 16.839,
+      "end": 19.41,
+      "startFrame": 505,
+      "endFrame": 582
+    },
+    {
+      "index": 9,
+      "text": "再疊加 5G 傳資料",
+      "start": 19.41,
+      "end": 21.124,
+      "startFrame": 582,
+      "endFrame": 634
+    },
+    {
+      "index": 10,
+      "text": "尖峰時段大家擠同一座基地台",
+      "start": 21.124,
+      "end": 23.909,
+      "startFrame": 634,
+      "endFrame": 717
+    },
+    {
+      "index": 11,
+      "text": "調度一塞車速度就被拖下來。",
+      "start": 23.909,
+      "end": 26.48,
+      "startFrame": 717,
+      "endFrame": 794
+    },
+    {
+      "index": 12,
+      "text": "一進室內",
+      "start": 26.72,
+      "end": 27.594,
+      "startFrame": 802,
+      "endFrame": 828
+    },
+    {
+      "index": 13,
+      "text": "高頻 5G 訊號穿牆大幅衰減",
+      "start": 27.594,
+      "end": 30.217,
+      "startFrame": 828,
+      "endFrame": 907
+    },
+    {
+      "index": 14,
+      "text": "手機忙著來回切換速度掉下去",
+      "start": 30.217,
+      "end": 33.058,
+      "startFrame": 907,
+      "endFrame": 992
+    },
+    {
+      "index": 15,
+      "text": "電量還狂噴。",
+      "start": 33.058,
+      "end": 34.151,
+      "startFrame": 992,
+      "endFrame": 1025
+    },
+    {
+      "index": 16,
+      "text": "什麼時候該手動切回 4G 省電",
+      "start": 34.391,
+      "end": 36.996,
+      "startFrame": 1032,
+      "endFrame": 1110
+    },
+    {
+      "index": 17,
+      "text": "又提速？",
+      "start": 36.996,
+      "end": 37.597,
+      "startFrame": 1110,
+      "endFrame": 1128
+    },
+    {
+      "index": 18,
+      "text": "明天的 3D 完整解析帶你看懂",
+      "start": 37.597,
+      "end": 40.202,
+      "startFrame": 1128,
+      "endFrame": 1206
+    },
+    {
+      "index": 19,
+      "text": "基地台搶頻真相！",
+      "start": 40.202,
+      "end": 41.605,
+      "startFrame": 1206,
+      "endFrame": 1248
+    }
+  ]
+}
